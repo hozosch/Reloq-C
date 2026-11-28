@@ -1459,6 +1459,7 @@ static int32_t evv_insert_target_t3(void *state, const int32_t *args, int nargs)
 
 extern int reloq61_german_question_time(void *, int32_t, int16_t, int16_t,
     int32_t, int32_t *);
+#include "reloq61_pitch_declination.h"
 /* insert_f0, from f61_08.obj */
 int32_t reloq_dede61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3)
 {
@@ -1628,9 +1629,7 @@ L1077:;
 L1085:;
     r1 = ((int32_t)AT(int16_t, -138));
     AT(int32_t, -52) = (r1);
-    AT(int32_t, -36) = ((int32_t)AT(int32_t, -52));
-    r1 = (delta_muldiv((int32_t)AT(int32_t, -36), 10000, 1, 0));
-    AT(int32_t, -36) = (r1);
+    AT(int32_t, -36) = reloq61_pitch_declination_position(AT(int32_t, -52));
     AT(int32_t, -68) = ((int32_t)AT(int32_t, -36));
     AT(int32_t, -64) = ((int32_t)AT(int32_t, -40));
     AT(int32_t, -40) = ((int32_t)STATE(int32_t, f6));

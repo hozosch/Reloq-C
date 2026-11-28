@@ -22,6 +22,13 @@ def binding(language,name):
 
 def intonation_policy(language,name,body):
     """Apply product question policy after phonetic timing is established."""
+    if language in ('enus61','engb61','dede61') and name=='insert_f0':
+        marker=('    AT(int32_t, -36) = ((int32_t)AT(int32_t, -52));\n'
+                '    r1 = (delta_muldiv((int32_t)AT(int32_t, -36), 10000, 1, 0));\n'
+                '    AT(int32_t, -36) = (r1);')
+        assert body.count(marker)==1
+        body=('#include "reloq61_pitch_declination.h"\n'+body.replace(marker,
+            '    AT(int32_t, -36) = reloq61_pitch_declination_position(AT(int32_t, -52));'))
     if language=='enus61' and name=='insert_f0':
         marker=('    DROP(3);\n    AT(int32_t, -52) = (r0);\n'
                 '    if (AT(int32_t, -52) == 0) goto L1894;')
