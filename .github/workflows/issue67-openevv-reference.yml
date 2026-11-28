@@ -1,0 +1,25 @@
+name: Download OpenEVV 0.7 reference for pitch comparison
+on:
+  push:
+    branches: [codex/issue67-openevv-reference-20261129]
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download published OpenEVV Linux reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.7 --repo Mudb0y/openevv --pattern 'openevv-v0.7-linux-x86_64.tar.gz' --dir .
+          sha256sum openevv-v0.7-linux-x86_64.tar.gz
+          tar -tzf openevv-v0.7-linux-x86_64.tar.gz | head -50 || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openevv-0.7-linux-reference
+          path: openevv-v0.7-linux-x86_64.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
