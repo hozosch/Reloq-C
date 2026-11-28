@@ -46,7 +46,11 @@ def main():
             if args.dictionary:
                 for item in (current,before,confirmed):
                     item.set_dictionary_path(args.dictionary.resolve());item.set_parameter(NATIVE_SPEED,50)
-                for word in ('transcript','transcranial','discretization','space','still','misprint'):
+                # The community ENU dictionary has explicit h entries; those
+                # entries are not necessarily present in the UK dictionary.
+                protected=('space','still','misprint')
+                if dialect==0x10000:protected+=('transcript','transcranial','discretization')
+                for word in protected:
                     assert render(current,[word])==render(before,[word]),(hex(dialect),word,'dictionary')
                     checks+=1
                 for word in ('transcribe','scout','school'):
