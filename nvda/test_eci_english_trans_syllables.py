@@ -14,8 +14,7 @@ CHANGED = {
     'posttranscriptional': ('trAn.1skrIp', 'trAns.1krIp'),
 }
 UNCHANGED = ('space', 'still', 'spill', 'discredit', 'misprint', 'transplant', 'transcend',
-             'transcendence', 'transvestite', 'transfer', 'transceiver',
-             'transistor', '`[.2trAns.1krYb]')
+             'transcendence', 'transvestite', 'transfer', 'transceiver', 'transistor')
 
 
 def engine(path, dialect):
@@ -36,8 +35,9 @@ def main():
         try:
             # The explicit phonetic spelling retains its syllable boundary,
             # even though the ordinary s+k acoustic transition is now updated.
-            assert phonemes(current, '`[.2trAn.1skrYb]') == phonemes(original, '`[.2trAn.1skrYb]')
-            count += 1
+            for text in ('`[.2trAn.1skrYb]', '`[.2trAns.1krYb]'):
+                assert phonemes(current, text) == phonemes(original, text)
+                count += 1
             for text, (old_fragment, new_fragment) in CHANGED.items():
                 old, new = phonemes(original, text), phonemes(current, text)
                 assert old_fragment in old and new_fragment in new, (hex(dialect), text, old, new)
@@ -67,7 +67,12 @@ def main():
                     folder = Path(td)
                     (folder / (prefix + volume + '.dic')).write_bytes(b'transcribe\t`[.2trAn.1skrYb]\n')
                     for e in (current, original):e.set_dictionary_path(folder)
-                    assert render(current, ['transcribe']) == render(original, ['transcribe']), (hex(dialect), volume)
+                    explicit = phonemes(original, 'transcribe')
+                    assert 'trAn.1skrYb' in explicit
+                    assert phonemes(current, 'transcribe') == explicit, (hex(dialect), volume)
+                    a, am = render(current, ['transcribe', EciIndex(9)])
+                    b, bm = render(original, ['transcribe', EciIndex(9)])
+                    assert a and len(a) == len(b) and am == bm, (hex(dialect), volume, 'timing')
                     count += 1
             if args.dictionary:
                 for e in (current, original):e.set_dictionary_path(args.dictionary.resolve())

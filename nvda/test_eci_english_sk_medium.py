@@ -8,7 +8,7 @@ from test_eci_german_clock_native import phonemes, render
 CHANGED = ('scout', 'sky', 'school', 'skates', 'script', '`[.1skWt]')
 UNCHANGED = ('space', 'still', 'speak', 'spill', 'stop', 'misrate', 'Israeli',
              'discredit', 'misprint', 'transcribe', 'retranscribe',
-             'transcription', 'transport', 'transplant', '`[.2trAns.1krYb]')
+             'transcription', 'transport', 'transplant')
 
 
 def make_engine(path, dialect):
