@@ -21,4 +21,16 @@ struct reloq61_english_sr_scope reloq61_english_sr_scope(
 void reloq61_english_sr_interval(void *state,int16_t stream,int16_t value,
     int32_t *begin,int32_t *end);
 
+/* Experimental dry post-s k release, scoped to one native utterance. */
+struct reloq61_english_sk_scope {
+    void *state;
+    int32_t stop,following,start,anchor,cut,closure_begin,closure_end;
+    uint16_t closure_valid,tract_seen,noise_seen;
+};
+struct reloq61_english_sk_scope reloq61_english_sk_scope(
+    struct reloq61_english_sk_scope next);
+void reloq61_english_sk_watch(void *state);
+void reloq61_english_interval(void *state,int16_t stream,int16_t value,
+    int32_t *begin,int32_t *end);
+
 #endif

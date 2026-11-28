@@ -46,6 +46,8 @@ def header(tag,specs):
         rows.append('int32_t '+function+'('+declaration(tag,name,n)+');')
         if name not in entries:continue
         rows.append('static inline int32_t '+call+'('+declaration(tag,name,n,True)+')\n{')
+        if tag in ('enus61','engb61') and name=='eng_ph_s':
+            rows.append('    reloq61_english_sk_watch(state);')
         if tag in ('enus61', 'engb61') and name == 'modulate_noise':
             rows.append('    reloq61_english_shr_noise(state);')
         rows.append('    if(delta_rule_trace) {')

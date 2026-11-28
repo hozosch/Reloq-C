@@ -119,6 +119,98 @@ void reloq61_english_sr_interval(void *state,int16_t stream,int16_t value,
     }
 }
 
+static _Thread_local struct reloq61_english_sk_scope dry_sk;
+
+struct reloq61_english_sk_scope reloq61_english_sk_scope(
+    struct reloq61_english_sk_scope next)
+{
+    struct reloq61_english_sk_scope previous=dry_sk;
+    dry_sk=next;
+    return previous;
+}
+
+/* Watch the real s at acoustic planning, so a later s in the same word
+ * cannot displace this stop. Already aspirated k and other stops keep the
+ * original rule path. */
+void reloq61_english_sk_watch(void *state)
+{
+    delta_state *d=state;
+    if(dry_sk.state==state)dry_sk=(struct reloq61_english_sk_scope){0};
+    if(!d || !d->vars || deltaErrorThrown(d))return;
+    unsigned char *p=(unsigned char *)state+DG_BASE;
+    struct reloq61_spr_phone s,k,following;
+    if(!reloq61_spr_phone_at(d,long_at(p,PHONE_START),&s) ||
+       reloq61_spr_feature(d,&s,0)!=PHONE_S ||
+       !reloq61_spr_phone_at(d,s.after,&k) ||
+       reloq61_spr_feature(d,&k,0)!=PHONE_K ||
+       reloq61_spr_feature(d,&k,PHONE_TRANSITION)!=TRANSITION_TO_VOICE ||
+       !reloq61_spr_phone_at(d,k.after,&following))return;
+    dry_sk=(struct reloq61_english_sk_scope){.state=state,.stop=k.node,
+        .following=following.node};
+}
+
+void reloq61_english_interval(void *state,int16_t stream,int16_t value,
+    int32_t *begin,int32_t *end)
+{
+    reloq61_english_sr_interval(state,stream,value,begin,end);
+    if(!state || dry_sk.state!=state || !begin || !end)return;
+    delta_state *d=state;unsigned char *p=(unsigned char *)state+DG_BASE;
+    struct reloq61_spr_phone current;
+    if(!reloq61_spr_phone_at(d,long_at(p,PHONE_START),&current))return;
+    const int16_t fric=short_at(p,FRICATION_STREAM);
+    if(current.node==dry_sk.stop) {
+        if(dry_sk.closure_valid==2)return;
+        int32_t start=long_at(p,STOP_START)/10000;
+        int32_t anchor=long_at(p,RELEASE_START)/10000;
+        if(start<0 || anchor<=start)return;
+        int32_t cut=(anchor-start)/4;
+        if(cut>15)cut=15;
+        if(cut<1)return;
+        dry_sk.start=start;dry_sk.anchor=anchor;dry_sk.cut=cut;
+        if(stream>=1 && stream<=5 && *begin==anchor && *end==anchor) {
+            *begin=*end=anchor-cut;
+        } else if(stream>=6 && stream<=10 && *begin==start && *end==anchor) {
+            *end=anchor-cut;
+        } else if(stream>=fric && stream<=fric+6) {
+            if(!dry_sk.closure_valid && value==0 && *begin==start &&
+               *begin<*end && *end<anchor) {
+                if(*end-*begin<=cut) {
+                    dry_sk.closure_valid=2;dry_sk.cut=0;
+                    return;
+                }
+                dry_sk.closure_begin=*begin;dry_sk.closure_end=*end;
+                dry_sk.closure_valid=1;
+            }
+            if(dry_sk.closure_valid && *begin==dry_sk.closure_begin &&
+               *end==dry_sk.closure_end) {
+                *end-=cut;
+                if(*end<=*begin)*end=*begin+1;
+            } else if(dry_sk.closure_valid && *begin==dry_sk.closure_end &&
+                      *end==anchor) {
+                *begin-=cut;*end-=cut;
+            }
+        }
+    } else if(current.node==dry_sk.following && dry_sk.cut>0) {
+        int32_t anchor=dry_sk.anchor;
+        if(stream>=1 && stream<=10) {
+            unsigned bit=(unsigned)(stream-1);
+            if(!(dry_sk.tract_seen&(1u<<bit))) {
+                dry_sk.tract_seen|=(uint16_t)(1u<<bit);
+                if(*begin>=anchor) {
+                    *begin=anchor;
+                    if(*end<anchor)*end=anchor;
+                }
+            }
+        } else if(stream>=fric && stream<=fric+6) {
+            unsigned bit=(unsigned)(stream-fric);
+            if(!(dry_sk.noise_seen&(1u<<bit))) {
+                dry_sk.noise_seen|=(uint16_t)(1u<<bit);
+                if(value==0 && *begin>anchor)*begin=anchor;
+            }
+        }
+    }
+}
+
 void reloq61_english_schwa_timbre(void *state)
 {
     delta_state *d=state;
