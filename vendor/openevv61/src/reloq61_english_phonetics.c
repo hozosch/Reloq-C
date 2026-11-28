@@ -56,6 +56,62 @@ static int32_t previous_phone(delta_state *d,int32_t at)
 }
 
 static _Thread_local struct reloq61_english_sr_scope soft_sr;
+static _Thread_local struct reloq61_english_sk_scope soft_sk;
+
+struct reloq61_english_sk_scope reloq61_english_sk_scope(
+    struct reloq61_english_sk_scope next)
+{
+    struct reloq61_english_sk_scope previous=soft_sk;
+    soft_sk=next;
+    return previous;
+}
+
+static void english_s_k_prepare(void *state)
+{
+    delta_state *d=state;
+    soft_sk=(struct reloq61_english_sk_scope){0};
+    if(!d || !d->vars || deltaErrorThrown(d))return;
+    unsigned char *p=(unsigned char *)state+DG_BASE;
+    struct reloq61_spr_phone s,k,following;
+    if(!reloq61_spr_phone_at(d,long_at(p,PHONE_START),&s) ||
+       reloq61_spr_feature(d,&s,0)!=PHONE_S ||
+       !reloq61_spr_phone_at(d,s.after,&k) ||
+       reloq61_spr_feature(d,&k,0)!=PHONE_K ||
+       reloq61_spr_feature(d,&k,PHONE_TRANSITION)!=TRANSITION_TO_VOICE ||
+       !reloq61_spr_phone_at(d,k.after,&following))return;
+    soft_sk.state=state;
+    soft_sk.stop=k.node;
+}
+
+static void english_sk_interval(void *state,int16_t stream,int16_t value,
+    int32_t *begin,int32_t *end)
+{
+    if(soft_sk.state!=state || stream<21 || stream>27)return;
+    delta_state *d=state;
+    unsigned char *p=(unsigned char *)state+DG_BASE;
+    struct reloq61_spr_phone current;
+    if(!reloq61_spr_phone_at(d,long_at(p,PHONE_START),&current) ||
+       current.node!=soft_sk.stop)return;
+    int32_t start=long_at(p,STOP_START)/10000;
+    int32_t anchor=long_at(p,RELEASE_START)/10000;
+    if(start<0 || anchor<=start)return;
+    int32_t shift=(anchor-start)/4;
+    if(shift>15)shift=15;
+    if(shift<1)return;
+    if(value==0 && *begin==start && *begin<*end && *end<anchor &&
+       !soft_sk.closure_known) {
+        soft_sk.closure_begin=*begin;
+        soft_sk.closure_end=*end;
+        soft_sk.closure_known=1;
+    }
+    if(!soft_sk.closure_known)return;
+    if(*begin==soft_sk.closure_begin && *end==soft_sk.closure_end) {
+        *end-=shift;
+        if(*end<=*begin)*end=*begin+1;
+    } else if(*begin==soft_sk.closure_end && *end==anchor) {
+        *begin-=shift;
+    }
+}
 
 struct reloq61_english_sr_scope reloq61_english_sr_scope(
     struct reloq61_english_sr_scope next)
@@ -71,9 +127,10 @@ void reloq61_english_s_z_r(void *state)
     if(!d || !d->vars || deltaErrorThrown(d))return;
     unsigned char *p=(unsigned char *)state+DG_BASE;
     struct reloq61_spr_phone current,next;
-    if(!reloq61_spr_phone_at(d,long_at(p,PHONE_START),&current) ||
-       !reloq61_spr_phone_at(d,current.after,&next))return;
+    if(!reloq61_spr_phone_at(d,long_at(p,PHONE_START),&current))return;
     unsigned phone=reloq61_spr_feature(d,&current,0);
+    if(phone==PHONE_S)english_s_k_prepare(state);
+    if(!reloq61_spr_phone_at(d,current.after,&next))return;
     if((phone!=PHONE_S && phone!=PHONE_Z) ||
        reloq61_spr_feature(d,&next,0)!=PHONE_R)return;
     /* Keep the ordinary upper s/z resonances over the whole fricative.
@@ -100,7 +157,7 @@ void reloq61_english_s_z_r(void *state)
 void reloq61_english_sr_interval(void *state,int16_t stream,int16_t value,
     int32_t *begin,int32_t *end)
 {
-    (void)value;
+    english_sk_interval(state,stream,value,begin,end);
     if(soft_sr.state!=state || stream<4 || stream>5)return;
     unsigned bit=(unsigned)(stream-4);
     if(!(soft_sr.streams & (1u<<bit)))return;

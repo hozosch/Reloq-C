@@ -10,7 +10,7 @@ ISSUE = ('PHONON_ACCURACY v=1 method=rope_split voice=0.000818532 '
          'text_iso=0.00104073 latent_iso=0.00132946 embed_iso=0.001219 '
          'cache_iso=0.00102327 audio_iso=1.04681 text_chain=0.00109005 '
          'latent_chain=0.0620631 audio_chain=1.13632 chain_status=done.')
-PART = 'The artist described the beautiful little house in the woods '
+PART = 'The artist admired the beautiful little house in the woods '
 LONG = PART * 8 + 'and then they went home.'
 GERMAN_PART = 'Eine Sprecherin beschreibt das neue Haus in einer langen Geschichte '
 GERMAN_LONG = GERMAN_PART * 8 + 'und geht danach wieder nach Hause.'
@@ -34,7 +34,7 @@ def main():
         part, long_text = (GERMAN_PART, GERMAN_LONG) if dialect == 0x40000 else (PART, LONG)
         short = (('Hallo Welt.', 'Kommst du nach Hause?', 'Du wachst, wenn ihr wachst.')
                  if dialect == 0x40000 else
-                 ('Hello world.', 'Will the artist come home?', 'scout space still misrate Israeli.'))
+                 ('Hello world.', 'Will the artist come home?', 'cat space still misrate Israeli.'))
         for speed in (30, 50, 80):
             for rate in (1, 3, 6):
                 current = engine(args.library, dialect, speed, rate)

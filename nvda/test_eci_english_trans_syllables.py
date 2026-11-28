@@ -13,10 +13,9 @@ CHANGED = {
     'transport': ('trAn.1sp', 'trAns.1p'),
     'posttranscriptional': ('trAn.1skrIp', 'trAns.1krIp'),
 }
-UNCHANGED = ('scout', 'sky', 'school', 'space', 'still', 'spill', 'script',
-             'describe', 'discredit', 'misprint', 'transplant', 'transcend',
+UNCHANGED = ('space', 'still', 'spill', 'discredit', 'misprint', 'transplant', 'transcend',
              'transcendence', 'transvestite', 'transfer', 'transceiver',
-             'transistor', '`[.2trAn.1skrYb]', '`[.2trAns.1krYb]')
+             'transistor', '`[.2trAns.1krYb]')
 
 
 def engine(path, dialect):
@@ -35,6 +34,10 @@ def main():
     for dialect in (0x10000, 0x10001):
         current, original = engine(args.library, dialect), engine(args.baseline, dialect)
         try:
+            # The explicit phonetic spelling retains its syllable boundary,
+            # even though the ordinary s+k acoustic transition is now updated.
+            assert phonemes(current, '`[.2trAn.1skrYb]') == phonemes(original, '`[.2trAn.1skrYb]')
+            count += 1
             for text, (old_fragment, new_fragment) in CHANGED.items():
                 old, new = phonemes(original, text), phonemes(current, text)
                 assert old_fragment in old and new_fragment in new, (hex(dialect), text, old, new)
