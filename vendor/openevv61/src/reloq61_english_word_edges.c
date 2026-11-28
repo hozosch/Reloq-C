@@ -3,10 +3,93 @@
 #include "delta.h"
 #include "reloq61_english_word_edges.h"
 #include "reloq_english_word_edges.h"
+#include "reloq61_spr_output.h"
+#include <string.h>
 
 static const unsigned char alphabet[]={
 #include "reloq61_english_alphabet.inc"
 };
+
+static unsigned char ascii_lower(unsigned char c)
+{return c>='A'&&c<='Z'?(unsigned char)(c+('a'-'A')):c;}
+
+/* Require an ordinary spelling containing productive trans- followed by
+ * the stop actually being considered. In particular, a phonetic dictionary
+ * replacement is not ordinary spelling and keeps its explicit pronunciation. */
+static int trans_stop_spelling(delta_state *d,int32_t word_begin,unsigned stop)
+{
+    int32_t word=vgetsc(d,0,0,word_begin,4);
+    if(!word || (*EVV_AT(int32_t *,word)&2))return 0;
+    int32_t left=*EVV_AT(int32_t *,word)&~3;
+    int32_t right=*EVV_AT(int32_t *,word+4)&~3;
+    void *start=vmover(d,EVV_AT(void *,left),1);
+    void *finish=vmover(d,EVV_AT(void *,right),1);
+    if(!start || !finish)return 0;
+    int32_t at=EVV_REF(start),end=EVV_REF(finish);
+    unsigned char spelling[256];size_t length=0;
+    while(at!=end && length<sizeof spelling) {
+        int32_t node=vgetsc(d,0,0,at,1);
+        if(!node || (*EVV_AT(int32_t *,node)&2))return 0;
+        void *fields=TFLDS(EVV_AT(void *,node));
+        unsigned id=*(unsigned char *)delta_record_field(&vstmtbl[1],0,fields);
+        if(id>=sizeof alphabet)return 0;
+        unsigned char letter=ascii_lower(alphabet[id]);
+        if(letter<'a' || letter>'z')return 0;
+        spelling[length++]=letter;
+        int32_t edge=*EVV_AT(int32_t *,node+4)&~3;
+        if(!edge || edge==at)return 0;
+        void *next=vmover(d,EVV_AT(void *,edge),1);
+        if(!next)return 0;
+        at=EVV_REF(next);
+    }
+    if(at!=end)return 0;
+    for(size_t i=0;i+5<length;++i) {
+        if(memcmp(spelling+i,"trans",5))continue;
+        unsigned char next=spelling[i+5];
+        if((stop==7 && (next=='c'||next=='k')) ||
+           (stop==2 && next=='p') || (stop==4 && next=='t'))return 1;
+    }
+    return 0;
+}
+
+/* The native onset rule returns the left edge of the next syllable. If that
+ * edge puts the s of trans- before a following p/t/k, move it past that s.
+ * The normal syllable, duration and acoustic rules then do the rest. Checking
+ * both source spelling and the immediately preceding phones avoids moving
+ * a later s+t in e.g. transvestite or an explicit phonetic pronunciation. */
+void reloq61_english_trans_syllable(void *state,int32_t output)
+{
+    delta_state *d=state;
+    if(!d || !d->vars || !output || deltaErrorThrown(d))return;
+    delta_loc *position=EVV_AT(delta_loc *,output);
+    if(!position || position->kind!=DK_SYNC || !position->value)return;
+    struct reloq61_spr_phone current,next;
+    if(!reloq61_spr_phone_at(d,position->value,&current) ||
+       reloq61_spr_feature(d,&current,0)!=14 ||
+       !reloq61_spr_phone_at(d,current.after,&next))return;
+    unsigned stop=reloq61_spr_feature(d,&next,0);
+    if(stop!=2 && stop!=4 && stop!=7)return;
+    int32_t word_begin=vgetsc(d,1,1,position->value,4);
+    if(!word_begin || !trans_stop_spelling(d,word_begin,stop))return;
+    void *first=vmover(d,EVV_AT(void *,word_begin),2);
+    if(!first)return;
+    int32_t at=EVV_REF(first);unsigned ids[5]={0},types[5]={0};size_t count=0;
+    for(unsigned guard=0;at && guard<256;++guard) {
+        struct reloq61_spr_phone phone;
+        if(!reloq61_spr_phone_at(d,at,&phone))return;
+        size_t slot=count++%5;
+        ids[slot]=reloq61_spr_feature(d,&phone,0);
+        types[slot]=reloq61_spr_feature(d,&phone,1);
+        if(phone.node==current.node) {
+            if(count>=5 && ids[(count-5)%5]==4 && ids[(count-4)%5]==23 &&
+               types[(count-3)%5]==1 && ids[(count-2)%5]==21 &&
+               ids[(count-1)%5]==14)position->value=current.after;
+            return;
+        }
+        if(phone.after==at)return;
+        at=phone.after;
+    }
+}
 
 /* A clock's first numeric token ends before its colon. Read the original
  * character projection beyond that token, without moving its scan or fence.

@@ -23,12 +23,10 @@ def binding(language,name):
 def intonation_policy(language,name,body):
     """Apply product question policy after phonetic timing is established."""
     if language in ('enus61','engb61','dede61') and name=='insert_f0':
-        marker=('    AT(int32_t, -36) = ((int32_t)AT(int32_t, -52));\n'
-                '    r1 = (delta_muldiv((int32_t)AT(int32_t, -36), 10000, 1, 0));\n'
-                '    AT(int32_t, -36) = (r1);')
-        assert body.count(marker)==1
+        marker='    r0 = (ARG((int32_t)AT(int32_t, -40)), ARG(FIELD(0)), CALL(fixed_exp, 2));'
+        assert body.count(marker)==2
         body=('#include "reloq61_pitch_declination.h"\n'+body.replace(marker,
-            '    AT(int32_t, -36) = reloq61_pitch_declination_position(AT(int32_t, -52));'))
+            '    AT(int32_t, -40) = reloq61_pitch_limit_exp(AT(int32_t, -40));\n'+marker))
     if language=='enus61' and name=='insert_f0':
         marker=('    DROP(3);\n    AT(int32_t, -52) = (r0);\n'
                 '    if (AT(int32_t, -52) == 0) goto L1894;')
@@ -54,3 +52,16 @@ def intonation_policy(language,name,body):
         'extern void reloq61_english_question_tones(void *, int32_t, int16_t,\n'
         '    int16_t *, int16_t *);\n')
     return declaration+body.replace(marker,hook)
+
+
+def syllable_policy(language,name,body):
+    """Keep the productive trans- boundary in native English syllables."""
+    if language not in ('enus61','engb61') or name!='assign_eng_syll_init_con':
+        return body
+    marker=('    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);\n'
+            '    RELOQ_RULE_RETURN(0);')
+    assert body.count(marker)==1
+    return ('#include "reloq61_english_word_edges.h"\n'+body.replace(marker,
+        '    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);\n'
+        '    reloq61_english_trans_syllable(state,p2);\n'
+        '    RELOQ_RULE_RETURN(0);'))

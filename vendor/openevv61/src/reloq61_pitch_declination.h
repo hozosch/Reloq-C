@@ -3,18 +3,13 @@
 
 #include <stdint.h>
 
-/* Keep the original first 24 syllable steps.  Thereafter, let the normal
- * decline continue with a gradually decreasing slope, instead of driving
- * a very long utterance down to the synthesizer's minimum pitch.  The result
- * is in the ten-thousandths used by the native pitch rules. */
-static inline int32_t reloq61_pitch_declination_position(int32_t position)
+/* OpenEVV's integer calcIntoni limits its exponential table index to 127,
+ * whose factor is 15399/16384. The equivalent limit for 6.1's exp(-x) is
+ * -ln(15399/16384), rounded to the native ten-thousandths. Preserve the
+ * native calculation up to that limit, including rising contours. */
+static inline int32_t reloq61_pitch_limit_exp(int32_t exponent)
 {
-    int64_t excess;
-
-    if (position <= 24)
-        return position * 10000;
-    excess = (int64_t)position - 24;
-    return (int32_t)(240000 + excess * 320000 / (32 + excess));
+    return exponent > 620 ? 620 : exponent;
 }
 
 #endif

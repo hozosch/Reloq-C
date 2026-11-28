@@ -11795,6 +11795,7 @@ static int32_t evv_exceptional_stress_from_dict(void *state, const int32_t *args
     return reloq_enus61_exceptional_stress_from_dict(state, nargs>0?args[0]:0, nargs>1?args[1]:0, nargs>2?args[2]:0);
 }
 
+#include "reloq61_english_word_edges.h"
 /* assign_eng_syll_init_con, from f61_49.obj */
 int32_t reloq_enus61_assign_eng_syll_init_con(void *state, int32_t p0, int32_t p1, int32_t p2)
 {
@@ -12746,6 +12747,7 @@ L7181:;
     RELOQ_RULE_RETURN(94);
 L7200:;
     r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
+    reloq61_english_trans_syllable(state,p2);
     RELOQ_RULE_RETURN(0);
 }
 
