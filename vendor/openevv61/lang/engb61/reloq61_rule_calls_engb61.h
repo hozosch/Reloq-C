@@ -2302,7 +2302,6 @@ static inline int32_t reloq_call_engb61_do_h_amps(void *state, int32_t p0, int32
 int32_t reloq_engb61_do_non_son_amps(void *, int32_t);
 static inline int32_t reloq_call_engb61_do_non_son_amps(void *state, int32_t p0)
 {
-    reloq61_english_stop_prepare(state);
     if(delta_rule_trace) {
         const int32_t args[]={p0};
         return delta_rule_called(DELTA_ENTRY_do_non_son_amps,args,1,1);
@@ -2321,15 +2320,11 @@ static inline int32_t reloq_call_engb61_do_pt_voicing(void *state, int32_t p0)
 int32_t reloq_engb61_do_release(void *, int32_t);
 static inline int32_t reloq_call_engb61_do_release(void *state, int32_t p0)
 {
-    struct reloq61_english_release_guard guard;
-    reloq61_english_stop_release_begin(state,&guard);
-    int32_t result;
     if(delta_rule_trace) {
         const int32_t args[]={p0};
-        result=delta_rule_called(DELTA_ENTRY_do_release,args,1,1);
-    } else result=reloq_engb61_do_release(state,p0);
-    reloq61_english_stop_release_end(state,&guard,result);
-    return result;
+        return delta_rule_called(DELTA_ENTRY_do_release,args,1,1);
+    }
+    return reloq_engb61_do_release(state, p0);
 }
 int32_t reloq_engb61_do_son_amps(void *, int32_t);
 static inline int32_t reloq_call_engb61_do_son_amps(void *state, int32_t p0)
@@ -3067,13 +3062,9 @@ static inline int32_t reloq_call_engb61_eng_ph_p(void *state, int32_t p0)
 {
     if(delta_rule_trace) {
         const int32_t args[]={p0};
-        int32_t result=delta_rule_called(DELTA_ENTRY_eng_ph_p,args,1,1);
-        if(!result)reloq61_english_tp_tract(state);
-        return result;
+        return delta_rule_called(DELTA_ENTRY_eng_ph_p,args,1,1);
     }
-    int32_t result=reloq_engb61_eng_ph_p(state, p0);
-    if(!result)reloq61_english_tp_tract(state);
-    return result;
+    return reloq_engb61_eng_ph_p(state, p0);
 }
 int32_t reloq_engb61_eng_ph_p_dur(void *, int32_t);
 static inline int32_t reloq_call_engb61_eng_ph_p_dur(void *state, int32_t p0)
@@ -3105,7 +3096,6 @@ static inline int32_t reloq_call_engb61_eng_ph_r_dur(void *state, int32_t p0)
 int32_t reloq_engb61_eng_ph_s(void *, int32_t);
 static inline int32_t reloq_call_engb61_eng_ph_s(void *state, int32_t p0)
 {
-    reloq61_english_stop_watch_tp(state);
     if(delta_rule_trace) {
         const int32_t args[]={p0};
         return delta_rule_called(DELTA_ENTRY_eng_ph_s,args,1,1);
@@ -3119,22 +3109,16 @@ static inline int32_t reloq_call_engb61_eng_ph_s_dur(void *state, int32_t p0)
         const int32_t args[]={p0};
         return delta_rule_called(DELTA_ENTRY_eng_ph_s_dur,args,1,1);
     }
-    int32_t result=reloq_engb61_eng_ph_s_dur(state, p0);
-    if(!result)reloq61_english_stop_watch(state);
-    return result;
+    return reloq_engb61_eng_ph_s_dur(state, p0);
 }
 int32_t reloq_engb61_eng_ph_t(void *, int32_t);
 static inline int32_t reloq_call_engb61_eng_ph_t(void *state, int32_t p0)
 {
     if(delta_rule_trace) {
         const int32_t args[]={p0};
-        int32_t result=delta_rule_called(DELTA_ENTRY_eng_ph_t,args,1,1);
-        if(!result)reloq61_english_tp_tract(state);
-        return result;
+        return delta_rule_called(DELTA_ENTRY_eng_ph_t,args,1,1);
     }
-    int32_t result=reloq_engb61_eng_ph_t(state, p0);
-    if(!result)reloq61_english_tp_tract(state);
-    return result;
+    return reloq_engb61_eng_ph_t(state, p0);
 }
 int32_t reloq_engb61_eng_ph_t_dur(void *, int32_t);
 static inline int32_t reloq_call_engb61_eng_ph_t_dur(void *state, int32_t p0)
