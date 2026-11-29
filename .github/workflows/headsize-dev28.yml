@@ -1,4 +1,4 @@
-name: Small-head frication and transitions (dev27)
+name: Small-head frication and transitions (dev28)
 on:
   push:
     branches: [codex/headsize-noise-20261129]
@@ -63,12 +63,12 @@ jobs:
           build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
           PY
           for language in en de; do
-            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.1.4-dev27.nvda-addon"))' "$language"
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.1.4-dev28.nvda-addon"))' "$language"
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: headsize-dev27-windows
-          path: dist/reloq-c-synth-x64-2.1.4-dev27.nvda-addon
+          name: headsize-dev28-windows
+          path: dist/reloq-c-synth-x64-2.1.4-dev28.nvda-addon
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
@@ -88,7 +88,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: headsize-dev27-windows
+          name: headsize-dev28-windows
           path: candidate
       - uses: actions/download-artifact@v8
         with:
@@ -99,7 +99,7 @@ jobs:
       - name: Unpack add-ons
         shell: pwsh
         run: |
-          python -c "import zipfile; files=[('candidate/reloq-c-synth-x64-2.1.4-dev27.nvda-addon','candidate/unpacked'),('baseline/reloq-c-synth-x64-2.1.4-dev25.nvda-addon','baseline/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          python -c "import zipfile; files=[('candidate/reloq-c-synth-x64-2.1.4-dev28.nvda-addon','candidate/unpacked'),('baseline/reloq-c-synth-x64-2.1.4-dev25.nvda-addon','baseline/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
           if ($LASTEXITCODE -ne 0) { throw 'Could not extract add-ons' }
       - name: Compare all voices and check playback regressions
         shell: pwsh
@@ -116,8 +116,8 @@ jobs:
             python -B $test --library $dll
             if ($LASTEXITCODE -ne 0) { throw "$test failed" }
           }
-          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.1.4-dev25.nvda-addon --candidate candidate/reloq-c-synth-x64-2.1.4-dev27.nvda-addon
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.1.4-dev25.nvda-addon --candidate candidate/reloq-c-synth-x64-2.1.4-dev28.nvda-addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA update identity failed' }
           $env:PYTHONPATH = 'addon;nvda'
-          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.1.4-dev27.nvda-addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py
+          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.1.4-dev28.nvda-addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py
           if ($LASTEXITCODE -ne 0) { throw 'NVDA transport integration failed' }

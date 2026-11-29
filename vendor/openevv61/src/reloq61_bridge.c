@@ -49,7 +49,7 @@ extern void *reloq61_inline_scope(void *);
 static atomic_int initialized;
 struct reloq_lexicon;
 struct provider_worker {
-    OldInst *handle;int language,prepared,recoverable_cancel,last_voice[8],last_phonemes,last_annotations,last_sample_rate;struct reloq61_text_options last_text_options;int16_t pcm[4096];
+    OldInst *handle;int language,prepared,recoverable_cancel,last_voice[8],last_phonemes,last_annotations,last_sample_rate,last_planned_formants;struct reloq61_text_options last_text_options;int16_t pcm[4096];
     struct provider_worker *english;
     char *dictionary_path,*dictionary_files[4];void *dictionary;
     const struct reloq_lexicon *overlay;uint64_t overlay_version;
@@ -60,6 +60,16 @@ struct provider_worker {
     int32_t ready,ready2,wideband,wideband_sent,pauses,pauses_sent;
 };
 static _Thread_local struct provider_worker *owner_worker;
+/* At 11 kHz and above the shared renderer supplies five reference noise
+ * channels. Language rules must see that count when choosing their ordinary
+ * phonetic endpoints. At 8 kHz, retain the native endpoint levels and add
+ * the missing noise channel independently to avoid stronger transients.
+ * The scope is owner-thread-local, including prepared and nested requests. */
+static _Thread_local int planned_minimum_formants;
+void reloq61_apply_planned_formants(int16_t *count)
+{
+    if(count && *count<planned_minimum_formants)*count=(int16_t)planned_minimum_formants;
+}
 void *reloq61_worker_dictionary_handle(void *context)
 {struct provider_worker *w=context;return w?w->dictionary:NULL;}
 static _Thread_local struct reloq61_text_options text_options;
@@ -152,6 +162,7 @@ static void remember_controls(struct provider_worker *worker,const struct reloq6
     worker->last_phonemes=q->phonemes_only;
     worker->last_annotations=q->annotations;
     worker->last_sample_rate=q->sample_rate;worker->last_text_options=text_options;
+    worker->last_planned_formants=planned_minimum_formants;
     memcpy(worker->last_voice,q->voice,sizeof worker->last_voice);
 }
 static int prepare_next(struct provider_worker *worker,const struct reloq61_request *q)
@@ -899,6 +910,8 @@ static int generate_core_impl(const struct reloq61_request *,struct reloq61_resu
 static int generate_core(const struct reloq61_request *q,struct reloq61_result *r,
     reloq61_phoneme_sink sink,void *context)
 {
+    int saved_formants=planned_minimum_formants;
+    planned_minimum_formants=q&&q->span&&!q->phonemes_only&&q->sample_rate!=8000?5:0;
     struct reloq61_english_sr_scope saved_sr=
         reloq61_english_sr_scope((struct reloq61_english_sr_scope){0});
     struct reloq61_english_sk_scope saved_sk=
@@ -913,6 +926,7 @@ static int generate_core(const struct reloq61_request *q,struct reloq61_result *
     struct reloq61_german_final_a used=reloq61_german_final_scope(saved);
     if(used.failed){r->error=1;result=-1;}
     reloq61_german_final_dispose(used);
+    planned_minimum_formants=saved_formants;
     return result;
 }
 /* Text normalization projects both public indices and word-volume positions
@@ -1108,6 +1122,7 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
     int reusable_text=!annotated||(q->language==0x120000&&greek_closed_spr_only(q->text));
     int controls_changed=worker&&(worker->last_phonemes!=q->phonemes_only||
         worker->last_annotations!=q->annotations||worker->last_sample_rate!=q->sample_rate||
+        worker->last_planned_formants!=planned_minimum_formants||
         worker->last_text_options.dictionary_disabled!=text_options.dictionary_disabled||
         worker->last_text_options.phrase_prediction!=text_options.phrase_prediction||
         worker->last_text_options.original_questions!=text_options.original_questions||

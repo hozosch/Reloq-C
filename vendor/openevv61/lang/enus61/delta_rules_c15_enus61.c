@@ -14,6 +14,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_enus61.h"
+extern void reloq61_apply_planned_formants(int16_t *);
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */
@@ -832,6 +833,7 @@ L324:;
     reloq_local_192.i32 = (STATE_AT(s362, -2));
 L340:;
     r0 = reloq_call_enus61_set_num_formants(state, (int32_t)(FIELD(0)));
+    if(!r0)reloq61_apply_planned_formants(&STATE(int16_t, s361));
     reloq_local_196.i32 = (r0);
 L358:;
     STATE_D(int16_t, c14, 2) = (1);

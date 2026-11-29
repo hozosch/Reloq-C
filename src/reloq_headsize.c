@@ -1,6 +1,17 @@
 #include "reloq_headsize.h"
 #include <math.h>
 
+/* Leave a small amount of source headroom where the restored parallel bands
+ * meet the female small-head tract. This is a fixed, smoothly varying gain,
+ * applied before the existing PCM protection, not a peak-triggered limiter. */
+float reloq_headsize_headroom(int gender,int head,int sample_rate)
+{
+    if(!gender || sample_rate<11025 || head<=22 || head>=40)return 1.0f;
+    double t=head<28?(head-22)/6.0:head<=32?1.0:(40-head)/8.0;
+    t=t*t*(3-2*t);
+    return (float)(1.0-.05*t);
+}
+
 /* Smooth the old small-model source steps without changing the normal
  * voice or the smallest child preset. Integer dB values remain bounded. */
 int reloq_headsize_source_offset(int gender,int head,int sample_rate)

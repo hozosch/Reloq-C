@@ -14,6 +14,15 @@ FUNCTION=re.compile(r'static int32_t evv_(\w+)\(void \*state, const int32_t \*ar
 COPY=re.compile(r'    for \(i = 0; i < nargs && i < (\d+); i\+\+\)\n        memcpy\(base \+ (\d+) \+ 4 \* i, &args\[i\], 4\);')
 REFERENCE=re.compile(r'    const int32_t reloq_machine_ref=\n        nargs>0 && EVV_AT\(void \*,args\[0\]\)==state\?args\[0\]:REG_REF\(state\);')
 
+# The shared renderer can supply the next AF channel independently of the
+# legacy head-size choice. Keep the language's own endpoint selection in sync.
+FORMANT_COUNT_STATE={
+    'dede61':'s362', 'enus61':'s361', 'engb61':'s361',
+    'eses61':'s361', 'esmx61':'s361', 'frfr61':'s362', 'frca61':'s362',
+    'itit61':'s361', 'ptbr':'s361', 'fifi':'s361',
+    'jajp61':'s363', 'zhcn61':'s363', 'zhtw61':'s363', 'kokr61':'s363',
+}
+
 def catalogue(texts):
     result={}
     for text in texts:
@@ -98,19 +107,32 @@ def calls(text,tag,specs):
             if not immutable(value):return m[0]
             values.append(value)
         if values[-1]!='FIELD(0)':return m[0]
-        return '    r0 = reloq_call_'+tag+'_'+name+'(state'+''.join(', (int32_t)('+value+')'for value in reversed(values))+');'
+        out='    r0 = reloq_call_'+tag+'_'+name+'(state'+''.join(', (int32_t)('+value+')'for value in reversed(values))+');'
+        if name=='set_num_formants' and tag in FORMANT_COUNT_STATE:
+            out+='\n    if(!r0)reloq61_apply_planned_formants(&STATE(int16_t, '+FORMANT_COUNT_STATE[tag]+'));'
+        return out
     return re.sub(r'^    r0 = \(([^\n]+)\);\n    DROP\((\d+)\);',convert,text,flags=re.M)
+
+def formant_declaration(text,tag):
+    if 'if(!r0)reloq61_apply_planned_formants' not in text:return text
+    declaration='extern void reloq61_apply_planned_formants(int16_t *);'
+    if declaration in text:return text
+    include='#include "reloq61_rule_calls_'+tag+'.h"'
+    if include not in text:include='#include "evv_arena.h"'
+    assert text.count(include)==1
+    return text.replace(include,include+'\n'+declaration,1)
 
 def bind(text,tag,specs):
     if '#include "reloq61_rule_calls_'+tag+'.h"'in text:return text
     text=bodies(calls(text,tag,specs),tag,specs)
-    return text.replace('#include "evv_arena.h"','#include "evv_arena.h"\n#include "reloq61_rule_calls_'+tag+'.h"',1)
+    text=text.replace('#include "evv_arena.h"','#include "evv_arena.h"\n#include "reloq61_rule_calls_'+tag+'.h"',1)
+    return formant_declaration(text,tag)
 
 def convert_bodies(tag,units):
     specs=catalogue([text for _,text in units]);assert specs
     root=Path(__file__).resolve().parents[2]
     (root/'lang'/tag/('reloq61_rule_calls_'+tag+'.h')).write_text(header(tag,specs))
-    return [(name,bodies(calls(text,tag,specs),tag,specs))for name,text in units]
+    return [(name,formant_declaration(bodies(calls(text,tag,specs),tag,specs),tag))for name,text in units]
 
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[2]

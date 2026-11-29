@@ -64,6 +64,8 @@ def main():
                             e.set_parameter(SAMPLE_RATE,code);e.set_parameter(GENDER,gender);e.set_parameter(HEAD_SIZE,head)
                         before,after=(capture(e,text) for e in engines)
                         assert len(before)==len(after),(hex(language),code,gender,head,'timing')
+                        if language==0x90000 and code in (0,1,6) and head in (22,30,31,40,41):
+                            assert capture(engines[1],text)==after,(hex(language),code,gender,head,'reused provider')
                         if head==50:
                             assert before==after,(hex(language),code,gender,'normal voice changed')
                             normal_matches+=1
@@ -106,6 +108,7 @@ def main():
                 old=abs(10*math.log10((pair[lower]['before_hf']+1e-5)/(pair[lower+1]['before_hf']+1e-5)))
                 new=abs(10*math.log10((pair[lower]['after_hf']+1e-5)/(pair[lower+1]['after_hf']+1e-5)))
                 assert new<=old+1,(hex(language),hz,gender,'larger head-size jump',old,new)
+                assert new<2.5,(hex(language),hz,gender,'remaining head-size jump',new)
                 before_gaps.append(old);after_gaps.append(new)
         assert median(after_gaps)<median(before_gaps) and median(after_gaps)<3,(hz,before_gaps,after_gaps)
         transitions.append({'hz':hz,'median_before_db':round(median(before_gaps),2),

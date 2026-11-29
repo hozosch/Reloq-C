@@ -2050,7 +2050,8 @@ static int render_until(struct rule_plan *s,int64_t limit)
                 s->retracted_st=1;
             frame.noise.limit_frication_extension=s->retracted_st;
         }
-        p->delivery.gain=p->settings->volume/100.0*reloq_voice_volume_gain(voice->volume);
+        p->delivery.gain=p->settings->volume/100.0*reloq_voice_volume_gain(voice->volume)*
+            reloq_headsize_headroom(p->model.gender,p->model.head_size,(int)p->model.sample_rate);
         if(reloq_session_float_volume(s->session)) {
             if(reloq_session_linear_gain(s->session,(float)p->delivery.gain)) {
                 p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
