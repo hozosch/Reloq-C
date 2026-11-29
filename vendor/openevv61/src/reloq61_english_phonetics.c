@@ -17,7 +17,8 @@ enum { PHONE_P=2, PHONE_T=4, PHONE_K=7, PHONE_Z=13, PHONE_S=14,
        STOP_START=1144, RELEASE_START=1152, RELEASE_END=1160, RELEASE_AH=2978,
        TRACT_FIRST=1, TRACT_FORMANT_LAST=5, TRACT_LAST=10 };
 
-enum { NUCLEUS_START=264, NUCLEUS_AV_LEFT=2874, NUCLEUS_AV_RIGHT=2878,
+enum { SYLLABLE_END=256, NUCLEUS_START=264,
+       NUCLEUS_AV_LEFT=2874, NUCLEUS_AV_RIGHT=2878,
        PHONE_AW=47, AW_FOLLOWING_BOOST=4 };
 
 static int16_t short_at(const unsigned char *p,unsigned off)
@@ -38,6 +39,14 @@ void reloq61_english_aw_level(void *state)
        !reloq61_spr_phone_at(d,vowel.after,&next))return;
     unsigned following=reloq61_spr_feature(d,&next,0);
     if(following!=PHONE_R && following!=PHONE_Y)return;
+    if(following==PHONE_R) {
+        /* US /or/ uses the same base phone as /aw/, but its r is part of
+         * the vowel's syllable and changes the vowel's resonance. Only
+         * attenuate /aw/ when r starts after that syllable. */
+        struct reloq61_spr_phone after_syllable;
+        if(!reloq61_spr_phone_at(d,long_at(p,SYLLABLE_END),&after_syllable) ||
+           after_syllable.node!=next.node)return;
+    }
     /* The native /aw/ rule adds 4 dB before these phones. Preserve its
      * stress, voice adjustments and transitions, changing both endpoints. */
     const unsigned offsets[]={NUCLEUS_AV_LEFT,NUCLEUS_AV_RIGHT};
