@@ -11,4 +11,12 @@ static inline int32_t reloq61_pitch_limit_exp(int32_t exponent)
     return exponent > 100 ? 100 : exponent;
 }
 
+/* Both English voices still have a small audible fall with the common
+ * limit. Suppress only their positive cumulative exponent, leaving local
+ * accents, phrase endings and rising contours to the language rules. */
+static inline int32_t reloq61_english_pitch_limit_exp(int32_t exponent)
+{
+    return exponent > 0 ? 0 : exponent;
+}
+
 #endif
