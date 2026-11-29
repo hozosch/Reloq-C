@@ -99,9 +99,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
       - uses: actions/download-artifact@v8
         with:
           name: english-explicit-syllables-nvda-dev24
@@ -115,9 +112,6 @@ jobs:
           python3 -B tools/test_reloq_update_restart_probe.py
           python3 -B tools/build_update_restart_candidate.py --baseline baseline/reloq-c-synth-x64-2.1.4-dev24.nvda-addon --source-commit "$GITHUB_SHA" --linux-library eci/libreloq_eci.so --output dist/reloq-c-synth-linux-x64-2.1.4-dev25.nvda-addon
           python3 -B tools/build_update_restart_candidate.py --baseline baseline/reloq-c-synth-x64-2.1.4-dev24.nvda-addon --source-commit "$GITHUB_SHA" --linux-library eci/libreloq_eci.so --probe --output dist/reloq-c-synth-linux-x64-2.1.4-dev25-offline-test.nvda-addon
-          for language in en de; do
-            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-linux-x64-2.1.4-dev25.nvda-addon"), platform="linux")' "$language"
-          done
       - uses: actions/upload-artifact@v7
         with:
           name: restart-prompt-dev25-linda
@@ -125,3 +119,20 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+  linda-integration:
+    needs: linda
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: restart-prompt-dev25-linda
+          path: candidate
+      - name: Verify the Linda driver with a compatible Python
+        run: |
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("candidate/reloq-c-synth-linux-x64-2.1.4-dev25.nvda-addon"), platform="linux")' "$language"
+          done
