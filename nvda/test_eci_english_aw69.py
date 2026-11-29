@@ -59,6 +59,10 @@ def main():
                         before, after = (render(e, [text, EciIndex(8)]) for e in (old, new))
                         assert len(before[0]) == len(after[0]) and before[1] == after[1], (rate, gender, head, text)
                         assert before[0] != after[0], (rate, gender, head, text)
+                        hz = SAMPLE_RATES[rate]
+                        start, end = int(hz * .02), int(hz * .08)
+                        earlier, corrected = rms(before[0], start, end), rms(after[0], start, end)
+                        assert earlier > 0 and .5 < corrected / earlier < .75, (rate, gender, head, text, earlier, corrected)
                         checks += 1
                     for text in ('`vf0 `[.1c]', '`vf0 `[.1c.1ma]', '`vf0 `[.1c.1wa]',
                                  '`vf0 `[.1a.1ri]'):
@@ -68,9 +72,30 @@ def main():
         for e in (old, new):
             for key, value in ((SAMPLE_RATE, 3), (GENDER, 0), (HEAD_SIZE, 50)):
                 e.set_parameter(key, value)
-        for text in ('the law likes statutes', 'claw-white', 'the bee reads',
+        for text in ('the law likes statutes', 'law. reads', 'law, reads',
+                     'claw-white', 'the bee reads',
                      'A clear sentence with different vowel sounds.'):
             assert render(old, [text, EciIndex(9)]) == render(new, [text, EciIndex(9)]), text
+            checks += 1
+        # Full breathiness has no voiced source to reduce; partial breathiness
+        # still needs the correction. Neither setting should alter duration.
+        for breath in (0, 50, 100):
+            for e in (old, new):
+                e.set_parameter(BREATHINESS, breath)
+            before, after = (render(e, ['`vf0 `[.1c.1ya]']) for e in (old, new))
+            assert len(before[0]) == len(after[0])
+            assert (before[0] != after[0]) == (breath < 100), breath
+            checks += 1
+        for e in (old, new):
+            e.set_parameter(BREATHINESS, 0)
+            e.set_parameter(NATIVE_VOLUME, 100)
+        for gender in (0, 1):
+            for e in (old, new):
+                e.set_parameter(GENDER, gender)
+            before, after = (render(e, ['the law reads statutes'])[0] for e in (old, new))
+            old_peak = max(abs(x) for x in array('h', before))
+            new_peak = max(abs(x) for x in array('h', after))
+            assert new_peak <= old_peak and new_peak < 32767, (gender, old_peak, new_peak)
             checks += 1
     finally:
         old.close()
