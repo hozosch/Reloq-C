@@ -576,6 +576,7 @@ int reloq_core_voiced_bank_configure(
         return -1;
     struct reloq_core_voiced_bank next = *bank;
     next.highest_formant = frame->highest_formant;
+    next.top_pole_bypass=clock->samples_per_millisecond<12.0f?frame->top_pole_bypass:0;
     if (reloq_core_prepare_formant(&next.nasal_pole, clock,
                                    &frame->nasal_pole, transition, 0,
                                    NULL, active, next.stable) ||
@@ -620,10 +621,19 @@ int reloq_core_voiced_bank_process(struct reloq_core_voiced_bank *bank,
                                          bank->tracheal_zero_coefficients,
                                          samples, length))
         return -1;
-    for (long f = bank->highest_formant; f >= 2; --f)
-        if (reloq_core_resonator_process(&bank->oral[f - 1],
-                                         samples, length))
-            return -1;
+    for (long f = bank->highest_formant; f >= 2; --f) {
+        if(f==bank->highest_formant && bank->top_pole_bypass>0) {
+            /* Blend one live filter against its own input. This keeps the
+             * glottal phase and histories shared, rather than mixing two
+             * separately synthesised voices. */
+            for(long i=0;i<length;++i) {
+                float original=samples[i];
+                if(reloq_core_resonator_process(&bank->oral[f-1],samples+i,1))return -1;
+                samples[i]+=bank->top_pole_bypass*(original-samples[i]);
+            }
+        } else if (reloq_core_resonator_process(&bank->oral[f - 1],
+                                                samples, length))return -1;
+    }
     return reloq_core_resonator_process(&bank->oral[0], samples, length);
 }
 
@@ -678,6 +688,7 @@ int reloq_core_serial_frame_begin(
     if (!isfinite(entry) || entry < 0.0f)
         return -1;
     result.highest_formant = frame->highest_formant;
+    result.top_pole_bypass=sample_rate<=11025?frame->top_pole_bypass:0;
     int nasal_pair_equal =
         frame->nasal_pole.frequency_hz == frame->nasal_zero.frequency_hz &&
         frame->nasal_pole.bandwidth_hz == frame->nasal_zero.bandwidth_hz;
@@ -1892,6 +1903,16 @@ int reloq_core_voiced_frame_set_av_trim(
     return 0;
 }
 
+/* Crossfade the newly selected parallel frication band with its
+ * predecessor. The bands share the original noise generator and timing. */
+static void headsize_frication_mix(struct reloq_core_frication_bank *bank,
+    int upper,float bypass,float lower_mix)
+{
+    if(!bank||upper<1||upper>=bank->active_formants||bypass<=0)return;
+    bank->stages[upper].input_gain*=1-bypass;
+    bank->stages[upper-1].input_gain*=lower_mix;
+}
+
 static int voiced_frame_render_owned(
     struct reloq_core_voiced_frame_state *state,
     const struct reloq_core_voiced_frame *frame,
@@ -2001,6 +2022,26 @@ static int voiced_frame_render_owned(
         centers[i] = params->tract.oral[i].frequency_hz;
     memcpy(widths,params->af_bandwidths,sizeof widths);
     memcpy(levels,params->af_levels,sizeof levels);
+    float top_bypass=params->tract.top_pole_bypass;
+    int upper=noise->sample_rate==8000?3:4;
+    int fade_noise=top_bypass>0 && upper<noise_count;
+    float lower_mix=1;
+    if(fade_noise) {
+        /* The smaller native model can leave the new channel unplanned.
+         * Inherit its neighbour's envelope, then exchange their gains on
+         * the same noise source instead of mixing unrelated audio. */
+        long lower=levels[upper-1],high=levels[upper];
+        if(lower>high)high=lower;
+        float original=lower>0&&high>0?powf(10.0f,(lower-high)*.05f):0;
+        lower_mix=original*top_bypass;
+        levels[upper-1]=levels[upper]=high;
+        if(widths[upper-1]<=0)widths[upper-1]=1000;
+    }
+    if(fade_noise&&levels[upper]>0&&widths[upper]<=0)widths[upper]=1000;
+    float reference_widths[RELOQ_CORE_FRICATIVE_FORMANTS];
+    long reference_levels[RELOQ_CORE_FRICATIVE_FORMANTS];
+    memcpy(reference_widths,widths,sizeof widths);
+    memcpy(reference_levels,levels,sizeof levels);
     if(shaped)reloq_noise_profile_prepare(&state->noise_profile,noise->sample_rate,
         frame->av_level,params->af_level,params->bypass_level,centers,widths,levels,&noise_count);
     noise->fricatives.shaped_source=shaped;
@@ -2012,6 +2053,7 @@ static int voiced_frame_render_owned(
             noise_count, params->af_level,
             noise->source_offset, noise->af_trim, bypass))
         return -1;
+    if(fade_noise)headsize_frication_mix(&noise->fricatives,upper,top_bypass,lower_mix);
 
     if(shaped && params->af_level) {
         int classic=0;
@@ -2032,11 +2074,14 @@ static int voiced_frame_render_owned(
             struct reloq_core_clock reference_clock=reloq_core_clock_for_rate(11025);
             struct reloq_core_frication_bank reference={0};
             if(!reloq_core_frication_bank_configure(&reference,&reference_clock,original_f,
-                params->af_bandwidths,params->af_levels,state->reference_formants,
-                params->af_level,noise->source_offset,noise->af_trim,bypass))
+                fade_noise?reference_widths:params->af_bandwidths,
+                fade_noise?reference_levels:params->af_levels,state->reference_formants,
+                params->af_level,noise->source_offset,noise->af_trim,bypass)) {
+                if(fade_noise)headsize_frication_mix(&reference,upper,top_bypass,lower_mix);
                 classic=reloq_rate_transfer_prepare_classic_bandwidth(&state->noise_transfer,
                     &reference,&noise->fricatives,&state->noise_profile,noise->sample_rate,
                     params->limit_frication_extension?.18f:1);
+            }
         }
         if(!classic) {
         float mix=params->s_frication?(noise->sample_rate==16000?.25f:.5f):0;

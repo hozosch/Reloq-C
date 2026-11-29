@@ -15,6 +15,7 @@
 #include "reloq_german_lexicon_file.h"
 #include "reloq_german_voice.h"
 #include "reloq_german_voice_defaults.h"
+#include "reloq_headsize_blend.h"
 #include "reloq_german_text.h"
 #include "reloq_session.h"
 #include "reloq_english_voice.h"
@@ -696,7 +697,7 @@ static struct reloq_session *make_text_session(int gender,int head,int rate)
          * independent AF compensation preserves the accepted S/Z level. */
         c.glottal_reference_rate=11025;
         c.frication_reference_rate=16000;
-        c.reference_formants=head<=(gender?40:30)?4:5;
+        c.reference_formants=reloq_headsize_reference_formants(gender,head,c.sample_rate);
     }
     if(gender) {c.source_offset=head<30?5:3;c.av_trim=-3;c.af_trim=-7;}
     if(c.sample_rate==8000 && head<=(gender?40:30) && !(gender && head<30))

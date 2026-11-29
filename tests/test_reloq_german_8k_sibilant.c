@@ -5,12 +5,14 @@
 #include <stdint.h>
 #include <stdio.h>
 
-struct observed {int expected_a3,found,frames;};
+struct observed {int expected_a3,found,frames,quiet_closure;};
 static int span(void *context,int32_t from,int32_t to,
     const struct reloq61_curve c[62],int32_t volume)
 {
     struct observed *o=context;(void)volume;
     o->frames+=to-from;
+    if(c[8].val_l==0 && c[8].val_r==0 && c[37].val_l==0 && c[37].val_r==0)
+        o->quiet_closure=1;
     if(c[8].val_l>0 && c[37].val_l==o->expected_a3 &&
        c[37].val_r==o->expected_a3 &&
        c[15].val_l==3600 && c[15].val_r==3600)o->found=1;
@@ -28,6 +30,7 @@ static void check(const char *text,int head,int target)
     assert(!reloq61_generate(&q,&r)&&!r.error&&!r.unsupported&&o.frames);
     if(!o.found)fprintf(stderr,"missing A3F=%d F3=3600: %s head=%d\n",target,text,head);
     assert(o.found);
+    if(target>=52)assert(o.quiet_closure);
 }
 int main(void)
 {
@@ -37,7 +40,11 @@ int main(void)
         check("`[.1zA]",heads[i],50);
         check("Wasser.",heads[i],48);
         check("Susi.",heads[i],50);
+        check("`[.1tA]",heads[i],52);
+        check("`[.1dA]",heads[i],55);
+        check("Tasse.",heads[i],52);
+        check("Dame.",heads[i],55);
     }
-    puts("German 8-kHz s/z: active third frication pole and bounded F3");
+    puts("German 8-kHz s/z/t/d: active third frication pole and bounded F3");
     return 0;
 }

@@ -24,7 +24,8 @@ def intonation_policy(language,name,body):
     """Apply product question policy after phonetic timing is established."""
     if language in ('enus61','engb61','dede61','ptbr','eses61','esmx61','frfr61','itit61') and name=='insert_f0':
         offset=-32 if language in ('eses61','esmx61','frfr61','itit61') else -40
-        limiter='reloq61_english_pitch_limit_exp' if language in ('enus61','engb61') else 'reloq61_pitch_limit_exp'
+        limiter=('reloq61_english_pitch_limit_exp' if language in ('enus61','engb61') else
+                 'reloq61_german_pitch_limit_exp' if language=='dede61' else 'reloq61_pitch_limit_exp')
         marker=f'    r0 = (ARG((int32_t)AT(int32_t, {offset})), ARG(FIELD(0)), CALL(fixed_exp, 2));'
         assert body.count(marker)==2
         body=('#include "reloq61_pitch_declination.h"\n'+body.replace(marker,

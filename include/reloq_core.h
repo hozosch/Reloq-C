@@ -151,6 +151,7 @@ struct reloq_core_voiced_bank {
     float tracheal_zero_coefficients[3];
     long highest_formant; /* 0..8; F1 is always evaluated */
     int stable;
+    float top_pole_bypass; /* 0=normal; transition-only crossfade */
 };
 struct reloq_core_formant {
     float frequency_hz;
@@ -163,6 +164,7 @@ struct reloq_core_voiced_formants {
     struct reloq_core_formant tracheal_pole;
     struct reloq_core_formant tracheal_zero;
     long highest_formant; /* 1..8 for active voicing */
+    float top_pole_bypass; /* 0=normal; transition-only crossfade */
 };
 /* Prepare the serial bank for a frame in Hz. A changed frame uses the
  * reference's three-step coefficient transition, including normalized
