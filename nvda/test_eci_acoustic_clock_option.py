@@ -22,10 +22,18 @@ def main():
     parser.add_argument('--library', type=Path, required=True)
     library = parser.parse_args().library
     checks = 0
-    reference=json.loads((ROOT/'tests/data/legacy_acoustic_clock.json').read_text())
+    reference=json.loads((ROOT/'tests/data/accepted_220_acoustic_clock.json').read_text())
+    legacy=json.loads((ROOT/'tests/data/legacy_acoustic_clock.json').read_text())
+    assert reference['sample_rate']==legacy['sample_rate']
+    assert reference['window_samples']==legacy['window_samples']
+    assert len(reference['cases'])==len(legacy['cases'])
     with tempfile.TemporaryDirectory(prefix='reloq-clock-option-') as folder:
         path=Path(folder)/'speech.wav'
-        for case in reference['cases']:
+        for case, old in zip(reference['cases'],legacy['cases']):
+            # The accepted pitch declination changes the waveform. Continue
+            # to check the original durations independently of that change.
+            for key in ('text','dialect','speed','gender','samples'):
+                assert case[key]==old[key],(key,case[key],old[key])
             capture(library,False,case['text'],case['speed'],path,want_phones=False,
                     dialect=case['dialect'],gender=case['gender'],acoustic_clock=0)
             with wave.open(str(path),'rb') as speech:
