@@ -1,0 +1,59 @@
+name: Verify aw and or for delivered NVDA build
+on:
+  push:
+    branches: [codex/issue69-aw-or-check-20261129]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: mltony/nvda-phonetic-punctuation
+          ref: v3.0.8
+          path: earcons-upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue69-aw-or-22-dev2-windows
+          run-id: 46319159266
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: actions/download-artifact@v8
+        with:
+          name: headsize-lower-8k-dev34-windows
+          run-id: 46312651131
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue69-aw-22-dev1-windows
+          run-id: 46316175454
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Unpack verified add-ons
+        shell: pwsh
+        run: |
+          python -c "import zipfile; files=[('candidate/dist/reloq-c-synth-x64-2.2.0-dev2.nvda-addon','candidate/unpacked'),('baseline/dist/reloq-c-synth-x64-2.1.4-dev34.nvda-addon','baseline/unpacked'),('previous/dist/reloq-c-synth-x64-2.2.0-dev1.nvda-addon','previous/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract add-ons' }
+      - name: Check general aw and rhotic or contexts
+        shell: pwsh
+        run: |
+          $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item baseline/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dev1 = (Get-Item previous/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_english_aw69.py --library $dll --baseline $old --previous $dev1
+          if ($LASTEXITCODE -ne 0) { throw 'American English aw/or comparison failed' }
+          python -B nvda/test_eci_english_explicit_syllables.py --library $dll --baseline $old
+          if ($LASTEXITCODE -ne 0) { throw 'English syllable regression' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/dist/reloq-c-synth-x64-2.1.4-dev34.nvda-addon --candidate candidate/dist/reloq-c-synth-x64-2.2.0-dev2.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA update identity failed' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon candidate/dist/reloq-c-synth-x64-2.2.0-dev2.nvda-addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA transport integration failed' }
