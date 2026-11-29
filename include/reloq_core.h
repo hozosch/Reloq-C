@@ -496,6 +496,9 @@ struct reloq_core_noise_frame {
     float bypass_attenuation_db; /* requested wideband colour; default zero */
     int s_frication; /* 0: other phone, 1: current s/z/t, 2: German legacy */
     int limit_frication_extension; /* Keep Presence, reduce the added upper AF power. */
+    /* The parallel noise bank can extend past the serial voiced tract.
+     * Zero preserves the numeric frame's original formant count. */
+    int minimum_fricative_formants;
 };
 struct reloq_core_noise_frame_state {
     struct reloq_core_clock clock;

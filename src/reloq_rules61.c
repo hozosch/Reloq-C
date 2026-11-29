@@ -11,6 +11,7 @@
 #include "reloq_cp1252.h"
 #include "reloq_utf8.h"
 #include "reloq_voice_controls.h"
+#include "reloq_headsize.h"
 #include "reloq_voice_filter.h"
 #include "reloq_wordseg.h"
 #include "reloq_eci.h"
@@ -1787,6 +1788,7 @@ static void word_voice_frame(const struct rule_plan *s,const struct rule_span *f
         if(m->breathiness==100)c[2]=0;
     }
 }
+
 static double pitch_ratio(int target,int native_baseline)
 {
     double baseline=reloq_voice_pitch_f0_scale(native_baseline);
@@ -2018,18 +2020,25 @@ static int render_until(struct rule_plan *s,int64_t limit)
         if(memcmp(&p->model,&voice->model,sizeof p->model)) {
             p->model=voice->model;
             int head=p->model.head_size,gender=p->model.gender;
-            long source=gender?(head<30?5:3):4;
-            if(p->model.sample_rate==8000&&head<=(gender?40:30)&&!(gender&&head<30))source=7;
-            unsigned reference=p->model.sample_rate>=16000?(head<=(gender?40:30)?4u:5u):0;
+            long source=reloq_headsize_source_offset(gender,head,(int)p->model.sample_rate);
+            unsigned reference=p->model.sample_rate>=16000?5u:0;
             if(reloq_session_source_levels(s->session,source,gender?-3:-5,6,gender?-7:0,reference)) {
                 p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
             }
         }
         reloq_german_voice_model_frame(&p->model,controls);
+        reloq_headsize_smooth(p->model.head_size,p->model.gender,p->model.sample_rate,controls);
         struct reloq_core_voiced_frame frame;
-        if(reloq_frame_adapter_map(controls,reloq_german_voice_model_formants(&p->model),&frame)) {
+        long formants=reloq_german_voice_model_formants(&p->model);
+        if(p->model.sample_rate<16000)formants=p->model.sample_rate==8000?4:5;
+        if(reloq_frame_adapter_map(controls,formants,&frame)) {
             p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
         }
+        frame.noise.minimum_fricative_formants=p->model.sample_rate==8000?4:5;
+        const int legacy_noise_count=(p->model.head_size<=(p->model.gender?40:30)?4:5)-
+            (p->model.sample_rate==8000?1:0);
+        for(int i=legacy_noise_count;i<frame.noise.minimum_fricative_formants;++i)
+            if(frame.noise.af_bandwidths[i]<=0)frame.noise.af_bandwidths[i]=1000;
         frame.noise.s_frication=controls[8]>0&&(controls[38]>controls[37]+10||controls[39]>controls[37]+10);
         if(s->retracted_filter) {
             /* Castilian and Greek share an acoustic core. Their /s/ can have

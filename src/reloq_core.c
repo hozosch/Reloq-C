@@ -1904,6 +1904,8 @@ static int voiced_frame_render_owned(
         frame->glottal_profile < 0 || frame->glottal_profile > 35 ||
         !isfinite(frame->noise.duration_ms) ||
         frame->noise.duration_ms <= 0.0f ||
+        frame->noise.minimum_fricative_formants < 0 ||
+        frame->noise.minimum_fricative_formants > RELOQ_CORE_FRICATIVE_FORMANTS ||
         !isfinite(frame->noise.bypass_attenuation_db) ||
         frame->noise.bypass_attenuation_db<0 || frame->noise.bypass_attenuation_db>12 ||
         state->noise.frames_rendered == SIZE_MAX)
@@ -1997,10 +1999,21 @@ static int voiced_frame_render_owned(
     if(state->noise_transfer.trial_profile && !state->rate_transfer.trial_profile &&
        state->glottal_reference_rate>0 && state->reference_formants>=1 &&
        state->reference_formants<=5)noise_count=(long)state->reference_formants;
+    const long previous_noise_count=noise_count;
+    if(params->minimum_fricative_formants>noise_count &&
+       params->minimum_fricative_formants<=RELOQ_CORE_FRICATIVE_FORMANTS)
+        noise_count=params->minimum_fricative_formants;
+    unsigned noise_reference_formants=state->reference_formants;
+    if(noise_reference_formants && params->minimum_fricative_formants>(int)noise_reference_formants &&
+       params->minimum_fricative_formants<=5)
+        noise_reference_formants=(unsigned)params->minimum_fricative_formants;
+    noise->clock.noise_reference_formants=noise_reference_formants;
     for (int i = 0; i < RELOQ_CORE_FRICATIVE_FORMANTS; ++i)
         centers[i] = params->tract.oral[i].frequency_hz;
     memcpy(widths,params->af_bandwidths,sizeof widths);
     memcpy(levels,params->af_levels,sizeof levels);
+    for(long i=previous_noise_count;i<noise_count;++i)
+        if(widths[i]<=0)widths[i]=1000;
     if(shaped)reloq_noise_profile_prepare(&state->noise_profile,noise->sample_rate,
         frame->av_level,params->af_level,params->bypass_level,centers,widths,levels,&noise_count);
     noise->fricatives.shaped_source=shaped;
@@ -2032,7 +2045,7 @@ static int voiced_frame_render_owned(
             struct reloq_core_clock reference_clock=reloq_core_clock_for_rate(11025);
             struct reloq_core_frication_bank reference={0};
             if(!reloq_core_frication_bank_configure(&reference,&reference_clock,original_f,
-                params->af_bandwidths,params->af_levels,state->reference_formants,
+                widths,levels,noise_reference_formants,
                 params->af_level,noise->source_offset,noise->af_trim,bypass))
                 classic=reloq_rate_transfer_prepare_classic_bandwidth(&state->noise_transfer,
                     &reference,&noise->fricatives,&state->noise_profile,noise->sample_rate,
