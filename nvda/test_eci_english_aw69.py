@@ -44,6 +44,7 @@ def main():
                     'claw-wrench', 'jaw-rope', 'yaw-yaw', 'raw-ribbed',
                     'straw-yarder', 'saw-wrest', 'saw-wrack', 'saw red',
                     'raw yellow', 'draw your', 'law review', 'straw reef',
+                    'law remember', 'saw repeat', 'draw resolve', 'strawyard',
                     '`vf0 `[.0c.1ri]', '`vf0 `[.2c.1rA]', '`vf0 `[.1cya]',
                     '`vf0 `[.1lc.1ri.0zA]', '`vf0 `[.1c.1rA]')
         for text in examples:
@@ -53,6 +54,35 @@ def main():
             assert before[0] != after[0], (text, 'aw level was not changed')
             assert after == render(previous, [text, EciIndex(7)]), (text, 'aw changed since dev1')
             assert phonemes(old, text) == phonemes(new, text), (text, 'phonemes')
+            checks += 1
+
+        # Exercise the context as a rule rather than relying on particular
+        # words: vary the onset, primary/secondary stress, next phone and
+        # following vowel. ECI requires at least one primary stress per tag.
+        for onset in ('', 'l', 'dr', 'st'):
+            for stress, next_stress in ((0, 1), (1, 1), (1, 2), (2, 1)):
+                for following in ('r', 'y'):
+                    for vowel in ('a', 'i', 'u'):
+                        text = f'`vf0 `[.{stress}{onset}c.{next_stress}{following}{vowel}]'
+                        before, after, prior = (render(e, [text]) for e in (old, new, previous))
+                        assert before[0] != after[0] and after == prior, (text, 'general aw context')
+                        checks += 1
+            for vowel in ('a', 'i', 'u'):
+                text = f'`vf0 `[.1{onset}c.0y{vowel}]'
+                before, after, prior = (render(e, [text]) for e in (old, new, previous))
+                assert before[0] != after[0] and after == prior, (text, 'unstressed y')
+                checks += 1
+
+        # In one continuous utterance, both decisions must apply: the /aw/
+        # in "law" retains dev1's correction, while the rhotic /or/ later
+        # in the following word keeps the pre-fix sound.
+        for text in ('law reform', 'law reporter'):
+            before, after, prior = (render(e, [text])[0] for e in (old, new, previous))
+            assert len(before) == len(after) == len(prior), text
+            aw = slice(int(16000 * .10) * 2, int(16000 * .20) * 2)
+            or_part = slice(int(16000 * .50) * 2, int(16000 * .60) * 2)
+            assert before[aw] != after[aw] == prior[aw], (text, 'aw')
+            assert before[or_part] == after[or_part] != prior[or_part], (text, 'or')
             checks += 1
 
         # Check voiced and unaffected paths across the rates and the head-size
