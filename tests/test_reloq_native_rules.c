@@ -14,7 +14,7 @@ struct pitch_plan {
     int32_t max_diplophonia,max_aspiration;
     unsigned glottal_onsets;int glottal_active;
     int32_t aj_to_und_start,aj_to_und_end,continuous_until;
-    int i_e_r_target,i_e_target,unstressed_er_target,initial_s_nasal_target,final_a_target,comma_a_transition,kamera_a_target,oe_er_target,oe_r_lowered,weak_verb_rise,direct_weak_verb_fall,j_glide_target,ei_glide_target,j_onset_target;
+    int i_e_r_target,i_e_target,unstressed_er_target,initial_s_nasal_target,final_a_target,comma_a_transition,kamera_a_target,oe_er_target,oe_r_lowered,j_glide_target,ei_glide_target,j_onset_target;
     unsigned r_phase_mask,r_phase_anywhere;
     int r_continuous,r_medial;
 };
@@ -23,8 +23,6 @@ static int span(void *context,int32_t from,int32_t to,
 {
     struct pitch_plan *p=context;(void)from;(void)to;(void)volume;
     int32_t a=c[1].val_l,b=c[1].val_r;
-    if(a==968&&b==990)p->weak_verb_rise=1;
-    if(a==968&&b==751)p->direct_weak_verb_fall=1;
     if((a||b)&&(!p->count||a!=p->pair[p->count-1][0]||b!=p->pair[p->count-1][1])) {
         assert(p->count<2048);p->pair[p->count][0]=a;p->pair[p->count++][1]=b;
     }
@@ -396,9 +394,20 @@ static unsigned german_postfocus_melody(void)
     struct reloq61_request q=request(0x40000,"Der Task wird mit Administratorberechtigungen erstellt.");
     struct reloq61_result result={0};q.context=&p;
     assert(!reloq61_generate(&q,&result)&&!result.error&&!result.unsupported);
-    /* The earlier planner proceeds from the preceding postnuclear target to
-     * the falling phrase tone, without the extra high target on the verb. */
-    assert(!p.weak_verb_rise&&p.direct_weak_verb_fall);
+    /* After the main accent, the earlier planner falls directly to the
+     * phrase tone, without the extra high target on the weak verb. Check
+     * the shape, rather than exact F0 values: the accepted German
+     * declination limit changes the numerical endpoints. */
+    assert(p.count);
+    size_t peak=0;
+    for(size_t i=1;i<p.count;++i)
+        if(p.pair[i][1]>p.pair[peak][1])peak=i;
+    unsigned falls=0;
+    for(size_t i=peak+1;i<p.count;++i) {
+        assert(p.pair[i][1]<=p.pair[i][0]);
+        if(p.pair[i][1]<p.pair[i][0])++falls;
+    }
+    assert(falls>=2);
     return 1;
 }
 static unsigned german_question_contours(void)

@@ -9,6 +9,7 @@ from test_eci_german_clock_native import render
 
 TEXTS = {
     0x40000: ('`vf0 `[.1a]', '`vf0 `[.1sA]', '`vf0 `[.1tA]',
+              'Der Task wird mit Administratorberechtigungen erstellt.',
               'Die Sprecherin liest eine längere Geschichte vor.'),
     0x10000: ('`vf0 `[.1c.1ri]', '`vf0 `[.1pcrt]',
               'The law reads statutes. The law reform is complete.'),

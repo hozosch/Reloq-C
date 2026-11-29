@@ -468,10 +468,20 @@ static int wordseg_initialism_plural_spr(int language,const unsigned char *word,
     size_t suffix_n=strlen(suffix),used=0;
     for(size_t i=0;i<count;++i) {
         size_t part_n=(size_t)(ends[i]-parts[i]);
-        size_t need=part_n+1+(i+1==count?suffix_n:0)+(i?1:0);
+        int resyllabify=english&&i+1==count&&strchr("sSzZ",last)!=NULL;
+        size_t need=part_n+1+(i+1==count?suffix_n:0)+(i?1:0)+(resyllabify?2:0);
         if(need>=capacity-used)return 0;
         if(i)out[used++]=' ';
-        memcpy(out+used,parts[i],part_n);used+=part_n;
+        if(resyllabify) {
+            /* The generated pronunciation is a phonetic tag. Preserve the
+             * natural syllable boundary before the letter name's final
+             * sibilant, so the plural sounds like ordinary "esses/exes".
+             * User-supplied tags and dictionary entries remain untouched. */
+            memcpy(out+used,parts[i],part_n-1);used+=part_n-1;
+            out[used++]='.';out[used++]='0';out[used++]=(unsigned char)last;
+        } else {
+            memcpy(out+used,parts[i],part_n);used+=part_n;
+        }
         if(i+1==count){memcpy(out+used,suffix,suffix_n);used+=suffix_n;}
         out[used++]=']';
     }

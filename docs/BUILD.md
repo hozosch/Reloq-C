@@ -51,7 +51,7 @@ Der Paketbau prüft das x64-PE-Format, übernimmt Treiber und Daten und fragt di
 
 Die Versionshinweise beschreiben jeweils die Änderungen seit der unmittelbar vorhergehenden Veröffentlichung. Unveränderte bekannte Einschränkungen und Umstiegshinweise können separat genannt werden.
 
-Der aktuelle Paketstand ist 2.2.0. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/2.2.0.md). Die C-Kernversion wird beim Laden im NVDA-Protokoll ausgegeben; damit lässt sich prüfen, welche DLL tatsächlich aktiv ist.
+Der aktuelle Paketstand ist 2.2.0. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/2.2.0.md). Die Paketversion steht im Add-on-Manager; bei Release-Builds nennt `doc/source.json` außerdem den Quellstand. Der von der ECI-Schnittstelle gemeldete Versionswert muss nicht der Paketversion entsprechen.
 
 ## Linux: Speech-Dispatcher-Modul und Linda-Add-on
 

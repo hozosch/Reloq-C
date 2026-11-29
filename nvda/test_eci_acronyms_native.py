@@ -16,7 +16,8 @@ def main():
     for dialect in (0x10000, 0x10001, 0x40000, 0x120000):
         plurals = ('CDs', 'DVDs', 'ROMs', 'IDs', 'PDFs', 'URLs')
         if dialect in (0x10000, 0x10001):
-            plurals += ('PACs', 'FAQs', 'SMSs', 'SOSes', 'NASAs', 'RAMs')
+            plurals += ('PACs', 'FAQs', 'SMSs', 'SMSes', 'FXs', 'FXes',
+                        'XXs', 'BSs', 'KXs', 'SOSes', 'NASAs', 'RAMs')
         elif dialect == 0x40000:
             plurals += ('AGBs', 'USBs', 'LKWs', 'WLANs', 'KIs')
         engine = DirectEciEngine(args.library.resolve(), dialect=dialect, encoding='utf8', native_voice=True)
@@ -42,6 +43,9 @@ def main():
                 examples = {'CDs':'C Dees', 'DVDs':'D V Dees', 'ROMs':'roms',
                             'IDs':'Eye Dees', 'PDFs':'P D Effs', 'URLs':'U R Els',
                             'PACs':'packs', 'FAQs':'facks', 'SMSs':'S M Esses',
+                            'SMSes':'S M Esses', 'FXs':'F Exes', 'FXes':'F Exes',
+                            'XXs':'X Exes', 'BSs':'B Esses', 'KXs':'K Exes',
+                            'SMSs work':'S M Esses work',
                             'super PACs':'super packs'}
                 sentence = ('She was also outspent on TV advertising, with a flood of ads '
                             'from left-leaning PACs and super PACs pushing support for Colom.')
