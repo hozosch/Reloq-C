@@ -22,6 +22,14 @@ def binding(language,name):
 
 def intonation_policy(language,name,body):
     """Apply product question policy after phonetic timing is established."""
+    if language in ('enus61','engb61','dede61','ptbr','eses61','esmx61','frfr61','itit61') and name=='insert_f0':
+        offset=-32 if language in ('eses61','esmx61','frfr61','itit61') else -40
+        limiter=('reloq61_english_pitch_limit_exp' if language in ('enus61','engb61') else
+                 'reloq61_german_pitch_limit_exp' if language=='dede61' else 'reloq61_pitch_limit_exp')
+        marker=f'    r0 = (ARG((int32_t)AT(int32_t, {offset})), ARG(FIELD(0)), CALL(fixed_exp, 2));'
+        assert body.count(marker)==2
+        body=('#include "reloq61_pitch_declination.h"\n'+body.replace(marker,
+            f'    AT(int32_t, {offset}) = {limiter}(AT(int32_t, {offset}));\n'+marker))
     if language=='enus61' and name=='insert_f0':
         marker=('    DROP(3);\n    AT(int32_t, -52) = (r0);\n'
                 '    if (AT(int32_t, -52) == 0) goto L1894;')
@@ -47,3 +55,21 @@ def intonation_policy(language,name,body):
         'extern void reloq61_english_question_tones(void *, int32_t, int16_t,\n'
         '    int16_t *, int16_t *);\n')
     return declaration+body.replace(marker,hook)
+
+
+def syllable_policy(language,name,body):
+    """Keep the productive trans- boundary in native English syllables."""
+    if language not in ('enus61','engb61') or name!='assign_eng_syll_init_con':
+        return body
+    entry='    memcpy(base + 16, &p2, 4);\n'
+    assert body.count(entry)==1
+    body=body.replace(entry,entry+
+        '    const int32_t reloq_previous_syllable=reloq61_english_previous_syllable(state,p2);\n')
+    marker=('    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);\n'
+            '    RELOQ_RULE_RETURN(0);')
+    assert body.count(marker)==1
+    return ('#include "reloq61_english_word_edges.h"\n'+body.replace(marker,
+        '    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);\n'
+        '    reloq61_english_explicit_syllable(state,p1,p2,reloq_previous_syllable);\n'
+        '    reloq61_english_trans_syllable(state,p2);\n'
+        '    RELOQ_RULE_RETURN(0);'))

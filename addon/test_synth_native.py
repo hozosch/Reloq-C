@@ -31,6 +31,8 @@ def main():
     parser.add_argument("--addon", type=Path, help="Test this exact existing package without rebuilding its translations")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--spelling-only", action="store_true", help="Run the NVDA Unicode-spelling checks only")
+    parser.add_argument("--earcons-source", type=Path, help="Test interoperability with the actual Earcons and Speech Rules source")
+    parser.add_argument("--earcons-only", action="store_true", help="Only run Earcons interoperability checks")
     args = parser.parse_args()
     library = args.library.resolve()
     loader = ctypes.WinDLL if sys.platform == "win32" else ctypes.CDLL
@@ -117,12 +119,12 @@ def main():
             api = speech_api(driver, lambda sequence: (submitted_times.append(time.perf_counter()),
                 received.append(sequence), driver.speak(sequence)))
 
-            def run(sequence, *, first_only=False, level=0):
+            def run(sequence, *, first_only=False, level=0, speaker=None, allow_empty=False):
                 done.clear(); first.clear(); first_times.clear()
                 submitted_times.clear(); native_times.clear(); native_pcm_times.clear()
                 start = time.perf_counter()
                 before = {id(p): len(p.buffers) for p in players}
-                api.speak(sequence, symbolLevel=level)
+                (speaker or api.speak)(sequence, symbolLevel=level)
                 if first_only:
                     assert first.wait(20), (sequence[:1], errors)
                     elapsed = (first_times[0] - start) * 1000
@@ -137,7 +139,7 @@ def main():
                     raise errors[-1]
                 pcm = b"".join(block for player in players
                     for block in player.buffers[before.get(id(player), 0):])
-                assert pcm, "no real PCM reached WavePlayer"
+                assert pcm or allow_empty, "no real PCM reached WavePlayer"
                 return pcm
 
             try:
@@ -156,6 +158,12 @@ def main():
                 speech_dictionary = api.speak.__globals__['speechDictHandler']
                 with mock.patch.dict(sys.modules, {'speechDictHandler': speech_dictionary,
                                                    'characterProcessing': api.symbols}):
+                    if args.earcons_source:
+                        from test_earcons_interop import check_earcons
+                        report['checks'] += check_earcons(module, api, driver, run, args.earcons_source)
+                        if args.earcons_only:
+                            print('NVDA Earcons interoperability passed:', report['checks'], 'checks')
+                            return
                     # Real NVDA symbol processing may insert the spoken word
                     # "Fragezeichen" after the subject in an inverted question.
                     for level in (0, 300):

@@ -28,7 +28,7 @@ PROVIDER_LINK := $(PROVIDER_OPT) $(PROVIDER_LTO) -fno-strict-aliasing -ffp-contr
 RULES61 := ../vendor/openevv61/build/release/libreloq61.a
 RULES61_WIN := ../vendor/openevv61/$(WINDOWS_RULE_BUILD)/libreloq61.a
 RULES61_ANDROID := ../vendor/openevv61/build/android-arm64/libreloq61.a
-RULES61_SOURCES := $(wildcard ../vendor/openevv61/src/*.c ../vendor/openevv61/src/*/*.c ../vendor/openevv61/src/*/*/*.c ../vendor/openevv61/src/*/*.h ../vendor/openevv61/src/*/*/*.h ../vendor/openevv61/include/*.h ../vendor/openevv61/lang/*/*.c ../vendor/openevv61/lang/*/*.h) ../vendor/openevv61/Makefile.native
+RULES61_SOURCES := $(wildcard ../vendor/openevv61/src/*.c ../vendor/openevv61/src/*.h ../vendor/openevv61/src/*/*.c ../vendor/openevv61/src/*/*/*.c ../vendor/openevv61/src/*/*.h ../vendor/openevv61/src/*/*/*.h ../vendor/openevv61/include/*.h ../vendor/openevv61/lang/*/*.c ../vendor/openevv61/lang/*/*.h) ../vendor/openevv61/Makefile.native
 RULES61_SOURCES += $(wildcard ../vendor/openevv61/rom/*/*.c ../vendor/openevv61/rom/*/*.h ../vendor/openevv61/rom/*/*.inc)
 RULES61_SOURCES += ../src/reloq_voice_filter.c ../include/reloq_voice_filter.h
 RULES61_SOURCES += ../include/reloq_voice_controls.h
@@ -146,6 +146,12 @@ test_win32_task_start: ../tests/test_win32_task_start.c ../tests/win32_task_mock
 
 test_provider_licence_start: ../tests/test_provider_licence_start.c ../vendor/openevv61/src/eci/api/eci_dllobj.c
 	$(CC) $(CFLAGS) -Wno-attributes $(SECTIONS) -I../vendor/openevv61/src/port -I../vendor/openevv61/src/eci/synth -I../vendor/openevv61/src/eci/queue -I../vendor/openevv61/src/eci/util -I../vendor/openevv61/src/eci/lang -I../vendor/openevv61/src/eci/api -I../vendor/openevv61/src/delta $^ -pthread -Wl,--gc-sections -o $@
+
+test_reloq_german_8k_sibilant: ../tests/test_reloq_german_8k_sibilant.c $(OBJECTS) $(RULES61)
+	$(CC) $(filter-out -Werror,$(CFLAGS)) $(PROVIDER_LINK) -I../vendor/openevv61/include $< $(OBJECTS) $(RULES61) -pthread -Wl,--gc-sections -lm -o $@
+
+eci_german_8k_sibilant_probe.exe: ../tests/test_reloq_german_8k_sibilant.c ../src/reloq_german_lexicon.c ../src/reloq_german_spr.c reloq_eci_fixed_math.c $(RULES61_WIN)
+	$(WINDOWS_CC) $(filter-out -Werror,$(WINDOWS_CFLAGS)) $(PROVIDER_LINK) $(SECTIONS) -I../include -I../vendor/openevv61/include $^ $(WINDOWS_LDFLAGS) -Wl,--gc-sections -lm -o $@
 
 test_reloq_native_rules: ../tests/test_reloq_native_rules.c $(OBJECTS) $(RULES61)
 	$(CC) $(filter-out -Werror,$(CFLAGS)) $(PROVIDER_LINK) -I../vendor/openevv61/include $< $(OBJECTS) $(RULES61) -pthread -Wl,--gc-sections -lm -o $@

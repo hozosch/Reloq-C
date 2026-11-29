@@ -9,6 +9,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections import OrderedDict, deque
 import ctypes
+import inspect
 import json
 import math
 from pathlib import Path
@@ -63,6 +64,61 @@ _BUILTIN_BOUNDARY = re.compile(r"(?=[A-Z])(?<=[a-z])|(?=[A-Z][a-z])(?<=[A-Z])|(?
 
 class _SpeechPreparationMarker(SynthCommand):
     """Identify our private sequence even if a later filter copies it."""
+
+
+class _EarconsPaddingMarker(SynthCommand):
+    """Identify a trailing space inserted by Earcons and Speech Rules."""
+
+
+_earcons_padding_code = {}
+_EARCONS_ADDON = 'globalPlugins.phoneticPunctuation.phoneticPunctuation'
+_EARCONS_PADDING = re.compile(r"\bnewSequence\s*=\s*newSequence\s*\+\s*\[\s*['\"] ['\"]\s*\]")
+
+
+def _earcons_appended_space(sequence):
+    """Recognize the add-on's unconditional padding, not a user's space.
+
+    Earcons passes a fresh list to NVDA while its preSpeak frame is active.
+    Check both that frame and the known padding expression: an unrelated
+    one-character utterance is indistinguishable once this context is lost.
+    """
+    if not sequence or sequence[-1] != ' ':
+        return False
+    plugin = sys.modules.get(_EARCONS_ADDON)
+    pre_speak = getattr(plugin, 'preSpeak', None)
+    code = getattr(pre_speak, '__code__', None)
+    if code is None:
+        return False
+    verified = _earcons_padding_code.get(code)
+    if verified is None:
+        try:
+            verified = bool(_EARCONS_PADDING.search(inspect.getsource(pre_speak)))
+        except (OSError, TypeError):
+            verified = False
+        _earcons_padding_code[code] = verified
+    frame = None
+    try:
+        frame = sys._getframe(1)
+        while frame is not None:
+            if frame.f_code is code:
+                produced = frame.f_locals.get('newSequence')
+                if produced is not sequence and produced != sequence:
+                    return False
+                if verified:
+                    return True
+                # If the add-on was installed without readable source, a
+                # direct input plus exactly one trailing space is still an
+                # unambiguous case. Leave transformed sequences untouched.
+                incoming = frame.f_locals.get('speechSequence')
+                return (isinstance(incoming, (list, tuple)) and
+                        len(produced) == len(incoming) + 1 and
+                        list(produced[:-1]) == list(incoming))
+            frame = frame.f_back
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        return False
+    finally:
+        del frame
+    return False
 
 
 def _is_isolated_unicode(sequence):
@@ -362,6 +418,7 @@ class SynthDriver(BaseSynthDriver):
         self._applied_segmentation = (False, False, False)
         self._wordseg_keys = None
         self._speech_preparation_marker = _SpeechPreparationMarker()
+        self._earcons_padding_marker = _EarconsPaddingMarker()
         self._word_segmenters = {}
         import globalVars
         self._imported_dictionaries = ImportedDictionaries(globalVars.appArgs.configPath)
@@ -425,7 +482,8 @@ class SynthDriver(BaseSynthDriver):
         from synthDriverHandler import getSynth
         if getSynth() is not self:
             return sequence
-        needs_processing = (self._voiceTags or self._wordSegmentation or self._camelCase or
+        earcons_padding = _earcons_appended_space(sequence)
+        needs_processing = (earcons_padding or self._voiceTags or self._wordSegmentation or self._camelCase or
                             self._imported_dictionaries.records or
                             self._has_spelled_unicode(sequence) or _is_isolated_unicode(sequence) or
                             any(isinstance(item, str) and _BUILTIN_BOUNDARY.search(item) for item in sequence))
@@ -433,6 +491,8 @@ class SynthDriver(BaseSynthDriver):
             return sequence
         # A marker survives another filter's normal list copy, while keeping
         # the caller's own list separate from our later in-place edit.
+        if earcons_padding:
+            return [self._speech_preparation_marker, *sequence[:-1], self._earcons_padding_marker, sequence[-1]]
         return [self._speech_preparation_marker, *sequence]
 
     def _protect_before_speech(self, speechSequence, symbolLevel=None, **_kwargs):
@@ -442,8 +502,25 @@ class SynthDriver(BaseSynthDriver):
         if not isinstance(speechSequence, list) or not any(item is marker for item in speechSequence):
             return
         prepared = [item for item in speechSequence if item is not marker]
+        padding = (len(prepared) >= 2 and prepared[-2] is self._earcons_padding_marker and prepared[-1] == ' ')
+        if padding:
+            del prepared[-2:]
         prepared = self._preserve_spelled_unicode(prepared, symbolLevel)
-        speechSequence[:] = self._protect_tags(prepared, symbolLevel=symbolLevel)
+        prepared = self._protect_tags(prepared, symbolLevel=symbolLevel)
+        if padding:
+            # Retain a raw space for other NVDA listeners, while marking it as
+            # context for this synthesizer. Explicit spelling mode must not
+            # apply to the add-on's trailing space.
+            spelling = False
+            for item in prepared:
+                if isinstance(item, CharacterModeCommand):
+                    spelling = bool(item.state)
+            if spelling:
+                prepared.append(CharacterModeCommand(False))
+            prepared.extend((SegmentationGuard(True), ' ', SegmentationGuard(False)))
+            if spelling:
+                prepared.append(CharacterModeCommand(True))
+        speechSequence[:] = prepared
 
     @staticmethod
     def _has_spelled_unicode(sequence):

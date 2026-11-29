@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   version:
     runs-on: ubuntu-24.04
@@ -328,6 +329,56 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - uses: actions/checkout@v7
+        if: needs.version.outputs.value == '2.2.0'
+        with:
+          repository: mltony/nvda-phonetic-punctuation
+          ref: v3.0.8
+          path: earcons-upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.2.0'
+        with:
+          name: issue69-aw-or-22-dev2-windows
+          run-id: 46319159266
+          github-token: ${{ github.token }}
+          path: accepted-220
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.2.0'
+        with:
+          name: headsize-lower-8k-dev34-windows
+          run-id: 46312651131
+          github-token: ${{ github.token }}
+          path: before-aw
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.2.0'
+        with:
+          name: issue69-aw-22-dev1-windows
+          run-id: 46316175454
+          github-token: ${{ github.token }}
+          path: aw-dev1
+      - name: Compare 2.2 with the accepted speech and Earcons behavior
+        if: needs.version.outputs.value == '2.2.0'
+        shell: pwsh
+        run: |
+          python -c "import zipfile; files=[('accepted-220/dist/reloq-c-synth-x64-2.2.0-dev2.nvda-addon','accepted-220/unpacked'),('before-aw/dist/reloq-c-synth-x64-2.1.4-dev34.nvda-addon','before-aw/unpacked'),('aw-dev1/dist/reloq-c-synth-x64-2.2.0-dev1.nvda-addon','aw-dev1/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract accepted reference builds' }
+          $addon = (Get-Item candidate/reloq-c-synth-x64-2.2.0.nvda-addon).FullName
+          $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
+          $accepted = (Get-Item accepted-220/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $before = (Get-Item before-aw/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dev1 = (Get-Item aw-dev1/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_release220_equivalence.py --library $dll --reference $accepted
+          if ($LASTEXITCODE -ne 0) { throw 'Accepted 2.2 speech changed' }
+          python -B nvda/test_eci_english_aw69.py --library $dll --baseline $before --previous $dev1
+          if ($LASTEXITCODE -ne 0) { throw 'English aw/or regression' }
+          python -B nvda/test_eci_english_explicit_syllables.py --library $dll --baseline $before
+          if ($LASTEXITCODE -ne 0) { throw 'English syllable regression' }
+          python -B tools/test_nvda_upgrade.py --previous accepted-220/dist/reloq-c-synth-x64-2.2.0-dev2.nvda-addon --candidate $addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA test-build upgrade failed' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon $addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py --earcons-only
+          if ($LASTEXITCODE -ne 0) { throw 'Earcons interoperability regression' }
       - name: Compare German and Greek with version 2.1.2
         if: needs.version.outputs.value == '2.1.3'
         shell: pwsh

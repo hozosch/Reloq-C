@@ -519,6 +519,10 @@ libreloq_core.a: reloq_core.o reloq_annotation.o reloq_parameter_stream.o reloq_
 	printf 'open %s\naddlib %s\nsave\nend\n' '$@' '$(RULES61)' | $(AR) -M
 
 libreloq_core.a: reloq_german_within_word_f0.o reloq_german_within_word_landmarks.o reloq_german_within_word_tract.o reloq_german_within_word_source.o reloq_german_within_word_composer.o reloq_german_stop_vowel_interaction.o
+libreloq_core.a: reloq_headsize_blend.o
+reloq_headsize_blend.o: src/reloq_headsize_blend.c include/reloq_headsize_blend.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude -c $< -o $@
+
 libreloq_core.a: reloq_rules61.o reloq_german_rules61.o $(RULES61)
 reloq_german_rules61.o: src/reloq_german_rules61.c include/reloq_rules61.h include/reloq61.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -ffp-contract=off -Iinclude -c $< -o $@

@@ -51,7 +51,7 @@ Der Paketbau prüft das x64-PE-Format, übernimmt Treiber und Daten und fragt di
 
 Die Versionshinweise beschreiben jeweils die Änderungen seit der unmittelbar vorhergehenden Veröffentlichung. Unveränderte bekannte Einschränkungen und Umstiegshinweise können separat genannt werden.
 
-Der aktuelle Paketstand ist 1.2.2. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/1.2.2.md). Die C-Kernversion wird beim Laden im NVDA-Protokoll ausgegeben; damit lässt sich prüfen, welche DLL tatsächlich aktiv ist.
+Der aktuelle Paketstand ist 2.2.0. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/2.2.0.md). Die C-Kernversion wird beim Laden im NVDA-Protokoll ausgegeben; damit lässt sich prüfen, welche DLL tatsächlich aktiv ist.
 
 ## Linux: Speech-Dispatcher-Modul und Linda-Add-on
 
@@ -68,7 +68,7 @@ python3 linux/test_package.py
 
 `eci/sd_reloq` ist das Speech-Dispatcher-Modul `reloq` mit demselben C-Kern. Die Protokollprüfung spricht das Modulprotokoll direkt, ohne laufenden Server, und vergleicht das PCM mit der direkten Synthese über `libreloq_eci.so`. `build_synth.py --platform linux` erzeugt `dist/reloq-c-synth-linux-x64-<Version>.nvda-addon` für Linda; es enthält statt `eci.dll` die Bibliothek `libreloq_eci.so` und sonst denselben Treiber. `linux/package.py` erzeugt das reproduzierbare Archiv `dist/reloq-c-linux-x64-<Version>.tar.gz` mit `install.sh`; `linux/test_package.py` installiert, verwendet und entfernt es in einem temporären Benutzerverzeichnis.
 
-Lokal gebaute Binärdateien setzen die C-Bibliothek des Build-Systems voraus. Der Paket-Workflow baut die Linux-Pakete deshalb in einem Ubuntu-22.04-Container (glibc 2.35) und prüft diese Grenze. Die Linux-Pakete werden dort gebaut und geprüft, sind aber noch nicht Teil der veröffentlichten Release-Pakete. Installation und Bedienung beschreibt [linux/README.md](../linux/README.md).
+Lokal gebaute Binärdateien setzen die C-Bibliothek des Build-Systems voraus. Der Paket-Workflow baut die Linux-Pakete deshalb in einem Ubuntu-22.04-Container (glibc 2.35) und prüft diese Grenze. Die Linux-Pakete werden dort gebaut, geprüft und in den Releases bereitgestellt. Installation und Bedienung beschreibt [linux/README.md](../linux/README.md).
 
 ## Android ARM64
 

@@ -151,6 +151,7 @@ struct reloq_core_voiced_bank {
     float tracheal_zero_coefficients[3];
     long highest_formant; /* 0..8; F1 is always evaluated */
     int stable;
+    float top_pole_bypass; /* 0=normal; transition-only crossfade */
 };
 struct reloq_core_formant {
     float frequency_hz;
@@ -163,6 +164,7 @@ struct reloq_core_voiced_formants {
     struct reloq_core_formant tracheal_pole;
     struct reloq_core_formant tracheal_zero;
     long highest_formant; /* 1..8 for active voicing */
+    float top_pole_bypass; /* 0=normal; transition-only crossfade */
 };
 /* Prepare the serial bank for a frame in Hz. A changed frame uses the
  * reference's three-step coefficient transition, including normalized
@@ -493,6 +495,12 @@ struct reloq_core_noise_frame {
     struct reloq_core_voiced_formants tract;
     float af_bandwidths[RELOQ_CORE_FRICATIVE_FORMANTS];
     long af_levels[RELOQ_CORE_FRICATIVE_FORMANTS];
+    /* A voice may fade in a serial pole without changing the parallel
+     * frication bank. Zero retains the normal active count. */
+    int max_fricative_formants;
+    /* Keep the earlier transition where the language's five-band
+     * endpoints cannot be inferred from the four-band levels. */
+    int legacy_headsize_frication;
     float bypass_attenuation_db; /* requested wideband colour; default zero */
     int s_frication; /* 0: other phone, 1: current s/z/t, 2: German legacy */
     int limit_frication_extension; /* Keep Presence, reduce the added upper AF power. */
@@ -538,6 +546,7 @@ struct reloq_core_voiced_frame {
     float pitch_tenths;
     float open_percent;
     long av_level;
+    long voice_level_adjustment; /* voice source only, in native level units */
     long glottal_profile;
     float flutter;
     float diplophonia;

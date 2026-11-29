@@ -1,5 +1,9 @@
 # Eloquence C – Bedienungsanleitung
 
+## Version 2.2.0
+
+Zusammenhängende Sprache behält in den unterstützten westlichen Sprachen eine gleichmäßigere Tonhöhe. Niedrige Kopfgrößen gehen sanfter ineinander über, auch bei 8 kHz. Im Englischen klingen s und z vor r sowie k nach s deutlicher. Im amerikanischen Englisch ist der Pegel von aw vor r oder j ausgeglichener; das r-gefärbte or behält seinen bisherigen Klang. Ausdrückliche englische Lautsilben werden berücksichtigt. In NVDA wird ein von Earcons and Speech Rules ergänztes Leerzeichen nicht mehr ungewollt angesagt. Nach erfolgreichen ReLoq-Add-on-Updates bieten NVDA und Linda einen Neustart an.
+
 ## Version 2.1.3
 
 Die Wortzerlegung bei deutschen Zusammensetzungen wie „Schieberegler“ und „Leserichtung“ wurde korrigiert. „Wächst“ und verwandte Gewächs-Formen werden mit k gesprochen; „ihr wachst“ und „du wachst“ werden im direkten Satzkontext auch in Anführungszeichen und Klammern unterschieden. „Wachst ihr?“ erhält den k-Laut auch bei angesagtem Fragezeichen. In griechischer Sprachausgabe folgen englische Sätze besser der Betonung des US-Analysators; Zeichennamen werden auch bei fehlerhafter Lautschrift wie gewöhnlicher griechischer Text ausgesprochen. Das englische Fragezeichen `?` und das griechische Fragezeichen `;` erhalten unterschiedliche Zeichenansagen. Das griechische Fragezeichen löst eine Fragemelodie aus.

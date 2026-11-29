@@ -1376,6 +1376,7 @@ static int32_t evv_add_f0_for_new_voice(void *state, const int32_t *args, int na
     return reloq_itit61_add_f0_for_new_voice(state, nargs>0?args[0]:0);
 }
 
+#include "reloq61_pitch_declination.h"
 /* insert_f0, from f61_08.obj */
 int32_t reloq_itit61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3)
 {
@@ -1491,6 +1492,7 @@ L689:;
     AT(int32_t, -32) = ((int32_t)STATE(int32_t, f6));
     r1 = (delta_muldiv((int32_t)AT(int32_t, -32), (int32_t)AT(int32_t, -28), 10000, 1));
     AT(int32_t, -32) = (r1);
+    AT(int32_t, -32) = reloq61_pitch_limit_exp(AT(int32_t, -32));
     r0 = (ARG((int32_t)AT(int32_t, -32)), ARG(FIELD(0)), CALL(fixed_exp, 2));
     DROP(2);
     AT(int32_t, -32) = (r0);
@@ -1498,6 +1500,7 @@ L689:;
     AT(int32_t, -32) = ((int32_t)AT(int32_t, -52));
     r1 = (delta_muldiv((int32_t)AT(int32_t, -32), (int32_t)STATE(int32_t, f7), 10000, 1));
     AT(int32_t, -32) = (r1);
+    AT(int32_t, -32) = reloq61_pitch_limit_exp(AT(int32_t, -32));
     r0 = (ARG((int32_t)AT(int32_t, -32)), ARG(FIELD(0)), CALL(fixed_exp, 2));
     DROP(2);
     AT(int32_t, -32) = (r0);

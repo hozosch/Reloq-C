@@ -576,7 +576,7 @@ static inline __m128d power_pair(struct pole p,__m128d zr,__m128d zi)
 }
 static void spectrum_pairs(double spectrum[FFT_SIZE],const struct frequency_grid *g,
     const struct pole before[12],const struct pole after[12],unsigned old_count,
-    long count,double low,double high,const int equal_special[2])
+    long count,double low,double high,const int equal_special[2],float top_bypass)
 {
     for(unsigned k=0;k<=FFT_SIZE/2;k+=2) {
         if(g->hz[k]>=high) {
@@ -590,8 +590,12 @@ static void spectrum_pairs(double spectrum[FFT_SIZE],const struct frequency_grid
         __m128d i0=_mm_set_pd(g->before_imag[second],g->before_imag[k]);
         __m128d r1=_mm_set_pd(g->after_real[second],g->after_real[k]);
         __m128d i1=_mm_set_pd(g->after_imag[second],g->after_imag[k]);
-        __m128d a=_mm_set1_pd(1),b=a,floor=_mm_set1_pd(1e-30);
-        for(unsigned j=0;j<old_count;++j)a=_mm_mul_pd(a,power_pair(before[j],r0,i0));
+        __m128d a=_mm_set1_pd(1),b=a,floor=_mm_set1_pd(1e-30),top=a;
+        for(unsigned j=0;j<old_count;++j) {
+            __m128d pole=power_pair(before[j],r0,i0);
+            if(j==4 && old_count==5 && top_bypass>0)top=pole;
+            else a=_mm_mul_pd(a,pole);
+        }
         for(long j=0;j<count;++j)b=_mm_mul_pd(b,power_pair(after[j],r1,i1));
         for(unsigned j=8;j<12;j+=2) {
             __m128d p0=power_pair(before[j],r0,i0),p1=power_pair(after[j],r1,i1);
@@ -601,7 +605,13 @@ static void spectrum_pairs(double spectrum[FFT_SIZE],const struct frequency_grid
             }
             a=_mm_div_pd(a,_mm_max_pd(p0,floor));b=_mm_div_pd(b,_mm_max_pd(p1,floor));
         }
-        double gains[2];_mm_storeu_pd(gains,_mm_sqrt_pd(_mm_div_pd(a,_mm_max_pd(b,floor))));
+        __m128d result=_mm_sqrt_pd(_mm_div_pd(a,_mm_max_pd(b,floor)));
+        if(old_count==5 && top_bypass>0) {
+            __m128d mix=_mm_add_pd(_mm_set1_pd(top_bypass),
+                _mm_mul_pd(_mm_set1_pd(1-top_bypass),_mm_sqrt_pd(top)));
+            result=_mm_mul_pd(result,mix);
+        }
+        double gains[2];_mm_storeu_pd(gains,result);
         for(unsigned n=0;n<2&&k+n<=FFT_SIZE/2;++n) {
             double hz=g->hz[k+n],gain=gains[n];
             if(hz>=high)gain=1;
@@ -753,7 +763,8 @@ static RATE_NOINLINE void fit_tract(struct reloq_rate_transfer *s,
     double width=fmax(f->oral[old_count-1].bandwidth_hz,reference/FFT_SIZE);
     double low=reference*.5-width,high=reference*.5+width;
 #ifdef RATE_PAIRS
-    if(grid)spectrum_pairs(spectrum,grid,before,after,old_count,f->highest_formant,low,high,equal_special);
+    if(grid)spectrum_pairs(spectrum,grid,before,after,old_count,f->highest_formant,low,high,
+        equal_special,f->top_pole_bypass);
     else
 #endif
     for(unsigned k=0;k<=FFT_SIZE/2;++k) {
@@ -763,7 +774,12 @@ static RATE_NOINLINE void fit_tract(struct reloq_rate_transfer *s,
             double complex z0=grid?complex_pair(grid->before_real[k],grid->before_imag[k]):cexp(-I*2*pi*at/reference),
                 z1=grid?complex_pair(grid->after_real[k],grid->after_imag[k]):cexp(-I*2*pi*at/rate);
             double a=1,b=1;
-            for(unsigned j=0;j<old_count;++j)a*=power(before[j],z0);
+            double top=1;
+            for(unsigned j=0;j<old_count;++j) {
+                double pole=power(before[j],z0);
+                if(j==4 && old_count==5 && f->top_pole_bypass>0)top=pole;
+                else a*=pole;
+            }
             for(long j=0;j<f->highest_formant;++j)b*=power(after[j],z1);
             for(unsigned j=8;j<12;j+=2) {
                 double p0=power(before[j],z0),p1=power(after[j],z1);
@@ -774,6 +790,8 @@ static RATE_NOINLINE void fit_tract(struct reloq_rate_transfer *s,
                 a/=p0>1e-30?p0:1e-30;b/=p1>1e-30?p1:1e-30;
             }
             gain=sqrt(a/(b>1e-30?b:1e-30));
+            if(old_count==5 && f->top_pole_bypass>0)
+                gain*=f->top_pole_bypass+(1-f->top_pole_bypass)*sqrt(fmax(top,0));
             if(!isfinite(gain))gain=1;
             /* Fade only across the measured top pole's bandwidth. The
              * reference contains no information above its Nyquist. */
@@ -793,14 +811,14 @@ void reloq_rate_transfer_prepare(struct reloq_rate_transfer *s,
     if(s->trial_profile && s->colour_extension!=extension){s->colour_extension=extension;s->presence_rate=0;}
     if(rate>=16000 && (s->presence_rate!=rate || s->colour_profile!=s->trial_profile))prepare_colour(s,rate);
     if(old_count<1 || old_count>5)old_count=5;
-    float key[29]={rate,reference,(float)old_count,(float)f->highest_formant};
-    key[28]=(float)s->trial_profile;
+    float key[30]={rate,reference,(float)old_count,(float)f->highest_formant};
+    key[28]=(float)s->trial_profile;key[29]=f->top_pole_bypass;
     const struct reloq_core_formant *special[4]={&f->nasal_pole,&f->nasal_zero,&f->tracheal_pole,&f->tracheal_zero};
     for(unsigned i=0;i<8;++i){key[4+2*i]=f->oral[i].frequency_hz;key[5+2*i]=f->oral[i].bandwidth_hz;}
     for(unsigned i=0;i<4;++i){key[20+2*i]=special[i]->frequency_hz;key[21+2*i]=special[i]->bandwidth_hz;}
     if(s->ready && !memcmp(key,s->key,sizeof key))return;
     if((s->trial_profile||s->smooth_updates) && s->ready && !memcmp(key,s->key,4*sizeof *key) &&
-       key[28]==s->key[28] && s->fit_samples<(unsigned)(rate*.002f)) {
+       key[28]==s->key[28] && key[29]==s->key[29] && s->fit_samples<(unsigned)(rate*.002f)) {
         /* Slowly moving formants need no new spectral fit every ms.
          * Large transitions still take effect immediately. Only the
          * current live filter is retained, never a speech result. */

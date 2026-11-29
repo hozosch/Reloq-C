@@ -13733,6 +13733,7 @@ static int32_t evv_special_cases(void *state, const int32_t *args, int nargs)
     return reloq_engb61_special_cases(state, nargs>0?args[0]:0);
 }
 
+#include "reloq61_english_word_edges.h"
 /* assign_eng_syll_init_con, from f61_49.obj */
 int32_t reloq_engb61_assign_eng_syll_init_con(void *state, int32_t p0, int32_t p1, int32_t p2)
 {
@@ -13756,6 +13757,7 @@ int32_t reloq_engb61_assign_eng_syll_init_con(void *state, int32_t p0, int32_t p
     memcpy(base + 8, &p0, 4);
     memcpy(base + 12, &p1, 4);
     memcpy(base + 16, &p2, 4);
+    const int32_t reloq_previous_syllable=reloq61_english_previous_syllable(state,p2);
 
     AT(int32_t, -4) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -4)) & (uint32_t)(0)));
     ARG(0);
@@ -14640,6 +14642,8 @@ L7547:;
     RELOQ_RULE_RETURN(94);
 L7566:;
     r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
+    reloq61_english_explicit_syllable(state,p1,p2,reloq_previous_syllable);
+    reloq61_english_trans_syllable(state,p2);
     RELOQ_RULE_RETURN(0);
 }
 

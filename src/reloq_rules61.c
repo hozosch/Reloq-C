@@ -3,6 +3,7 @@
 #include "reloq_frame_adapter.h"
 #include "reloq_german_input.h"
 #include "reloq_german_voice_model.h"
+#include "reloq_headsize_blend.h"
 #include "reloq_german_lexicon.h"
 #include "reloq_german_spr.h"
 #include "reloq_inline_tags.h"
@@ -1391,7 +1392,7 @@ struct rule_plan {
     struct rule_control *controls;size_t control_count,control_capacity,control_consumed;
     struct cjk_pitch_marker *pitch_markers;size_t pitch_marker_count;
     struct reloq_session *session;
-    int memory,retracted_filter,retracted_st,word_volume,cjk_volume,managed_voice_controls,word_pitch,native_pitch,word_speed,german_af_markers,original_clock;
+    int language,memory,retracted_filter,retracted_st,word_volume,cjk_volume,managed_voice_controls,word_pitch,native_pitch,word_speed,german_af_markers,original_clock;
     struct reloq_german_voice_model word_model;
     int base_voice[8];
     struct rule_playback *playback;
@@ -2020,15 +2021,28 @@ static int render_until(struct rule_plan *s,int64_t limit)
             int head=p->model.head_size,gender=p->model.gender;
             long source=gender?(head<30?5:3):4;
             if(p->model.sample_rate==8000&&head<=(gender?40:30)&&!(gender&&head<30))source=7;
-            unsigned reference=p->model.sample_rate>=16000?(head<=(gender?40:30)?4u:5u):0;
+            unsigned reference=reloq_headsize_reference_formants(gender,head,p->model.sample_rate);
             if(reloq_session_source_levels(s->session,source,gender?-3:-5,6,gender?-7:0,reference)) {
                 p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
             }
         }
         reloq_german_voice_model_frame(&p->model,controls);
+        float top_bypass=reloq_headsize_blend(p->model.gender,p->model.head_size,
+            p->model.sample_rate,controls);
         struct reloq_core_voiced_frame frame;
-        if(reloq_frame_adapter_map(controls,reloq_german_voice_model_formants(&p->model),&frame)) {
+        unsigned formants=reloq_german_voice_model_formants(&p->model);
+        if(top_bypass>0&&p->model.sample_rate<=11025)++formants;
+        if(reloq_frame_adapter_map(controls,formants,&frame)) {
             p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
+        }
+        frame.noise.legacy_headsize_frication=s->language==0x90000;
+        frame.noise.tract.top_pole_bypass=top_bypass;
+        if(p->model.sample_rate==8000 && !p->model.gender && top_bypass>0) {
+            /* Keep the dev31 frication bank while the independent voiced
+             * cascade adds its fourth pole near the boundary. */
+            frame.noise.max_fricative_formants=(int)formants-1;
+            frame.voice_level_adjustment=reloq_headsize_8k_voice_adjustment(
+                p->model.gender,p->model.head_size,p->model.sample_rate);
         }
         frame.noise.s_frication=controls[8]>0&&(controls[38]>controls[37]+10||controls[39]>controls[37]+10);
         if(s->retracted_filter) {
@@ -2106,8 +2120,9 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
      * renderer below when the requested baseline is expressed in Hz. */
     int provider_pitch=reloq_pitch_is_hz(configured_pitch)?65:configured_pitch;
     unsigned char *a=NULL;size_t *map=NULL,n=0;
-    struct rule_plan plan={.session=session,.index_count=index_count+pitch_count,.original_clock=original_clock,
-        .retracted_filter=language==0x20000||language==0x120000,.word_volume=native_volume,.word_pitch=-1,
+    struct rule_plan plan={.session=session,.language=language,.index_count=index_count+pitch_count,.original_clock=original_clock,
+        .retracted_filter=language==0x20000||language==0x120000,
+        .word_volume=native_volume,.word_pitch=-1,
         .native_pitch=provider_pitch,
         .word_speed=-1};
     plan.word_model=(struct reloq_german_voice_model){

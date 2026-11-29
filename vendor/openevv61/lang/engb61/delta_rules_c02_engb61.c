@@ -1713,6 +1713,7 @@ static int32_t evv_eightkHz_filter(void *state, const int32_t *args, int nargs)
     return reloq_engb61_eightkHz_filter(state, nargs>0?args[0]:0, nargs>1?args[1]:0, nargs>2?args[2]:0);
 }
 
+#include "reloq61_pitch_declination.h"
 /* insert_f0, from f61_08.obj */
 int32_t reloq_engb61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3)
 {
@@ -1890,6 +1891,7 @@ L1085:;
     AT(int32_t, -40) = ((int32_t)STATE(int32_t, f6));
     r1 = (delta_muldiv((int32_t)AT(int32_t, -40), (int32_t)AT(int32_t, -36), 10000, 1));
     AT(int32_t, -40) = (r1);
+    AT(int32_t, -40) = reloq61_english_pitch_limit_exp(AT(int32_t, -40));
     r0 = (ARG((int32_t)AT(int32_t, -40)), ARG(FIELD(0)), CALL(fixed_exp, 2));
     DROP(2);
     AT(int32_t, -40) = (r0);
@@ -1897,6 +1899,7 @@ L1085:;
     AT(int32_t, -40) = ((int32_t)AT(int32_t, -68));
     r1 = (delta_muldiv((int32_t)AT(int32_t, -40), (int32_t)STATE(int32_t, f7), 10000, 1));
     AT(int32_t, -40) = (r1);
+    AT(int32_t, -40) = reloq61_english_pitch_limit_exp(AT(int32_t, -40));
     r0 = (ARG((int32_t)AT(int32_t, -40)), ARG(FIELD(0)), CALL(fixed_exp, 2));
     DROP(2);
     AT(int32_t, -40) = (r0);
