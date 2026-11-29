@@ -58,7 +58,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 data = path.read_bytes()
                 if name == 'manifest.ini':
                     old = data.decode('utf8')
-                    new, count = re.subn(r'(?m)^version\s*=\s*"[^"]+"$',
+                    new, count = re.subn(r'(?m)^version[ \t]*=[ \t]*"[^"]+"[ \t]*(?=\r?$)',
                                          'version = "2.1.4-dev26"', old)
                     assert count == 1
                     data = new.encode('utf8')

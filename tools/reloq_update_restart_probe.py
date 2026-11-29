@@ -66,7 +66,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                         data = path.read_bytes()
                         if name == 'manifest.ini':
                             text = data.decode('utf8')
-                            text, count = re.subn(r'(?m)^version\s*=\s*"2\.1\.4-dev25"$',
+                            text, count = re.subn(r'(?m)^version[ \t]*=[ \t]*"2\.1\.4-dev25"[ \t]*(?=\r?$)',
                                                   'version = "2.1.4-dev26"', text)
                             if count != 1:
                                 raise ValueError('Unexpected installed test version')

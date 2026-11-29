@@ -19,7 +19,9 @@ class ProbeTest(unittest.TestCase):
                 root = Path(td) / 'reloqC'
                 plugins = root / 'globalPlugins'
                 plugins.mkdir(parents=True)
-                (root / 'manifest.ini').write_text('name = "reloqC"\nversion = "2.1.4-dev25"\n')
+                # Test CRLF explicitly on both hosts, as well as the platform's
+                # normal line endings in the rest of the installed package.
+                (root / 'manifest.ini').write_bytes(b'name = "reloqC"\r\nversion = "2.1.4-dev25"\r\n')
                 (root / 'engine.bin').write_bytes(b'unchanged engine')
                 (plugins / 'reloqUpdateRestartProbe.py').write_text('temporary helper')
                 cache = plugins / '__pycache__'
