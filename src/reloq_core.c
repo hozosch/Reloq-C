@@ -2047,8 +2047,7 @@ static int voiced_frame_render_owned(
             /* A four-band plan often moves its existing 50-dB band to the
              * fifth channel unchanged in the five-band model. Stronger
              * stop releases can have a few extra dB on the new channel. */
-            long lift=lower>50?(lower-50)*2:0;
-            if(lift>4)lift=4;
+            long lift=lower>=52?4:lower==51?2:0;
             high=lower<400-lift?lower+lift:400;
         }
         else if(lower>high)high=lower;
@@ -2057,7 +2056,7 @@ static int voiced_frame_render_owned(
          * A higher unvoiced band takes over progressively, as in the
          * earlier five-channel noise model. */
         lower_mix=(frame->av_level>0 || (upper_was_active && lower==high))?
-            original:original*top_bypass;
+            original:original*top_bypass*top_bypass;
         levels[upper-1]=levels[upper]=high;
         if(widths[upper-1]<=0)widths[upper-1]=1000;
         if(noise->sample_rate>=11025 && centers[upper-1]>centers[upper]) {
