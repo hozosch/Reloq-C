@@ -495,6 +495,9 @@ struct reloq_core_noise_frame {
     struct reloq_core_voiced_formants tract;
     float af_bandwidths[RELOQ_CORE_FRICATIVE_FORMANTS];
     long af_levels[RELOQ_CORE_FRICATIVE_FORMANTS];
+    /* A voice may fade in a serial pole without changing the parallel
+     * frication bank. Zero retains the normal active count. */
+    int max_fricative_formants;
     float bypass_attenuation_db; /* requested wideband colour; default zero */
     int s_frication; /* 0: other phone, 1: current s/z/t, 2: German legacy */
     int limit_frication_extension; /* Keep Presence, reduce the added upper AF power. */
@@ -540,6 +543,7 @@ struct reloq_core_voiced_frame {
     float pitch_tenths;
     float open_percent;
     long av_level;
+    long voice_level_adjustment; /* voice source only, in native level units */
     long glottal_profile;
     float flutter;
     float diplophonia;

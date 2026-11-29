@@ -2036,6 +2036,13 @@ static int render_until(struct rule_plan *s,int64_t limit)
             p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
         }
         frame.noise.tract.top_pole_bypass=top_bypass;
+        if(p->model.sample_rate==8000 && !p->model.gender && top_bypass>0) {
+            /* Keep the dev31 frication bank while the independent voiced
+             * cascade adds its fourth pole near the boundary. */
+            frame.noise.max_fricative_formants=(int)formants-1;
+            frame.voice_level_adjustment=reloq_headsize_8k_voice_adjustment(
+                p->model.gender,p->model.head_size,p->model.sample_rate);
+        }
         frame.noise.s_frication=controls[8]>0&&(controls[38]>controls[37]+10||controls[39]>controls[37]+10);
         if(s->retracted_filter) {
             /* Castilian and Greek share an acoustic core. Their /s/ can have

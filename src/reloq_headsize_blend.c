@@ -15,6 +15,17 @@ unsigned reloq_headsize_reference_formants(int gender,int head,float rate)
     return head>boundary||transition(head,boundary)>0?5u:4u;
 }
 
+/* At the 8-kHz male boundary the native source offset jumps by three
+ * level units. Ease only the voiced excitation over the lower five sizes;
+ * consonant excitation retains the pre-smoothing source and channel. */
+long reloq_headsize_8k_voice_adjustment(int gender,int head,float rate)
+{
+    if(rate!=8000||gender||head<=25||head>30)return 0;
+    float t=(head-25)/5.0f;
+    t=t*t*(3.0f-2.0f*t);
+    return -(long)lroundf(3.0f*t);
+}
+
 /* Bound a DC-normalised upper pole close to the old Nyquist while it is
  * blended in. Outside the five-step transition it remains exactly native. */
 static double pole_peak(double f,double b,double rate)
@@ -51,10 +62,10 @@ float reloq_headsize_blend(int gender,int head,float rate,float c[62])
     double width=fmax(100,c[b]);
     double natural=pole_peak(frequency,width,reference);
     if(!isfinite(natural))natural=1e12;
-    /* The fourth pole at 8 kHz sits very close to Nyquist. Interpolating
-     * toward its full native resonance can create a larger peak than either
-     * endpoint, so keep the introduced pole deliberately broad. */
-    double cap=rate==8000?2.0:
+    /* At 8 kHz the fourth pole is near Nyquist. Approach its native
+     * bandwidth gradually instead of keeping it broad at the boundary,
+     * while still bounding the introduced resonance. */
+    double cap=rate==8000?exp(log(2.0)*bypass+log(41.0)*(1-bypass)):
         exp(log(fmax(1.5,natural))*(1-bypass)+log(1.5)*bypass);
     if(natural>cap) {
         double high=reference*4;

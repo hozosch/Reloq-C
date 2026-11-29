@@ -1,0 +1,156 @@
+name: Independent head-size noise and 8-kHz voice (dev33)
+on:
+  push:
+    branches: [codex/headsize-noise-8k-dev33-20261129]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Record build time
+        run: echo "RELOQ_BUILD_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 45919355377
+          github-token: ${{ github.token }}
+          path: data/community
+      - name: Install compiler and translations
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+      - uses: actions/cache/restore@v6
+        id: rules
+        with:
+          path: vendor/openevv61/build
+          key: sapi-rules-ubuntu24-gcc13-v1-x64-0b7471da4899553f3cb52732730b29b58093ebaeb174a17b9da209f392f9f250
+      - name: Rebuild changed rule sources
+        if: steps.rules.outputs.cache-hit == 'true'
+        run: |
+          find vendor/openevv61/build -type f -exec touch {} +
+          sleep 1
+          git diff --name-only -z --diff-filter=ACMRT 5fabf2186f13516108751677a3415dc814d424ea "$GITHUB_SHA" -- \
+            vendor/openevv61 include src/reloq_voice_filter.c src/reloq_orthography.c \
+            src/reloq_german_word_edges.c src/reloq_english_word_edges.c | xargs -0 -r touch --
+      - name: Verify the local filter transition
+        run: |
+          cc -O2 -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_headsize_blend.c src/reloq_headsize_blend.c -lm -o /tmp/reloq-headsize-blend
+          /tmp/reloq-headsize-blend
+          cc -O2 -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections -Iinclude tests/test_reloq_headsize_serial.c src/reloq_core.c -Wl,--gc-sections -lm -o /tmp/reloq-headsize-serial
+          /tmp/reloq-headsize-serial
+          cc -O2 -std=c11 -Wall -Wextra -Werror -pedantic -Ivendor/openevv61/src tests/test_reloq_pitch_declination.c -lm -o /tmp/reloq-pitch-declination
+          /tmp/reloq-pitch-declination
+          cc -O2 -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections -ffp-contract=off -Iinclude tests/test_reloq_8k_independent_noise.c src/reloq_core.c src/reloq_noise_profile.c src/reloq_rate_transfer.c -Wl,--gc-sections -lm -o /tmp/reloq-8k-independent-noise
+          /tmp/reloq-8k-independent-noise
+      - name: Build Windows x64 engine and native acoustic probe
+        run: |
+          make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+          make -C eci -j4 eci_german_8k_sibilant_probe.exe PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+      - name: Package and check add-on
+        run: |
+          python3 addon/test_release_translations.py
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.1.4-dev33.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: headsize-noise-8k-dev33-windows
+          path: |
+            dist/reloq-c-synth-x64-2.1.4-dev33.nvda-addon
+            eci/eci_german_8k_sibilant_probe.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: package
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: mltony/nvda-phonetic-punctuation
+          ref: v3.0.8
+          path: earcons-upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: headsize-noise-8k-dev33-windows
+          path: candidate
+      - uses: actions/download-artifact@v8
+        with:
+          name: german-8k-sibilant-dev31-windows
+          run-id: 46275800254
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v8
+        with:
+          name: headsize-openevv-dev32-windows
+          run-id: 46280112780
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v8
+        with:
+          name: headsize-dev30-windows
+          run-id: 46267779684
+          github-token: ${{ github.token }}
+          path: oldnoise
+      - uses: actions/download-artifact@v8
+        with:
+          name: openevv-pitch-trans-syllable-nvda-dev20
+          run-id: 46198828797
+          github-token: ${{ github.token }}
+          path: reference
+      - name: Unpack add-ons
+        shell: pwsh
+        run: |
+          python -c "import zipfile; files=[('candidate/dist/reloq-c-synth-x64-2.1.4-dev33.nvda-addon','candidate/unpacked'),('baseline/dist/reloq-c-synth-x64-2.1.4-dev31.nvda-addon','baseline/unpacked'),('previous/dist/reloq-c-synth-x64-2.1.4-dev32.nvda-addon','previous/unpacked'),('oldnoise/reloq-c-synth-x64-2.1.4-dev30.nvda-addon','oldnoise/unpacked'),('reference/reloq-c-synth-x64-2.1.4-dev20.nvda-addon','reference/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract add-ons' }
+      - name: Check German frication and playback regressions
+        shell: pwsh
+        run: |
+          $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item baseline/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $prev = (Get-Item previous/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dev30 = (Get-Item oldnoise/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $ref = (Get-Item reference/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          & candidate/eci/eci_german_8k_sibilant_probe.exe
+          if ($LASTEXITCODE -ne 0) { throw 'German native s/z channel test failed' }
+          python -B nvda/test_eci_headsize_noise33.py --library $dll --baseline $old --previous $prev --dev30 $dev30
+          if ($LASTEXITCODE -ne 0) { throw 'Separate voice and noise comparison failed' }
+          python -B nvda/test_eci_targeted_headsize.py --library $dll --baseline $old
+          if ($LASTEXITCODE -ne 0) { throw 'Head-size scope or peak regression' }
+          python -B nvda/test_eci_german_openevv_pitch.py --library $dll --baseline $old --reference $ref
+          if ($LASTEXITCODE -ne 0) { throw 'German OpenEVV pitch reference regression' }
+          python -B nvda/test_eci_classic_voice_stability.py --library $dll
+          if ($LASTEXITCODE -ne 0) { throw 'Classic voice stability failed' }
+          python -B nvda/test_eci_english_explicit_syllables.py --library $dll --baseline $old
+          if ($LASTEXITCODE -ne 0) { throw 'Explicit syllable regression' }
+          foreach ($test in @('nvda/test_eci_f0_tag.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_camel_prominence.py')) {
+            python -B $test --library $dll
+            if ($LASTEXITCODE -ne 0) { throw "$test failed" }
+          }
+          python -B tools/test_nvda_upgrade.py --previous previous/dist/reloq-c-synth-x64-2.1.4-dev32.nvda-addon --candidate candidate/dist/reloq-c-synth-x64-2.1.4-dev33.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA update identity failed' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon candidate/dist/reloq-c-synth-x64-2.1.4-dev33.nvda-addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA transport integration failed' }

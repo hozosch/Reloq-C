@@ -1909,7 +1909,7 @@ static void headsize_frication_mix(struct reloq_core_frication_bank *bank,
     int upper,float bypass,float lower_mix)
 {
     if(!bank||upper<1||upper>=bank->active_formants||bypass<=0)return;
-    bank->stages[upper].input_gain*=1-bypass;
+    bank->stages[upper].input_gain*=1-bypass*bypass;
     bank->stages[upper-1].input_gain*=lower_mix;
 }
 
@@ -1925,6 +1925,8 @@ static int voiced_frame_render_owned(
         frame->glottal_profile < 0 || frame->glottal_profile > 35 ||
         !isfinite(frame->noise.duration_ms) ||
         frame->noise.duration_ms <= 0.0f ||
+        frame->noise.max_fricative_formants < 0 ||
+        frame->noise.max_fricative_formants > RELOQ_CORE_FRICATIVE_FORMANTS ||
         !isfinite(frame->noise.bypass_attenuation_db) ||
         frame->noise.bypass_attenuation_db<0 || frame->noise.bypass_attenuation_db>12 ||
         state->noise.frames_rendered == SIZE_MAX)
@@ -1951,6 +1953,8 @@ static int voiced_frame_render_owned(
         (reloq_core_add_long(frame->av_level, state->av_trim,
                              &voice_level) ||
          reloq_core_add_long(voice_level, state->noise.source_offset,
+                             &voice_level) ||
+         reloq_core_add_long(voice_level, frame->voice_level_adjustment,
                              &voice_level)))
         return -1;
     /* The raw AV still drives the serial release gate. The adjusted gain
@@ -2018,6 +2022,9 @@ static int voiced_frame_render_owned(
     if(state->noise_transfer.trial_profile && !state->rate_transfer.trial_profile &&
        state->glottal_reference_rate>0 && state->reference_formants>=1 &&
        state->reference_formants<=5)noise_count=(long)state->reference_formants;
+    if(params->max_fricative_formants>0 &&
+       noise_count>params->max_fricative_formants)
+        noise_count=params->max_fricative_formants;
     for (int i = 0; i < RELOQ_CORE_FRICATIVE_FORMANTS; ++i)
         centers[i] = params->tract.oral[i].frequency_hz;
     memcpy(widths,params->af_bandwidths,sizeof widths);
@@ -2025,21 +2032,44 @@ static int voiced_frame_render_owned(
     float top_bypass=params->tract.top_pole_bypass;
     int upper=noise->sample_rate==8000?3:4;
     int fade_noise=top_bypass>0 && upper<noise_count;
+    /* A lower postalveolar band already has its own complete contour.
+     * Do not turn it into an extra upper frication band. */
+    if(fade_noise && noise->sample_rate>=11025 && levels[upper-2]>0 &&
+       levels[upper]<=0)fade_noise=0;
     float lower_mix=1;
     if(fade_noise) {
         /* The smaller native model can leave the new channel unplanned.
          * Inherit its neighbour's envelope, then exchange their gains on
          * the same noise source instead of mixing unrelated audio. */
         long lower=levels[upper-1],high=levels[upper];
-        if(lower>high)high=lower;
+        int upper_was_active=high>0;
+        if(!upper_was_active && lower>0)
+            high=lower<396?lower+4:400;
+        else if(lower>high)high=lower;
         float original=lower>0&&high>0?powf(10.0f,(lower-high)*.05f):0;
-        lower_mix=original*top_bypass;
+        /* Keep the existing parallel band for voiced/mixed frication.
+         * A higher unvoiced band takes over progressively, as in the
+         * earlier five-channel noise model. */
+        lower_mix=(frame->av_level>0 || (upper_was_active && lower==high))?
+            original:original*top_bypass;
         levels[upper-1]=levels[upper]=high;
         if(widths[upper-1]<=0)widths[upper-1]=1000;
+        if(noise->sample_rate>=11025 && centers[upper-1]>centers[upper]) {
+            /* Small-model endpoints can invert the upper two centers. Move
+             * only the noise-bank copies toward ordered endpoints, leaving
+             * the voiced tract and its reference filter untouched. */
+            float lower_target=fmaxf(centers[upper-2]+100,centers[upper]-250);
+            float upper_target=(centers[upper-1]+centers[upper])*.5f;
+            float blend=1-top_bypass;
+            centers[upper-1]+=blend*(lower_target-centers[upper-1]);
+            centers[upper]+=blend*(upper_target-centers[upper]);
+        }
     }
     if(fade_noise&&levels[upper]>0&&widths[upper]<=0)widths[upper]=1000;
     float reference_widths[RELOQ_CORE_FRICATIVE_FORMANTS];
+    float reference_centers[RELOQ_CORE_FRICATIVE_FORMANTS];
     long reference_levels[RELOQ_CORE_FRICATIVE_FORMANTS];
+    memcpy(reference_centers,centers,sizeof centers);
     memcpy(reference_widths,widths,sizeof widths);
     memcpy(reference_levels,levels,sizeof levels);
     if(shaped)reloq_noise_profile_prepare(&state->noise_profile,noise->sample_rate,
@@ -2070,7 +2100,7 @@ static int voiced_frame_render_owned(
                 ((params->s_frication||params->limit_frication_extension)?1.35f:
                     noise->sample_rate==32000?.25f:0):0;
             float original_f[8];
-            for(unsigned j=0;j<8;++j)original_f[j]=params->tract.oral[j].frequency_hz;
+            memcpy(original_f,reference_centers,sizeof original_f);
             struct reloq_core_clock reference_clock=reloq_core_clock_for_rate(11025);
             struct reloq_core_frication_bank reference={0};
             if(!reloq_core_frication_bank_configure(&reference,&reference_clock,original_f,
@@ -2088,7 +2118,7 @@ static int voiced_frame_render_owned(
         struct reloq_core_frication_bank low={0},high={0};
         if(mix) {
             float original_f[8];
-            for(unsigned j=0;j<8;++j)original_f[j]=params->tract.oral[j].frequency_hz;
+            memcpy(original_f,reference_centers,sizeof original_f);
             struct reloq_core_clock lc=reloq_core_clock_for_rate(11025);
             struct reloq_core_clock hc=reloq_core_clock_for_rate(22050);
             if(reloq_core_frication_bank_configure(&low,&lc,original_f,
