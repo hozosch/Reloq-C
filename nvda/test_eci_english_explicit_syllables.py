@@ -51,7 +51,15 @@ def main():
             for text in ('transcribe', 'retranscribe', 'transport', 'space', 'scout', 'misprint',
                          'The artist admired the beautiful little house in the woods. ' * 6,
                          '`[.1ma.2ska]', '`[.1trAn.2skrYb]', '`[not_valid]'):
-                assert render(current, [text, EciIndex(9)]) == render(previous, [text, EciIndex(9)]), (hex(lang), text)
+                newer, older = (render(e, [text, EciIndex(9)]) for e in (current, previous))
+                if lang == 0x10000 and text in ('transport', '`[not_valid]'):
+                    # "transport" and the spoken "underscore" both contain
+                    # US /aw/ before /r/. Its level may change, but the
+                    # syllables, pronunciation and marker timing must not.
+                    assert len(newer[0]) == len(older[0]) and newer[1] == older[1], (hex(lang), text)
+                    assert phonemes(current, text) == phonemes(previous, text), (hex(lang), text)
+                else:
+                    assert newer == older, (hex(lang), text)
                 checks += 1
             for volume in ('main', 'Root'):
                 for pronunciation in ('`[.1trAns.2krYb]', '`[.1trAn.2skrYb]'):

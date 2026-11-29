@@ -37,7 +37,7 @@ def main():
     try:
         examples = ('the law reads statutes', 'draw-rein', 'straw-yellow',
                     'claw-wrench', 'jaw-rope', 'yaw-yaw', 'raw-ribbed',
-                    'straw-yarder', 'saw-wrest', 'saw-wrack')
+                    'straw-yarder', 'saw-wrest', 'saw-wrack', 'transport')
         for text in examples:
             before = render(old, [text, EciIndex(7)])
             after = render(new, [text, EciIndex(7)])
