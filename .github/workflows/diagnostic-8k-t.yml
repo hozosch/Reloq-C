@@ -1,0 +1,38 @@
+name: Diagnose independent 8 kHz stop source
+on:
+  push:
+    branches: [codex/headsize-t-diagnostic-20261129]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: german-8k-sibilant-dev31-windows
+          run-id: 46275800254
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v8
+        with:
+          name: headsize-noise-8k-dev33-windows
+          run-id: 46283625036
+          github-token: ${{ github.token }}
+          path: last
+      - uses: actions/download-artifact@v8
+        with:
+          name: headsize-lower-8k-dev34-windows
+          run-id: 46311499721
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Diagnose 8-kHz stop onset
+        shell: pwsh
+        run: |
+          python -c "import zipfile; files=[('baseline/dist/reloq-c-synth-x64-2.1.4-dev31.nvda-addon','baseline/unpacked'),('last/dist/reloq-c-synth-x64-2.1.4-dev33.nvda-addon','last/unpacked'),('candidate/dist/reloq-c-synth-x64-2.1.4-dev34.nvda-addon','candidate/unpacked')]; [zipfile.ZipFile(p).extractall(d) for p,d in files]"
+          if ($LASTEXITCODE -ne 0) { throw 'unpack failed' }
+          python -B diagnostic_8k_t.py
+          if ($LASTEXITCODE -ne 0) { throw 'diagnostic failed' }
