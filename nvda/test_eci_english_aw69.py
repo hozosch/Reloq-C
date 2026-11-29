@@ -1,0 +1,97 @@
+"""Compare US /aw/ levels and the unaffected speech paths with dev34."""
+import argparse
+from array import array
+import math
+from pathlib import Path
+
+from _reloq_eci_direct import (BREATHINESS, DirectEciEngine, EciIndex, GENDER,
+    HEAD_SIZE, NATIVE_INFLECTION, NATIVE_PITCH, NATIVE_SPEED, NATIVE_VOLUME,
+    PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
+from test_eci_german_clock_native import phonemes, render
+
+
+def engine(path, dialect):
+    result = DirectEciEngine(path.resolve(), dialect=dialect,
+                             encoding='utf8', native_voice=True)
+    for key, value in ((PROCESS_TAGS, 1), (SAMPLE_RATE, 3), (GENDER, 0),
+                       (HEAD_SIZE, 50), (NATIVE_SPEED, 50),
+                       (NATIVE_PITCH, 65), (NATIVE_INFLECTION, 0),
+                       (NATIVE_VOLUME, 30), (BREATHINESS, 0)):
+        result.set_parameter(key, value)
+    return result
+
+
+def rms(audio, start, end):
+    samples = array('h', audio)[start:end]
+    assert samples
+    return math.sqrt(sum(float(x) * x for x in samples) / len(samples))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--library', type=Path, required=True)
+    parser.add_argument('--baseline', type=Path, required=True)
+    args = parser.parse_args()
+    old, new = (engine(path, 0x10000) for path in (args.baseline, args.library))
+    checks = 0
+    try:
+        examples = ('the law reads statutes', 'draw-rein', 'straw-yellow',
+                    'claw-wrench', 'jaw-rope', 'yaw-yaw', 'raw-ribbed',
+                    'straw-yarder', 'saw-wrest', 'saw-wrack')
+        for text in examples:
+            before = render(old, [text, EciIndex(7)])
+            after = render(new, [text, EciIndex(7)])
+            assert len(before[0]) == len(after[0]) and before[1] == after[1], text
+            assert before[0] != after[0], (text, 'aw level was not changed')
+            assert phonemes(old, text) == phonemes(new, text), (text, 'phonemes')
+            checks += 1
+
+        # Check voiced and unaffected paths across the rates and the head-size
+        # boundaries whose tuning was accepted in dev34.
+        for rate in range(7):
+            for gender in (0, 1):
+                for head in (30, 31, 40, 41, 50):
+                    for e in (old, new):
+                        for key, value in ((SAMPLE_RATE, rate), (GENDER, gender),
+                                           (HEAD_SIZE, head)):
+                            e.set_parameter(key, value)
+                    for text in ('`vf0 `[.1c.1ri]', '`vf0 `[.1c.1ya]'):
+                        before, after = (render(e, [text, EciIndex(8)]) for e in (old, new))
+                        assert len(before[0]) == len(after[0]) and before[1] == after[1], (rate, gender, head, text)
+                        assert before[0] != after[0], (rate, gender, head, text)
+                        checks += 1
+                    for text in ('`vf0 `[.1c]', '`vf0 `[.1c.1ma]', '`vf0 `[.1c.1wa]',
+                                 '`vf0 `[.1a.1ri]'):
+                        assert render(old, [text]) == render(new, [text]), (rate, gender, head, text)
+                        checks += 1
+
+        for e in (old, new):
+            for key, value in ((SAMPLE_RATE, 3), (GENDER, 0), (HEAD_SIZE, 50)):
+                e.set_parameter(key, value)
+        for text in ('the law likes statutes', 'claw-white', 'the bee reads',
+                     'A clear sentence with different vowel sounds.'):
+            assert render(old, [text, EciIndex(9)]) == render(new, [text, EciIndex(9)]), text
+            checks += 1
+    finally:
+        old.close()
+        new.close()
+
+    # The same words and other languages must retain their dev34 PCM.
+    for dialect, text in ((0x10001, 'the law reads statutes and straw yellow'),
+                          (0x40000, 'Die Frau liest die neuen Texte.'),
+                          (0x90000, 'Siiri seisoo sisällä.')):
+        old, new = (engine(path, dialect) for path in (args.baseline, args.library))
+        try:
+            for rate in (0, 1, 3, 6):
+                for e in (old, new):
+                    e.set_parameter(SAMPLE_RATE, rate)
+                assert render(old, [text, EciIndex(4)]) == render(new, [text, EciIndex(4)]), (dialect, rate)
+                checks += 1
+        finally:
+            old.close()
+            new.close()
+    print(f'American English aw: {checks} timing, phoneme, level-scope and rate comparisons')
+
+
+if __name__ == '__main__':
+    main()

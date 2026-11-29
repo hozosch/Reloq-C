@@ -3702,9 +3702,13 @@ static inline int32_t reloq_call_enus61_get_GA_nuc_AV(void *state, int32_t p0)
 {
     if(delta_rule_trace) {
         const int32_t args[]={p0};
-        return delta_rule_called(DELTA_ENTRY_get_GA_nuc_AV,args,1,1);
+        int32_t result=delta_rule_called(DELTA_ENTRY_get_GA_nuc_AV,args,1,1);
+        if(!result)reloq61_english_aw_level(state);
+        return result;
     }
-    return reloq_enus61_get_GA_nuc_AV(state, p0);
+    int32_t result=reloq_enus61_get_GA_nuc_AV(state, p0);
+    if(!result)reloq61_english_aw_level(state);
+    return result;
 }
 int32_t reloq_enus61_get_currency_type(void *, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t);
 static inline int32_t reloq_call_enus61_get_currency_type(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3, int32_t p4, int32_t p5)

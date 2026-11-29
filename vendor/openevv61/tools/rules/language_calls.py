@@ -50,14 +50,17 @@ def header(tag,specs):
             rows.append('    reloq61_english_shr_noise(state);')
         rows.append('    if(delta_rule_trace) {')
         rows.append('        const int32_t args[]={'+', '.join('p'+str(i)for i in reversed(range(n)))+'};')
-        if tag in ('enus61', 'engb61') and name in ('eng_ph_S', 'eng_ph_x', 'eng_alv_Fv'):
-            fix={'eng_ph_S':'reloq61_english_shr_noise','eng_ph_x':'reloq61_english_schwa_timbre','eng_alv_Fv':'reloq61_english_s_z_r'}[name]
+        fixes = {'eng_ph_S':'reloq61_english_shr_noise', 'eng_ph_x':'reloq61_english_schwa_timbre',
+                 'eng_alv_Fv':'reloq61_english_s_z_r'} if tag in ('enus61', 'engb61') else {}
+        if tag == 'enus61': fixes['get_GA_nuc_AV']='reloq61_english_aw_level'
+        if name in fixes:
+            fix=fixes[name]
             rows.append(f'        int32_t result=delta_rule_called(DELTA_ENTRY_{name},args,{n},{n});')
             rows.append(f'        if(!result){fix}(state);\n        return result;\n    }}')
         else:
             rows.append(f'        return delta_rule_called(DELTA_ENTRY_{name},args,{n},{n});\n    }}')
-        if tag in ('enus61', 'engb61') and name in ('eng_ph_S', 'eng_ph_x', 'eng_alv_Fv'):
-            fix={'eng_ph_S':'reloq61_english_shr_noise','eng_ph_x':'reloq61_english_schwa_timbre','eng_alv_Fv':'reloq61_english_s_z_r'}[name]
+        if name in fixes:
+            fix=fixes[name]
             rows.append('    int32_t result='+function+'(state'+''.join(', p'+str(i)for i in range(n))+');')
             rows.append(f'    if(!result){fix}(state);\n    return result;\n}}')
         else:

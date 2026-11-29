@@ -17,12 +17,37 @@ enum { PHONE_P=2, PHONE_T=4, PHONE_K=7, PHONE_Z=13, PHONE_S=14,
        STOP_START=1144, RELEASE_START=1152, RELEASE_END=1160, RELEASE_AH=2978,
        TRACT_FIRST=1, TRACT_FORMANT_LAST=5, TRACT_LAST=10 };
 
+enum { NUCLEUS_START=264, NUCLEUS_AV_LEFT=2874, NUCLEUS_AV_RIGHT=2878,
+       PHONE_AW=47, AW_FOLLOWING_BOOST=4 };
+
 static int16_t short_at(const unsigned char *p,unsigned off)
 {int16_t v;memcpy(&v,p+off,sizeof v);return v;}
 static void put_short(unsigned char *p,unsigned off,int16_t v)
 {memcpy(p+off,&v,sizeof v);}
 static int32_t long_at(const unsigned char *p,unsigned off)
 {int32_t v;memcpy(&v,p+off,sizeof v);return v;}
+
+void reloq61_english_aw_level(void *state)
+{
+    delta_state *d=state;
+    if(!d || !d->vars || deltaErrorThrown(d))return;
+    unsigned char *p=(unsigned char *)state+DG_BASE;
+    struct reloq61_spr_phone vowel,next;
+    if(!reloq61_spr_phone_at(d,long_at(p,NUCLEUS_START),&vowel) ||
+       reloq61_spr_feature(d,&vowel,0)!=PHONE_AW ||
+       !reloq61_spr_phone_at(d,vowel.after,&next))return;
+    unsigned following=reloq61_spr_feature(d,&next,0);
+    if(following!=PHONE_R && following!=PHONE_Y)return;
+    /* The native /aw/ rule adds 4 dB before these phones. Preserve its
+     * stress, voice adjustments and transitions, changing both endpoints. */
+    const unsigned offsets[]={NUCLEUS_AV_LEFT,NUCLEUS_AV_RIGHT};
+    for(unsigned i=0;i<2;++i) {
+        int16_t level=short_at(p,offsets[i]);
+        if(level>0)
+            put_short(p,offsets[i],level>AW_FOLLOWING_BOOST?
+                level-AW_FOLLOWING_BOOST:1);
+    }
+}
 
 void reloq61_english_shr_noise(void *state)
 {

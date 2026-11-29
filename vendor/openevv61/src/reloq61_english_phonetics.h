@@ -11,6 +11,9 @@ void reloq61_english_schwa_timbre(void *state);
 
 /* Keep the ordinary s/z noise colour before the native r transition. */
 void reloq61_english_s_z_r(void *state);
+
+/* Undo the US /aw/ voicing boost when the next phone is /r/ or /y/. */
+void reloq61_english_aw_level(void *state);
 /* Move the existing s+k burst earlier without changing its voiced tail. */
 struct reloq61_english_sk_scope {
     void *state;
