@@ -3,13 +3,12 @@
 
 #include <stdint.h>
 
-/* OpenEVV's integer calcIntoni limits its exponential table index to 127,
- * whose factor is 15399/16384. The equivalent limit for 6.1's exp(-x) is
- * -ln(15399/16384), rounded to the native ten-thousandths. Preserve the
- * native calculation up to that limit, including rising contours. */
+/* Limit cumulative falling declination in the same place as OpenEVV's
+ * calcIntoni table limit. The tighter 100/10000 exponent keeps the residual
+ * fall near one percent, while negative (rising) contours remain native. */
 static inline int32_t reloq61_pitch_limit_exp(int32_t exponent)
 {
-    return exponent > 620 ? 620 : exponent;
+    return exponent > 100 ? 100 : exponent;
 }
 
 #endif

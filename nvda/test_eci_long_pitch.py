@@ -40,9 +40,11 @@ def main():
                 current = engine(args.library, dialect, speed, rate)
                 original = engine(args.baseline, dialect, speed, rate)
                 try:
+                    for e in (current, original):e.set_parameter(NATIVE_INFLECTION, 0)
                     for text in (*short, '`vf0 `vbhz125 ma `vbhz185 ma.'):
                         assert render(current, [text]) == render(original, [text]), (hex(dialect), speed, rate, text)
                         checks += 1
+                    for e in (current, original):e.set_parameter(NATIVE_INFLECTION, 30)
                     for text in (long_text, ISSUE):
                         first, second = text[:len(text)//2], text[len(text)//2:]
                         a, am = render(current, [first, EciIndex(7), second, EciIndex(8)])
@@ -54,7 +56,7 @@ def main():
                 finally:
                     current.close(); original.close()
         for pitch in (0, 50, 100):
-            for inflection in (0, 30, 100):
+            for inflection in (0, 30, 60, 100):
                 current = engine(args.library, dialect, 50, 3, pitch, inflection)
                 original = engine(args.baseline, dialect, 50, 3, pitch, inflection)
                 try:
@@ -82,8 +84,8 @@ def main():
             checks += 3
         finally:
             current.close()
-    for dialect, text in ((0x30000, 'Une phrase francaise doit rester inchangee. ' * 10),
-                          (0x120000, 'Καλημέρα σας και ευχαριστώ πολύ. ' * 5)):
+    for dialect, text in ((0x30001, 'Une phrase francaise doit rester inchangee. ' * 10),
+                          (0x90000, 'Puhuja kuvailee taloa metsän lähellä. ' * 5)):
         current = engine(args.library, dialect, 50, 3)
         original = engine(args.baseline, dialect, 50, 3)
         try:

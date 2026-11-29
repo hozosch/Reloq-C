@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 import tempfile
-from _reloq_eci_direct import (DirectEciEngine, EciIndex, NATIVE_SPEED,
+from _reloq_eci_direct import (DirectEciEngine, EciIndex, NATIVE_INFLECTION, NATIVE_SPEED,
                                PROCESS_TAGS, SAMPLE_RATE)
 from test_eci_german_clock_native import phonemes, render
 
@@ -33,6 +33,9 @@ def main():
     for dialect in (0x10000, 0x10001):
         current, original = engine(args.library, dialect), engine(args.baseline, dialect)
         try:
+            # Compare pronunciations without conflating them with the newer
+            # global declination limit for natural sentence intonation.
+            for e in (current, original):e.set_parameter(NATIVE_INFLECTION, 0)
             # The explicit phonetic spelling retains its syllable boundary,
             # even though the ordinary s+k acoustic transition is now updated.
             for text in ('`[.2trAn.1skrYb]', '`[.2trAns.1krYb]'):
@@ -87,6 +90,7 @@ def main():
     for dialect, text in ((0x40000, 'Du wachst, wenn ihr wachst.'), (0x120000, 'Καλημέρα σας!')):
         current, original = engine(args.library, dialect), engine(args.baseline, dialect)
         try:
+            for e in (current, original):e.set_parameter(NATIVE_INFLECTION, 0)
             assert render(current, [text]) == render(original, [text]), hex(dialect)
             count += 1
         finally:

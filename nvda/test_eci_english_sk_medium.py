@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from _reloq_eci_direct import DirectEciEngine, EciIndex, NATIVE_SPEED, PROCESS_TAGS, SAMPLE_RATE
+from _reloq_eci_direct import DirectEciEngine, EciIndex, NATIVE_INFLECTION, NATIVE_SPEED, PROCESS_TAGS, SAMPLE_RATE
 from test_eci_german_clock_native import phonemes, render
 
 CHANGED = ('scout', 'sky', 'school', 'skates', 'script', '`[.1skWt]')
@@ -28,6 +28,9 @@ def main():
         current = make_engine(args.library, dialect)
         before = make_engine(args.baseline, dialect)
         try:
+            # Isolate the accepted consonant from the separately changed
+            # sentence-level pitch declination.
+            for e in (current, before):e.set_parameter(NATIVE_INFLECTION, 0)
             for text in CHANGED + UNCHANGED:
                 assert phonemes(current, text) == phonemes(before, text), (hex(dialect), text, 'phonemes')
                 checks += 1
@@ -60,10 +63,11 @@ def main():
         finally:
             current.close(); before.close()
     for dialect, text in ((0x40000, 'Eine Sprecherin beschreibt das Haus. ' * 8),
-                          (0x120000, 'Καλημέρα σας και ευχαριστώ πολύ. ' * 5)):
+                          (0x90000, 'Puhuja kuvailee taloa metsän lähellä. ' * 5)):
         current = make_engine(args.library, dialect)
         before = make_engine(args.baseline, dialect)
         try:
+            for e in (current, before):e.set_parameter(NATIVE_INFLECTION, 0)
             assert render(current, [text]) == render(before, [text]), (hex(dialect), 'isolation')
             checks += 1
         finally:
