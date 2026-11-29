@@ -54,6 +54,8 @@ jobs:
           /tmp/reloq-pitch-declination
           cc -O2 -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections -ffp-contract=off -Iinclude tests/test_reloq_8k_independent_noise.c src/reloq_core.c src/reloq_noise_profile.c src/reloq_rate_transfer.c -Wl,--gc-sections -lm -o /tmp/reloq-8k-independent-noise
           /tmp/reloq-8k-independent-noise
+          cc -O2 -std=c11 -Wall -Wextra -Werror -pedantic -ffunction-sections -fdata-sections -ffp-contract=off -Iinclude tests/test_reloq_headsize_noise_continuity.c src/reloq_core.c src/reloq_noise_profile.c src/reloq_rate_transfer.c -Wl,--gc-sections -lm -o /tmp/reloq-headsize-noise-continuity
+          /tmp/reloq-headsize-noise-continuity
       - name: Build Windows x64 engine and native acoustic probe
         run: |
           make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump

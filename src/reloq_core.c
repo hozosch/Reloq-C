@@ -1931,6 +1931,18 @@ static int voiced_frame_render_owned(
         frame->noise.bypass_attenuation_db<0 || frame->noise.bypass_attenuation_db>12 ||
         state->noise.frames_rendered == SIZE_MAX)
         return -1;
+    /* A fourth voiced pole is introduced around the small male 8-kHz
+     * boundary. Once the previous voiced period has ended, unvoiced
+     * aspiration must still use the original three-pole consonant tract. */
+    struct reloq_core_voiced_frame original_aspiration_frame;
+    if(state->noise.sample_rate==8000 && frame->noise.max_fricative_formants==3 &&
+       frame->noise.tract.highest_formant==4 && frame->noise.tract.top_pole_bypass>0 &&
+       frame->av_level==0 && !state->voice.period_live) {
+        original_aspiration_frame=*frame;
+        original_aspiration_frame.noise.tract.highest_formant=3;
+        original_aspiration_frame.noise.tract.top_pole_bypass=0;
+        frame=&original_aspiration_frame;
+    }
     /* The explicit Classic voice mode can keep a reference serial tract.
      * Sessions may instead use the complete A voice with Classic AF below. */
     struct reloq_core_voiced_frame classic_frame;
@@ -2037,12 +2049,19 @@ static int voiced_frame_render_owned(
     if(fade_noise && noise->sample_rate>=11025 && levels[upper-2]>0 &&
        levels[upper]<=0)fade_noise=0;
     float lower_mix=1;
+    float single_mix=1;
+    int single_noise=0;
     if(fade_noise) {
         /* The smaller native model can leave the new channel unplanned.
          * Inherit its neighbour's envelope, then exchange their gains on
          * the same noise source instead of mixing unrelated audio. */
         long lower=levels[upper-1],high=levels[upper];
         int upper_was_active=high>0;
+        single_noise=noise->sample_rate>=11025 &&
+            !params->legacy_headsize_frication && frame->av_level==0 &&
+            params->bypass_level==0 && lower>0 &&
+            !(upper_was_active && lower==high);
+        for(int j=0;j<upper-1;++j)if(levels[j]>0)single_noise=0;
         if(!upper_was_active && lower>0) {
             /* A four-band plan often moves its existing 50-dB band to the
              * fifth channel unchanged in the five-band model. Stronger
@@ -2052,33 +2071,49 @@ static int voiced_frame_render_owned(
             high=lower<400-lift?lower+lift:400;
         }
         else if(lower>high)high=lower;
-        float original=lower>0&&high>0?powf(10.0f,(lower-high)*.05f):0;
-        /* Keep the existing parallel band for voiced/mixed frication.
-         * A higher unvoiced band takes over progressively, as in the
-         * earlier five-channel noise model. */
-        lower_mix=(frame->av_level>0 || (upper_was_active && lower==high))?
-            original:original*top_bypass*
-                (params->legacy_headsize_frication?1:top_bypass);
-        levels[upper-1]=levels[upper]=high;
-        if(widths[upper-1]<=0)widths[upper-1]=1000;
-        if(noise->sample_rate>=11025 && centers[upper-1]>centers[upper]) {
-            /* Small-model endpoints can invert the upper two centers. Move
-             * only the noise-bank copies toward ordered endpoints, leaving
-             * the voiced tract and its reference filter untouched. */
-            /* The old four-band s/z endpoints can be inverted. The
-             * five-band plan places an unvoiced s farther apart than its
-             * voiced counterpart; move only the parallel noise filters. */
-            float span=centers[upper-1]-centers[upper];
-            float voiced=fminf(1.0f,fmaxf(0.0f,frame->av_level/20.0f));
-            float lower_target=params->legacy_headsize_frication?
-                fmaxf(centers[upper-2]+100,centers[upper]-250):
-                fmaxf(centers[upper-2]+100,centers[upper]-(.625f-.375f*voiced)*span);
-            float upper_target=params->legacy_headsize_frication?
-                (centers[upper-1]+centers[upper])*.5f:
-                centers[upper]+(.625f-.25f*voiced)*span;
+        if(single_noise) {
+            /* When only one unvoiced band is active, exchanging two
+             * opposite-polarity parallel resonators can cancel their shared
+             * source halfway through the transition. Move one live band
+             * instead, interpolating its center, width and gain. */
             float blend=1-top_bypass;
-            centers[upper-1]+=blend*(lower_target-centers[upper-1]);
-            centers[upper]+=blend*(upper_target-centers[upper]);
+            float from=centers[upper-1],to=centers[upper];
+            if(from>to)to+=.625f*(from-to);
+            centers[upper]=from+blend*(to-from);
+            float from_width=widths[upper-1]>0?widths[upper-1]:1000;
+            float to_width=widths[upper]>0?widths[upper]:1000;
+            widths[upper]=from_width+blend*(to_width-from_width);
+            levels[upper-1]=0;levels[upper]=high;
+            single_mix=powf(10.0f,(lower-high)*.05f*top_bypass);
+        } else {
+            float original=lower>0&&high>0?powf(10.0f,(lower-high)*.05f):0;
+            /* Keep the existing parallel band for voiced/mixed frication.
+             * A higher unvoiced band takes over progressively, as in the
+             * earlier five-channel noise model. */
+            lower_mix=(frame->av_level>0 || (upper_was_active && lower==high))?
+                original:original*top_bypass*
+                    (params->legacy_headsize_frication?1:top_bypass);
+            levels[upper-1]=levels[upper]=high;
+            if(widths[upper-1]<=0)widths[upper-1]=1000;
+            if(noise->sample_rate>=11025 && centers[upper-1]>centers[upper]) {
+                /* Small-model endpoints can invert the upper two centers. Move
+                 * only the noise-bank copies toward ordered endpoints, leaving
+                 * the voiced tract and its reference filter untouched. */
+                /* The old four-band s/z endpoints can be inverted. The
+                 * five-band plan places an unvoiced s farther apart than its
+                 * voiced counterpart; move only the parallel noise filters. */
+                float span=centers[upper-1]-centers[upper];
+                float voiced=fminf(1.0f,fmaxf(0.0f,frame->av_level/20.0f));
+                float lower_target=params->legacy_headsize_frication?
+                    fmaxf(centers[upper-2]+100,centers[upper]-250):
+                    fmaxf(centers[upper-2]+100,centers[upper]-(.625f-.375f*voiced)*span);
+                float upper_target=params->legacy_headsize_frication?
+                    (centers[upper-1]+centers[upper])*.5f:
+                    centers[upper]+(.625f-.25f*voiced)*span;
+                float blend=1-top_bypass;
+                centers[upper-1]+=blend*(lower_target-centers[upper-1]);
+                centers[upper]+=blend*(upper_target-centers[upper]);
+            }
         }
     }
     if(fade_noise&&levels[upper]>0&&widths[upper]<=0)widths[upper]=1000;
@@ -2099,7 +2134,8 @@ static int voiced_frame_render_owned(
             noise_count, params->af_level,
             noise->source_offset, noise->af_trim, bypass))
         return -1;
-    if(fade_noise)headsize_frication_mix(&noise->fricatives,upper,top_bypass,lower_mix);
+    if(single_noise)noise->fricatives.stages[upper].input_gain*=single_mix;
+    else if(fade_noise)headsize_frication_mix(&noise->fricatives,upper,top_bypass,lower_mix);
 
     if(shaped && params->af_level) {
         int classic=0;
@@ -2123,7 +2159,8 @@ static int voiced_frame_render_owned(
                 fade_noise?reference_widths:params->af_bandwidths,
                 fade_noise?reference_levels:params->af_levels,state->reference_formants,
                 params->af_level,noise->source_offset,noise->af_trim,bypass)) {
-                if(fade_noise)headsize_frication_mix(&reference,upper,top_bypass,lower_mix);
+                if(single_noise)reference.stages[upper].input_gain*=single_mix;
+                else if(fade_noise)headsize_frication_mix(&reference,upper,top_bypass,lower_mix);
                 classic=reloq_rate_transfer_prepare_classic_bandwidth(&state->noise_transfer,
                     &reference,&noise->fricatives,&state->noise_profile,noise->sample_rate,
                     params->limit_frication_extension?.18f:1);
