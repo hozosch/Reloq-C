@@ -95,7 +95,7 @@ jobs:
       - name: Install native build tools
         run: |
           apt-get -o Acquire::Retries=2 update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git gcc make binutils python3
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev make binutils python3
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
