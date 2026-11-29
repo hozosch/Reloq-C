@@ -59,7 +59,7 @@ def main():
                 e.set_parameter(NATIVE_SPEED,75);e.set_parameter(NATIVE_VOLUME,30)
             for code in (0,1,3,2,4,5,6):
                 for gender in (0,1):
-                    for head in (20,22,29,30,31,40,41,49,50):
+                    for head in (0,10,20,22,29,30,31,40,41,49,50):
                         for e in engines:
                             e.set_parameter(SAMPLE_RATE,code);e.set_parameter(GENDER,gender);e.set_parameter(HEAD_SIZE,head)
                         before,after=(capture(e,text) for e in engines)
@@ -86,7 +86,7 @@ def main():
             # Some short consonant/vowel transitions peak differently when
             # the same language rules run at slow or very fast speeds.
             for code in (0,1,3,6):
-                for gender,head in ((0,30),(1,40)):
+                for gender,head in (((0,30),(1,40),(0,0)) if code==0 else ((0,30),(1,40))):
                     for speed in (30,100):
                         for e in engines:
                             for k,v in ((SAMPLE_RATE,code),(GENDER,gender),(HEAD_SIZE,head),(NATIVE_SPEED,speed)):

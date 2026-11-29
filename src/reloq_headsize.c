@@ -2,10 +2,15 @@
 #include <math.h>
 
 /* Leave up to 2.5 dB of headroom where the restored parallel bands meet the
- * female small-head tract. This fixed, smoothly varying gain is applied
- * before the existing PCM protection, not as a peak-triggered limiter. */
+ * female small-head tract, and up to 2 dB for extreme male 8-kHz heads. This
+ * fixed gain varies smoothly before PCM, not as a peak-triggered limiter. */
 float reloq_headsize_headroom(int gender,int head,int sample_rate)
 {
+    if(!gender && sample_rate==8000 && head<20) {
+        double t=(20-head)/20.0;
+        t=t*t*(3-2*t);
+        return (float)(1.0-.20*t);
+    }
     if(!gender || sample_rate<11025 || head<=22 || head>=50)return 1.0f;
     double t=head<30?(head-22)/8.0:head<=42?1.0:(50-head)/8.0;
     t=t*t*(3-2*t);
