@@ -317,11 +317,15 @@ class EloquenceSettingsPanel(SettingsPanel):
                         manifest = addonHandler.AddonBundle(str(path)).manifest
                         if manifest['name'] != panel.installed_name or manifest['version'] != update.version:
                             raise ValueError('Update package name or version mismatch')
-                        from gui.addonGui import installAddon
+                        from gui.addonGui import installAddon, promptUserForRestart
                         installed_ok = installAddon(panel, str(path))
                         message = _("Update handed to NVDA.") if installed_ok else _("Update installation cancelled.")
-                        if installed_ok and not panel.closing:
-                            panel.package_button.Enable(False)
+                        if installed_ok:
+                            if not panel.closing:
+                                panel.package_button.Enable(False)
+                            # installAddon stages the update; its caller is
+                            # responsible for NVDA's standard restart question.
+                            wx.CallAfter(promptUserForRestart)
                     except Exception as install_error:
                         message = _("Update failed: %s") % str(install_error)
                 elif update:
@@ -874,9 +878,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             manifest = addonHandler.AddonBundle(str(path)).manifest
             if manifest['name'] != self._addon_name or manifest['version'] != update.version:
                 raise ValueError('Update package name or version mismatch')
-            from gui.addonGui import installAddon
+            from gui.addonGui import installAddon, promptUserForRestart
             if installAddon(gui.mainFrame, str(path)):
                 ui.message(_("Update handed to NVDA."))
+                wx.CallAfter(promptUserForRestart)
         except Exception as error:
             gui.messageBox(_("Update failed: %s") % str(error), _("Add-on updates"),
                            wx.OK | wx.ICON_ERROR, parent=gui.mainFrame)

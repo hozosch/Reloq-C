@@ -175,16 +175,19 @@ class Updates(unittest.TestCase):
         class Thread:
             def __init__(self, *, target, **kw): self.target = target
             def start(self): self.target()
-        for wrong_identity, closed, corrupt in ((False, False, False), (True, False, False),
-                                                (False, True, False), (False, False, True)):
-            with self.subTest(wrong_identity=wrong_identity, closed=closed, corrupt=corrupt):
+        cases = ((False, False, False, 'success'), (True, False, False, 'success'),
+                 (False, True, False, 'success'), (False, False, True, 'success'),
+                 (False, False, False, 'cancel'), (False, False, False, 'error'),
+                 (False, False, False, 'close_during_install'))
+        for wrong_identity, closed, corrupt, outcome in cases:
+            with self.subTest(wrong_identity=wrong_identity, closed=closed, corrupt=corrupt, outcome=outcome):
                 output = io.BytesIO()
                 with zipfile.ZipFile(output, 'w') as archive:
                     archive.writestr('manifest.ini', json.dumps(dict(name='other' if wrong_identity else 'reloqC', version='0.2.197')))
                 data = output.getvalue()
                 asset = {**self.asset, 'size': len(data), 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}
                 candidate = select([{'assets': [asset]}], '0.2.196')
-                paths, installed = [], []
+                paths, installed, prompts, pending = [], [], [], []
                 def transfer(update, folder):
                     path = download(update, folder, fetch=lambda *a, **kw: io.BytesIO(data + b'x' if corrupt else data))
                     paths.append(path)
@@ -198,13 +201,28 @@ class Updates(unittest.TestCase):
                 def native_install(parent, path):
                     self.assertTrue(Path(path).is_file())
                     installed.append(path)
-                    return True
+                    if outcome == 'error':
+                        raise RuntimeError('installation failed')
+                    if outcome == 'close_during_install':
+                        panel.closing = True
+                    return outcome != 'cancel'
+                def prompt_restart():
+                    # The staged file is no longer needed after installAddon
+                    # returns, before the queued native dialog is displayed.
+                    self.assertTrue(all(not path.exists() for path in paths))
+                    prompts.append('restart')
+                def flush():
+                    while pending:
+                        function, args = pending.pop(0)
+                        function(*args)
                 install_module.installAddon = native_install
+                install_module.promptUserForRestart = prompt_restart
                 modules = {'synthDrivers': types.ModuleType('synthDrivers'), 'synthDrivers.reloqC': adapter,
                            'gui': types.ModuleType('gui'), 'gui.addonGui': install_module}
                 environment = dict(SettingsPanel=object, _=lambda s: s, weakref=weakref, tempfile=tempfile,
                     threading=types.SimpleNamespace(Thread=Thread), addonHandler=types.SimpleNamespace(AddonBundle=bundle),
-                    wx=types.SimpleNamespace(CallAfter=lambda fn, *args: fn(*args)), ui=types.SimpleNamespace(message=lambda s: None))
+                    wx=types.SimpleNamespace(CallAfter=lambda fn, *args: pending.append((fn, args))),
+                    ui=types.SimpleNamespace(message=lambda s: None))
                 exec(compile(ast.Module(body=[panel_code], type_ignores=[]), str(source), 'exec'), environment)
                 panel = environment['EloquenceSettingsPanel']()
                 panel.package_update = None; panel.package_pending = False; panel.closing = False
@@ -212,10 +230,14 @@ class Updates(unittest.TestCase):
                 panel.package_button = Control(); panel.package_status = Control()
                 with patch.dict(sys.modules, modules):
                     panel.on_package_update(None)
+                    flush()
                     self.assertEqual(panel.package_update, candidate)
                     panel.closing = closed
                     panel.on_package_update(None)
+                    flush()
                 self.assertEqual(len(installed), 0 if wrong_identity or closed or corrupt else 1)
+                expected_prompt = not (wrong_identity or closed or corrupt) and outcome in ('success', 'close_during_install')
+                self.assertEqual(len(prompts), int(expected_prompt))
                 self.assertTrue(all(not path.exists() for path in paths))
 
     def test_automatic_offer_checks_consent_and_package_identity(self):
@@ -225,10 +247,12 @@ class Updates(unittest.TestCase):
         class Thread:
             def __init__(self, *, target, **kwargs): self.target = target
             def start(self): self.target()
-        for consent, wrong_identity, corrupt, enabled in ((True,False,False,True),
-                (False,False,False,True),(True,True,False,True),(True,False,True,True),
-                (True,False,False,False)):
-            with self.subTest(consent=consent, identity=wrong_identity, corrupt=corrupt, enabled=enabled):
+        cases = ((True,False,False,True,'success'), (False,False,False,True,'success'),
+                 (True,True,False,True,'success'), (True,False,True,True,'success'),
+                 (True,False,False,False,'success'), (True,False,False,True,'cancel'),
+                 (True,False,False,True,'error'), (True,False,False,True,'close_during_install'))
+        for consent, wrong_identity, corrupt, enabled, outcome in cases:
+            with self.subTest(consent=consent, identity=wrong_identity, corrupt=corrupt, enabled=enabled, outcome=outcome):
                 output=io.BytesIO()
                 with zipfile.ZipFile(output,'w') as archive:
                     archive.writestr('manifest.ini',json.dumps(dict(
@@ -236,7 +260,7 @@ class Updates(unittest.TestCase):
                 data=output.getvalue()
                 asset={**self.asset,'size':len(data),'digest':'sha256:'+hashlib.sha256(data).hexdigest()}
                 candidate=select([{'assets':[asset]}],'0.2.196')
-                installed=[];messages=[];paths=[]
+                installed=[];messages=[];paths=[];prompts=[];pending=[]
                 def transfer(update,folder):
                     path=download(update,folder,fetch=lambda *a,**kw:io.BytesIO(data+b'x' if corrupt else data))
                     paths.append(path);return path
@@ -246,10 +270,24 @@ class Updates(unittest.TestCase):
                 adapter=types.ModuleType('synthDrivers.reloqC')
                 adapter._reloq_updates=types.SimpleNamespace(download=transfer)
                 installer=types.ModuleType('gui.addonGui')
-                installer.installAddon=lambda parent,path:installed.append(path) or True
+                def native_install(parent,path):
+                    self.assertTrue(Path(path).is_file())
+                    installed.append(path)
+                    if outcome == 'error':raise RuntimeError('installation failed')
+                    if outcome == 'close_during_install':plugin._closed=True
+                    return outcome != 'cancel'
+                def prompt_restart():
+                    self.assertTrue(all(not path.exists() for path in paths))
+                    prompts.append('restart')
+                def flush():
+                    while pending:
+                        function,args=pending.pop(0)
+                        function(*args)
+                installer.installAddon=native_install
+                installer.promptUserForRestart=prompt_restart
                 gui=types.ModuleType('gui');gui.mainFrame=object()
                 gui.messageBox=lambda message,*a,**kw:messages.append(message) or (1 if consent else 0)
-                wx=types.SimpleNamespace(CallAfter=lambda f,*a:f(*a),YES=1,YES_NO=2,ICON_QUESTION=4,OK=8,ICON_ERROR=16)
+                wx=types.SimpleNamespace(CallAfter=lambda f,*a:pending.append((f,a)),YES=1,YES_NO=2,ICON_QUESTION=4,OK=8,ICON_ERROR=16)
                 environment=dict(globalPluginHandler=types.SimpleNamespace(GlobalPlugin=object),_=lambda s:s,
                     wx=wx,gui=gui,config=types.SimpleNamespace(conf={'reloqCUpdates':{'automatic':enabled,'lastOffered':''}}),
                     threading=types.SimpleNamespace(Thread=Thread),tempfile=tempfile,
@@ -261,8 +299,11 @@ class Updates(unittest.TestCase):
                 plugin._closed=False;plugin._offered=set();plugin._addon_name='reloqC'
                 with patch.dict(sys.modules,modules):
                     plugin._offer_update(candidate)
+                    flush()
                     plugin._offer_update(candidate)
                 self.assertEqual(len(installed),1 if consent and not wrong_identity and not corrupt and enabled else 0)
+                expected_prompt=consent and not wrong_identity and not corrupt and enabled and outcome in ('success','close_during_install')
+                self.assertEqual(len(prompts),int(expected_prompt))
                 self.assertTrue(all(not path.exists() for path in paths))
                 if enabled:self.assertEqual(sum('available.' in x for x in messages),1)
                 else:self.assertEqual(messages,[])
