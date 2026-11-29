@@ -148,6 +148,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Separate voice and noise comparison failed' }
           python -B nvda/test_eci_8k_lower34.py --library $dll --previous $last --baseline $old
           if ($LASTEXITCODE -ne 0) { throw '8-kHz low resonance or consonant regression' }
+          python -B nvda/test_eci_headsize_noise34.py --library $dll --previous $last --dev30 $dev30
+          if ($LASTEXITCODE -ne 0) { throw 'Head-size noise reference or language regression' }
           python -B nvda/test_eci_targeted_headsize.py --library $dll --baseline $old
           if ($LASTEXITCODE -ne 0) { throw 'Head-size scope or peak regression' }
           python -B nvda/test_eci_german_openevv_pitch.py --library $dll --baseline $old --reference $ref

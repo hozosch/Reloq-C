@@ -498,6 +498,9 @@ struct reloq_core_noise_frame {
     /* A voice may fade in a serial pole without changing the parallel
      * frication bank. Zero retains the normal active count. */
     int max_fricative_formants;
+    /* Keep the earlier transition where the language's five-band
+     * endpoints cannot be inferred from the four-band levels. */
+    int legacy_headsize_frication;
     float bypass_attenuation_db; /* requested wideband colour; default zero */
     int s_frication; /* 0: other phone, 1: current s/z/t, 2: German legacy */
     int limit_frication_extension; /* Keep Presence, reduce the added upper AF power. */

@@ -2047,7 +2047,8 @@ static int voiced_frame_render_owned(
             /* A four-band plan often moves its existing 50-dB band to the
              * fifth channel unchanged in the five-band model. Stronger
              * stop releases can have a few extra dB on the new channel. */
-            long lift=lower>=52?4:lower==51?2:0;
+            long lift=params->legacy_headsize_frication?4:
+                lower>=52?4:lower==51?2:0;
             high=lower<400-lift?lower+lift:400;
         }
         else if(lower>high)high=lower;
@@ -2056,7 +2057,8 @@ static int voiced_frame_render_owned(
          * A higher unvoiced band takes over progressively, as in the
          * earlier five-channel noise model. */
         lower_mix=(frame->av_level>0 || (upper_was_active && lower==high))?
-            original:original*top_bypass*top_bypass;
+            original:original*top_bypass*
+                (params->legacy_headsize_frication?1:top_bypass);
         levels[upper-1]=levels[upper]=high;
         if(widths[upper-1]<=0)widths[upper-1]=1000;
         if(noise->sample_rate>=11025 && centers[upper-1]>centers[upper]) {
@@ -2068,9 +2070,12 @@ static int voiced_frame_render_owned(
              * voiced counterpart; move only the parallel noise filters. */
             float span=centers[upper-1]-centers[upper];
             float voiced=fminf(1.0f,fmaxf(0.0f,frame->av_level/20.0f));
-            float lower_target=fmaxf(centers[upper-2]+100,
-                centers[upper]-(.625f-.375f*voiced)*span);
-            float upper_target=centers[upper]+(.625f-.25f*voiced)*span;
+            float lower_target=params->legacy_headsize_frication?
+                fmaxf(centers[upper-2]+100,centers[upper]-250):
+                fmaxf(centers[upper-2]+100,centers[upper]-(.625f-.375f*voiced)*span);
+            float upper_target=params->legacy_headsize_frication?
+                (centers[upper-1]+centers[upper])*.5f:
+                centers[upper]+(.625f-.25f*voiced)*span;
             float blend=1-top_bypass;
             centers[upper-1]+=blend*(lower_target-centers[upper-1]);
             centers[upper]+=blend*(upper_target-centers[upper]);

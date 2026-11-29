@@ -1392,7 +1392,7 @@ struct rule_plan {
     struct rule_control *controls;size_t control_count,control_capacity,control_consumed;
     struct cjk_pitch_marker *pitch_markers;size_t pitch_marker_count;
     struct reloq_session *session;
-    int memory,retracted_filter,retracted_st,word_volume,cjk_volume,managed_voice_controls,word_pitch,native_pitch,word_speed,german_af_markers,original_clock;
+    int language,memory,retracted_filter,retracted_st,word_volume,cjk_volume,managed_voice_controls,word_pitch,native_pitch,word_speed,german_af_markers,original_clock;
     struct reloq_german_voice_model word_model;
     int base_voice[8];
     struct rule_playback *playback;
@@ -2035,6 +2035,7 @@ static int render_until(struct rule_plan *s,int64_t limit)
         if(reloq_frame_adapter_map(controls,formants,&frame)) {
             p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
         }
+        frame.noise.legacy_headsize_frication=s->language==0x90000;
         frame.noise.tract.top_pole_bypass=top_bypass;
         if(p->model.sample_rate==8000 && !p->model.gender && top_bypass>0) {
             /* Keep the dev31 frication bank while the independent voiced
@@ -2119,7 +2120,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
      * renderer below when the requested baseline is expressed in Hz. */
     int provider_pitch=reloq_pitch_is_hz(configured_pitch)?65:configured_pitch;
     unsigned char *a=NULL;size_t *map=NULL,n=0;
-    struct rule_plan plan={.session=session,.index_count=index_count+pitch_count,.original_clock=original_clock,
+    struct rule_plan plan={.session=session,.language=language,.index_count=index_count+pitch_count,.original_clock=original_clock,
         .retracted_filter=language==0x20000||language==0x120000,
         .word_volume=native_volume,.word_pitch=-1,
         .native_pitch=provider_pitch,
