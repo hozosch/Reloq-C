@@ -47,6 +47,15 @@ float reloq_headsize_blend(int gender,int head,float rate,float c[62])
     const int boundary=gender?40:30;
     float bypass=transition(head,boundary);
     if(bypass<=0)return 0;
+    if(rate==8000 && !gender && c[2]>0 && c[31]>0 &&
+       fabsf(c[31]-c[33])<1.0f && c[34]>0 && c[34]<c[32]) {
+        /* The three-pole 8-kHz model narrows the tracheal zero from its
+         * pole's bandwidth, creating an abrupt low-frequency notch at
+         * 31/30. Approach the four-pole cancellation in the same five
+         * lower head sizes, while leaving unvoiced frication untouched. */
+        float voice=fminf(1.0f,c[2]/20.0f);
+        c[34]+=(c[32]-c[34])*(1.0f-bypass)*voice;
+    }
     /* The female endpoint can already have pronounced upper resonances.
      * Approach it slightly more conservatively to avoid an overshoot. */
     if(gender&&rate>=11025)bypass=1.0f-(1.0f-bypass)*0.9f;

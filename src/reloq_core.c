@@ -2043,8 +2043,14 @@ static int voiced_frame_render_owned(
          * the same noise source instead of mixing unrelated audio. */
         long lower=levels[upper-1],high=levels[upper];
         int upper_was_active=high>0;
-        if(!upper_was_active && lower>0)
-            high=lower<396?lower+4:400;
+        if(!upper_was_active && lower>0) {
+            /* A four-band plan often moves its existing 50-dB band to the
+             * fifth channel unchanged in the five-band model. Stronger
+             * stop releases can have a few extra dB on the new channel. */
+            long lift=lower>50?(lower-50)*2:0;
+            if(lift>4)lift=4;
+            high=lower<400-lift?lower+lift:400;
+        }
         else if(lower>high)high=lower;
         float original=lower>0&&high>0?powf(10.0f,(lower-high)*.05f):0;
         /* Keep the existing parallel band for voiced/mixed frication.
@@ -2058,8 +2064,14 @@ static int voiced_frame_render_owned(
             /* Small-model endpoints can invert the upper two centers. Move
              * only the noise-bank copies toward ordered endpoints, leaving
              * the voiced tract and its reference filter untouched. */
-            float lower_target=fmaxf(centers[upper-2]+100,centers[upper]-250);
-            float upper_target=(centers[upper-1]+centers[upper])*.5f;
+            /* The old four-band s/z endpoints can be inverted. The
+             * five-band plan places an unvoiced s farther apart than its
+             * voiced counterpart; move only the parallel noise filters. */
+            float span=centers[upper-1]-centers[upper];
+            float voiced=fminf(1.0f,fmaxf(0.0f,frame->av_level/20.0f));
+            float lower_target=fmaxf(centers[upper-2]+100,
+                centers[upper]-(.625f-.375f*voiced)*span);
+            float upper_target=centers[upper]+(.625f-.25f*voiced)*span;
             float blend=1-top_bypass;
             centers[upper-1]+=blend*(lower_target-centers[upper-1]);
             centers[upper]+=blend*(upper_target-centers[upper]);
