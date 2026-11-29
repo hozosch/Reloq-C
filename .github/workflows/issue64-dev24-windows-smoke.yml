@@ -1,0 +1,110 @@
+name: Dev24 focused Windows verification
+on:
+  push:
+    branches: [codex/issue64-dev24-win-smoke-20261129]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: mltony/nvda-phonetic-punctuation
+          ref: v3.0.8
+          path: earcons-upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: english-explicit-syllables-nvda-dev24
+          run-id: 46212888728
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: actions/download-artifact@v8
+        with:
+          name: english-steady-pitch-nvda-dev23
+          run-id: 46212186524
+          github-token: ${{ github.token }}
+          path: pitchtrial
+      - uses: actions/download-artifact@v8
+        with:
+          name: multilang-pitch-earcons-nvda-dev22
+          run-id: 46209467063
+          github-token: ${{ github.token }}
+          path: stable
+      - uses: actions/download-artifact@v8
+        with:
+          name: openevv-pitch-trans-syllable-nvda-dev20
+          run-id: 46198828797
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v8
+        with:
+          name: english-long-pitch-nvda-dev19
+          run-id: 46196591365
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Unpack verified test builds
+        shell: pwsh
+        run: |
+          python -c "import zipfile; files=[('candidate/reloq-c-synth-x64-2.1.4-dev24.nvda-addon','candidate/unpacked'),('pitchtrial/reloq-c-synth-x64-2.1.4-dev23.nvda-addon','pitchtrial/unpacked'),('stable/reloq-c-synth-x64-2.1.4-dev22.nvda-addon','stable/unpacked'),('previous/reloq-c-synth-x64-2.1.4-dev20.nvda-addon','previous/unpacked'),('prior/reloq-c-synth-x64-2.1.4-dev19.nvda-addon','prior/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract add-ons' }
+      - name: Check explicit syllables and accepted consonants
+        shell: pwsh
+        run: |
+          $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $trial = (Get-Item pitchtrial/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $previous = (Get-Item previous/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $prior = (Get-Item prior/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dictionary = (Get-Item candidate/unpacked/synthDrivers/reloqC/communityDictionaries).FullName
+          python -B nvda/test_eci_english_explicit_syllables.py --library $dll --baseline $trial
+          if ($LASTEXITCODE -ne 0) { throw 'Explicit syllable regression' }
+          python -B nvda/test_eci_english_sk_medium.py --library $dll --baseline $previous --dictionary $dictionary
+          if ($LASTEXITCODE -ne 0) { throw 'English s+k regression' }
+          python -B nvda/test_eci_english_trans_syllables.py --library $dll --baseline $prior --dictionary $dictionary
+          if ($LASTEXITCODE -ne 0) { throw 'Trans syllable regression' }
+          foreach ($test in @('nvda/test_eci_f0_tag.py','nvda/test_eci_pitch_boundary.py')) {
+            python -B $test --library $dll
+            if ($LASTEXITCODE -ne 0) { throw "$test failed" }
+          }
+      - name: Check pitch in both English voices and German
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = 'nvda'
+          @'
+          from pathlib import Path
+          from _reloq_eci_direct import DirectEciEngine, NATIVE_INFLECTION, NATIVE_PITCH, NATIVE_SPEED, PROCESS_TAGS, SAMPLE_RATE
+          from test_eci_german_clock_native import render
+          candidate = Path('candidate/unpacked/synthDrivers/reloqC/eci.dll').resolve()
+          stable = Path('stable/unpacked/synthDrivers/reloqC/eci.dll').resolve()
+          for language in (0x10000, 0x10001, 0x40000):
+              text = ('Eine Sprecherin beschreibt das neue Haus in einer langen Geschichte ' if language == 0x40000 else 'The artist admired the beautiful little house in the woods ') * 7 + '.'
+              engines = [DirectEciEngine(p, dialect=language, encoding='utf8', native_voice=True) for p in (candidate, stable)]
+              try:
+                  for e in engines:
+                      for key, value in ((PROCESS_TAGS,1),(SAMPLE_RATE,3),(NATIVE_PITCH,65),(NATIVE_SPEED,50)): e.set_parameter(key,value)
+                  for level in (0,30,60,100):
+                      for e in engines:e.set_parameter(NATIVE_INFLECTION,level)
+                      a,am=render(engines[0],[text]); b,bm=render(engines[1],[text])
+                      assert a and len(a)==len(b) and am==bm
+                      if language == 0x40000 or level == 0: assert a == b, (hex(language),level)
+                      if language != 0x40000 and level == 30: assert a != b, (hex(language),level)
+              finally:
+                  for e in engines:e.close()
+          print('English and German pitch smoke passed at four inflection levels')
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Pitch smoke failed' }
+      - name: Check add-on compatibility
+        shell: pwsh
+        run: |
+          $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          python -B tools/test_nvda_upgrade.py --previous stable/reloq-c-synth-x64-2.1.4-dev22.nvda-addon --candidate candidate/reloq-c-synth-x64-2.1.4-dev24.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA update identity failed' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.1.4-dev24.nvda-addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py --earcons-only
+          if ($LASTEXITCODE -ne 0) { throw 'Earcons integration failed' }
