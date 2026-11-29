@@ -36,10 +36,10 @@ def main():
             # Compare pronunciations without conflating them with the newer
             # global declination limit for natural sentence intonation.
             for e in (current, original):e.set_parameter(NATIVE_INFLECTION, 0)
-            # The explicit phonetic spelling retains its syllable boundary,
-            # even though the ordinary s+k acoustic transition is now updated.
+            # Explicit phonetic spellings retain the boundary the caller gave,
+            # including the one that older English engines used to move.
             for text in ('`[.2trAn.1skrYb]', '`[.2trAns.1krYb]'):
-                assert phonemes(current, text) == phonemes(original, text)
+                assert text in phonemes(current, text), (hex(dialect), text, phonemes(current, text))
                 count += 1
             for text, (old_fragment, new_fragment) in CHANGED.items():
                 old, new = phonemes(original, text), phonemes(current, text)

@@ -13,6 +13,108 @@ static const unsigned char alphabet[]={
 static unsigned char ascii_lower(unsigned char c)
 {return c>='A'&&c<='Z'?(unsigned char)(c+('a'-'A')):c;}
 
+int32_t reloq61_english_previous_syllable(void *state,int32_t output)
+{
+    if(!state || !output)return 0;
+    const delta_loc *p=EVV_AT(const delta_loc *,output);
+    return p && p->kind==DK_SYNC?p->value:0;
+}
+
+/* A phonetic tag's .0/.1/.2 marks are explicit syllable starts, not merely
+ * stress hints. The stock English onset rule recalculates them and can move
+ * an s across the mark. Source and phone projections share graph positions,
+ * so locate each supplied mark on the actual phone and use that boundary for
+ * both pronunciation output and acoustic planning. A vowel without a new
+ * mark in the same tag stays in the preceding explicitly marked syllable. */
+void reloq61_english_explicit_syllable(void *state,int32_t vowel_arg,
+    int32_t output,int32_t previous)
+{
+    delta_state *d=state;
+    if(!d || !d->vars || !vowel_arg || !output || deltaErrorThrown(d))return;
+    const delta_loc *vowel=EVV_AT(const delta_loc *,vowel_arg);
+    delta_loc *result=EVV_AT(delta_loc *,output);
+    if(!vowel || !result || vowel->kind!=DK_SYNC || result->kind!=DK_SYNC ||
+       !vowel->value || !result->value)return;
+    int32_t begin=vgetsc(d,1,1,vowel->value,4);
+    int32_t word=begin?vgetsc(d,0,0,begin,4):0;
+    if(!word || (*EVV_AT(int32_t *,word)&2))return;
+    int32_t left=*EVV_AT(int32_t *,word)&~3;
+    int32_t right=*EVV_AT(int32_t *,word+4)&~3;
+    void *a=vmover(d,EVV_AT(void *,left),1);
+    void *b=vmover(d,EVV_AT(void *,right),1);
+    if(!a || !b)return;
+    int32_t at=EVV_REF(a),end=EVV_REF(b);
+    struct source_char {int32_t at;uint16_t group;unsigned char ch;};
+    struct source_char source[2048];size_t n=0;
+    while(at!=end && n<sizeof source/sizeof source[0]) {
+        int32_t node=vgetsc(d,0,0,at,1);
+        if(!node || (*EVV_AT(int32_t *,node)&2))return;
+        void *fields=TFLDS(EVV_AT(void *,node));
+        unsigned id=*(unsigned char *)delta_record_field(&vstmtbl[1],0,fields);
+        if(id>=sizeof alphabet)return;
+        source[n++]=(struct source_char){at,0,alphabet[id]};
+        int32_t edge=*EVV_AT(int32_t *,node+4)&~3;
+        if(!edge || edge==at)return;
+        void *next=vmover(d,EVV_AT(void *,edge),1);
+        if(!next)return;
+        at=EVV_REF(next);
+    }
+    if(at!=end)return;
+    unsigned groups=0;
+    for(size_t i=0;i+1<n;++i) {
+        if(source[i].ch!='`' || source[i+1].ch!='[')continue;
+        size_t j=i+2;int marked=0;
+        while(j<n && source[j].ch!=']') {
+            if(source[j].ch=='.' && j+1<n &&
+               source[j+1].ch>='0' && source[j+1].ch<='9')marked=1;
+            ++j;
+        }
+        if(j==n)return;
+        if(marked) {
+            ++groups;
+            for(size_t k=i;k<=j;++k)source[k].group=(uint16_t)groups;
+        }
+        i=j;
+    }
+    if(!groups)return;
+
+    void *first=vmover(d,EVV_AT(void *,begin),2);
+    if(!first)return;
+    at=EVV_REF(first);int32_t candidate=0;unsigned candidate_group=0,previous_group=0;
+    size_t index=0;
+    for(unsigned guard=0;at && guard<2048;++guard) {
+        struct reloq61_spr_phone phone;
+        if(!reloq61_spr_phone_at(d,at,&phone))return;
+        int32_t point=*EVV_AT(int32_t *,phone.node)&~3;
+        void *source_point=vmover(d,EVV_AT(void *,point),1);
+        if(!source_point)return;
+        int32_t source_ref=EVV_REF(source_point);
+        size_t found=index;
+        while(found<n && source[found].at!=source_ref)++found;
+        /* A dictionary root can be preceded by generated phones that project
+         * to intermediate graph nodes rather than a source character. */
+        unsigned group=0;
+        if(found<n) {index=found;group=source[index].group;}
+        if(group && source[index].ch=='.' && index+1<n &&
+           source[index+1].group==group && source[index+1].ch>='0' &&
+           source[index+1].ch<='9') {
+            candidate=point;candidate_group=group;
+        }
+        if(point==vowel->value) {
+            if(group && candidate && candidate_group==group)
+                result->value=candidate;
+            else if(group && previous_group==group && previous)
+                result->value=previous;
+            return;
+        }
+        if(reloq61_spr_feature(d,&phone,1)==1) {
+            candidate=0;candidate_group=0;previous_group=group;
+        }
+        if(phone.after==at)return;
+        at=phone.after;
+    }
+}
+
 /* Require an ordinary spelling containing productive trans- followed by
  * the stop actually being considered. In particular, a phonetic dictionary
  * replacement is not ordinary spelling and keeps its explicit pronunciation. */

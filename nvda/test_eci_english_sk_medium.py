@@ -48,7 +48,14 @@ def main():
                         assert a and a != b and len(a) == len(b) and am == bm, (hex(dialect), rate, speed, text)
                         checks += 1
                     for text in UNCHANGED:
-                        assert render(current, [text, EciIndex(7)]) == render(before, [text, EciIndex(7)]), (hex(dialect), rate, speed, text)
+                        if args.dictionary and dialect == 0x10000 and text == 'misprint':
+                            # Its community entry supplies an explicit boundary;
+                            # honoring that boundary can change the audio.
+                            assert 'mIs.1prInt' in phonemes(current, text)
+                            audio, marks = render(current, [text, EciIndex(7)])
+                            assert audio and marks == [(7, len(audio))]
+                        else:
+                            assert render(current, [text, EciIndex(7)]) == render(before, [text, EciIndex(7)]), (hex(dialect), rate, speed, text)
                         checks += 1
             # The s+k state must not leak to the next utterance.
             render(current, ['scout'])
