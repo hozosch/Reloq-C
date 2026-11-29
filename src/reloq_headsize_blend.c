@@ -34,8 +34,11 @@ float reloq_headsize_blend(int gender,int head,float rate,float c[62])
     if(male_band>0)c[20]*=expf(-logf(8.0f)*(1-male_band));
     if(rate==8000&&gender)return 0;
     const int boundary=gender?40:30;
-    const float bypass=transition(head,boundary);
+    float bypass=transition(head,boundary);
     if(bypass<=0)return 0;
+    /* The female endpoint can already have pronounced upper resonances.
+     * Approach it slightly more conservatively to avoid an overshoot. */
+    if(gender&&rate>=11025)bypass=1.0f-(1.0f-bypass)*0.9f;
     if(gender&&rate>=11025) {
         c[18]*=expf(-logf(1.6f)*(1-bypass));
         if(c[2]>0)c[3]=fminf(100,c[3]*(1.0f+(15.0f/85.0f)*(1-bypass)));
