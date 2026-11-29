@@ -147,6 +147,12 @@ test_win32_task_start: ../tests/test_win32_task_start.c ../tests/win32_task_mock
 test_provider_licence_start: ../tests/test_provider_licence_start.c ../vendor/openevv61/src/eci/api/eci_dllobj.c
 	$(CC) $(CFLAGS) -Wno-attributes $(SECTIONS) -I../vendor/openevv61/src/port -I../vendor/openevv61/src/eci/synth -I../vendor/openevv61/src/eci/queue -I../vendor/openevv61/src/eci/util -I../vendor/openevv61/src/eci/lang -I../vendor/openevv61/src/eci/api -I../vendor/openevv61/src/delta $^ -pthread -Wl,--gc-sections -o $@
 
+test_reloq_german_8k_sibilant: ../tests/test_reloq_german_8k_sibilant.c $(OBJECTS) $(RULES61)
+	$(CC) $(filter-out -Werror,$(CFLAGS)) $(PROVIDER_LINK) -I../vendor/openevv61/include $< $(OBJECTS) $(RULES61) -pthread -Wl,--gc-sections -lm -o $@
+
+eci_german_8k_sibilant_probe.exe: ../tests/test_reloq_german_8k_sibilant.c ../src/reloq_german_lexicon.c ../src/reloq_german_spr.c reloq_eci_fixed_math.c $(RULES61_WIN)
+	$(WINDOWS_CC) $(filter-out -Werror,$(WINDOWS_CFLAGS)) $(PROVIDER_LINK) $(SECTIONS) -I../include -I../vendor/openevv61/include $^ $(WINDOWS_LDFLAGS) -Wl,--gc-sections -lm -o $@
+
 test_reloq_native_rules: ../tests/test_reloq_native_rules.c $(OBJECTS) $(RULES61)
 	$(CC) $(filter-out -Werror,$(CFLAGS)) $(PROVIDER_LINK) -I../vendor/openevv61/include $< $(OBJECTS) $(RULES61) -pthread -Wl,--gc-sections -lm -o $@
 

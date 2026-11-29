@@ -11,8 +11,30 @@ extern int reloq_dede61_initial_r(void *);
 extern int reloq_dede61_number_four_r(void *);
 extern int reloq_dede61_number_four_und(void *);
 extern int reloq_dede61_old_r_source(void *);
+
+/* The earlier German planner routed /s/ and /z/ to the highest active
+ * frication pole when an 8-kHz male voice has only three. Keep this local
+ * to those phone records, so text and explicit phonetics use the same
+ * endpoints and no other voice or language changes. */
+static unsigned small_male_8k_sibilant(void *state)
+{
+    const unsigned char *fields=(const unsigned char *)state+DG_BASE;
+    int16_t rate,gender,head;
+    memcpy(&rate,fields+3114,2);memcpy(&gender,fields+3116,2);
+    memcpy(&head,fields+3118,2);
+    if(rate!=8000||gender!=0||head>30)return 0;
+    int32_t at;memcpy(&at,fields+712,4);
+    struct reloq61_spr_phone phone;
+    if(!reloq61_spr_phone_at(state,at,&phone))return 0;
+    unsigned name=reloq61_spr_feature(state,&phone,0);
+    return name==9||name==10?name:0; /* /s/, /z/ */
+}
 static int16_t consonant_r_source(void *state,int16_t stream,int16_t value)
 {
+    if(stream==24) {
+        unsigned sibilant=small_male_8k_sibilant(state);
+        if(sibilant)return sibilant==9?48:50; /* A3F, as in the earlier model */
+    }
     int16_t aspiration,diplophonia;
     memcpy(&aspiration,(const unsigned char *)state+DG_BASE+942,2);
     memcpy(&diplophonia,(const unsigned char *)state+DG_BASE+934,2);
@@ -281,6 +303,14 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
         get_parm(d,&left,EVV_AT(delta_loc *,p2),DK_SHORT2)||
         get_parm(d,&right,EVV_AT(delta_loc *,p3),DK_SHORT2))
         return reloq_scalar_finish(state,94);
+    if(stream.field==3) {
+        unsigned sibilant=small_male_8k_sibilant(d);
+        if(sibilant) {
+            int16_t target=sibilant==9?3400:3500;
+            if(left.field>0)left.field=target;
+            if(right.field>0)right.field=target;
+        }
+    }
     if(stream.field>=1&&stream.field<=3&&reloq_dede61_final_text_a(d)) {
         static const int16_t target[]={800,1220,2500};
         const int16_t long_left=stream.field==2?final_a_f2(d):target[stream.field-1];
