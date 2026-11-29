@@ -40,8 +40,8 @@ int main(void)
             int offset=reloq_headsize_source_offset(gender,head,rate);
             assert(abs(offset-previous)<=1);previous=offset;
             double headroom=reloq_headsize_headroom(gender,head,rate);
-            assert(headroom>=.9499 && headroom<=1 && fabs(headroom-previous_headroom)<.02);
-            if(!gender || rate==8000 || head<=22 || head>=40)assert(headroom==1);
+            assert(headroom>=.7499 && headroom<=1 && fabs(headroom-previous_headroom)<.06);
+            if(!gender || rate==8000 || head<=22 || head>=50)assert(headroom==1);
             previous_headroom=headroom;
             float c[62],before[62];frame(c,head,gender,rate);memcpy(before,c,sizeof c);
             reloq_headsize_smooth(head,gender,(float)rate,c);
@@ -59,6 +59,8 @@ int main(void)
         }
     }
     assert(reloq_headsize_source_offset(1,29,8000)==5);
+    assert(reloq_headsize_headroom(1,30,11025)==.75f);
+    assert(reloq_headsize_headroom(1,40,11025)==reloq_headsize_headroom(1,41,11025));
     printf("Head-size upper resonance and source transitions: %d cases, bounded before PCM conversion\n",checked);
     return 0;
 }

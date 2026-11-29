@@ -50,7 +50,7 @@ def main():
     parser.add_argument('--baseline',type=Path,required=True)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args()
-    rows=[];normal_matches=0
+    rows=[];normal_matches=0;speed_cases=0
     for language,text in TEXTS.items():
         engines=[DirectEciEngine(path.resolve(),dialect=language,encoding='utf8',native_voice=True)
                  for path in (args.baseline,args.library)]
@@ -83,6 +83,19 @@ def main():
                             'after_hf':round(high_energy(after,len(after)//2),3),
                             'estimated_unbounded_peak':round(new*2768.533/181.907),
                             'ratio':round((new+1)/(old+1),3)})
+            # Some short consonant/vowel transitions peak differently when
+            # the same language rules run at slow or very fast speeds.
+            for code in (0,1,3,6):
+                for gender,head in ((0,30),(1,40)):
+                    for speed in (30,100):
+                        for e in engines:
+                            for k,v in ((SAMPLE_RATE,code),(GENDER,gender),(HEAD_SIZE,head),(NATIVE_SPEED,speed)):
+                                e.set_parameter(k,v)
+                        before,after=(capture(e,text) for e in engines)
+                        assert len(before)==len(after),(hex(language),code,gender,head,speed,'timing')
+                        old,new=peak(before),peak(after)
+                        assert new<=max(2200,old+300),(hex(language),code,gender,head,speed,'new source peak',old,new)
+                        speed_cases+=1
         finally:
             for e in engines:e.close()
     # The missing German /s/ bank at 8 kHz was visible even with the
@@ -114,7 +127,7 @@ def main():
         transitions.append({'hz':hz,'median_before_db':round(median(before_gaps),2),
                             'median_after_db':round(median(after_gaps),2)})
     worst=sorted(rows,key=lambda r:r['ratio'],reverse=True)[:12]
-    print(json.dumps({'cases':len(rows),'normal_voice_pcm_matches':normal_matches,
+    print(json.dumps({'cases':len(rows),'speed_cases':speed_cases,'normal_voice_pcm_matches':normal_matches,
         'german_8khz_noise_energy_ratio':round(new_energy/old_energy,3),
         'transitions':transitions,
         'largest_peak_increases':worst},ensure_ascii=False))
