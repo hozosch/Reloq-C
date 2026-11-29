@@ -17,12 +17,28 @@ def render(engine, text):
     return result
 
 
-def volume(data, start, stop, high=False):
+def volume(data, start, stop):
     samples=array('h',data)[start:stop]
     assert samples
-    if high:
-        samples=[samples[i]-samples[i-1] for i in range(1,len(samples))]
     return math.sqrt(sum(float(x)*x for x in samples)/len(samples))
+
+
+def upper_band(data,start,stop):
+    samples=array('h',data)[start:stop]
+    n=512
+    assert len(samples)>=n
+    start=(len(samples)-n)//2
+    window=[samples[start+i]*(.5-.5*math.cos(2*math.pi*i/(n-1))) for i in range(n)]
+    energy=0.0
+    # Direct DFT is deliberately limited to the 8-kHz upper speech band;
+    # no third-party numeric library is required on the Windows runner.
+    for k in range(math.ceil(1800*n/8000),math.ceil(3900*n/8000)):
+        angle=-2*math.pi*k/n
+        step=complex(math.cos(angle),math.sin(angle));phase=1+0j;total=0j
+        for sample in window:
+            total+=sample*phase;phase*=step
+        energy+=total.real*total.real+total.imag*total.imag
+    return math.sqrt(energy)
 
 
 def delta(a,b):
@@ -63,10 +79,10 @@ def main():
             ref[head]=render(es[1],'`vf0 `[.1a]')
             new[head]=render(es[3],'`vf0 `[.1a]')
         assert ref[31]==new[31], '8-kHz upper endpoint changed'
-        for high in (False,True):
-            before=abs(delta(volume(ref[30],400,1440,high),volume(ref[31],400,1440,high)))
-            after=abs(delta(volume(new[30],400,1440,high),volume(new[31],400,1440,high)))
-            assert after+0.2<before,(high,'8-kHz voiced boundary',before,after)
+        for measure in (volume,upper_band):
+            before=abs(delta(measure(ref[30],400,1440),measure(ref[31],400,1440)))
+            after=abs(delta(measure(new[30],400,1440),measure(new[31],400,1440)))
+            assert after+0.2<before,(measure.__name__,'8-kHz voiced boundary',before,after)
             checks+=1
         # From 11 kHz up, isolated vowels use exactly the accepted dev32
         # voice, while /s/ and /t/ should approach the dev30 boundary.
