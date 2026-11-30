@@ -1,12 +1,12 @@
 {
-  "version": "2.2.0",
-  "release_version": "2.2.0",
-  "source_commit": "2aa1bebf86d1b423df02ead10688b814d52eed76",
-  "run_id": 46322660585,
+  "version": "2.2.1",
+  "release_version": "2.2.1",
+  "source_commit": "df2345104f98a66a8c5ff71ecc1d21ac818ac92a",
+  "run_id": 46436459275,
   "dictionary_snapshot": {
     "repository": "eigencrow/IBMTTSDictionaries",
     "branch": "master",
-    "commit": "45050d24f9896e92d71fdb663aa687eca91e74e4",
+    "commit": "dd0e2c811fe90952c6e82ec5281d1f318fbe6640",
     "files": {
       "DEUmain.dic": {
         "sha": "fb8c156bbd28f1dceeed53e2527ed5e0370c6fa7",
@@ -25,8 +25,8 @@
         "size": 28489
       },
       "ENURoot.dic": {
-        "sha": "2b977e31a6525e4790fad383490c3ad318f01641",
-        "size": 2275797
+        "sha": "e4e3083a6b91f1204513031d4a9823d923548f99",
+        "size": 2275980
       },
       "ENUabbr.dic": {
         "sha": "edfdaa94d633a08fe57d63dbd12294a1f40f6450",
@@ -38,31 +38,31 @@
       }
     }
   },
-  "build_epoch": 1795994364,
+  "build_epoch": 1796047986,
   "assets": {
-    "reloq-c-android-arm64-2.2.0.apk": {
-      "size": 18401111,
-      "sha256": "b8da2c6404d42676450e154453eb241c230cb252539c02aa23687b34158f8ae3"
+    "reloq-c-android-arm64-2.2.1.apk": {
+      "size": 18405207,
+      "sha256": "9dbeb599ac65736a76473e476f7738fb5919757b30cf602d0f1ea4682f78ed60"
     },
-    "reloq-c-android-x86_64-2.2.0.apk": {
+    "reloq-c-android-x86_64-2.2.1.apk": {
       "size": 19920724,
-      "sha256": "88120f61891cb899ecbe480bd312f144a035e54af9f49e531d3379843dcde8a1"
+      "sha256": "28ce417843f4a22a50ce83d32182d72d3393c9f8d8b9506ea13df464ac1e507a"
     },
-    "reloq-c-synth-linux-x64-2.2.0.nvda-addon": {
-      "size": 13811892,
-      "sha256": "66695ac75cbaf501db0396d380f47d4561a1f8ef9f5286cd53f926341cb14496"
+    "reloq-c-synth-linux-x64-2.2.1.nvda-addon": {
+      "size": 13815403,
+      "sha256": "3aeb5a4b9035356f40d1f88a8d14d0cf725320200f2b6e0ea9d0e5d073fb2e0e"
     },
-    "reloq-c-linux-x64-2.2.0.tar.gz": {
-      "size": 39172014,
-      "sha256": "c74bbc99dcbe2547e2e1c2791ba6a06c1c2c8d01908569ae94bfe2c1e066e931"
+    "reloq-c-linux-x64-2.2.1.tar.gz": {
+      "size": 39175793,
+      "sha256": "0f83c36d7d7f685437991f5992294a840352b922b07091ff6be69f13df3b4811"
     },
-    "reloq-c-synth-x64-2.2.0.nvda-addon": {
-      "size": 14291548,
-      "sha256": "9a1727400f207703250b64f88f79ae2a58521eb4eee5a862e848b8a38958c5e9"
+    "reloq-c-synth-x64-2.2.1.nvda-addon": {
+      "size": 14299142,
+      "sha256": "6575c2f4680972d70467075f28f501964ed28cf89b158ca52b807f5cc9ec1b13"
     },
-    "reloq-c-sapi5-2.2.0-setup.exe": {
-      "size": 20644035,
-      "sha256": "e60d68adc6d717a950942b9ccd27dfe190059fde30b72aaae880740298a51d66"
+    "reloq-c-sapi5-2.2.1-setup.exe": {
+      "size": 20646214,
+      "sha256": "837e618f28a25360dbb114e1ef18306cf2da5d7d2cd675cddf9dfb6afa5eecf7"
     }
   }
 }
