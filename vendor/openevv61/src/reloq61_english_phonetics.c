@@ -28,6 +28,41 @@ static void put_short(unsigned char *p,unsigned off,int16_t v)
 static int32_t long_at(const unsigned char *p,unsigned off)
 {int32_t v;memcpy(&v,p+off,sizeof v);return v;}
 
+/* A generated phone can end at an intermediate graph point. Project its
+ * edge to the neighboring source-character fence rather than guessing from
+ * the sound or from a whole word's spelling. */
+static unsigned char english_source_adjacent(delta_state *d,int32_t point,int back)
+{
+    int32_t boundary=vgetsc(d,back,1,point,1);
+    if(!boundary)return 0;
+    void *source=back?(void *)vmovel(d,EVV_AT(delta_node *,boundary),1):
+                      (void *)vmover(d,EVV_AT(void *,boundary),1);
+    if(!source)return 0;
+    int32_t node=vgetsc(d,back,0,EVV_REF(source),1);
+    if(!node || (*EVV_AT(int32_t *,node)&2))return 0;
+    unsigned id=*(unsigned char *)delta_record_field(&vstmtbl[1],0,
+        TFLDS(EVV_AT(void *,node)));
+    const delta_fielddesc *field=&vstmtbl[1].fields[0];
+    if(id>=(unsigned)field->nvalues)return 0;
+    const char *name=((const char *const *)field->values)[id];
+    if(!name || !name[0] || name[1])return 0;
+    unsigned char c=(unsigned char)name[0];
+    return c>='A'&&c<='Z'?(unsigned char)(c+('a'-'A')):c;
+}
+
+static int english_rhotic_across_syllables(delta_state *d,
+    const struct reloq61_spr_phone *vowel,const struct reloq61_spr_phone *r)
+{
+    int32_t vowel_start=*EVV_AT(int32_t *,vowel->node)&~3;
+    int32_t r_start=*EVV_AT(int32_t *,r->node)&~3;
+    int32_t vowel_word=vgetsc(d,1,1,vowel_start,4);
+    int32_t r_word=vgetsc(d,1,1,r_start,4);
+    return vowel_word && vowel_word==r_word &&
+        english_source_adjacent(d,vowel->after,1)=='o' &&
+        english_source_adjacent(d,vowel->after,0)=='r' &&
+        english_source_adjacent(d,r_start,1)=='o';
+}
+
 void reloq61_english_aw_level(void *state)
 {
     delta_state *d=state;
@@ -39,6 +74,11 @@ void reloq61_english_aw_level(void *state)
        !reloq61_spr_phone_at(d,vowel.after,&next))return;
     unsigned following=reloq61_spr_feature(d,&next,0);
     if(following!=PHONE_R && following!=PHONE_Y)return;
+    /* Some /or/ pronunciations, such as in "chorine", are split between
+     * syllables even though the source vowel and r belong to one word.
+     * Keep their native level; a genuine /aw/ before a new r/y, including
+     * a compound or an explicitly written phonetic syllable, still changes. */
+    if(following==PHONE_R && english_rhotic_across_syllables(d,&vowel,&next))return;
     if(following==PHONE_R || following==PHONE_Y) {
         /* US /or/ and /oi/ share an initial phone with /aw/. Their r or y
          * belongs to the vowel's syllable; the 2.2 correction applies only
