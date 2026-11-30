@@ -3,6 +3,8 @@
 #include "reloq61_scalar_state.h"
 #include "reloq61_spr_output.h"
 
+int reloq61_dictionary_spr_origin(delta_state *,int32_t,int32_t);
+
 /* The US and UK acoustic rule records have the same layout. These are
  * phone positions and the A2F/A3F/A4F targets, respectively. */
 enum { PHONE_START=712, NOISE_A2=2934, NOISE_A3=2938, NOISE_A4=2942,
@@ -74,18 +76,29 @@ void reloq61_english_aw_level(void *state)
        !reloq61_spr_phone_at(d,vowel.after,&next))return;
     unsigned following=reloq61_spr_feature(d,&next,0);
     if(following!=PHONE_R && following!=PHONE_Y)return;
+    /* US /or/ and /oi/ share an initial phone with /aw/. Their r or y
+     * belongs to the vowel's syllable; the 2.2 correction applies only
+     * when the following r or y starts a separate syllable. */
+    struct reloq61_spr_phone after_syllable;
+    if(!reloq61_spr_phone_at(d,long_at(p,SYLLABLE_END),&after_syllable) ||
+       after_syllable.node!=next.node)return;
     /* Some /or/ pronunciations, such as in "chorine", are split between
      * syllables even though the source vowel and r belong to one word.
      * Keep their native level; a genuine /aw/ before a new r/y, including
      * a compound or an explicitly written phonetic syllable, still changes. */
     if(following==PHONE_R && english_rhotic_across_syllables(d,&vowel,&next))return;
-    if(following==PHONE_R || following==PHONE_Y) {
-        /* US /or/ and /oi/ share an initial phone with /aw/. Their r or y
-         * belongs to the vowel's syllable; the 2.2 correction applies only
-         * when the following r or y starts a separate syllable. */
-        struct reloq61_spr_phone after_syllable;
-        if(!reloq61_spr_phone_at(d,long_at(p,SYLLABLE_END),&after_syllable) ||
-           after_syllable.node!=next.node)return;
+    if(following==PHONE_R) {
+        int32_t vowel_start=*EVV_AT(int32_t *,vowel.node)&~3;
+        int32_t next_start=*EVV_AT(int32_t *,next.node)&~3;
+        int32_t word=vgetsc(d,1,1,vowel_start,4);
+        int32_t morph=vgetsc(d,1,1,vowel_start,3);
+        /* The dictionary may encode rhotic /or/ across two syllables in a
+         * single phonetic word. Its original spelling is no longer on the
+         * input spine, so retain the origin recorded when it was replaced.
+         * Different words/morphemes still get the independent /aw/ fix. */
+        if(word && word==vgetsc(d,1,1,next_start,4) && morph &&
+           morph==vgetsc(d,1,1,next_start,3) &&
+           reloq61_dictionary_spr_origin(d,word,morph))return;
     }
     /* The native /aw/ rule adds 4 dB before these phones. Preserve its
      * stress, voice adjustments and transitions, changing both endpoints. */

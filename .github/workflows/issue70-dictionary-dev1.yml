@@ -1,0 +1,100 @@
+name: English dictionary vowels (2.2.2 dev1)
+on:
+  push:
+    branches: [codex/issue70-dictionary-20261130]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Record build time
+        run: echo "RELOQ_BUILD_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 46436459275
+          github-token: ${{ github.token }}
+          path: data/community
+      - name: Install Windows compiler and translations
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+      - uses: actions/cache/restore@v6
+        id: rules
+        with:
+          path: vendor/openevv61/build
+          key: sapi-rules-ubuntu24-gcc13-v1-x64-9c59e7ed5ce1addafea455ef4506e0a9e2baa9b2b52300fcadd0cce5fefb8ae0
+      - name: Rebuild changed dictionary and acoustic rules
+        if: steps.rules.outputs.cache-hit == 'true'
+        run: |
+          find vendor/openevv61/build -type f -exec touch {} +
+          sleep 1
+          touch vendor/openevv61/src/eci/dict/eci_usrdct.c vendor/openevv61/src/reloq61_english_phonetics.c
+      - name: Build the Windows x64 engine
+        run: make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+      - name: Build and verify the NVDA add-on
+        run: |
+          python3 addon/test_release_translations.py
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.2.2-dev1.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue70-dictionary-dev1-nvda
+          path: dist/reloq-c-synth-x64-2.2.2-dev1.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: package
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue70-dictionary-dev1-nvda
+          path: candidate
+      - name: Compare dictionary, pitch and upgrade behavior
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($version in @('2.1.3','2.2.0','2.2.1')) {
+            gh release download "v$version" --repo "$env:GITHUB_REPOSITORY" --pattern "reloq-c-synth-x64-$version.nvda-addon" --dir "reference-$version"
+            if ($LASTEXITCODE -ne 0) { throw "Reference $version download failed" }
+          }
+          python -c "import zipfile; versions=['2.1.3','2.2.0','2.2.1']; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt reference')), z.extract('synthDrivers/reloqC/eci.dll',d)))(zipfile.ZipFile(f'reference-{v}/reloq-c-synth-x64-{v}.nvda-addon'),f'reference-{v}/unpacked') for v in versions]; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.2.2-dev1.nvda-addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll','candidate/unpacked')"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not unpack reference or candidate core' }
+          $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item reference-2.1.3/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $previous = (Get-Item reference-2.2.1/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $earlier = (Get-Item reference-2.2.0/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_english_aw70.py --library $dll --reference-213 $old --reference-221 $previous
+          if ($LASTEXITCODE -ne 0) { throw 'Dictionary /aw/ and /or/ regression' }
+          python -B nvda/test_eci_release221.py --library $dll --reference-213 $old --reference-220 $earlier
+          if ($LASTEXITCODE -ne 0) { throw 'Existing pitch or vowel regression' }
+          python -B tools/test_nvda_upgrade.py --previous reference-2.2.1/reloq-c-synth-x64-2.2.1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.2.2-dev1.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA update identity regression' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.2.2-dev1.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration regression' }

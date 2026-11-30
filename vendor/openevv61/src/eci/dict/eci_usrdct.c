@@ -115,7 +115,70 @@ typedef struct DictionarySet {
     UserDict             *overlay_words;   /* owner-scoped supplemental Root entries */
     UserDict             *last_lookup[UD_VOLUMES];
     LexicalView *lexical_view;
+    /* Input graph anchors for dictionary replacements in this utterance.
+     * The low bit marks a pronunciation whose /r/ belongs to its vowel;
+     * anchors are aligned. */
+    int32_t *spr_origins;
+    size_t spr_origin_count,spr_origin_capacity;
 } DictionarySet;
+
+static void dictionary_note_origin(DictionarySet *s,int32_t at,int protect_rhotic)
+{
+    if(!s||!at)return;
+    if(s->spr_origin_count==s->spr_origin_capacity) {
+        size_t n=s->spr_origin_capacity?s->spr_origin_capacity*2:16;
+        if(n<s->spr_origin_capacity||n>SIZE_MAX/sizeof *s->spr_origins)return;
+        void *p=realloc(s->spr_origins,n*sizeof *s->spr_origins);
+        if(!p)return;
+        s->spr_origins=p;s->spr_origin_capacity=n;
+    }
+    s->spr_origins[s->spr_origin_count++]=(at&~3)|(protect_rhotic?1:0);
+}
+
+/* A phonetic dictionary spelling can encode either /or/ or a genuinely
+ * independent /aw/ followed by r as c + r in successive syllables. Where
+ * the source has one unambiguous aw-r spelling and the replacement has one
+ * such transition, keep the aw correction. Ambiguous spellings retain the
+ * r-coloured pronunciation's original level. */
+static int dictionary_protect_rhotic(const char *source,const char *xlat)
+{
+    if(!source||!xlat||!strstr(xlat,"`["))return 0;
+    unsigned spelled_aw_r=0,transitions=0;
+    for(const unsigned char *p=(const unsigned char *)source;*p;++p) {
+        if(tolower(p[0])!='a' || !p[1] || tolower(p[1])!='w')continue;
+        const unsigned char *next=p+2;
+        while(*next=='-')++next;
+        if(tolower(*next)=='r')++spelled_aw_r;
+    }
+    for(const unsigned char *p=(const unsigned char *)xlat;*p;++p) {
+        if((*p!='c'&&*p!='o') || p[1]!='.' || !p[2] || !p[3])continue;
+        if(p[2]>='0'&&p[2]<='9'&&p[3]=='r')++transitions;
+    }
+    return !(spelled_aw_r==1 && transitions==1);
+}
+
+static void dictionary_undo_spr(DictionarySet *s,int32_t at)
+{
+    if(!s)return;
+    for(size_t i=s->spr_origin_count;i>0;--i) {
+        if((s->spr_origins[i-1]&~3)==(at&~3)) {
+            s->spr_origins[i-1]=s->spr_origins[--s->spr_origin_count];
+            return;
+        }
+    }
+}
+
+int reloq61_dictionary_spr_origin(delta_state *d,int32_t word,int32_t morph)
+{
+    if(!d||!d->dlang)return 0;
+    DictionarySet *s=DL_CURRENT(DT_LANG(d));
+    if(!s)return 0;
+    for(size_t i=s->spr_origin_count;i>0;--i)
+        if((s->spr_origins[i-1]&~3)==morph)return (s->spr_origins[i-1]&1)!=0;
+    for(size_t i=s->spr_origin_count;i>0;--i)
+        if((s->spr_origins[i-1]&~3)==word)return (s->spr_origins[i-1]&1)!=0;
+    return 0;
+}
 
 static _Thread_local int main_text_analyzed;
 int reloq61_dictionary_text_scope(int normalized)
@@ -579,6 +642,9 @@ static int32_t lookup_and_translate(UserDict *u,delta_state *d,
 
     if (!insert_string(d, stream, r, xlat))
         return UD_NO_SPINE;
+    const delta_language *language=delta_lang_of(d);
+    if(language && language->id==0x10000)
+        dictionary_note_origin(DL_CURRENT(DT_LANG(d)),l,dictionary_protect_rhotic(u->last,xlat));
     ++dictionary_hits;
     return UD_OK;
 }
@@ -603,6 +669,8 @@ THIS int32_t ud_lookupUndo(UserDict *u, delta_state *d, int32_t l, int32_t r)
     if (!insert_string(d, stream, r, u->last))
         return UD_NO_SPINE;
 
+    dictionary_undo_spr(DL_CURRENT(DT_LANG(d)),l);
+
     return UD_OK;
 }
 
@@ -619,6 +687,7 @@ static void ds_finish(DictionarySet *s)
     s->overlay_words=NULL;
     memset(s->last_lookup,0,sizeof s->last_lookup);
     s->lexical_view=NULL;
+    s->spr_origins=NULL;s->spr_origin_count=0;s->spr_origin_capacity=0;
     if (s->vol[0] != 0 && s->vol[1] != 0 && s->vol[2] != 0)
         s->status = UD_OK;
     else
@@ -698,6 +767,8 @@ THIS void ds_dtor(DictionarySet *s)
         }
 
     lexical_view_release(s->lexical_view);s->lexical_view=NULL;
+    free(s->spr_origins);s->spr_origins=NULL;
+    s->spr_origin_count=0;s->spr_origin_capacity=0;
     if(s->words){ud_dtor(s->words);cpp_delete(s->words);s->words=NULL;}
     if(s->main_words){ud_dtor(s->main_words);cpp_delete(s->main_words);s->main_words=NULL;}
     if(s->overlay_words){ud_dtor(s->overlay_words);cpp_delete(s->overlay_words);s->overlay_words=NULL;}
@@ -942,6 +1013,7 @@ int reloq61_dictionary_read(void *set,int volume,FILE *file,size_t bytes)
 int reloq61_dictionary_attach(void *set,delta_state *d)
 {
     DictionarySet *s=set;if(!s)return -1;
+    s->spr_origin_count=0;
     s->machine=d;s->home=d&&d->dlang?&DL_CURRENT(DT_LANG(d)):NULL;
     if(s->home)*s->home=s;
     return s->home?0:-1;
@@ -954,6 +1026,7 @@ int reloq61_dictionary_attach(void *set,delta_state *d)
 void reloq61_dictionary_detach(void *set,delta_state *d)
 {
     DictionarySet *s=set;if(!s)return;
+    s->spr_origin_count=0;
     if(d&&d->dlang&&DL_CURRENT(DT_LANG(d))==s)DL_CURRENT(DT_LANG(d))=NULL;
     s->home=NULL;s->machine=NULL;
     for(int i=0;i<UD_VOLUMES;++i)if(s->vol[i])s->vol[i]->last[0]=0;
