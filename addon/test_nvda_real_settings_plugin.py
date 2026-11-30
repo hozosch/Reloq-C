@@ -69,7 +69,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             from gui.settingsDialogs import VoiceSettingsPanel
             voice_panel=VoiceSettingsPanel(frame)
             clock=voice_panel.originalAcousticClockCheckbox
+            decline=voice_panel.reducedPitchDeclinationCheckbox
             controls=list(voice_panel.sizerDict)
+            check(controls.index('reducedPitchDeclination')==controls.index('inflection')+1,
+                  'pitch decline checkbox is not after inflection')
+            check(not synth.reducedPitchDeclination and not decline.GetValue(),
+                  'pitch decline option must be off by default')
+            decline.SetValue(True);event(decline,wx.wxEVT_CHECKBOX)
+            check(synth.reducedPitchDeclination, 'pitch decline preview did not activate')
+            voice_panel.onSave()
+            check(config.conf['speech'][synth.name]['reducedPitchDeclination'],
+                  'pitch decline was not saved')
+            decline.SetValue(False);event(decline,wx.wxEVT_CHECKBOX)
+            voice_panel.onDiscard()
+            check(synth.reducedPitchDeclination, 'Cancel did not restore pitch decline')
+            decline.SetValue(False);event(decline,wx.wxEVT_CHECKBOX)
+            voice_panel.onSave()
             check(controls.index('originalAcousticClock')==controls.index('rateBoost')+1,
                   'clock checkbox is not immediately after rate boost')
             languages=voice_panel._languages
@@ -93,6 +108,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             wx.Yield()
             import globalVars
             ring=globalVars.settingsRing
+            ring_decline=next(item for item in ring.settings if item.setting.id=='reducedPitchDeclination')
+            ring_decline.value=1
+            check(synth.reducedPitchDeclination, 'pitch decline unavailable in settings ring')
+            ring_decline.value=0
             ring_clock=next(item for item in ring.settings if item.setting.id=='originalAcousticClock')
             ring_language=next(item for item in ring.settings if item.setting.id=='language')
             ring_clock.value=1

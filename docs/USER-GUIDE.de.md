@@ -1,5 +1,9 @@
 # Eloquence C – Bedienungsanleitung
 
+## Version 2.2.1
+
+Die ursprüngliche Tonhöhenabsenkung ist wieder voreingestellt. **Tonhöhenabsenkung verringern** schaltet die gleichmäßigere Tonhöhenführung aus 2.2.0 ein. Im amerikanischen Englisch wird der „oi“-Laut nicht mehr unbeabsichtigt abgesenkt.
+
 ## Version 2.2.0
 
 Zusammenhängende Sprache behält in den unterstützten westlichen Sprachen eine gleichmäßigere Tonhöhe. Niedrige Kopfgrößen gehen sanfter ineinander über, auch bei 8 kHz. Im Englischen klingen s und z vor r sowie k nach s deutlicher. Im amerikanischen Englisch ist der Pegel von aw vor r oder j ausgeglichener; das r-gefärbte or behält seinen bisherigen Klang. Ausdrückliche englische Lautsilben werden berücksichtigt. In NVDA wird ein von Earcons and Speech Rules ergänztes Leerzeichen nicht mehr ungewollt angesagt. Nach erfolgreichen ReLoq-Add-on-Updates bieten NVDA und Linda einen Neustart an.
@@ -123,6 +127,8 @@ Die folgenden Optionen befinden sich in den Sprachausgaben-Einstellungen:
 **Pausen verkürzen** hat drei Werte: **Nie**, **Nur am Textende** und **Immer**. Die Kürzung betrifft automatisch erzeugte Pausen. Ausdrücklich angegebene Pausen behalten ihre Dauer.
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
+
+**Tonhöhenabsenkung verringern** begrenzt die Absenkung in längeren Äußerungen wie in Version 2.2.0. Die Option ist zunächst ausgeschaltet; dann bleibt die ursprüngliche Tonhöhenführung wie in 2.1.3 erhalten. In NVDA und Linda ist sie auch im Einstellungsring verfügbar. Bei Speech Dispatcher lässt sie sich in `reloq.conf` mit `ReducedPitchDeclination 1` aktivieren.
 
 **Weicher Modus** senkt ab 16 kHz die Präsenz stimmhafter Anteile bei etwa 3 bis 4 kHz und lässt ab 22 kHz die zusätzliche Richness weg. Er reduziert außerdem die Behauchung stimmhafter Laute und ist zunächst ausgeschaltet.
 

@@ -147,6 +147,8 @@ enum {
     /* Explicit pitch changes glide over 0..500 ms; 0 preserves the native
      * instantaneous behavior. The existing speech contour is retained. */
     RELOQ_ECI_PITCH_GLIDE_MS = 0x1034,
+    /* 0: original falling pitch; 1: limit cumulative fall as in 2.2.0. */
+    RELOQ_ECI_PITCH_SMOOTHING = 0x1035,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

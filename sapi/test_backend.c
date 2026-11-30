@@ -377,6 +377,20 @@ int main(int argc,char **argv)
     s.original_questions=0;
     {
         struct sapi_backend *voice=sapi_backend_new(0x10000);assert(voice);
+        struct sapi_settings pitch=s;pitch.reduced_pitch_declination=0;
+        SPVTEXTFRAG phrase=text(L"A longer sentence with several different words continues to its natural end.",0);
+        struct site ordinary=site_new(),smooth=site_new(),restored=site_new();
+        assert(SUCCEEDED(sapi_backend_speak(voice,&pitch,0,&out,&phrase,&ordinary.iface)));
+        pitch.reduced_pitch_declination=1;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&pitch,0,&out,&phrase,&smooth.iface)));
+        assert(ordinary.count==smooth.count&&hash(ordinary.pcm,ordinary.count)!=hash(smooth.pcm,smooth.count));
+        pitch.reduced_pitch_declination=0;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&pitch,0,&out,&phrase,&restored.iface)));
+        same(&ordinary,&restored);
+        free(ordinary.pcm);free(smooth.pcm);free(restored.pcm);sapi_backend_delete(voice);++cases;
+    }
+    {
+        struct sapi_backend *voice=sapi_backend_new(0x10000);assert(voice);
         struct sapi_settings timing=s;timing.speed_override=1;timing.speed_value=106;
         SPVTEXTFRAG phrase=text(L"adictive drums",0);
         struct site fine=site_new(),original=site_new(),restored=site_new(),automatic=site_new();

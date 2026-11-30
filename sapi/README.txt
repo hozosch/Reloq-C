@@ -26,6 +26,9 @@ installation in place.
 
 Voice settings
 --------------
+“Reduce pitch decline” enables the 2.2.0 pitch contour. It is off by default,
+so the original falling pitch is used until it is selected.
+
 Open Start > ReLoq C SAPI5 > ReLoq C - Voice settings, ReLoqSettings.exe,
 or the voice's Settings / Properties in a SAPI program. The same Start menu
 group contains this guide and the uninstaller. Shortcut names follow the

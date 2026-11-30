@@ -4,6 +4,8 @@
 <body>
 <!-- Generated from docs/USER-GUIDE.en.md; keep both copies in sync. -->
 <h1>Eloquence C – user guide</h1>
+<h2>Version 2.2.1</h2>
+<p>The original pitch decline is restored by default. <strong>Reduce pitch decline</strong> enables the more even contour from 2.2.0. The American English “oi” vowel is no longer unintentionally attenuated.</p>
 <h2>Version 2.2.0</h2>
 <p>Connected speech has a more consistent pitch in supported Western languages, and low head-size settings transition more smoothly, including at 8 kHz. English s and z before r and k after s are clearer. American English aw before r or y has a more even level while rhotic or retains its previous sound. Explicit English phonetic syllables are respected. In NVDA, unwanted padding from Earcons and Speech Rules is no longer announced as a space. After successful ReLoq add-on updates, NVDA and Linda offer to restart.</p>
 <h2>Version 2.1.3</h2>
@@ -133,6 +135,7 @@
 </ul>
 <p><strong>Shorten pauses</strong> offers <strong>Never</strong>, <strong>Only at text end</strong> and <strong>Always</strong>. It changes automatically generated pauses. Explicitly requested pauses retain their duration.</p>
 <p><strong>Use original question intonation</strong> uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.</p>
+<p><strong>Reduce pitch decline</strong> limits the fall across longer utterances as in 2.2.0. It is off by default, retaining the original 2.1.3 contour. In NVDA and Linda it is also available in the settings ring. For Speech Dispatcher, set <code>ReducedPitchDeclination 1</code> in <code>reloq.conf</code> to enable it.</p>
 <p><strong>Mellow mode</strong> softens voiced presence around 3–4 kHz at sample rates of 16 kHz and above and omits the added richness from 22 kHz. It also reduces breathiness during voicing and is off by default.</p>
 <p>Under <strong>NVDA settings → Eloquence C → Exact base pitch</strong>, enable <strong>Use base pitch in hertz</strong>, enter a whole number and choose OK or Apply. NVDA's normal pitch slider retains its 0–100 ECI scale. Changing it switches back to the ECI scale with an announcement; the Hertz value remains saved. Voice and language changes preserve the active Hertz baseline. Inflection 0 helps check the pitch; tonal languages may retain linguistic contours.</p>
 <p>Under <strong>NVDA settings → Eloquence C → Exact speech rate</strong>, the rate can instead be entered as a whole number from 1 to 6000 words per minute. The normal NVDA rate remains a separate saved value. Changing the normal rate slider or rate boost switches back to that scale with an announcement; the WPM value is retained. The actual number of words per minute depends on the language, text and pauses.</p>

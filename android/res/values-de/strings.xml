@@ -142,4 +142,5 @@
     <string name="dictionary_voice">Stimmen für NVDA-Wörterbücher</string>
     <string name="dictionary_all_voices">Alle Stimmen</string>
     <string-array name="dictionary_formats"><item>Automatisch erkennen</item><item>NVDA</item><item>Eloquence</item></string-array>
+    <string name="reduced_pitch_declination">Tonhöhenabsenkung verringern</string>
 </resources>

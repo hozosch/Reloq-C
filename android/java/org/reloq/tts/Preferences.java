@@ -20,6 +20,7 @@ final class Preferences {
         s.manualSpeed=p.getInt("manualSpeed",oldSpeed);s.speedWpmMode=p.getBoolean("speedWpmMode",true);
         s.abbreviations=p.getBoolean("abbreviations",true);s.prediction=p.getBoolean("prediction",false);
         s.originalQuestions=p.getBoolean("originalQuestions",false);
+        s.reducedPitchDeclination=p.getBoolean("reducedPitchDeclination",false);
         s.mellowMode=p.getBoolean("mellowMode",false);
         s.volumeGain=p.getBoolean("volumeGain",false);
         s.wordSegmentation=p.getBoolean("wordSegmentation",false);
@@ -51,6 +52,7 @@ final class Preferences {
             .putBoolean("speedWpmMode",s.speedWpmMode).putBoolean("rateBoost",s.rateBoost)
             .putBoolean("abbreviations",s.abbreviations).putBoolean("prediction",s.prediction)
             .putBoolean("originalQuestions",s.originalQuestions)
+            .putBoolean("reducedPitchDeclination",s.reducedPitchDeclination)
             .putBoolean("mellowMode",s.mellowMode)
             .putBoolean("volumeGain",s.volumeGain)
             .putBoolean("wordSegmentation",s.wordSegmentation).putBoolean("camelCase",s.camelCase)

@@ -42,6 +42,7 @@ def main():
     rate_id, pauses_id, mellow_id = 103, 104, 123
     clock_id = 154
     segmentation_id, camel_id = 156, 157
+    reduced_pitch_id = 158
     overrides_id, own_rate_id, own_rate_value_id, own_pitch_id, own_volume_id, own_volume_value_id = range(126, 132)
     (rate_eci_id, rate_wpm_id, rate_wpm_value_id, pitch_eci_id,
      pitch_hz_id, pitch_value_id, pitch_hz_value_id) = range(132, 139)
@@ -63,6 +64,7 @@ def main():
     saved_main = None
     saved_clock = None
     saved_segmentation = saved_camel = None
+    saved_reduced_pitch = None
 
     def find_modal():
         candidates = []
@@ -191,6 +193,10 @@ def main():
                                                   for control in (110, segmentation_id, 112, camel_id))
         assert tags and segmentation and prediction and camel
         assert text(window, segmentation_id) and text(window, camel_id)
+        assert user32.GetDlgItem(window, reduced_pitch_id) and text(window, reduced_pitch_id)
+        saved_reduced_pitch = checked(window, reduced_pitch_id)
+        set_checked(window, reduced_pitch_id, not saved_reduced_pitch)
+        set_checked(window, reduced_pitch_id, saved_reduced_pitch)
         assert user32.GetNextDlgTabItem(window, tags, False) == segmentation
         assert user32.GetNextDlgTabItem(window, segmentation, False) == prediction
         assert user32.GetNextDlgTabItem(window, prediction, False) == camel

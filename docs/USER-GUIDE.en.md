@@ -1,5 +1,9 @@
 # Eloquence C – user guide
 
+## Version 2.2.1
+
+The original pitch decline is restored by default. **Reduce pitch decline** enables the more even contour from 2.2.0. The American English “oi” vowel is no longer unintentionally attenuated.
+
 ## Version 2.2.0
 
 Connected speech has a more consistent pitch in supported Western languages, and low head-size settings transition more smoothly, including at 8 kHz. English s and z before r and k after s are clearer. American English aw before r or y has a more even level while rhotic or retains its previous sound. Explicit English phonetic syllables are respected. In NVDA, unwanted padding from Earcons and Speech Rules is no longer announced as a space. After successful ReLoq add-on updates, NVDA and Linda offer to restart.
@@ -123,6 +127,8 @@ These controls are in NVDA's Speech settings:
 **Shorten pauses** offers **Never**, **Only at text end** and **Always**. It changes automatically generated pauses. Explicitly requested pauses retain their duration.
 
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
+
+**Reduce pitch decline** limits the fall across longer utterances as in 2.2.0. It is off by default, retaining the original 2.1.3 contour. In NVDA and Linda it is also available in the settings ring. For Speech Dispatcher, set `ReducedPitchDeclination 1` in `reloq.conf` to enable it.
 
 **Mellow mode** softens voiced presence around 3–4 kHz at sample rates of 16 kHz and above and omits the added richness from 22 kHz. It also reduces breathiness during voicing and is off by default.
 

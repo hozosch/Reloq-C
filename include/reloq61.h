@@ -70,6 +70,7 @@ void reloq61_german_syllable_begin(void);
 struct reloq61_text_options {int dictionary_disabled, phrase_prediction, original_questions;};
 struct reloq61_text_options reloq61_text_options_current(void);
 struct reloq61_text_options reloq61_text_options_scope(struct reloq61_text_options);
+int reloq61_pitch_smoothing_scope(int enabled);
 /* Per-synthesis German /Ej/ glide tuning; scope/restore protects nested engines. */
 struct reloq61_glide_options {int opening,backness,softness;};
 struct reloq61_glide_options reloq61_glide_options_current(void);

@@ -115,7 +115,8 @@
     "DICT_FORMAT_ECI",
     "DICT_FORMAT_NVDA",
     "DICT_VOICE",
-    "DICT_ALL_VOICES"
+    "DICT_ALL_VOICES",
+    "REDUCED_PITCH_DECLINATION"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -233,7 +234,8 @@
     "Eloquence dictionary",
     "NVDA speech dictionary",
     "Apply to &voice:",
-    "All voices"
+    "All voices",
+    "Reduce pitch decline"
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -351,7 +353,8 @@
     "Eloquence-Wörterbuch",
     "NVDA-Sprachwörterbuch",
     "Für &Stimme:",
-    "Alle Stimmen"
+    "Alle Stimmen",
+    "Tonhöhenabsenkung verringern"
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -469,7 +472,8 @@
     "Diccionario Eloquence",
     "Diccionario de voz NVDA",
     "Aplicar a la &voz:",
-    "Todas las voces"
+    "Todas las voces",
+    "Reducir la bajada del tono"
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -587,7 +591,8 @@
     "Dictionnaire Eloquence",
     "Dictionnaire vocal NVDA",
     "Appliquer à la &voix :",
-    "Toutes les voix"
+    "Toutes les voix",
+    "Réduire la baisse de la hauteur"
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -705,7 +710,8 @@
     "Dizionario Eloquence",
     "Dizionario vocale NVDA",
     "Applica alla &voce:",
-    "Tutte le voci"
+    "Tutte le voci",
+    "Riduci la diminuzione del tono"
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -823,7 +829,8 @@
     "Dicionário Eloquence",
     "Dicionário de voz NVDA",
     "Aplicar à &voz:",
-    "Todas as vozes"
+    "Todas as vozes",
+    "Reduzir a queda do tom"
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -941,7 +948,8 @@
     "Eloquence-sanasto",
     "NVDA-puhesanasto",
     "Käytä &äänessä:",
-    "Kaikki äänet"
+    "Kaikki äänet",
+    "Vähennä sävelkorkeuden laskua"
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1059,7 +1067,8 @@
     "Λεξικό Eloquence",
     "Λεξικό ομιλίας NVDA",
     "Εφαρμογή στη &φωνή:",
-    "Όλες οι φωνές"
+    "Όλες οι φωνές",
+    "Μείωση της πτώσης του ύψους φωνής"
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1177,7 +1186,8 @@
     "Eloquence辞書",
     "NVDA音声辞書",
     "適用する音声(&V):",
-    "すべての音声"
+    "すべての音声",
+    "ピッチの下降を抑える"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1295,7 +1305,8 @@
     "Eloquence 사전",
     "NVDA 음성 사전",
     "적용할 음성(&V):",
-    "모든 음성"
+    "모든 음성",
+    "음높이 하강 줄이기"
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1413,7 +1424,8 @@
     "Eloquence 词典",
     "NVDA 语音词典",
     "应用到语音(&V)：",
-    "所有语音"
+    "所有语音",
+    "减少音调下降"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1531,6 +1543,7 @@
     "Eloquence 字典",
     "NVDA 語音字典",
     "套用至語音(&V)：",
-    "所有語音"
+    "所有語音",
+    "減少音調下降"
   ]
 }

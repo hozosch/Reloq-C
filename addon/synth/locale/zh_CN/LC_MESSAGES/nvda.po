@@ -510,3 +510,6 @@ msgstr "基频过渡时间（毫秒）"
 
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr "基频过渡时间（毫秒，0–500，0为关闭）："
+
+msgid "Reduce pitch decline"
+msgstr "减少音调下降"

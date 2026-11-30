@@ -58,6 +58,14 @@ public final class NativeTransportTest {
             cancelled.cancel();NativeEngine.stop(context,cancelled);
             if(producer.get(5,TimeUnit.SECONDS)) throw new AssertionError("Cancelled output succeeded");
             render(0x10000,0,"Speech after cancellation.");
+            VoiceSettings pitchOption=new VoiceSettings(0);
+            String pitchText="A longer sentence with several different words continues to its natural end.";
+            String ordinaryPitch=render(0x10000,pitchOption,pitchText);
+            pitchOption.reducedPitchDeclination=true;
+            String smoothPitch=render(0x10000,pitchOption,pitchText);
+            pitchOption.reducedPitchDeclination=false;
+            if(ordinaryPitch.equals(smoothPitch)||!ordinaryPitch.equals(render(0x10000,pitchOption,pitchText)))
+                throw new AssertionError("Pitch decline option was not applied and restored");
             VoiceSettings custom=new VoiceSettings(0);
             custom.androidRate=false;custom.speedWpmMode=true;custom.manualWpm=280;custom.androidPitch=false;custom.manualPitch=43;
             custom.inflection=65;custom.volume=80;custom.head=22;custom.gender=1;custom.roughness=12;custom.breathiness=60;

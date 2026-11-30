@@ -14,7 +14,7 @@ public final class VoiceSettingsActivity extends Activity {
     private LinearLayout content;
     private TextView tempoHelp;
     private Spinner profiles,rates,pauses,models,numberModes;
-    private CheckBox androidRate,androidPitch,boost,tags,volumeGain,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase;
+    private CheckBox androidRate,androidPitch,boost,tags,volumeGain,abbreviations,prediction,originalQuestions,reducedPitchDeclination,mellowMode,originalAcousticClock,wordSegmentation,camelCase;
     private RadioButton speedEciMode,speedWpmMode,pitchEciMode,pitchHertzMode;
     private RadioGroup speedModes,pitchModes;
     private Numeric speed,pitch,inflection,volume,head,roughness,breathiness;
@@ -236,6 +236,7 @@ public final class VoiceSettingsActivity extends Activity {
         abbreviations=check(R.string.abbreviation_dictionary,settings.abbreviations);
         prediction=check(R.string.phrase_prediction,settings.prediction);
         originalQuestions=check(R.string.original_questions,settings.originalQuestions);
+        reducedPitchDeclination=check(R.string.reduced_pitch_declination,settings.reducedPitchDeclination);
         wordSegmentation=check(R.string.word_segmentation,settings.wordSegmentation);
         camelCase=check(R.string.camel_case,settings.camelCase);
         tags=check(R.string.eci_tags,settings.tags);
@@ -265,6 +266,7 @@ public final class VoiceSettingsActivity extends Activity {
         s.abbreviations=abbreviations==null?preferences.getBoolean("abbreviations",true):abbreviations.isChecked();
         s.prediction=prediction==null?preferences.getBoolean("prediction",false):prediction.isChecked();
         s.originalQuestions=originalQuestions==null?preferences.getBoolean("originalQuestions",false):originalQuestions.isChecked();
+        s.reducedPitchDeclination=reducedPitchDeclination==null?preferences.getBoolean("reducedPitchDeclination",false):reducedPitchDeclination.isChecked();
         s.mellowMode=mellowMode==null?preferences.getBoolean("mellowMode",false):mellowMode.isChecked();
         s.wordSegmentation=wordSegmentation==null?preferences.getBoolean("wordSegmentation",false):wordSegmentation.isChecked();
         s.camelCase=camelCase==null?preferences.getBoolean("camelCase",false):camelCase.isChecked();

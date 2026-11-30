@@ -185,7 +185,7 @@ struct reloq_eci_engine {
     int input_type;
     int process_tags;
     int dictionary_disabled,phrase_prediction,original_questions,mellow_mode,original_acoustic_clock;
-    int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms;
+    int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing;
     int eq_low,eq_mid,eq_high;
     int eq_filters[RELOQ_EQ_FILTER_COUNT][RELOQ_ECI_EQ_FILTER_STRIDE];
     int pause_mode;
@@ -940,6 +940,7 @@ int ECICALL eciSynthesize(ECIHand handle)
         e->voice_mode==RELOQ_ECI_VOICE_GENERIC);
     struct reloq61_text_options previous_options=reloq61_text_options_scope(
         (struct reloq61_text_options){e->dictionary_disabled,e->phrase_prediction,e->original_questions});
+    int previous_pitch_smoothing=reloq61_pitch_smoothing_scope(e->pitch_smoothing);
     struct reloq61_glide_options previous_glide=reloq61_glide_options_scope(
         (struct reloq61_glide_options){e->german_glide_opening,e->german_glide_backness,e->german_glide_softness});
     e->failure_stage = RELOQ_ECI_STAGE_NONE;
@@ -1359,6 +1360,7 @@ done:
     eci_error(e,result);
     e->last_synthesis_error = result;
     reloq61_text_options_scope(previous_options);
+    reloq61_pitch_smoothing_scope(previous_pitch_smoothing);
     reloq61_glide_options_scope(previous_glide);
     busy_end(&e->busy);
     return result == RELOQ_ECI_OK;
@@ -1485,6 +1487,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_CAMEL_CASE: return e->camel_case;
     case RELOQ_ECI_CAMEL_IGNORE_DICTIONARY: return e->camel_ignore_dictionary;
     case RELOQ_ECI_PITCH_GLIDE_MS: return e->pitch_glide_ms;
+    case RELOQ_ECI_PITCH_SMOOTHING: return e->pitch_smoothing;
     case RELOQ_ECI_UTF8_INPUT_MODES: return 7;
     case RELOQ_ECI_EQ_LOW: return e->eq_low;
     case RELOQ_ECI_EQ_MID: return e->eq_mid;
@@ -1646,6 +1649,9 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_PITCH_GLIDE_MS:
         if(value<0 || value>500)return eci_refuse(e,-1);
         e->pitch_glide_ms=value;break;
+    case RELOQ_ECI_PITCH_SMOOTHING:
+        if(value!=0 && value!=1)return eci_refuse(e,-1);
+        e->pitch_smoothing=value;break;
     case RELOQ_ECI_EQ_LOW:
     case RELOQ_ECI_EQ_MID:
     case RELOQ_ECI_EQ_HIGH:

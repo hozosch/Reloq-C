@@ -105,6 +105,11 @@ int main(void)
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.original_questions==1&&!s.mellow_mode&&s.pitch==78);++checks;
     s.mellow_mode=1;assert(sapi_settings_write(0x40000,&s)==S_OK);
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.original_questions==1&&s.mellow_mode==1&&s.pitch==78);++checks;
+    /* Upgrade a 2.2 settings record, then persist the new option. */
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,reduced_pitch_declination)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.reduced_pitch_declination&&s.pitch==78);
+    s.reduced_pitch_declination=1;assert(sapi_settings_write(0x40000,&s)==S_OK);
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.reduced_pitch_declination==1);++checks;
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,pitch_hz)));
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.pitch_hz==150&&!s.pitch_hz_enabled&&s.pitch==78);++checks;
     s.pitch_hz=151;s.pitch_hz_enabled=1;
@@ -157,6 +162,7 @@ int main(void)
     assert(sapi_settings_read(0x40000,&en)==S_OK&&en.original_acoustic_clock==2);
     s.original_acoustic_clock=3;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);s.original_acoustic_clock=0;++checks;
     s.original_questions=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);++checks;
+    s.original_questions=0;s.reduced_pitch_declination=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);++checks;
     open_error=5;assert(sapi_settings_read(0x10000,&en)==S_OK&&en.rate==5);open_error=0;++checks;
     values[0].bytes=8;assert(FAILED(sapi_settings_read(0x40000,&s)));++checks;
     printf("{\"settings_checks\":%u,\"languages\":%zu,\"shared_rate\":true,\"language_settings_preserved\":true}\n",checks,sapi_language_count());return 0;

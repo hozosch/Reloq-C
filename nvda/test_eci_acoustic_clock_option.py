@@ -34,19 +34,21 @@ def main():
             # to check the original durations independently of that change.
             for key in ('text','dialect','speed','gender','samples'):
                 assert case[key]==old[key],(key,case[key],old[key])
-            capture(library,False,case['text'],case['speed'],path,want_phones=False,
-                    dialect=case['dialect'],gender=case['gender'],acoustic_clock=0)
-            with wave.open(str(path),'rb') as speech:
-                samples=array('h',speech.readframes(speech.getnframes()))
-                if sys.byteorder!='little':samples.byteswap()
-            assert len(samples)==case['samples'],(case['text'],len(samples),case['samples'])
-            size=reference['window_samples']
-            actual=[math.sqrt(sum(x*x for x in samples[i:i+size])/size)
-                    for i in range(0,len(samples)-size+1,size)]
-            expected=case['rms_10ms'];assert len(actual)==len(expected)
-            error=math.sqrt(sum((a-b)**2 for a,b in zip(actual,expected))/sum(x*x for x in expected))
-            assert error<.01,(case['text'],case['speed'],case['gender'],error)
-            checks+=1
+            for smooth, expected_case in ((False,old),(True,case)):
+                capture(library,False,case['text'],case['speed'],path,want_phones=False,
+                        dialect=case['dialect'],gender=case['gender'],acoustic_clock=0,
+                        pitch_smoothing=smooth)
+                with wave.open(str(path),'rb') as speech:
+                    samples=array('h',speech.readframes(speech.getnframes()))
+                    if sys.byteorder!='little':samples.byteswap()
+                assert len(samples)==case['samples'],(case['text'],len(samples),case['samples'])
+                size=reference['window_samples']
+                actual=[math.sqrt(sum(x*x for x in samples[i:i+size])/size)
+                        for i in range(0,len(samples)-size+1,size)]
+                expected=expected_case['rms_10ms'];assert len(actual)==len(expected)
+                error=math.sqrt(sum((a-b)**2 for a,b in zip(actual,expected))/sum(x*x for x in expected))
+                assert error<.01,(case['text'],case['speed'],case['gender'],smooth,error)
+                checks+=1
     changed=0
     for language,parts in TEXTS.items():
         engine=Engine(library,language)

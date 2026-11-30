@@ -36,7 +36,7 @@ from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, Langu
 from ._reloq_eci_direct import (DirectEciEngine, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
-                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
+                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_SMOOTHING, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
                                 EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, EQ_FILTER_COUNT, EQ_FILTER_STRIDE, PITCH_HZ)
 from ._reloq_eci_transport import DictionaryStartupError, EciTextTransport
 from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionaries, DictionarySource
@@ -324,6 +324,8 @@ class SynthDriver(BaseSynthDriver):
                              availableInSettingsRing=True, defaultVal=False),
         BaseSynthDriver.PitchSetting(),
         BaseSynthDriver.InflectionSetting(),
+        BooleanDriverSetting("reducedPitchDeclination", _("Reduce pitch decline"),
+                             availableInSettingsRing=True, defaultVal=False),
         BaseSynthDriver.VolumeSetting(),
         NumericDriverSetting("headSize", _("&Head size"), False, defaultVal=50),
         NumericDriverSetting("roughness", _("Rou&ghness"), False, defaultVal=0),
@@ -400,6 +402,7 @@ class SynthDriver(BaseSynthDriver):
         self._abbreviationDictionary = True
         self._phrasePrediction = False
         self._originalQuestions = False
+        self._reducedPitchDeclination = False
         self._mellowMode = False
         self._acoustic_clocks = ACOUSTIC_CLOCK_DEFAULT
         self._eqEnabled = False
@@ -456,6 +459,7 @@ class SynthDriver(BaseSynthDriver):
         self._transport.set_parameter(ROUGHNESS, self._roughness)
         self._transport.set_parameter(BREATHINESS, self._breathiness)
         self._transport.set_parameter(ORIGINAL_QUESTIONS, 0)
+        self._transport.set_parameter(PITCH_SMOOTHING, 0)
         self._transport.set_parameter(MELLOW_MODE, 0)
         self._transport.set_acoustic_clocks(self._acoustic_clocks)
         manager = self.dictionary_manager()
@@ -1215,6 +1219,18 @@ class SynthDriver(BaseSynthDriver):
             self._transport.set_parameter(MELLOW_MODE, int(enable))
             self._mellowMode = enable
 
+    def _get_reducedPitchDeclination(self):
+        return self._reducedPitchDeclination
+
+    def _set_reducedPitchDeclination(self, enable):
+        if not isinstance(enable, bool):
+            raise ValueError("reducedPitchDeclination must be boolean")
+        with self._submit_lock:
+            if self._terminating or self._reducedPitchDeclination == enable:
+                return
+            self._transport.set_parameter(PITCH_SMOOTHING, int(enable))
+            self._reducedPitchDeclination = enable
+
     def _get_originalAcousticClock(self):
         return bool(self._acoustic_clocks & ACOUSTIC_CLOCK_BITS.get(self._selectedLanguage, 0))
 
@@ -1371,6 +1387,7 @@ class SynthDriver(BaseSynthDriver):
                 (DICTIONARY, int(not self._abbreviationDictionary)),
                 (PHRASE_PREDICTION, int(self._phrasePrediction)),
                 (ORIGINAL_QUESTIONS, int(self._originalQuestions)),
+                (PITCH_SMOOTHING, int(self._reducedPitchDeclination)),
                 (MELLOW_MODE, int(self._mellowMode)),
             ) + (((PITCH_HZ, self._pitchHertz),) if self._pitchInHertz else ()))
             self._selectedLanguage, self._voice = selected, voice

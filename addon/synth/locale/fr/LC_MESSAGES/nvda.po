@@ -510,3 +510,6 @@ msgstr "Durée de transition F0 en millisecondes"
 
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr "Durée de transition F0 en millisecondes (0–500, 0 désactivé) :"
+
+msgid "Reduce pitch decline"
+msgstr "Réduire la baisse de la hauteur"

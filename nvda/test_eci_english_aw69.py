@@ -6,7 +6,7 @@ from pathlib import Path
 
 from _reloq_eci_direct import (BREATHINESS, DirectEciEngine, EciIndex, GENDER,
     HEAD_SIZE, NATIVE_INFLECTION, NATIVE_PITCH, NATIVE_SPEED, NATIVE_VOLUME,
-    PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
+    PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES, PITCH_SMOOTHING)
 from test_eci_german_clock_native import phonemes, render
 
 
@@ -34,18 +34,19 @@ def main():
     parser.add_argument('--previous', type=Path, required=True)
     args = parser.parse_args()
     old, new = (engine(path, 0x10000) for path in (args.baseline, args.library))
+    new.set_parameter(PITCH_SMOOTHING, 1)
     previous = engine(args.previous, 0x10000)
     checks = 0
     try:
         # These are phonetic contexts, not a word list in the implementation.
         # Include ordinary word joins, explicitly marked syllables inside one
-        # phonetic word, a same-syllable /y/, and different stress levels.
+        # phonetic word and different stress levels.
         examples = ('the law reads statutes', 'draw-rein', 'straw-yellow',
                     'claw-wrench', 'jaw-rope', 'yaw-yaw', 'raw-ribbed',
                     'straw-yarder', 'saw-wrest', 'saw-wrack', 'saw red',
                     'raw yellow', 'draw your', 'law review', 'straw reef',
                     'law remember', 'saw repeat', 'draw resolve', 'strawyard',
-                    '`vf0 `[.0c.1ri]', '`vf0 `[.2c.1rA]', '`vf0 `[.1cya]',
+                    '`vf0 `[.0c.1ri]', '`vf0 `[.2c.1rA]',
                     '`vf0 `[.1lc.1ri.0zA]', '`vf0 `[.1c.1rA]')
         for text in examples:
             before = render(old, [text, EciIndex(7)])
@@ -115,6 +116,7 @@ def main():
                 e.set_parameter(key, value)
         for text in ('the law likes statutes', 'law. reads', 'law, reads',
                      'claw-white', 'the bee reads',
+                     '`vf0 `[.1cya]',
                      'A clear sentence with different vowel sounds.'):
             assert render(old, [text, EciIndex(9)]) == render(new, [text, EciIndex(9)]), text
             checks += 1
@@ -168,6 +170,7 @@ def main():
                           (0x40000, 'Die Frau liest die neuen Texte.'),
                           (0x90000, 'Siiri seisoo sisällä.')):
         old, new = (engine(path, dialect) for path in (args.baseline, args.library))
+        new.set_parameter(PITCH_SMOOTHING, 1)
         try:
             for rate in (0, 1, 3, 6):
                 for e in (old, new):

@@ -142,4 +142,5 @@
     <string name="dictionary_voice">NVDA-sanastojen äänet</string>
     <string name="dictionary_all_voices">Kaikki äänet</string>
     <string-array name="dictionary_formats"><item>Tunnista automaattisesti</item><item>NVDA</item><item>Eloquence</item></string-array>
+    <string name="reduced_pitch_declination">Vähennä sävelkorkeuden laskua</string>
 </resources>

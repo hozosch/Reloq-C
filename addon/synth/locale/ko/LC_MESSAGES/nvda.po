@@ -510,3 +510,6 @@ msgstr "F0 전환 시간(밀리초)"
 
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr "F0 전환 시간(밀리초, 0–500, 0은 끔):"
+
+msgid "Reduce pitch decline"
+msgstr "음높이 하강 줄이기"

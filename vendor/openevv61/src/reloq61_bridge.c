@@ -63,6 +63,10 @@ static _Thread_local struct provider_worker *owner_worker;
 void *reloq61_worker_dictionary_handle(void *context)
 {struct provider_worker *w=context;return w?w->dictionary:NULL;}
 static _Thread_local struct reloq61_text_options text_options;
+static _Thread_local int pitch_smoothing;
+int reloq61_pitch_smoothing_enabled(void) {return pitch_smoothing;}
+int reloq61_pitch_smoothing_scope(int next)
+{int previous=pitch_smoothing;pitch_smoothing=next;return previous;}
 struct reloq61_text_options reloq61_text_options_current(void) {return text_options;}
 struct reloq61_text_options reloq61_text_options_scope(struct reloq61_text_options next)
 {struct reloq61_text_options previous=text_options;text_options=next;return previous;}

@@ -17,7 +17,7 @@ enum {LANGUAGE=100,PROFILE,GENDER,RATE,PAUSES,PITCH,INFLECTION,HEAD,ROUGH,BREATH
       OWN_PITCH_VALUE,OWN_PITCH_HZ_VALUE,PITCH_LABEL,PITCH_GROUP_CONTROL,
       EQ_DIALOG,EQ_ENABLED,EQ_PRESET,EQ_LOW,EQ_MID,EQ_HIGH,EQ_ADVANCED,
       FILTER_SELECT,FILTER_ENABLED,FILTER_FREQ,FILTER_GAIN,FILTER_WIDTH,UPDATE_SETTINGS,ORIGINAL_ACOUSTIC_CLOCK,OWN_DICTIONARIES,
-      WORD_SEGMENTATION,CAMEL_CASE};
+      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION};
 #define DICTIONARY_DONE (WM_APP+31)
 struct dictionary_task {HWND window;HMODULE module;DWORD source;BOOL automatic;const struct sapi_ui *ui;};
 static void dictionary_message(const struct sapi_ui *ui,LPARAM info,WCHAR *message,size_t length)
@@ -129,6 +129,7 @@ static void populate(HWND window,struct dialog *d)
     for(int i=0;i<5;++i)CheckDlgButton(window,TAGS+i,checks[i]?BST_CHECKED:BST_UNCHECKED);
     EnableWindow(GetDlgItem(window,BOOST),!d->s.speed_override);
     CheckDlgButton(window,ORIGINAL_QUESTIONS,d->s.original_questions?BST_CHECKED:BST_UNCHECKED);
+    CheckDlgButton(window,REDUCED_PITCH_DECLINATION,d->s.reduced_pitch_declination?BST_CHECKED:BST_UNCHECKED);
     CheckDlgButton(window,MELLOW_MODE,d->s.mellow_mode?BST_CHECKED:BST_UNCHECKED);
     CheckDlgButton(window,ORIGINAL_ACOUSTIC_CLOCK,
         d->s.original_acoustic_clock==1||(d->s.original_acoustic_clock==2&&
@@ -449,6 +450,7 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         control(w,L"BUTTON",T(PREDICTION),WS_TABSTOP|BS_AUTOCHECKBOX,PREDICTION,12,423,326,23);
         control(w,L"BUTTON",T(CAMEL_CASE),WS_TABSTOP|BS_AUTOCHECKBOX,CAMEL_CASE,350,423,258,23);
         check(w,ORIGINAL_QUESTIONS,T(ORIGINAL_QUESTIONS),446);
+        control(w,L"BUTTON",T(REDUCED_PITCH_DECLINATION),WS_TABSTOP|BS_AUTOCHECKBOX,REDUCED_PITCH_DECLINATION,350,446,258,23);
         check(w,ABBREVIATIONS,T(ABBREVIATIONS),469);
         check(w,DICTIONARIES,T(DICTIONARIES),492);
         for(size_t i=0;i<sapi_language_count();++i){WCHAR name[128];const struct sapi_language *language=sapi_language_at(i);
@@ -537,6 +539,8 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         *fields[id-TAGS]=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==ORIGINAL_QUESTIONS){
         d->s.original_questions=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
+    if(notification==BN_CLICKED&&id==REDUCED_PITCH_DECLINATION){
+        d->s.reduced_pitch_declination=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==MELLOW_MODE){
         d->s.mellow_mode=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==ORIGINAL_ACOUSTIC_CLOCK){

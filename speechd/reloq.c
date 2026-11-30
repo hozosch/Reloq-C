@@ -107,6 +107,7 @@ typedef struct {
     int abbreviations;
     int phrasePrediction;
     int originalQuestions;
+    int reducedPitchDeclination;
     int mellowMode;
     int acousticClock;
     int wordSegmentation;
@@ -146,6 +147,7 @@ static ModuleConfig config = {
     .abbreviations = 1,
     .phrasePrediction = 0,
     .originalQuestions = 0,
+    .reducedPitchDeclination = 0,
     .mellowMode = 0,
     .acousticClock = 2,
     .wordSegmentation = 0,
@@ -425,6 +427,7 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_DICTIONARY, config.abbreviations ? 0 : 1)
         || !set_param(handle, RELOQ_ECI_PHRASE_PREDICTION, config.phrasePrediction)
         || !set_param(handle, RELOQ_ECI_ORIGINAL_QUESTIONS, config.originalQuestions)
+        || !set_param(handle, RELOQ_ECI_PITCH_SMOOTHING, config.reducedPitchDeclination)
         || !set_param(handle, RELOQ_ECI_MELLOW_MODE, config.mellowMode)
         || !set_param(handle, RELOQ_ECI_PAUSE_MODE, config.pauseMode)
         || !set_param(handle, RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK, config.acousticClock)
@@ -1026,6 +1029,8 @@ int module_config(const char *configFile)
             config_flag(key, value, &config.phrasePrediction);
         } else if (!strcasecmp(key, "OriginalQuestions")) {
             config_flag(key, value, &config.originalQuestions);
+        } else if (!strcasecmp(key, "ReducedPitchDeclination")) {
+            config_flag(key, value, &config.reducedPitchDeclination);
         } else if (!strcasecmp(key, "MellowMode")) {
             config_flag(key, value, &config.mellowMode);
         } else if (!strcasecmp(key, "WordSegmentation")) {

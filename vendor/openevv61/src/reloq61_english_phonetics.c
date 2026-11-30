@@ -39,10 +39,10 @@ void reloq61_english_aw_level(void *state)
        !reloq61_spr_phone_at(d,vowel.after,&next))return;
     unsigned following=reloq61_spr_feature(d,&next,0);
     if(following!=PHONE_R && following!=PHONE_Y)return;
-    if(following==PHONE_R) {
-        /* US /or/ uses the same base phone as /aw/, but its r is part of
-         * the vowel's syllable and changes the vowel's resonance. Only
-         * attenuate /aw/ when r starts after that syllable. */
+    if(following==PHONE_R || following==PHONE_Y) {
+        /* US /or/ and /oi/ share an initial phone with /aw/. Their r or y
+         * belongs to the vowel's syllable; the 2.2 correction applies only
+         * when the following r or y starts a separate syllable. */
         struct reloq61_spr_phone after_syllable;
         if(!reloq61_spr_phone_at(d,long_at(p,SYLLABLE_END),&after_syllable) ||
            after_syllable.node!=next.node)return;

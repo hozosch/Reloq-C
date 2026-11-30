@@ -324,6 +324,7 @@ static HRESULT configure(struct sapi_backend *b,const struct job *j)
         {RELOQ_ECI_PAUSE_MODE,(int)s->pauses},{RELOQ_ECI_DICTIONARY,!s->abbreviations},
         {RELOQ_ECI_PHRASE_PREDICTION,(int)s->prediction},
         {RELOQ_ECI_ORIGINAL_QUESTIONS,(int)s->original_questions},
+        {RELOQ_ECI_PITCH_SMOOTHING,(int)s->reduced_pitch_declination},
         {RELOQ_ECI_MELLOW_MODE,(int)s->mellow_mode},
         {RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK,(int)s->original_acoustic_clock},
         {RELOQ_ECI_WORD_SEGMENTATION,(int)s->word_segmentation},

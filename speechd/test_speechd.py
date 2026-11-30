@@ -348,6 +348,21 @@ def main():
         errors = module.process.stderr.read().decode("utf-8", "replace")
         assert "PauseMode 7" in errors and "NoSuchSetting" in errors, errors
         assert "/nonexistent/reloq" in errors, errors
+        # The configuration switch must affect real module output without
+        # changing duration, and the default restores the original contour.
+        pitch_text = 'A longer sentence with several different words should stay understandable throughout the passage.'
+        samples = []
+        for setting in (0, 1, 0):
+            custom.write_text(f'ReducedPitchDeclination {setting}\n', encoding='utf8')
+            module = start(binary, str(custom))
+            try:
+                pcm, _, _, event = module.speak(pitch_text)
+                assert event == '702 END' and pcm
+                samples.append(pcm)
+            finally:
+                assert module.close() == 0
+        assert samples[0] == samples[2] and samples[0] != samples[1]
+        assert len(samples[0]) == len(samples[1])
         # A missing configuration file is not an error.
         module = start(binary, os.path.join(directory, "missing.conf"))
         assert module.close() == 0

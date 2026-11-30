@@ -562,6 +562,21 @@ def main():
                 driver.language = "de_DE"
                 driver.voiceTags = True
                 report["checks"] += 25
+                # A setting change reaches the live native engine and is
+                # retained on a language switch without changing duration.
+                driver.language = "en_US"
+                pitch_text = "A longer sentence with several words should keep its own melody throughout."
+                driver.reducedPitchDeclination = False
+                ordinary = run([pitch_text])
+                driver.reducedPitchDeclination = True
+                smoother = run([pitch_text])
+                assert ordinary != smoother and len(ordinary) == len(smoother)
+                driver.language = "de_DE"
+                driver.language = "en_US"
+                assert driver.reducedPitchDeclination and run([pitch_text]) == smoother
+                driver.reducedPitchDeclination = False
+                assert run([pitch_text]) == ordinary
+                report["checks"] += 4
                 # The accepted fixed glide survives switching languages;
                 # old NVDA slider settings no longer reach the DLL.
                 driver.language = "de_DE"
