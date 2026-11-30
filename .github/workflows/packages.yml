@@ -420,6 +420,13 @@ jobs:
           $env:PYTHONPATH = 'addon;nvda'
           python -B addon/test_synth_native.py --library $dll --addon $addon --earcons-source earcons-upstream/addon/globalPlugins/phoneticPunctuation/phoneticPunctuation.py --earcons-only
           if ($LASTEXITCODE -ne 0) { throw 'Earcons interoperability regression' }
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.2.1'
+        with:
+          name: nvda-addon
+          run-id: 46436459275
+          github-token: ${{ github.token }}
+          path: reference-221
       - name: Compare 2.2.1 pitch options and English vowels with published releases
         if: needs.version.outputs.value == '2.2.1'
         shell: pwsh
@@ -430,8 +437,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '2.1.3 reference download failed' }
           gh release download v2.2.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.2.0.nvda-addon' --dir reference-220
           if ($LASTEXITCODE -ne 0) { throw '2.2.0 reference download failed' }
-          gh release download v2.2.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.2.1.nvda-addon' --dir reference-221
-          if ($LASTEXITCODE -ne 0) { throw 'Original 2.2.1 reference download failed' }
           python -c "import zipfile; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt reference')), z.extract('synthDrivers/reloqC/eci.dll',d)))(zipfile.ZipFile(p),d) for p,d in [('reference-213/reloq-c-synth-x64-2.1.3.nvda-addon','reference-213/unpacked'),('reference-220/reloq-c-synth-x64-2.2.0.nvda-addon','reference-220/unpacked'),('reference-221/reloq-c-synth-x64-2.2.1.nvda-addon','reference-221/unpacked')]]"
           if ($LASTEXITCODE -ne 0) { throw 'Reference extraction failed' }
           $addon = (Get-Item candidate/reloq-c-synth-x64-2.2.1.nvda-addon).FullName
