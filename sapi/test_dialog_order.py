@@ -241,7 +241,9 @@ def main():
         dictionary_ids = (111, 113, 120, 155, 121, 115, 116)
         dictionary = [user32.GetDlgItem(window, control) for control in dictionary_ids]
         assert all(dictionary) and all(text(window, control) for control in (111, 113, 155, 121, 116))
-        assert user32.GetNextDlgTabItem(window, user32.GetDlgItem(window, 122), False) == dictionary[0]
+        decline = user32.GetDlgItem(window, reduced_pitch_id)
+        assert user32.GetNextDlgTabItem(window, user32.GetDlgItem(window, 122), False) == decline
+        assert user32.GetNextDlgTabItem(window, decline, False) == dictionary[0]
         for first, second in zip(dictionary, dictionary[1:]):
             assert user32.GetNextDlgTabItem(window, first, False) == second
         dictionary_rects = [wintypes.RECT() for _ in dictionary[:3]]
