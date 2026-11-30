@@ -83,6 +83,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             decline.SetValue(False);event(decline,wx.wxEVT_CHECKBOX)
             voice_panel.onDiscard()
             check(synth.reducedPitchDeclination, 'Cancel did not restore pitch decline')
+            # NVDA's Cancel unbinds choice events before the dialog closes.
+            # Reopen the panel just as a user would, rather than interacting
+            # with the already discarded controls.
+            voice_panel.Destroy()
+            wx.Yield()
+            voice_panel=VoiceSettingsPanel(frame)
+            clock=voice_panel.originalAcousticClockCheckbox
+            decline=voice_panel.reducedPitchDeclinationCheckbox
+            controls=list(voice_panel.sizerDict)
+            check(decline.GetValue(), 'reopened panel did not restore pitch decline')
             decline.SetValue(False);event(decline,wx.wxEVT_CHECKBOX)
             voice_panel.onSave()
             check(controls.index('originalAcousticClock')==controls.index('rateBoost')+1,
