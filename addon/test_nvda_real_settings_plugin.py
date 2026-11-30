@@ -93,7 +93,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             voice_panel.languageList.SetSelection(greek);event(voice_panel.languageList,wx.wxEVT_CHOICE)
             wx.Yield()
             check(synth.language=='el_GR' and synth.originalAcousticClock and clock.GetValue(),
-                  'Greek default or checkbox refresh failed')
+                  f'Greek language={synth.language!r}, selected={initial_language!r}, '
+                  f'clock={synth.originalAcousticClock!r}, widget={clock.GetValue()!r}, '
+                  f'mask={synth._acousticClockMask!r}, stored={config.conf["speech"][synth.name].get("_acousticClockMask")!r}')
             clock.SetValue(False);event(clock,wx.wxEVT_CHECKBOX)
             check(not synth.originalAcousticClock, 'clock preview failed')
             voice_panel.onSave()
