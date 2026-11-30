@@ -1,8 +1,8 @@
 {
   "version": "2.2.1",
   "release_version": "2.2.1",
-  "source_commit": "df2345104f98a66a8c5ff71ecc1d21ac818ac92a",
-  "run_id": 46436459275,
+  "source_commit": "37630f3c1b2d7b0e1c2f3c50957d2b4754aa7092",
+  "run_id": 46456466024,
   "dictionary_snapshot": {
     "repository": "eigencrow/IBMTTSDictionaries",
     "branch": "master",
@@ -38,31 +38,31 @@
       }
     }
   },
-  "build_epoch": 1796047986,
+  "build_epoch": 1796054325,
   "assets": {
     "reloq-c-android-arm64-2.2.1.apk": {
       "size": 18405207,
-      "sha256": "9dbeb599ac65736a76473e476f7738fb5919757b30cf602d0f1ea4682f78ed60"
+      "sha256": "be6a54d8bddd9846d98f56ed886e90e993f30da652c83acf6c10992d2c65c635"
     },
     "reloq-c-android-x86_64-2.2.1.apk": {
-      "size": 19920724,
-      "sha256": "28ce417843f4a22a50ce83d32182d72d3393c9f8d8b9506ea13df464ac1e507a"
+      "size": 19924820,
+      "sha256": "499f7aae146c0ec3658f8d26a6e4767df7a66c894cf38dc9320a316b5275705e"
     },
     "reloq-c-synth-linux-x64-2.2.1.nvda-addon": {
-      "size": 13815403,
-      "sha256": "3aeb5a4b9035356f40d1f88a8d14d0cf725320200f2b6e0ea9d0e5d073fb2e0e"
+      "size": 13805962,
+      "sha256": "a4e1d7d12c9c0a0d9d6f06633b2ddc82f7760b9fb8690b0ef7c0b9ad05e7bac6"
     },
     "reloq-c-linux-x64-2.2.1.tar.gz": {
-      "size": 39175793,
-      "sha256": "0f83c36d7d7f685437991f5992294a840352b922b07091ff6be69f13df3b4811"
+      "size": 39178245,
+      "sha256": "e0981a860a951f3854569c20bf9f0fb11c6fb1c4d503c9c28c21048c50537167"
     },
     "reloq-c-synth-x64-2.2.1.nvda-addon": {
-      "size": 14299142,
-      "sha256": "6575c2f4680972d70467075f28f501964ed28cf89b158ca52b807f5cc9ec1b13"
+      "size": 14293259,
+      "sha256": "ccfa17c4623b1cf14293ccfce11e5f5f143c9681f3d201c7cbbbb750dcf405fa"
     },
     "reloq-c-sapi5-2.2.1-setup.exe": {
-      "size": 20646214,
-      "sha256": "837e618f28a25360dbb114e1ef18306cf2da5d7d2cd675cddf9dfb6afa5eecf7"
+      "size": 20642473,
+      "sha256": "6981e844c3a4bfb0182603241e4aff314d14789a406eea36114092c90f8e9d68"
     }
   }
 }
