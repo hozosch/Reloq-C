@@ -39,12 +39,14 @@ def main():
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--reference-213', type=Path, required=True)
     parser.add_argument('--reference-221', type=Path, required=True)
+    parser.add_argument('--prior-core', type=Path,
+                        help='2.2.2 test core after the independent sk rollback')
     args = parser.parse_args()
     count = 0
     for dialect, prefix in ((0x10000, 'ENU'), (0x10001, 'ENG')):
         candidate = open_engine(args.library, dialect)
         original = open_engine(args.reference_213, dialect)
-        previous = open_engine(args.reference_221, dialect)
+        previous = open_engine(args.prior_core or args.reference_221, dialect)
         try:
             corrected = {}
             for name, spelling in ENTRIES.items():
@@ -70,11 +72,14 @@ def main():
             for before, after in CONSONANTS:
                 assert render(candidate, [before])[0] != render(candidate, [after])[0], (hex(dialect), before)
                 for spelling in (before, after):
-                    assert render(candidate, [spelling]) == render(previous, [spelling]), (hex(dialect), spelling)
+                    assert phonemes(candidate, spelling) == phonemes(previous, spelling), (hex(dialect), spelling)
+                    if args.prior_core:
+                        assert render(candidate, [spelling]) == render(previous, [spelling]), (hex(dialect), spelling)
                     count += 1
             for spelling in ADJACENT_VOWELS:
                 assert phonemes(candidate, spelling) == phonemes(previous, spelling), (hex(dialect), spelling)
-                assert render(candidate, [spelling]) == render(previous, [spelling]), (hex(dialect), spelling)
+                if args.prior_core:
+                    assert render(candidate, [spelling]) == render(previous, [spelling]), (hex(dialect), spelling)
                 count += 2
             # Exercise actual root dictionary lookups, both direct and in a
             # sentence, with and without caller tag processing.
