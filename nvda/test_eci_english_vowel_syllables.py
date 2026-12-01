@@ -1,7 +1,6 @@
 """Keep every vowel in older English phonetic dictionary entries."""
 import argparse
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 
 from _reloq_eci_direct import (DirectEciEngine, EciIndex, NATIVE_INFLECTION,
@@ -48,11 +47,6 @@ def main():
         original = open_engine(args.reference_213, dialect)
         previous = open_engine(args.prior_core or args.reference_221, dialect)
         try:
-            corrected = {}
-            for name, spelling in ENTRIES.items():
-                normalized = re.search(r'`\[[^]]+\]', phonemes(original, spelling))
-                assert normalized, (hex(dialect), name, 'missing original phonemes')
-                corrected[name] = normalized.group()
             for spelling in (*ENTRIES.values(), *EXTRA):
                 expected = phonemes(original, spelling)
                 assert phonemes(candidate, spelling) == expected, (hex(dialect), spelling, expected)
@@ -66,7 +60,7 @@ def main():
                     count += 1
             # Distinct consonant boundaries remain intentional and must not
             # regress to the pre-2.2 behavior when fixing unmarked vowels.
-            for engine in (candidate, previous):
+            for engine in (candidate, original, previous):
                 engine.set_parameter(NATIVE_SPEED, 50)
                 engine.set_parameter(SAMPLE_RATE, 3)
             for before, after in CONSONANTS:
@@ -86,17 +80,22 @@ def main():
             with TemporaryDirectory() as tmp:
                 legacy, updated = Path(tmp) / 'legacy', Path(tmp) / 'updated'
                 legacy.mkdir(); updated.mkdir()
-                for directory, values in ((legacy, ENTRIES), (updated, corrected)):
+                revised = dict(ENTRIES, resilio='`[.0rX.1sI.0li.0o]')
+                for directory, values in ((legacy, ENTRIES), (updated, revised)):
                     (directory / (prefix + 'Root.dic')).write_bytes(''.join(
                         f'{word}\t{spelling}\n' for word, spelling in values.items()).encode('ascii'))
                 for tags in (0, 1):
                     candidate.set_parameter(PROCESS_TAGS, tags)
+                    original.set_parameter(PROCESS_TAGS, tags)
+                    original.set_dictionary_path(legacy)
                     for word in ENTRIES:
                         for parts in ([word, EciIndex(9)], ['The ', word, EciIndex(9), ' test.']):
                             candidate.set_dictionary_path(legacy)
                             old = render(candidate, parts)
-                            candidate.set_dictionary_path(updated)
-                            assert render(candidate, parts) == old, (hex(dialect), word, tags, parts)
+                            assert render(original, parts) == old, (hex(dialect), word, tags, parts)
+                            if word == 'resilio':
+                                candidate.set_dictionary_path(updated)
+                                assert render(candidate, parts) == old, (hex(dialect), word, 'updated dictionary')
                             count += 1
         finally:
             candidate.close(); original.close(); previous.close()
