@@ -54,6 +54,7 @@ jobs:
           find vendor/openevv61/build -type f -exec touch {} +
           sleep 1
           touch vendor/openevv61/src/reloq61_bridge.c vendor/openevv61/src/reloq61_english_phonetics.c vendor/openevv61/src/reloq61_pitch_declination.h
+          touch vendor/openevv61/src/reloq61_english_word_edges.c
           touch vendor/openevv61/src/eci/dict/eci_usrdct.c
           touch vendor/openevv61/lang/fifi/delta_rules_c10_fifi.c vendor/openevv61/lang/frca61/delta_rules_c15_frca61.c
           touch vendor/openevv61/lang/jajp61/delta_rules_c23_jajp61.c vendor/openevv61/lang/kokr61/delta_rules_c02_kokr61.c
@@ -108,6 +109,10 @@ jobs:
           $previous = (Get-Item reference-2.2.1/unpacked/synthDrivers/reloqC/eci.dll).FullName
           python -B nvda/test_eci_camel_prominence.py --library $dll
           if ($LASTEXITCODE -ne 0) { throw 'CamelCase surname regression' }
+          python -B nvda/test_eci_english_vowel_syllables.py --library $dll --reference-213 $old --reference-221 $previous
+          if ($LASTEXITCODE -ne 0) { throw 'English vowel syllable regression' }
+          python -B nvda/test_eci_english_explicit_syllables.py --library $dll --baseline $previous
+          if ($LASTEXITCODE -ne 0) { throw 'English explicit syllable regression' }
           python -B nvda/test_eci_declination222.py --library $dll --reference-213 $old --reference-221 $previous
           if ($LASTEXITCODE -ne 0) { throw 'Pitch, sk or vowel regression' }
           $env:PYTHONPATH = 'addon;nvda'
@@ -159,6 +164,8 @@ jobs:
           make -C eci -j4 all sd_reloq
           python3 -B nvda/test_eci_languages.py
           python3 -B nvda/test_eci_camel_prominence.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_english_vowel_syllables.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
+          python3 -B nvda/test_eci_english_explicit_syllables.py --library eci/libreloq_eci.so --baseline reference-221/libreloq_eci.so
           python3 -B nvda/test_eci_declination222.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
           python3 speechd/test_speechd.py eci/sd_reloq speechd/reloq.conf --library eci/libreloq_eci.so
           make -C sapi -j4 test

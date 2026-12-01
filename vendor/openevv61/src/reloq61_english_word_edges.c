@@ -24,8 +24,10 @@ int32_t reloq61_english_previous_syllable(void *state,int32_t output)
  * stress hints. The stock English onset rule recalculates them and can move
  * an s across the mark. Source and phone projections share graph positions,
  * so locate each supplied mark on the actual phone and use that boundary for
- * both pronunciation output and acoustic planning. A vowel without a new
- * mark in the same tag stays in the preceding explicitly marked syllable. */
+ * both pronunciation output and acoustic planning. Preserve adjacent vowel
+ * phones within an explicit syllable, but let the native onset rule split
+ * an unmarked vowel after a consonant. Joining that vowel to the previous
+ * nucleus can clip existing dictionary pronunciations. */
 void reloq61_english_explicit_syllable(void *state,int32_t vowel_arg,
     int32_t output,int32_t previous)
 {
@@ -81,6 +83,7 @@ void reloq61_english_explicit_syllable(void *state,int32_t vowel_arg,
     void *first=vmover(d,EVV_AT(void *,begin),2);
     if(!first)return;
     at=EVV_REF(first);int32_t candidate=0;unsigned candidate_group=0,previous_group=0;
+    int consonant_since_vowel=0;
     size_t index=0;
     for(unsigned guard=0;at && guard<2048;++guard) {
         struct reloq61_spr_phone phone;
@@ -103,12 +106,14 @@ void reloq61_english_explicit_syllable(void *state,int32_t vowel_arg,
         if(point==vowel->value) {
             if(group && candidate && candidate_group==group)
                 result->value=candidate;
-            else if(group && previous_group==group && previous)
+            else if(group && previous_group==group && previous && !consonant_since_vowel)
                 result->value=previous;
             return;
         }
         if(reloq61_spr_feature(d,&phone,1)==1) {
-            candidate=0;candidate_group=0;previous_group=group;
+            candidate=0;candidate_group=0;previous_group=group;consonant_since_vowel=0;
+        } else if(previous_group) {
+            consonant_since_vowel=1;
         }
         if(phone.after==at)return;
         at=phone.after;
