@@ -325,7 +325,7 @@ class SynthDriver(BaseSynthDriver):
         BaseSynthDriver.PitchSetting(),
         BaseSynthDriver.InflectionSetting(),
         NumericDriverSetting("pitchDeclination", _("Pitch decline (%)"),
-                             availableInSettingsRing=True, defaultVal=100, normalStep=1),
+                             availableInSettingsRing=True, defaultVal=100, normalStep=5),
         BaseSynthDriver.VolumeSetting(),
         NumericDriverSetting("headSize", _("&Head size"), False, defaultVal=50),
         NumericDriverSetting("roughness", _("Rou&ghness"), False, defaultVal=0),

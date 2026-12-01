@@ -1,0 +1,122 @@
+name: NVDA pitch decline ring steps (2.2.2 dev3)
+on:
+  push:
+    branches: [codex/pitch-decline-222-dev3]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Record build time
+        run: echo "RELOQ_BUILD_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: pitch-decline-222-dev2-nvda
+          run-id: 46549391545
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Install translation compiler
+        run: |
+          if command -v msgfmt >/dev/null; then exit 0; fi
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gettext
+      - name: Reuse the verified native engine and dictionaries
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, sys, zipfile
+          from pathlib import Path
+          sys.path.insert(0, 'nvda')
+          from _reloq_dictionaries import FILES, validate_snapshot
+          original = Path('previous/reloq-c-synth-x64-2.2.2-dev2.nvda-addon')
+          with zipfile.ZipFile(original) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read('doc/source.json'))['source_commit'] == 'f55cb16969358a41b9c82681c4dc641a52d0c4f6'
+              core = z.read('synthDrivers/reloqC/eci.dll')
+              assert hashlib.sha256(core).hexdigest() == 'f5caf8859f9056525f916025c786afb710564a2b39f3ad71c09f67f3f07e45a8'
+              Path('eci/eci.dll').write_bytes(core)
+              folder = Path('data/community')
+              for name in (*FILES, 'manifest.json'):
+                  (folder / name).write_bytes(z.read('synthDrivers/reloqC/communityDictionaries/' + name))
+          validate_snapshot(folder)
+          PY
+      - name: Build and verify the test add-on
+        run: |
+          python3 addon/test_release_translations.py
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'addon')
+          import build_synth
+          make_entries = build_synth.make_entries
+          def reuse_core(dll_path, platform='windows'):
+              entries = make_entries(dll_path, platform)
+              metadata = json.loads(entries['doc/source.json'])
+              metadata['build'] = 'Repackaged verified 2.2.2-dev2 engine with updated NVDA ring setting'
+              metadata['core_source_commit'] = 'f55cb16969358a41b9c82681c4dc641a52d0c4f6'
+              entries['doc/source.json'] = (json.dumps(metadata, indent=2) + '\n').encode('utf-8')
+              return entries
+          build_synth.make_entries = reuse_core
+          build_synth.build(build_synth.DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
+          PY
+          python3 - <<'PY'
+          import json, os, zipfile
+          old = 'previous/reloq-c-synth-x64-2.2.2-dev2.nvda-addon'
+          new = 'dist/reloq-c-synth-x64-2.2.2-dev3.nvda-addon'
+          with zipfile.ZipFile(old) as a, zipfile.ZipFile(new) as b:
+              assert a.testzip() is None and b.testzip() is None
+              assert set(a.namelist()) == set(b.namelist())
+              driver = 'synthDrivers/reloqC/__init__.py'
+              before, after = a.read(driver), b.read(driver)
+              needle = b'availableInSettingsRing=True, defaultVal=100, normalStep=1)'
+              assert before.count(needle) == 1
+              assert after == before.replace(needle, needle.replace(b'normalStep=1', b'normalStep=5'))
+              assert b.read('manifest.ini') == a.read('manifest.ini').replace(b'version = "2.2.2-dev2"', b'version = "2.2.2-dev3"')
+              meta = json.loads(b.read('doc/source.json'))
+              assert meta['source_commit'] == os.environ['GITHUB_SHA']
+              for name in set(a.namelist()) - {driver, 'manifest.ini', 'doc/source.json'}:
+                  assert a.read(name) == b.read(name), name
+          print('The only user-facing change is the five-point NVDA settings-ring step; DLL and dictionaries are unchanged.')
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.2.2-dev3.nvda-addon"))' "$language"
+          done
+          python3 tools/test_nvda_upgrade.py --previous previous/reloq-c-synth-x64-2.2.2-dev2.nvda-addon --candidate dist/reloq-c-synth-x64-2.2.2-dev3.nvda-addon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pitch-decline-222-dev3-nvda
+          path: dist/reloq-c-synth-x64-2.2.2-dev3.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: package
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: pitch-decline-222-dev3-nvda
+          path: candidate
+      - name: Verify the five-point ring and exact values in real NVDA
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.1 --repo nvaccess/nvda --pattern nvda_2026.3.1.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.1.exe -Algorithm SHA256).Hash -ne '6F80A5B0CA720A7D0D314B5BE212F37388BBE81A1107AC3298C1821A1CD3F052') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda'
+          $installer = (Get-Item candidate/nvda_2026.3.1.exe).FullName
+          $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          python -B addon/test_nvda_real_settings.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-2.2.2-dev3.nvda-addon --work settings-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA settings-ring regression' }

@@ -77,6 +77,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                   'pitch decline slider is not after inflection')
             check(synth.pitchDeclination==100 and decline.GetValue()==100,
                   'pitch decline slider must be 100 by default')
+            check(decline.GetLineSize()==1, 'voice settings slider must retain single-percent steps')
             decline.SetValue(4);event(decline,wx.wxEVT_SLIDER)
             check(synth.pitchDeclination==4, 'pitch decline preview did not activate')
             voice_panel.onSave()
@@ -121,8 +122,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             import globalVars
             ring=globalVars.settingsRing
             ring_decline=next(item for item in ring.settings if item.setting.id=='pitchDeclination')
+            ring_decline.value=100
+            check(ring_decline.decrease()=='95' and synth.pitchDeclination==95,
+                  'pitch decline ring must decrease in steps of five')
+            check(ring_decline.increase()=='100' and synth.pitchDeclination==100,
+                  'pitch decline ring must increase in steps of five')
             ring_decline.value=4
-            check(synth.pitchDeclination==4, 'pitch decline unavailable in settings ring')
+            check(ring_decline.increase()=='9' and synth.pitchDeclination==9,
+                  'pitch decline ring must retain an exact saved value')
+            check(ring_decline.decrease()=='4' and synth.pitchDeclination==4,
+                  'pitch decline ring did not return to the exact saved value')
             ring_decline.value=100
             ring_clock=next(item for item in ring.settings if item.setting.id=='originalAcousticClock')
             ring_language=next(item for item in ring.settings if item.setting.id=='language')

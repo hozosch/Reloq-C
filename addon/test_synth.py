@@ -355,6 +355,10 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert [setting.id for setting in driver.supportedSettings] == [
                     "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "_dictionaryCommunity", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
                 assert driver.supportedSettings[0].availableInSettingsRing
+                decline_setting = next(item for item in driver.supportedSettings if item.id == "pitchDeclination")
+                assert decline_setting.availableInSettingsRing
+                assert (decline_setting.minVal, decline_setting.maxVal, decline_setting.minStep,
+                        decline_setting.normalStep, decline_setting.defaultVal) == (0, 100, 1, 5, 100)
                 assert not any(hasattr(driver, '_'+name) for name in
                                ('glideOpening', 'glideBackness', 'glideSoftness'))
                 driver.initSettings()
