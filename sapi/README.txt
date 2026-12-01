@@ -26,8 +26,9 @@ installation in place.
 
 Voice settings
 --------------
-“Reduce pitch decline” enables the 2.2.0 pitch contour. It is off by default,
-so the original falling pitch is used until it is selected.
+“Pitch decline (%)” sets the maximum phrase-wide pitch fall across all languages.
+100 retains the original, 4 matches the previous German option, and 0 prevents
+phrase-wide decline. The setting is shared even with per-language voices.
 
 Open Start > ReLoq C SAPI5 > ReLoq C - Voice settings, ReLoqSettings.exe,
 or the voice's Settings / Properties in a SAPI program. The same Start menu

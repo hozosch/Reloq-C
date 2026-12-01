@@ -64,7 +64,7 @@ static HRESULT complete(ISpTTSEngineSite *p,LONG n){(void)p;(void)n;return S_OK;
 static const ISpTTSEngineSiteVtbl vtable={NULL,NULL,NULL,events,interest,actions,write_pcm,rate,volume,skip,complete};
 static struct sapi_settings settings(void)
 {struct sapi_settings s={.schema=1,.profile=0,.head=50,.pitch=65,.inflection=30,.rate=1,.abbreviations=1,
-    .eq_low=12,.eq_mid=12,.eq_high=12,
+    .eq_low=12,.eq_mid=12,.eq_high=12,.pitch_declination=100,
     .eq_filters={{0,125,12,100},{0,500,12,100},{0,1200,12,100},{0,3000,12,100},{0,6000,12,100}}};return s;}
 static uint64_t hash(const short *pcm,size_t count)
 {uint64_t h=1469598103934665603ULL;for(size_t i=0;i<count;++i){h^=(uint16_t)pcm[i];h*=1099511628211ULL;}return h;}
@@ -377,14 +377,14 @@ int main(int argc,char **argv)
     s.original_questions=0;
     {
         struct sapi_backend *voice=sapi_backend_new(0x10000);assert(voice);
-        struct sapi_settings pitch=s;pitch.reduced_pitch_declination=0;
+        struct sapi_settings pitch=s;pitch.pitch_declination=100;
         SPVTEXTFRAG phrase=text(L"A longer sentence with several different words continues to its natural end.",0);
         struct site ordinary=site_new(),smooth=site_new(),restored=site_new();
         assert(SUCCEEDED(sapi_backend_speak(voice,&pitch,0,&out,&phrase,&ordinary.iface)));
-        pitch.reduced_pitch_declination=1;
+        pitch.pitch_declination=4;
         assert(SUCCEEDED(sapi_backend_speak(voice,&pitch,0,&out,&phrase,&smooth.iface)));
         assert(ordinary.count==smooth.count&&hash(ordinary.pcm,ordinary.count)!=hash(smooth.pcm,smooth.count));
-        pitch.reduced_pitch_declination=0;
+        pitch.pitch_declination=100;
         assert(SUCCEEDED(sapi_backend_speak(voice,&pitch,0,&out,&phrase,&restored.iface)));
         same(&ordinary,&restored);
         free(ordinary.pcm);free(smooth.pcm);free(restored.pcm);sapi_backend_delete(voice);++cases;

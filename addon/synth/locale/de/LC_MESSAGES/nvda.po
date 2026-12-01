@@ -647,5 +647,5 @@ msgstr "F0-Gleitzeit in Millisekunden"
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr "F0-Gleitzeit in Millisekunden (0–500, 0 aus):"
 
-msgid "Reduce pitch decline"
-msgstr "Tonhöhenabsenkung verringern"
+msgid "Pitch decline (%)"
+msgstr "Tonhöhenabsenkung (%)"

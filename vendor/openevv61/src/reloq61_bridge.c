@@ -64,6 +64,10 @@ void *reloq61_worker_dictionary_handle(void *context)
 {struct provider_worker *w=context;return w?w->dictionary:NULL;}
 static _Thread_local struct reloq61_text_options text_options;
 static _Thread_local int pitch_smoothing;
+static _Thread_local int pitch_declination=100;
+int reloq61_pitch_declination_percent(void) {return pitch_declination;}
+int reloq61_pitch_declination_scope(int next)
+{int previous=pitch_declination;pitch_declination=next;return previous;}
 int reloq61_pitch_smoothing_enabled(void) {return pitch_smoothing;}
 int reloq61_pitch_smoothing_scope(int next)
 {int previous=pitch_smoothing;pitch_smoothing=next;return previous;}
@@ -905,15 +909,12 @@ static int generate_core(const struct reloq61_request *q,struct reloq61_result *
 {
     struct reloq61_english_sr_scope saved_sr=
         reloq61_english_sr_scope((struct reloq61_english_sr_scope){0});
-    struct reloq61_english_sk_scope saved_sk=
-        reloq61_english_sk_scope((struct reloq61_english_sk_scope){0});
     reloq61_interval_filter saved_filter=
         reloq61_interval_filter_scope(reloq61_english_sr_interval);
     struct reloq61_german_final_a saved=reloq61_german_final_scope((struct reloq61_german_final_a){0});
     int result=generate_core_impl(q,r,sink,context);
     reloq61_interval_filter_scope(saved_filter);
     reloq61_english_sr_scope(saved_sr);
-    reloq61_english_sk_scope(saved_sk);
     struct reloq61_german_final_a used=reloq61_german_final_scope(saved);
     if(used.failed){r->error=1;result=-1;}
     reloq61_german_final_dispose(used);

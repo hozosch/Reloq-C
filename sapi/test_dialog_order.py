@@ -193,10 +193,15 @@ def main():
                                                   for control in (110, segmentation_id, 112, camel_id))
         assert tags and segmentation and prediction and camel
         assert text(window, segmentation_id) and text(window, camel_id)
-        assert user32.GetDlgItem(window, reduced_pitch_id) and text(window, reduced_pitch_id)
-        saved_reduced_pitch = checked(window, reduced_pitch_id)
-        set_checked(window, reduced_pitch_id, not saved_reduced_pitch)
-        set_checked(window, reduced_pitch_id, saved_reduced_pitch)
+        decline = user32.GetDlgItem(window, reduced_pitch_id)
+        assert decline, 'Pitch decline slider not found'
+        tbm_getpos, tbm_setpos, wm_hscroll = 0x400, 0x405, 0x114
+        saved_reduced_pitch = user32.SendMessageW(decline, tbm_getpos, 0, 0)
+        user32.SendMessageW(decline, tbm_setpos, 1, 4)
+        user32.SendMessageW(window, wm_hscroll, 0, decline)
+        assert user32.SendMessageW(decline, tbm_getpos, 0, 0) == 4
+        user32.SendMessageW(decline, tbm_setpos, 1, saved_reduced_pitch)
+        user32.SendMessageW(window, wm_hscroll, 0, decline)
         assert user32.GetNextDlgTabItem(window, tags, False) == segmentation
         assert user32.GetNextDlgTabItem(window, segmentation, False) == prediction
         assert user32.GetNextDlgTabItem(window, prediction, False) == camel

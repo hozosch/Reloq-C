@@ -84,7 +84,7 @@ text** starts a speech sample, and **Stop** interrupts it.
   the native WPM timing rule. Whole numbers from 1 to 6000 are accepted;
   `` `vs50 `` returns to the ECI speed scale. Audible WPM depends on language,
   text and pauses. Very high values can hit timing limits.
-- **Reduce pitch decline** enables the more even 2.2.0 contour; it is off by default, preserving the original falling pitch.
+- **Pitch decline (%)** controls the maximum phrase-wide fall for every language: 100 keeps the original, 4 matches the former German setting, and 0 prevents phrase-wide decline. The value is shared across voices.
 - All seven sample rates from 8 to 48 kHz, the three native pause policies and
   optional ECI command processing are available. **Use original question intonation** selects the native question contour for German and US English; it is off by default. **Use abbreviation dictionary**
   starts enabled; **Phrase prediction** starts disabled. **Mellow mode** softens voiced presence around 3–4 kHz at rates of 16 kHz and above, omits added richness from 22 kHz and reduces voiced breathiness. It is off by default. **Original acoustic timing (5 ms)** is saved per selected language; Castilian Spanish, Greek and Aragonese default to 5 ms and other languages to 1 ms. The rate and WPM scales are unchanged. Prediction uses the

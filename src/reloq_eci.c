@@ -185,7 +185,7 @@ struct reloq_eci_engine {
     int input_type;
     int process_tags;
     int dictionary_disabled,phrase_prediction,original_questions,mellow_mode,original_acoustic_clock;
-    int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing;
+    int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
     int eq_low,eq_mid,eq_high;
     int eq_filters[RELOQ_EQ_FILTER_COUNT][RELOQ_ECI_EQ_FILTER_STRIDE];
     int pause_mode;
@@ -737,6 +737,7 @@ ECIHand ECICALL eciNewEx(int language)
     e->text_mode=eciGetDefaultParam(2);
     e->dictionary_disabled=eciGetDefaultParam(RELOQ_ECI_DICTIONARY);
     e->real_world_units=eciGetDefaultParam(RELOQ_ECI_REAL_WORLD_UNITS);
+    e->pitch_declination=100;
     e->head_size=50;
     e->german_glide_opening=85;
     e->german_glide_backness=45;
@@ -941,6 +942,7 @@ int ECICALL eciSynthesize(ECIHand handle)
     struct reloq61_text_options previous_options=reloq61_text_options_scope(
         (struct reloq61_text_options){e->dictionary_disabled,e->phrase_prediction,e->original_questions});
     int previous_pitch_smoothing=reloq61_pitch_smoothing_scope(e->pitch_smoothing);
+    int previous_pitch_declination=reloq61_pitch_declination_scope(e->pitch_declination);
     struct reloq61_glide_options previous_glide=reloq61_glide_options_scope(
         (struct reloq61_glide_options){e->german_glide_opening,e->german_glide_backness,e->german_glide_softness});
     e->failure_stage = RELOQ_ECI_STAGE_NONE;
@@ -1361,6 +1363,7 @@ done:
     e->last_synthesis_error = result;
     reloq61_text_options_scope(previous_options);
     reloq61_pitch_smoothing_scope(previous_pitch_smoothing);
+    reloq61_pitch_declination_scope(previous_pitch_declination);
     reloq61_glide_options_scope(previous_glide);
     busy_end(&e->busy);
     return result == RELOQ_ECI_OK;
@@ -1488,6 +1491,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_CAMEL_IGNORE_DICTIONARY: return e->camel_ignore_dictionary;
     case RELOQ_ECI_PITCH_GLIDE_MS: return e->pitch_glide_ms;
     case RELOQ_ECI_PITCH_SMOOTHING: return e->pitch_smoothing;
+    case RELOQ_ECI_PITCH_DECLINATION: return e->pitch_declination;
     case RELOQ_ECI_UTF8_INPUT_MODES: return 7;
     case RELOQ_ECI_EQ_LOW: return e->eq_low;
     case RELOQ_ECI_EQ_MID: return e->eq_mid;
@@ -1651,7 +1655,10 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
         e->pitch_glide_ms=value;break;
     case RELOQ_ECI_PITCH_SMOOTHING:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
-        e->pitch_smoothing=value;break;
+        e->pitch_smoothing=value;e->pitch_declination=100;break;
+    case RELOQ_ECI_PITCH_DECLINATION:
+        if(value<0 || value>100)return eci_refuse(e,-1);
+        e->pitch_declination=value;e->pitch_smoothing=0;break;
     case RELOQ_ECI_EQ_LOW:
     case RELOQ_ECI_EQ_MID:
     case RELOQ_ECI_EQ_HIGH:

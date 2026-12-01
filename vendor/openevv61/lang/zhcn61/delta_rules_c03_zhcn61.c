@@ -2440,6 +2440,7 @@ static int32_t evv_reset_chi_sent_vars(void *state, const int32_t *args, int nar
     return reloq_zhcn61_reset_chi_sent_vars(state, nargs>0?args[0]:0);
 }
 
+#include "reloq61_pitch_declination.h"
 /* generate_tone, from f61_28.obj */
 int32_t reloq_zhcn61_generate_tone(void *state, int32_t p0, int32_t p1, int32_t p2)
 {
@@ -2654,6 +2655,7 @@ L1374:;
     AT(int32_t, -40) = (r1);
     r1 = (delta_muldiv((int32_t)AT(int32_t, -40), (int32_t)AT(int32_t, -192), 10000, 1));
     AT(int32_t, -40) = (r1);
+    AT(int32_t, -40) = reloq61_percent_pitch_limit_exp(AT(int32_t, -40));
     r0 = (ARG((int32_t)AT(int32_t, -40)), ARG(FIELD(0)), CALL(fixed_exp, 2));
     DROP(2);
     AT(int32_t, -40) = (r0);
@@ -2686,6 +2688,7 @@ L1624:;
     AT(int32_t, -40) = (r1);
     r1 = (delta_muldiv((int32_t)AT(int32_t, -40), (int32_t)AT(int32_t, -192), 10000, 1));
     AT(int32_t, -40) = (r1);
+    AT(int32_t, -40) = reloq61_percent_pitch_limit_exp(AT(int32_t, -40));
     r0 = (ARG((int32_t)AT(int32_t, -40)), ARG(FIELD(0)), CALL(fixed_exp, 2));
     DROP(2);
     AT(int32_t, -40) = (r0);

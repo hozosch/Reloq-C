@@ -3,7 +3,8 @@ package org.reloq.tts;
 /** Settings copied for one request; usable in host tests without Android. */
 final class VoiceSettings {
     boolean androidRate=true,androidPitch=true,rateBoost=false,tags=false,abbreviations=true,prediction=false,originalQuestions=false,mellowMode=false;
-    boolean volumeGain=false,reducedPitchDeclination=false;
+    boolean volumeGain=false;
+    int pitchDeclination=100;
     boolean wordSegmentation=false,camelCase=false;
     int acousticClockMask=defaultClockMask();
     boolean pitchHertzMode=false,speedWpmMode=true;
@@ -77,7 +78,7 @@ final class VoiceSettings {
         int extras=base.length+4*eqFilters.length;
         result[extras]=clockBit(dialect)==0?2:originalClock(dialect)?1:0;
         result[extras+1]=wordSegmentation?1:0;result[extras+2]=camelCase?1:0;
-        result[extras+3]=reducedPitchDeclination?1:0;
+        result[extras+3]=bounded(pitchDeclination,0,100);
         return result;
     }
 }

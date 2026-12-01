@@ -65,7 +65,7 @@ int main(void)
     assert(!de.eq_enabled&&de.eq_preset==0&&de.eq_low==12&&de.eq_filters[0].frequency==125&&
            !de.eq_filters[0].enabled&&de.eq_filters[0].gain==12&&de.eq_filters[0].width==100);
     assert(de.original_acoustic_clock==2);
-    assert(value_reads==3&&key_opens==1);++checks;
+    assert(value_reads>=4&&key_opens==2);++checks;
     assert(sapi_settings_shared(&shared)==S_OK&&!shared);++checks;
     de.pitch=72;de.rate=6;de.pitch_hz=151;de.pitch_hz_enabled=1;
     de.speed_override=1;de.speed_value=87;de.pitch_override=1;de.volume_override=1;de.volume_value=42;
@@ -108,8 +108,9 @@ int main(void)
     /* Upgrade a 2.2 settings record, then persist the new option. */
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,reduced_pitch_declination)));
     assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.reduced_pitch_declination&&s.pitch==78);
-    s.reduced_pitch_declination=1;assert(sapi_settings_write(0x40000,&s)==S_OK);
-    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.reduced_pitch_declination==1);++checks;
+    s.pitch_declination=4;assert(sapi_settings_write(0x40000,&s)==S_OK);
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.pitch_declination==4);
+    assert(sapi_settings_read(0x10000,&en)==S_OK&&en.pitch_declination==4);++checks;
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,pitch_hz)));
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.pitch_hz==150&&!s.pitch_hz_enabled&&s.pitch==78);++checks;
     s.pitch_hz=151;s.pitch_hz_enabled=1;
@@ -162,8 +163,18 @@ int main(void)
     assert(sapi_settings_read(0x40000,&en)==S_OK&&en.original_acoustic_clock==2);
     s.original_acoustic_clock=3;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);s.original_acoustic_clock=0;++checks;
     s.original_questions=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);++checks;
-    s.original_questions=0;s.reduced_pitch_declination=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);++checks;
+    s.original_questions=0;s.pitch_declination=101;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);s.pitch_declination=100;++checks;
     open_error=5;assert(sapi_settings_read(0x10000,&en)==S_OK&&en.rate==5);open_error=0;++checks;
     values[0].bytes=8;assert(FAILED(sapi_settings_read(0x40000,&s)));++checks;
+    /* Migrate the old per-language checkbox consistently for every voice;
+     * once a new percentage is saved, it overrides all old records. */
+    value_count=key_count=0;HKEY legacy_key;
+    assert(!RegCreateKeyExW(HKEY_CURRENT_USER,L"Software\\ReLoq C\\SAPI5\\Voices\\00040000",0,NULL,0,KEY_SET_VALUE,NULL,&legacy_key,NULL));
+    sapi_settings_default(&s);s.reduced_pitch_declination=1;
+    assert(!RegSetValueExW(legacy_key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,pitch_declination)));
+    assert(sapi_settings_read(0x40000,&de)==S_OK&&de.pitch_declination==4);
+    assert(sapi_settings_read(0x10000,&en)==S_OK&&en.pitch_declination==4);
+    de.pitch_declination=17;assert(sapi_settings_write(0x40000,&de)==S_OK);
+    assert(sapi_settings_read(0x10000,&en)==S_OK&&en.pitch_declination==17);++checks;
     printf("{\"settings_checks\":%u,\"languages\":%zu,\"shared_rate\":true,\"language_settings_preserved\":true}\n",checks,sapi_language_count());return 0;
 }

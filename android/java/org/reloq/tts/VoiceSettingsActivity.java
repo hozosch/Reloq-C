@@ -14,10 +14,10 @@ public final class VoiceSettingsActivity extends Activity {
     private LinearLayout content;
     private TextView tempoHelp;
     private Spinner profiles,rates,pauses,models,numberModes;
-    private CheckBox androidRate,androidPitch,boost,tags,volumeGain,abbreviations,prediction,originalQuestions,reducedPitchDeclination,mellowMode,originalAcousticClock,wordSegmentation,camelCase;
+    private CheckBox androidRate,androidPitch,boost,tags,volumeGain,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase;
     private RadioButton speedEciMode,speedWpmMode,pitchEciMode,pitchHertzMode;
     private RadioGroup speedModes,pitchModes;
-    private Numeric speed,pitch,inflection,volume,head,roughness,breathiness;
+    private Numeric speed,pitch,inflection,pitchDeclination,volume,head,roughness,breathiness;
     private EditText pitchHertzInput,wpmInput;
     private TextView pitchHertzLabel,wpmLabel;
     private SharedPreferences preferences;
@@ -78,7 +78,7 @@ public final class VoiceSettingsActivity extends Activity {
             control.setContentDescription(getString(title));
             box=new LinearLayout(VoiceSettingsActivity.this);box.setOrientation(LinearLayout.VERTICAL);
             content.addView(box);box.addView(label);
-            if(title==R.string.speed_eci_value||title==R.string.pitch||title==R.string.volume||title==R.string.inflection) {
+            if(title==R.string.speed_eci_value||title==R.string.pitch||title==R.string.volume||title==R.string.inflection||title==R.string.pitch_declination) {
                 LinearLayout row=new LinearLayout(VoiceSettingsActivity.this);
                 decrease=stepButton(-1);increase=stepButton(1);
                 row.addView(decrease);row.addView(control,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
@@ -197,6 +197,7 @@ public final class VoiceSettingsActivity extends Activity {
         pitchModes.setOnCheckedChangeListener((group,id) -> {updatePitchControls();changed();});
         updatePitchControls();
         inflection=new Numeric(R.string.inflection,settings.inflection);
+        pitchDeclination=new Numeric(R.string.pitch_declination,settings.pitchDeclination);
         volume=new Numeric(R.string.volume,settings.volume);
         volumeGain=check(R.string.volume_gain,settings.volumeGain);
         models=select(R.string.anatomy,getResources().getStringArray(R.array.models),settings.gender);
@@ -236,7 +237,6 @@ public final class VoiceSettingsActivity extends Activity {
         abbreviations=check(R.string.abbreviation_dictionary,settings.abbreviations);
         prediction=check(R.string.phrase_prediction,settings.prediction);
         originalQuestions=check(R.string.original_questions,settings.originalQuestions);
-        reducedPitchDeclination=check(R.string.reduced_pitch_declination,settings.reducedPitchDeclination);
         wordSegmentation=check(R.string.word_segmentation,settings.wordSegmentation);
         camelCase=check(R.string.camel_case,settings.camelCase);
         tags=check(R.string.eci_tags,settings.tags);
@@ -266,7 +266,7 @@ public final class VoiceSettingsActivity extends Activity {
         s.abbreviations=abbreviations==null?preferences.getBoolean("abbreviations",true):abbreviations.isChecked();
         s.prediction=prediction==null?preferences.getBoolean("prediction",false):prediction.isChecked();
         s.originalQuestions=originalQuestions==null?preferences.getBoolean("originalQuestions",false):originalQuestions.isChecked();
-        s.reducedPitchDeclination=reducedPitchDeclination==null?preferences.getBoolean("reducedPitchDeclination",false):reducedPitchDeclination.isChecked();
+        if(pitchDeclination!=null)s.pitchDeclination=pitchDeclination.get();
         s.mellowMode=mellowMode==null?preferences.getBoolean("mellowMode",false):mellowMode.isChecked();
         s.wordSegmentation=wordSegmentation==null?preferences.getBoolean("wordSegmentation",false):wordSegmentation.isChecked();
         s.camelCase=camelCase==null?preferences.getBoolean("camelCase",false):camelCase.isChecked();

@@ -566,15 +566,15 @@ def main():
                 # retained on a language switch without changing duration.
                 driver.language = "en_US"
                 pitch_text = "A longer sentence with several words should keep its own melody throughout."
-                driver.reducedPitchDeclination = False
+                driver.pitchDeclination = 100
                 ordinary = run([pitch_text])
-                driver.reducedPitchDeclination = True
+                driver.pitchDeclination = 4
                 smoother = run([pitch_text])
                 assert ordinary != smoother and len(ordinary) == len(smoother)
                 driver.language = "de_DE"
                 driver.language = "en_US"
-                assert driver.reducedPitchDeclination and run([pitch_text]) == smoother
-                driver.reducedPitchDeclination = False
+                assert driver.pitchDeclination == 4 and run([pitch_text]) == smoother
+                driver.pitchDeclination = 100
                 assert run([pitch_text]) == ordinary
                 report["checks"] += 4
                 # The accepted fixed glide survives switching languages;
@@ -723,8 +723,9 @@ def main():
     previous_argv = sys.argv
     sys.argv = [sys.argv[0]]
     try:
-        contract_test(inspect, dll_path=library if sys.platform == "win32" else None,
-            inspect_only=True, package_path=args.addon.resolve() if args.addon else None)
+        contract_test(inspect, dll_path=library,
+            inspect_only=True, package_path=args.addon.resolve() if args.addon else None,
+            platform="windows" if sys.platform == "win32" else "linux")
     finally:
         sys.argv = previous_argv
     if args.output:

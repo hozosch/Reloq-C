@@ -30,6 +30,8 @@ def event(widget, event_type):
         evt.SetInt(int(widget.GetValue()))
     elif event_type==wx.wxEVT_CHOICE:
         evt.SetInt(widget.GetSelection())
+    elif event_type==wx.wxEVT_SLIDER:
+        evt.SetInt(widget.GetValue())
     widget.GetEventHandler().ProcessEvent(evt)
 
 
@@ -69,20 +71,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             from gui.settingsDialogs import VoiceSettingsPanel
             voice_panel=VoiceSettingsPanel(frame)
             clock=voice_panel.originalAcousticClockCheckbox
-            decline=voice_panel.reducedPitchDeclinationCheckbox
+            decline=voice_panel.pitchDeclinationSlider
             controls=list(voice_panel.sizerDict)
-            check(controls.index('reducedPitchDeclination')==controls.index('inflection')+1,
-                  'pitch decline checkbox is not after inflection')
-            check(not synth.reducedPitchDeclination and not decline.GetValue(),
-                  'pitch decline option must be off by default')
-            decline.SetValue(True);event(decline,wx.wxEVT_CHECKBOX)
-            check(synth.reducedPitchDeclination, 'pitch decline preview did not activate')
+            check(controls.index('pitchDeclination')==controls.index('inflection')+1,
+                  'pitch decline slider is not after inflection')
+            check(synth.pitchDeclination==100 and decline.GetValue()==100,
+                  'pitch decline slider must be 100 by default')
+            decline.SetValue(4);event(decline,wx.wxEVT_SLIDER)
+            check(synth.pitchDeclination==4, 'pitch decline preview did not activate')
             voice_panel.onSave()
-            check(config.conf['speech'][synth.name]['reducedPitchDeclination'],
+            check(config.conf['speech'][synth.name]['pitchDeclination']==4,
                   'pitch decline was not saved')
-            decline.SetValue(False);event(decline,wx.wxEVT_CHECKBOX)
+            decline.SetValue(100);event(decline,wx.wxEVT_SLIDER)
             voice_panel.onDiscard()
-            check(synth.reducedPitchDeclination, 'Cancel did not restore pitch decline')
+            check(synth.pitchDeclination==4, 'Cancel did not restore pitch decline')
             # NVDA's Cancel unbinds choice events before the dialog closes.
             # Reopen the panel just as a user would, rather than interacting
             # with the already discarded controls.
@@ -90,10 +92,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             wx.Yield()
             voice_panel=VoiceSettingsPanel(frame)
             clock=voice_panel.originalAcousticClockCheckbox
-            decline=voice_panel.reducedPitchDeclinationCheckbox
+            decline=voice_panel.pitchDeclinationSlider
             controls=list(voice_panel.sizerDict)
-            check(decline.GetValue(), 'reopened panel did not restore pitch decline')
-            decline.SetValue(False);event(decline,wx.wxEVT_CHECKBOX)
+            check(decline.GetValue()==4, 'reopened panel did not restore pitch decline')
+            decline.SetValue(100);event(decline,wx.wxEVT_SLIDER)
             voice_panel.onSave()
             check(controls.index('originalAcousticClock')==controls.index('rateBoost')+1,
                   'clock checkbox is not immediately after rate boost')
@@ -118,10 +120,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             wx.Yield()
             import globalVars
             ring=globalVars.settingsRing
-            ring_decline=next(item for item in ring.settings if item.setting.id=='reducedPitchDeclination')
-            ring_decline.value=1
-            check(synth.reducedPitchDeclination, 'pitch decline unavailable in settings ring')
-            ring_decline.value=0
+            ring_decline=next(item for item in ring.settings if item.setting.id=='pitchDeclination')
+            ring_decline.value=4
+            check(synth.pitchDeclination==4, 'pitch decline unavailable in settings ring')
+            ring_decline.value=100
             ring_clock=next(item for item in ring.settings if item.setting.id=='originalAcousticClock')
             ring_language=next(item for item in ring.settings if item.setting.id=='language')
             ring_clock.value=1

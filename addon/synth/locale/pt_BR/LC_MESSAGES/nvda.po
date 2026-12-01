@@ -511,5 +511,5 @@ msgstr "Tempo de transição de F0 em milissegundos"
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr "Tempo de transição de F0 em milissegundos (0–500, 0 desativado):"
 
-msgid "Reduce pitch decline"
-msgstr "Reduzir a queda do tom"
+msgid "Pitch decline (%)"
+msgstr "Queda do tom (%)"

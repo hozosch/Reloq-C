@@ -129,7 +129,7 @@ static void populate(HWND window,struct dialog *d)
     for(int i=0;i<5;++i)CheckDlgButton(window,TAGS+i,checks[i]?BST_CHECKED:BST_UNCHECKED);
     EnableWindow(GetDlgItem(window,BOOST),!d->s.speed_override);
     CheckDlgButton(window,ORIGINAL_QUESTIONS,d->s.original_questions?BST_CHECKED:BST_UNCHECKED);
-    CheckDlgButton(window,REDUCED_PITCH_DECLINATION,d->s.reduced_pitch_declination?BST_CHECKED:BST_UNCHECKED);
+    SendDlgItemMessageW(window,REDUCED_PITCH_DECLINATION,TBM_SETPOS,TRUE,d->s.pitch_declination);
     CheckDlgButton(window,MELLOW_MODE,d->s.mellow_mode?BST_CHECKED:BST_UNCHECKED);
     CheckDlgButton(window,ORIGINAL_ACOUSTIC_CLOCK,
         d->s.original_acoustic_clock==1||(d->s.original_acoustic_clock==2&&
@@ -450,7 +450,12 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         control(w,L"BUTTON",T(PREDICTION),WS_TABSTOP|BS_AUTOCHECKBOX,PREDICTION,12,423,326,23);
         control(w,L"BUTTON",T(CAMEL_CASE),WS_TABSTOP|BS_AUTOCHECKBOX,CAMEL_CASE,350,423,258,23);
         check(w,ORIGINAL_QUESTIONS,T(ORIGINAL_QUESTIONS),446);
-        control(w,L"BUTTON",T(REDUCED_PITCH_DECLINATION),WS_TABSTOP|BS_AUTOCHECKBOX,REDUCED_PITCH_DECLINATION,350,446,258,23);
+        label(w,T(REDUCED_PITCH_DECLINATION),350,446,165);
+        HWND decline=control(w,TRACKBAR_CLASSW,L"",WS_TABSTOP|TBS_HORZ,
+            REDUCED_PITCH_DECLINATION,510,442,98,28);
+        SendMessageW(decline,TBM_SETRANGE,TRUE,MAKELONG(0,100));
+        SendMessageW(decline,TBM_SETPAGESIZE,0,10);
+        SendMessageW(decline,TBM_SETLINESIZE,0,1);
         check(w,ABBREVIATIONS,T(ABBREVIATIONS),469);
         check(w,DICTIONARIES,T(DICTIONARIES),492);
         for(size_t i=0;i<sapi_language_count();++i){WCHAR name[128];const struct sapi_language *language=sapi_language_at(i);
@@ -486,6 +491,11 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         }
         return TRUE;
     }
+    if(message==WM_HSCROLL&&!d->loading&&(HWND)lp==GetDlgItem(w,REDUCED_PITCH_DECLINATION)){
+        DWORD value=(DWORD)SendDlgItemMessageW(w,REDUCED_PITCH_DECLINATION,TBM_GETPOS,0,0);
+        if(value<=100&&value!=d->s.pitch_declination){d->s.pitch_declination=value;persist(w,d);}
+        return TRUE;
+    }
     if(message!=WM_COMMAND)return FALSE;
     int id=LOWORD(wp),notification=HIWORD(wp);
     if(id==IDOK||id==IDCANCEL){commit_pitch(w,d,TRUE);EndDialog(w,id);return TRUE;}
@@ -518,7 +528,7 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         if(SUCCEEDED(hr))hr=sapi_settings_read(d->dialect,&d->s);
         populate(w,d);SetDlgItemTextW(w,STATUS,FAILED(hr)?T(ERROR):T(ACTIVE));return TRUE;
     }
-    if(id==RESET){DWORD rate=d->s.rate;sapi_settings_default(&d->s);d->s.rate=rate;populate(w,d);persist(w,d);return TRUE;}
+    if(id==RESET){DWORD rate=d->s.rate,decline=d->s.pitch_declination;sapi_settings_default(&d->s);d->s.rate=rate;d->s.pitch_declination=decline;populate(w,d);persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==PITCH_HZ_MODE){
         commit_pitch(w,d,TRUE);
         d->s.pitch_hz_enabled=IsDlgButtonChecked(w,id)==BST_CHECKED;
@@ -539,8 +549,6 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         *fields[id-TAGS]=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==ORIGINAL_QUESTIONS){
         d->s.original_questions=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
-    if(notification==BN_CLICKED&&id==REDUCED_PITCH_DECLINATION){
-        d->s.reduced_pitch_declination=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==MELLOW_MODE){
         d->s.mellow_mode=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==ORIGINAL_ACOUSTIC_CLOCK){
@@ -562,7 +570,7 @@ HRESULT sapi_settings_dialog(HWND parent,int dialect)
     if(sapi_language_index(dialect)<0)d.dialect=system_dialect();
     if(FAILED(sapi_settings_shared(&d.shared)))d.shared=FALSE;
     if(FAILED(sapi_settings_read(d.dialect,&d.s)))sapi_settings_default(&d.s);
-    INITCOMMONCONTROLSEX common={sizeof common,ICC_UPDOWN_CLASS};InitCommonControlsEx(&common);
+    INITCOMMONCONTROLSEX common={sizeof common,ICC_UPDOWN_CLASS|ICC_BAR_CLASSES};InitCommonControlsEx(&common);
     /* Empty standard dialog template; all controls are ordinary Win32. */
     struct {DLGTEMPLATE dialog;WORD menu,window_class;WCHAR title[32];} templ={
         .dialog={.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER,.cx=335,.cy=430},

@@ -20,7 +20,7 @@ void sapi_settings_default(struct sapi_settings *s)
 {static const DWORD frequencies[SAPI_EQ_FILTER_COUNT]={125,500,1200,3000,6000};
  memset(s,0,sizeof *s);s->schema=1;sapi_settings_profile(s,0);s->rate=1;s->abbreviations=1;s->pitch_hz=150;
  s->speed_value=60;s->volume_value=100;s->speed_wpm=180;s->eq_low=s->eq_mid=s->eq_high=12;
- s->original_acoustic_clock=2;
+ s->original_acoustic_clock=2;s->pitch_declination=100;
  for(int i=0;i<SAPI_EQ_FILTER_COUNT;++i){s->eq_filters[i].frequency=frequencies[i];
      s->eq_filters[i].gain=12;s->eq_filters[i].width=100;}}
 int sapi_module_path(WCHAR *path,size_t capacity,const WCHAR *name)
@@ -55,7 +55,7 @@ static int valid(const struct sapi_settings *s)
     return s->schema==1&&s->profile<8&&s->pitch<=100&&s->inflection<=100&&s->head<=100&&
         s->roughness<=100&&s->breathiness<=100&&s->gender<=1&&s->rate<7&&s->pauses<3&&
         s->tags<2&&s->abbreviations<2&&s->prediction<2&&s->dictionaries<2&&s->boost<2&&s->original_questions<2&&s->mellow_mode<2&&s->original_acoustic_clock<3&&
-        s->word_segmentation<2&&s->camel_case<2&&s->reduced_pitch_declination<2&&
+        s->word_segmentation<2&&s->camel_case<2&&s->reduced_pitch_declination<2&&s->pitch_declination<=100&&
         s->pitch_hz>=1&&s->pitch_hz<=24000&&s->pitch_hz_enabled<2&&
         s->speed_override<2&&s->speed_value<=250&&s->pitch_override<2&&
         s->volume_override<2&&s->volume_value<=100&&
@@ -80,7 +80,8 @@ static HRESULT read_binary(const WCHAR *key,const WCHAR *name,struct sapi_settin
         size!=offsetof(struct sapi_settings,eq_filters)&&
         size!=offsetof(struct sapi_settings,original_acoustic_clock)&&
         size!=offsetof(struct sapi_settings,word_segmentation)&&
-        size!=offsetof(struct sapi_settings,reduced_pitch_declination))||!valid(&input))
+        size!=offsetof(struct sapi_settings,reduced_pitch_declination)&&
+        size!=offsetof(struct sapi_settings,pitch_declination))||!valid(&input))
         return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
     *out=input;return S_OK;
 }
@@ -124,7 +125,32 @@ HRESULT sapi_settings_read(int dialect,struct sapi_settings *settings)
     WCHAR key[128];key_name(dialect,key);
     hr=read_binary(shared?root:key,shared?L"SharedSettings":L"Settings",settings);
     if(FAILED(hr))return hr;
-    settings->rate=output_rate();return S_OK;
+    settings->rate=output_rate();
+    DWORD decline=100,bytes=sizeof decline;
+    LSTATUS rc=RegGetValueW(HKEY_CURRENT_USER,root,L"PitchDeclination",RRF_RT_REG_DWORD,NULL,&decline,&bytes);
+    if(rc==ERROR_FILE_NOT_FOUND) {
+        /* The old option was per language. Choose the same legacy record
+         * for every voice until the shared value is first saved. */
+        struct sapi_settings old;
+        if(shared&&read_binary(root,L"SharedSettings",&old)==S_OK)
+            decline=old.reduced_pitch_declination?4:100;
+        else if(!shared) {
+            HKEY voices;
+            LSTATUS exists=RegOpenKeyExW(HKEY_CURRENT_USER,L"Software\\ReLoq C\\SAPI5\\Voices",0,KEY_READ,&voices);
+            if(exists==ERROR_SUCCESS){
+                RegCloseKey(voices);
+                for(size_t i=0;i<sapi_language_count()+2;++i){
+                    int legacy=i==0?0x40000:i==1?0x10000:sapi_language_at(i-2)->dialect;
+                    WCHAR legacy_key[128];key_name(legacy,legacy_key);
+                    if(read_binary(legacy_key,L"Settings",&old)==S_OK){
+                        decline=old.reduced_pitch_declination?4:100;break;
+                    }
+                }
+            }
+        }
+    } else if(rc!=ERROR_SUCCESS)return HRESULT_FROM_WIN32(rc);
+    if(decline>100)return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+    settings->pitch_declination=decline;return S_OK;
 }
 HRESULT sapi_settings_write(int dialect,const struct sapi_settings *settings)
 {
@@ -133,7 +159,9 @@ HRESULT sapi_settings_write(int dialect,const struct sapi_settings *settings)
     WCHAR key[128];key_name(dialect,key);
     hr=write_value(shared?root:key,shared?L"SharedSettings":L"Settings",REG_BINARY,settings,sizeof *settings);
     if(FAILED(hr))return hr;
-    return write_value(root,L"OutputRate",REG_DWORD,&settings->rate,sizeof settings->rate);
+    hr=write_value(root,L"OutputRate",REG_DWORD,&settings->rate,sizeof settings->rate);
+    if(FAILED(hr))return hr;
+    return write_value(root,L"PitchDeclination",REG_DWORD,&settings->pitch_declination,sizeof settings->pitch_declination);
 }
 HRESULT sapi_settings_set_shared(int dialect,BOOL enabled)
 {

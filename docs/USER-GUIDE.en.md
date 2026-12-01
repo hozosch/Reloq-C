@@ -1,5 +1,9 @@
 # Eloquence C – user guide
 
+## Version 2.2.2
+
+The shared **Pitch decline (%)** slider sets the maximum phrase-wide fall: 100 keeps the original decline, 4 matches the former German setting, and 0 stops the phrase-wide decline. English k after s uses its original sound again; syllable boundaries remain in place.
+
 ## Version 2.2.1
 
 The original pitch decline is restored by default. **Reduce pitch decline** enables the more even contour from 2.2.0. The American English “oi” vowel is no longer unintentionally attenuated.
@@ -128,7 +132,7 @@ These controls are in NVDA's Speech settings:
 
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
 
-**Reduce pitch decline** limits the fall across longer utterances as in 2.2.0. It is off by default, retaining the original 2.1.3 contour. In NVDA and Linda it is also available in the settings ring. For Speech Dispatcher, set `ReducedPitchDeclination 1` in `reloq.conf` to enable it.
+**Pitch decline (%)** limits the phrase-wide baseline fall for all languages together. The default 100 retains the original decline. 4 limits the fall to four percent, matching the former optional German setting; 0 prevents the phrase-wide decline. Accents and the languages’ own tonal contours are retained. The limit only takes effect when the original decline is greater than the chosen value. The slider is also available in the NVDA and Linda settings ring. For Speech Dispatcher, set `PitchDeclination 4` in `reloq.conf`.
 
 **Mellow mode** softens voiced presence around 3–4 kHz at sample rates of 16 kHz and above and omits the added richness from 22 kHz. It also reduces breathiness during voicing and is off by default.
 

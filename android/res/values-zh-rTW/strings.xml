@@ -142,5 +142,5 @@
     <string name="dictionary_voice">NVDA 字典使用的語音</string>
     <string name="dictionary_all_voices">所有語音</string>
     <string-array name="dictionary_formats"><item>自動偵測</item><item>NVDA</item><item>Eloquence</item></string-array>
-    <string name="reduced_pitch_declination">減少音調下降</string>
+    <string name="pitch_declination">音調下降 (%)</string>
 </resources>

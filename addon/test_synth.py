@@ -353,7 +353,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert PitchCommand in driver.supportedCommands
                 assert CharacterModeCommand in driver.supportedCommands
                 assert [setting.id for setting in driver.supportedSettings] == [
-                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "reducedPitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "_dictionaryCommunity", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
+                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "_dictionaryCommunity", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
                 assert driver.supportedSettings[0].availableInSettingsRing
                 assert not any(hasattr(driver, '_'+name) for name in
                                ('glideOpening', 'glideBackness', 'glideSoftness'))
@@ -693,7 +693,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 until(lambda: len(Engine.instances[0].parameters) >= 18)
                 assert Engine.instances[0].parameters == list(german.voices[0].parameters) + [(0x1007, 95), (0x1008, 65),
                                                           (0x1009, 30),
-                                                          (0x100a, 100), (0x100d, 50), (0x100e, 0), (0x100f, 0), (0x1015, 0), (0x1035, 0), (0x1016, 0), (0x101b, 0)]
+                                                          (0x100a, 100), (0x100d, 50), (0x100e, 0), (0x100f, 0), (0x1015, 0), (0x1036, 100), (0x1016, 0), (0x101b, 0)]
                 driver._set_rate(70)
                 driver._set_pitch(65)
                 driver._set_inflection(75)
@@ -708,7 +708,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 worker = Engine.instances[0]
                 assert worker.parameters == list(german.voices[0].parameters) + [(0x1007, 95), (0x1008, 65),
                                              (0x1009, 30), (0x100a, 100),
-                                             (0x100d, 50), (0x100e, 0), (0x100f, 0), (0x1015, 0), (0x1035, 0), (0x1016, 0), (0x101b, 0),
+                                             (0x100d, 50), (0x100e, 0), (0x100f, 0), (0x1015, 0), (0x1036, 100), (0x1016, 0), (0x101b, 0),
                                              (0x1007, 117), (0x1008, 65),
                                              (0x1009, 75),
                                              (0x100a, 85)]
@@ -831,12 +831,12 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 driver.phrasePrediction = False
                 until(lambda: Engine.instances[0].parameters[-1] == (11, 0))
                 assert driver.originalQuestions is False
-                assert driver.reducedPitchDeclination is False
-                driver.reducedPitchDeclination = True
-                until(lambda: Engine.instances[0].parameters[-1] == (0x1035, 1))
-                assert driver.reducedPitchDeclination is True
-                driver.reducedPitchDeclination = False
-                until(lambda: Engine.instances[0].parameters[-1] == (0x1035, 0))
+                assert driver.pitchDeclination == 100
+                driver.pitchDeclination = 4
+                until(lambda: Engine.instances[0].parameters[-1] == (0x1036, 4))
+                assert driver.pitchDeclination == 4
+                driver.pitchDeclination = 100
+                until(lambda: Engine.instances[0].parameters[-1] == (0x1036, 100))
                 driver.originalQuestions = True
                 until(lambda: Engine.instances[0].parameters[-1] == (0x1015, 1))
                 assert driver.originalQuestions is True
@@ -1081,6 +1081,24 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                         finally:
                             fresh.terminate()
                     print("NVDA acoustic timing: defaults, legacy migration and save/reload passed")
+                    for saved, expected in (({}, 100),
+                            ({"reducedPitchDeclination": True}, 4),
+                            ({"reducedPitchDeclination": "False"}, 100),
+                            ({"reducedPitchDeclination": True, "pitchDeclination": 0}, 0),
+                            ({"reducedPitchDeclination": False, "pitchDeclination": 37}, 37)):
+                        profile = {"speech": {driver.name: dict(saved)}, "audio": {"outputDevice": "default"}}
+                        config_api.conf = configuration_manager(profile).rootSection
+                        fresh = driver_module.SynthDriver()
+                        try:
+                            fresh.initSettings()
+                            assert fresh.pitchDeclination == expected, saved
+                            fresh.saveSettings()
+                            fresh.pitchDeclination = 100 if expected != 100 else 4
+                            fresh.loadSettings()
+                            assert fresh.pitchDeclination == expected, saved
+                        finally:
+                            fresh.terminate()
+                    print("NVDA pitch decline: defaults, legacy migration and save/reload passed")
                     # NVDA may restore a non-default saved clock mask before
                     # wx.App exists. wx.CallAfter would raise at that point;
                     # loading the synthesizer must still succeed.

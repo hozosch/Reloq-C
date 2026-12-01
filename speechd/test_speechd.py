@@ -352,8 +352,8 @@ def main():
         # changing duration, and the default restores the original contour.
         pitch_text = 'A longer sentence with several different words should stay understandable throughout the passage.'
         samples = []
-        for setting in (0, 1, 0):
-            custom.write_text(f'ReducedPitchDeclination {setting}\n', encoding='utf8')
+        for setting in (100, 4, 100):
+            custom.write_text(f'PitchDeclination {setting}\n', encoding='utf8')
             module = start(binary, str(custom))
             try:
                 pcm, _, _, event = module.speak(pitch_text)

@@ -149,6 +149,8 @@ enum {
     RELOQ_ECI_PITCH_GLIDE_MS = 0x1034,
     /* 0: original falling pitch; 1: limit cumulative fall as in 2.2.0. */
     RELOQ_ECI_PITCH_SMOOTHING = 0x1035,
+    /* Maximum cumulative phrase fall, 0..100 percent; 100 is native. */
+    RELOQ_ECI_PITCH_DECLINATION = 0x1036,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

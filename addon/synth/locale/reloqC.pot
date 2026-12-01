@@ -673,5 +673,5 @@ msgstr ""
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr ""
 
-msgid "Reduce pitch decline"
+msgid "Pitch decline (%)"
 msgstr ""

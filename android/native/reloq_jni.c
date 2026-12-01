@@ -174,7 +174,7 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
             } else if(eciSetParam(handle,i<19?parameters[i]:i<EQ_END?
                 RELOQ_ECI_EQ_FILTER_BASE+(int)i-19:i==EQ_END?RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK:
                 i==EQ_END+1?RELOQ_ECI_WORD_SEGMENTATION:i==EQ_END+2?RELOQ_ECI_CAMEL_CASE:
-                RELOQ_ECI_PITCH_SMOOTHING,values[i])<0)goto done;
+                RELOQ_ECI_PITCH_DECLINATION,values[i])<0)goto done;
             slot->controls[i]=values[i];
         }
     slot->configured=1;

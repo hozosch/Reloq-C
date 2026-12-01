@@ -1,5 +1,9 @@
 # Eloquence C – Bedienungsanleitung
 
+## Version 2.2.2
+
+Der neue gemeinsame Schieber **Tonhöhenabsenkung (%)** legt die maximale satzweite Absenkung fest. 100 erhält die ursprüngliche Absenkung, 4 entspricht der bisherigen deutschen Einstellung und 0 verhindert die satzweite Absenkung. Der englische k-Laut nach s verwendet wieder den ursprünglichen Klang; die Silbengrenzen bleiben erhalten.
+
 ## Version 2.2.1
 
 Die ursprüngliche Tonhöhenabsenkung ist wieder voreingestellt. **Tonhöhenabsenkung verringern** schaltet die gleichmäßigere Tonhöhenführung aus 2.2.0 ein. Im amerikanischen Englisch wird der „oi“-Laut nicht mehr unbeabsichtigt abgesenkt.
@@ -128,7 +132,7 @@ Die folgenden Optionen befinden sich in den Sprachausgaben-Einstellungen:
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 
-**Tonhöhenabsenkung verringern** begrenzt die Absenkung in längeren Äußerungen wie in Version 2.2.0. Die Option ist zunächst ausgeschaltet; dann bleibt die ursprüngliche Tonhöhenführung wie in 2.1.3 erhalten. In NVDA und Linda ist sie auch im Einstellungsring verfügbar. Bei Speech Dispatcher lässt sie sich in `reloq.conf` mit `ReducedPitchDeclination 1` aktivieren.
+**Tonhöhenabsenkung (%)** begrenzt die satzweite Absenkung der Grundtonhöhe für alle Sprachen gemeinsam. 100 ist die Standardeinstellung und lässt die ursprüngliche Absenkung unverändert. 4 begrenzt sie auf vier Prozent und entspricht der zuvor aktivierbaren deutschen Einstellung; 0 unterbindet die satzweite Absenkung. Betonungen und die eigenen Tonverläufe der Sprachen bleiben erhalten. Die Begrenzung greift nur, wenn die ursprüngliche Absenkung größer ist als der gewählte Wert. In NVDA und Linda ist der Schieber auch im Einstellungsring verfügbar. Bei Speech Dispatcher lässt sich der Wert in `reloq.conf` mit `PitchDeclination 4` setzen.
 
 **Weicher Modus** senkt ab 16 kHz die Präsenz stimmhafter Anteile bei etwa 3 bis 4 kHz und lässt ab 22 kHz die zusätzliche Richness weg. Er reduziert außerdem die Behauchung stimmhafter Laute und ist zunächst ausgeschaltet.
 

@@ -511,5 +511,5 @@ msgstr "Χρόνος μετάβασης F0 σε χιλιοστά του δευτ
 msgid "F0 transition time in milliseconds (0–500, 0 off):"
 msgstr "Χρόνος μετάβασης F0 σε χιλιοστά του δευτερολέπτου (0–500, 0 ανενεργό):"
 
-msgid "Reduce pitch decline"
-msgstr "Μείωση της πτώσης του ύψους φωνής"
+msgid "Pitch decline (%)"
+msgstr "Πτώση ύψους φωνής (%)"

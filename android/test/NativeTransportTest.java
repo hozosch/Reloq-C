@@ -61,9 +61,9 @@ public final class NativeTransportTest {
             VoiceSettings pitchOption=new VoiceSettings(0);
             String pitchText="A longer sentence with several different words continues to its natural end.";
             String ordinaryPitch=render(0x10000,pitchOption,pitchText);
-            pitchOption.reducedPitchDeclination=true;
+            pitchOption.pitchDeclination=4;
             String smoothPitch=render(0x10000,pitchOption,pitchText);
-            pitchOption.reducedPitchDeclination=false;
+            pitchOption.pitchDeclination=100;
             if(ordinaryPitch.equals(smoothPitch)||!ordinaryPitch.equals(render(0x10000,pitchOption,pitchText)))
                 throw new AssertionError("Pitch decline option was not applied and restored");
             VoiceSettings custom=new VoiceSettings(0);

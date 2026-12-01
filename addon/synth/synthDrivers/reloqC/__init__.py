@@ -36,7 +36,7 @@ from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, Langu
 from ._reloq_eci_direct import (DirectEciEngine, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
-                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_SMOOTHING, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
+                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
                                 EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, EQ_FILTER_COUNT, EQ_FILTER_STRIDE, PITCH_HZ)
 from ._reloq_eci_transport import DictionaryStartupError, EciTextTransport
 from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionaries, DictionarySource
@@ -324,8 +324,8 @@ class SynthDriver(BaseSynthDriver):
                              availableInSettingsRing=True, defaultVal=False),
         BaseSynthDriver.PitchSetting(),
         BaseSynthDriver.InflectionSetting(),
-        BooleanDriverSetting("reducedPitchDeclination", _("Reduce pitch decline"),
-                             availableInSettingsRing=True, defaultVal=False),
+        NumericDriverSetting("pitchDeclination", _("Pitch decline (%)"),
+                             availableInSettingsRing=True, defaultVal=100, normalStep=1),
         BaseSynthDriver.VolumeSetting(),
         NumericDriverSetting("headSize", _("&Head size"), False, defaultVal=50),
         NumericDriverSetting("roughness", _("Rou&ghness"), False, defaultVal=0),
@@ -402,7 +402,7 @@ class SynthDriver(BaseSynthDriver):
         self._abbreviationDictionary = True
         self._phrasePrediction = False
         self._originalQuestions = False
-        self._reducedPitchDeclination = False
+        self._pitchDeclination = 100
         self._mellowMode = False
         self._acoustic_clocks = ACOUSTIC_CLOCK_DEFAULT
         self._eqEnabled = False
@@ -459,7 +459,7 @@ class SynthDriver(BaseSynthDriver):
         self._transport.set_parameter(ROUGHNESS, self._roughness)
         self._transport.set_parameter(BREATHINESS, self._breathiness)
         self._transport.set_parameter(ORIGINAL_QUESTIONS, 0)
-        self._transport.set_parameter(PITCH_SMOOTHING, 0)
+        self._transport.set_parameter(PITCH_DECLINATION, 100)
         self._transport.set_parameter(MELLOW_MODE, 0)
         self._transport.set_acoustic_clocks(self._acoustic_clocks)
         manager = self.dictionary_manager()
@@ -1040,6 +1040,11 @@ class SynthDriver(BaseSynthDriver):
             if not section.isSet("_dictionaryCommunity") and section.isSet("communityDictionaries"):
                 previous = section.__getitem__("communityDictionaries", checkValidity=False)
                 section["_dictionaryCommunity"] = self._dictionary_config_boolean(previous, section)
+            # The 2.2.1 checkbox was global too. Its German tuning maps
+            # to 4%; an explicit new slider value always takes precedence.
+            if not section.isSet("pitchDeclination") and section.isSet("reducedPitchDeclination"):
+                previous = section.__getitem__("reducedPitchDeclination", checkValidity=False)
+                section["pitchDeclination"] = 4 if self._dictionary_config_boolean(previous, section) else 100
             # The dev6 checkbox was global. Preserve an explicitly enabled
             # 5-ms choice; its default false gets the new language defaults.
             if not section.isSet("_acousticClockMask") and section.isSet("originalAcousticClock"):
@@ -1219,17 +1224,11 @@ class SynthDriver(BaseSynthDriver):
             self._transport.set_parameter(MELLOW_MODE, int(enable))
             self._mellowMode = enable
 
-    def _get_reducedPitchDeclination(self):
-        return self._reducedPitchDeclination
+    def _get_pitchDeclination(self):
+        return self._pitchDeclination
 
-    def _set_reducedPitchDeclination(self, enable):
-        if not isinstance(enable, bool):
-            raise ValueError("reducedPitchDeclination must be boolean")
-        with self._submit_lock:
-            if self._terminating or self._reducedPitchDeclination == enable:
-                return
-            self._transport.set_parameter(PITCH_SMOOTHING, int(enable))
-            self._reducedPitchDeclination = enable
+    def _set_pitchDeclination(self, value):
+        self._set_setting("pitchDeclination", PITCH_DECLINATION, value)
 
     def _get_originalAcousticClock(self):
         return bool(self._acoustic_clocks & ACOUSTIC_CLOCK_BITS.get(self._selectedLanguage, 0))
@@ -1387,7 +1386,7 @@ class SynthDriver(BaseSynthDriver):
                 (DICTIONARY, int(not self._abbreviationDictionary)),
                 (PHRASE_PREDICTION, int(self._phrasePrediction)),
                 (ORIGINAL_QUESTIONS, int(self._originalQuestions)),
-                (PITCH_SMOOTHING, int(self._reducedPitchDeclination)),
+                (PITCH_DECLINATION, self._pitchDeclination),
                 (MELLOW_MODE, int(self._mellowMode)),
             ) + (((PITCH_HZ, self._pitchHertz),) if self._pitchInHertz else ()))
             self._selectedLanguage, self._voice = selected, voice
