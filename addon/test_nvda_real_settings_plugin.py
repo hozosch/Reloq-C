@@ -73,6 +73,34 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             clock=voice_panel.originalAcousticClockCheckbox
             decline=voice_panel.pitchDeclinationSlider
             controls=list(voice_panel.sizerDict)
+            # A voice selection in the real NVDA panel must keep the live
+            # volume, even before Apply; Cancel must restore the saved value.
+            volume=voice_panel.volumeSlider
+            volume.SetValue(37);event(volume,wx.wxEVT_SLIDER)
+            for voice_id in ('2','1'):
+                index=next(i for i,item in enumerate(voice_panel._voices) if item.id==voice_id)
+                voice_panel.voiceList.SetSelection(index);event(voice_panel.voiceList,wx.wxEVT_CHOICE)
+                wx.Yield()
+                check(synth.voice==voice_id and synth.volume==37 and volume.GetValue()==37,
+                      f'voice {voice_id} did not retain the live volume')
+            voice_panel.onSave()
+            check(config.conf['speech'][synth.name]['volume']==37, 'volume was not saved')
+            volume.SetValue(61);event(volume,wx.wxEVT_SLIDER)
+            index=next(i for i,item in enumerate(voice_panel._voices) if item.id=='2')
+            voice_panel.voiceList.SetSelection(index);event(voice_panel.voiceList,wx.wxEVT_CHOICE)
+            wx.Yield()
+            check(synth.volume==61 and volume.GetValue()==61, 'unsaved volume was lost on a voice change')
+            voice_panel.onDiscard()
+            check(synth.voice=='1' and synth.volume==37, 'Cancel did not restore saved voice and volume')
+            voice_panel.Destroy()
+            wx.Yield()
+            voice_panel=VoiceSettingsPanel(frame)
+            clock=voice_panel.originalAcousticClockCheckbox
+            decline=voice_panel.pitchDeclinationSlider
+            controls=list(voice_panel.sizerDict)
+            check(voice_panel.volumeSlider.GetValue()==37, 'reopened panel did not restore saved volume')
+            voice_panel.volumeSlider.SetValue(100);event(voice_panel.volumeSlider,wx.wxEVT_SLIDER)
+            voice_panel.onSave()
             check(controls.index('pitchDeclination')==controls.index('inflection')+1,
                   'pitch decline slider is not after inflection')
             check(synth.pitchDeclination==100 and decline.GetValue()==100,

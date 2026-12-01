@@ -755,7 +755,7 @@ static int wordseg_input_pass(unsigned char **text,size_t **source,size_t *lengt
             }
         }
         if(options.camel&&!plural_acronym) {
-            size_t at=i,capitals=i;unsigned previous=0;
+            size_t at=i,capitals=i,component=i;unsigned previous=0;
             int caller_prominence=english&&camel_boundary&&wordseg_prior_prominence(a,i);
             while(at<end) {
                 uint32_t c=0;size_t after=wordseg_character(a,end,at,utf8,&c);
@@ -778,9 +778,15 @@ static int wordseg_input_pass(unsigned char **text,size_t **source,size_t *lengt
                      * `1 leaves the later phrase plan intact. Other language
                      * modules can interpret this tag differently. Preserve
                      * initialisms and explicit caller emphasis as well. */
-                    const char *boundary=english&&(following&RELOQ_WORDSEG_LOWER)&&!caller_prominence?" `1 ":" ";
+                    /* English reads "Mc" as a surname prefix only while it
+                     * is directly followed by the name, as in Mc Donald. A
+                     * prominence tag in between leaves a separate "Mc", which
+                     * the lexicon spells as the letters M C. */
+                    int surname_prefix=english&&at-component==2&&a[component]=='M'&&a[component+1]=='c';
+                    const char *boundary=english&&(following&RELOQ_WORDSEG_LOWER)&&!caller_prominence&&
+                        !surname_prefix?" `1 ":" ";
                     if(german_shared_append(&b,(const unsigned char *)boundary,NULL,strlen(boundary),map[at]))goto fail;
-                    changed=1;
+                    changed=1;component=at;
                     /* A CamelCase component can itself be a plural
                      * initialism, as in myCDs or BlindURLs. Process it with
                      * the same native rules after the case boundary. */

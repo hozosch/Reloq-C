@@ -146,12 +146,13 @@ def voice_presets():
     engine = LanguageEngine("eci.dll", engine_factory=Native)
     engine.set_parameter(NATIVE_SPEED, 176)
     engine.set_parameter(PAUSE_MODE, 2)
+    engine.set_parameter(NATIVE_VOLUME, 37)
     for ident in ("2", "3", "7", "1", "2"):
         voice = GERMAN.voice(ident)
         engine.select_voice(GERMAN.id, ident)
         assert engine.speak(["Stimmwechsel"], lambda b: None, lambda n: None)
         expected = dict(voice.parameters)
-        expected.update({NATIVE_SPEED: 176, PAUSE_MODE: 2})
+        expected.update({NATIVE_SPEED: 176, PAUSE_MODE: 2, NATIVE_VOLUME: 37})
         assert Native.calls[-1][2] == expected
     engine.set_parameter(HEAD_SIZE, 70)
     engine.set_parameter(ROUGHNESS, 27)

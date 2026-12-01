@@ -23,9 +23,9 @@ def N_(message: str) -> str:
     return message
 
 if __package__:
-    from ._reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, NATIVE_VOLUME, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS
+    from ._reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS
 else:
-    from _reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, NATIVE_VOLUME, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS
+    from _reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS
 
 
 def speech_has_context(parts):
@@ -89,12 +89,11 @@ class Language:
         raise ValueError(f"voice {value!r} is unavailable for {self.locale}")
 
 
-def _preset(ident, name, gender, head, pitch, inflection, roughness, breathiness, volume):
-    # Shared native voice parameter sets. Rate belongs to
-    # the NVDA user and is deliberately preserved when a preset changes.
+def _preset(ident, name, gender, head, pitch, inflection, roughness, breathiness):
+    # Rate and volume belong to the user and survive voice preset changes.
     parameters = tuple(zip((GENDER, HEAD_SIZE, NATIVE_PITCH, NATIVE_INFLECTION,
-                            ROUGHNESS, BREATHINESS, NATIVE_VOLUME),
-                           (gender, head, pitch, inflection, roughness, breathiness, volume)))
+                            ROUGHNESS, BREATHINESS),
+                           (gender, head, pitch, inflection, roughness, breathiness)))
     return Voice(str(ident), name, parameters)
 
 
@@ -102,14 +101,14 @@ GERMAN = Language(
     GERMAN_DIALECT, N_("German"), "de_DE", "utf-8",
     (
         # Eloquence_64's preset names; IDs and anatomy settings are stable.
-        _preset(1, "Reed", 0, 50, 65, 30, 0, 0, 100),
-        _preset(2, "Shelly", 1, 50, 81, 30, 0, 50, 100),
-        _preset(3, "Bobby", 1, 22, 93, 35, 0, 0, 100),
-        _preset(4, "Rocko", 0, 86, 56, 47, 0, 0, 100),
-        _preset(5, "Glen", 0, 50, 69, 34, 0, 0, 100),
-        _preset(6, "Sandy", 1, 56, 89, 35, 0, 40, 100),
-        _preset(7, "Grandma", 1, 45, 68, 30, 3, 40, 100),
-        _preset(8, "Grandpa", 0, 30, 61, 44, 18, 20, 100),
+        _preset(1, "Reed", 0, 50, 65, 30, 0, 0),
+        _preset(2, "Shelly", 1, 50, 81, 30, 0, 50),
+        _preset(3, "Bobby", 1, 22, 93, 35, 0, 0),
+        _preset(4, "Rocko", 0, 86, 56, 47, 0, 0),
+        _preset(5, "Glen", 0, 50, 69, 34, 0, 0),
+        _preset(6, "Sandy", 1, 56, 89, 35, 0, 40),
+        _preset(7, "Grandma", 1, 45, 68, 30, 3, 40),
+        _preset(8, "Grandpa", 0, 30, 61, 44, 18, 20),
     ),
 )
 # Anatomy presets are shared. Pronunciation and acoustic rules belong to

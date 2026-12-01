@@ -55,6 +55,18 @@ def main():
                         expected = render(engine, [tagged])[0]
                         assert actual == expected, (dialect, tags, joined, 'ECI tag differs')
                         checks += 1
+                    # A surname prefix stays attached to its name. A
+                    # prominence tag after Mc would leave it spelled as M C.
+                    for joined, spaced in (('McDonalds', 'Mc Donalds'),
+                                           ('Harry McCracken', 'Harry Mc Cracken'),
+                                           ('HarryMcCracken', 'Harry `1 Mc Cracken')):
+                        engine.set_parameter(CAMEL_CASE, 1)
+                        engine.set_parameter(PROCESS_TAGS, tags)
+                        actual = render(engine, [joined])[0]
+                        engine.set_parameter(CAMEL_CASE, 0)
+                        engine.set_parameter(PROCESS_TAGS, 1)
+                        assert actual == render(engine, [spaced])[0], (dialect, tags, joined, 'surname prefix')
+                        checks += 1
                 engine.set_parameter(CAMEL_CASE, 1)
                 engine.set_parameter(PROCESS_TAGS, 1)
                 for tag in ('`0', '`1', '`2'):

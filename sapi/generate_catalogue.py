@@ -34,7 +34,7 @@ def generate():
     anatomy = []
     for profile in profiles:
         parameters = dict(profile.parameters)
-        assert parameters[NATIVE_VOLUME] == 100
+        assert NATIVE_VOLUME not in parameters  # Volume belongs to the host, not a voice preset.
         anatomy.append('{' + ','.join(str(parameters[key]) for key in
                        (GENDER, HEAD_SIZE, NATIVE_PITCH, NATIVE_INFLECTION, ROUGHNESS, BREATHINESS)) + '}')
     lines += ['};', 'static const int sapi_rates[]={' + ','.join(str(SAMPLE_RATES[i]) for i in range(7)) + '};',

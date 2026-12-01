@@ -694,7 +694,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                         driver_module.EciText("Deutsch."), driver_module.EciLanguage(0x10000, "1"), driver_module.EciText("English."),
                         driver_module.EciLanguage(0x40000, "1"), driver_module.EciText("Wieder deutsch.")]
                 until(lambda: len(Engine.instances) == 1)
-                until(lambda: len(Engine.instances[0].parameters) >= 18)
+                until(lambda: len(Engine.instances[0].parameters) >= len(german.voices[0].parameters) + 11)
                 assert Engine.instances[0].parameters == list(german.voices[0].parameters) + [(0x1007, 95), (0x1008, 65),
                                                           (0x1009, 30),
                                                           (0x100a, 100), (0x100d, 50), (0x100e, 0), (0x100f, 0), (0x1015, 0), (0x1036, 100), (0x1016, 0), (0x101b, 0)]
@@ -907,6 +907,25 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert not stale.is_alive() and len(worker.parts) == 4, (
                     "a cancelled old speech sequence re-entered the queue")
                 driver_module._parts = normal_parts
+                # The current, possibly unsaved volume must survive selecting
+                # any voice, including queued selections interrupted by NVDA.
+                for volume in (0, 1, 37, 85, 100):
+                    driver.volume = volume
+                    until(lambda: dict(worker.parameters).get(driver_module.NATIVE_VOLUME) == volume)
+                    first_change = len(worker.parameters)
+                    for voice_id in ("2", "8", "3", "1"):
+                        driver.voice = voice_id
+                        driver.cancel()
+                        until(lambda: driver._transport._engine._home == (german.id, voice_id))
+                        assert driver.volume == volume
+                        assert dict(worker.parameters).get(driver_module.NATIVE_VOLUME) == volume
+                    assert not any(parameter == driver_module.NATIVE_VOLUME and value != volume
+                                   for parameter, value in worker.parameters[first_change:])
+                    driver.saveSettings()
+                    driver.volume = 100 if volume != 100 else 37
+                    driver.loadSettings()
+                    assert driver.volume == volume
+                driver.volume = 85
                 driver.voice = "2"
                 assert driver.headSize == 50 and driver.breathiness == 50
                 assert driver.pitch == 81 and driver.inflection == 30
