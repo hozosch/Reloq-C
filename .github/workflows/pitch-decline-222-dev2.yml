@@ -39,6 +39,7 @@ jobs:
           find vendor/openevv61/build -type f -exec touch {} +
           sleep 1
           touch vendor/openevv61/src/reloq61_bridge.c vendor/openevv61/src/reloq61_english_phonetics.c vendor/openevv61/src/reloq61_pitch_declination.h
+          touch vendor/openevv61/src/eci/dict/eci_usrdct.c
           touch vendor/openevv61/lang/fifi/delta_rules_c10_fifi.c vendor/openevv61/lang/frca61/delta_rules_c15_frca61.c
           touch vendor/openevv61/lang/jajp61/delta_rules_c23_jajp61.c vendor/openevv61/lang/kokr61/delta_rules_c02_kokr61.c
           touch vendor/openevv61/lang/zhcn61/delta_rules_c03_zhcn61.c
