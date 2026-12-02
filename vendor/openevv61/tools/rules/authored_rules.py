@@ -71,21 +71,3 @@ def intonation_policy(language,name,body):
         'extern void reloq61_english_question_tones(void *, int32_t, int16_t,\n'
         '    int16_t *, int16_t *);\n')
     return declaration+body.replace(marker,hook)
-
-
-def syllable_policy(language,name,body):
-    """Keep the productive trans- boundary in native English syllables."""
-    if language not in ('enus61','engb61') or name!='assign_eng_syll_init_con':
-        return body
-    entry='    memcpy(base + 16, &p2, 4);\n'
-    assert body.count(entry)==1
-    body=body.replace(entry,entry+
-        '    const int32_t reloq_previous_syllable=reloq61_english_previous_syllable(state,p2);\n')
-    marker=('    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);\n'
-            '    RELOQ_RULE_RETURN(0);')
-    assert body.count(marker)==1
-    return ('#include "reloq61_english_word_edges.h"\n'+body.replace(marker,
-        '    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);\n'
-        '    reloq61_english_explicit_syllable(state,p1,p2,reloq_previous_syllable);\n'
-        '    reloq61_english_trans_syllable(state,p2);\n'
-        '    RELOQ_RULE_RETURN(0);'))

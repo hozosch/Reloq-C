@@ -450,7 +450,7 @@ HEAD = """\
 
 
 def write(names):
-    from authored_rules import binding, intonation_policy, syllable_policy
+    from authored_rules import binding, intonation_policy
     from native_calls import bind
     from native_arithmetic import bind as bind_arithmetic
     from direct_calls import bind as bind_direct
@@ -638,7 +638,6 @@ def write(names):
     bodies=direct_pitch_window(bodies)
     from compact_contour_target import convert_bodies as direct_contour_target
     bodies=direct_contour_target(bodies)
-    bodies=[(name,syllable_policy(census.LANG_TAG,name,body))for name,body in bodies]
     if census.LANG_TAG not in ('dede61','enus61'):
         from pause_policy import apply as native_pause_policy
         bodies=native_pause_policy(census.LANG_TAG,bodies)

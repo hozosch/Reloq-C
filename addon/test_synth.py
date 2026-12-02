@@ -185,6 +185,10 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert "Persisch- und Pinglish-Test" in archive.read("locale/de/manifest.ini").decode("utf-8")
                 assert "synthDrivers/reloqC/_persian/nvda_driver_probe.py" in names
             else:
+                assert b'name = "reloqC"' in archive.read("manifest.ini"), "upgrade identity changed"
+                assert b'summary = "ReLoq C"' in archive.read("manifest.ini"), "add-on name is inconsistent"
+                assert b'Karl Eick and ReLoq C contributors' in archive.read("manifest.ini")
+                assert 'summary = "ReLoq C"' in archive.read("locale/de/manifest.ini").decode("utf-8")
                 assert b"fifteen language variants" in archive.read("manifest.ini")
                 assert "Japanisch" in archive.read("locale/de/manifest.ini").decode("utf-8")
                 assert "Griechisch" in archive.read("locale/de/manifest.ini").decode("utf-8")

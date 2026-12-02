@@ -1,7 +1,5 @@
 name: NVDA ReLoq branding and compatibility trial
-on:
-  push:
-    branches: [codex/issues-76-78-222-dev5]
+on: workflow_dispatch
 permissions:
   contents: read
   actions: read

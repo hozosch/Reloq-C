@@ -1,0 +1,261 @@
+name: English syllables and NVDA branding (2.2.2 dev5)
+on:
+  push:
+    branches: [codex/issues-76-78-222-dev5]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Record build time
+        run: echo "RELOQ_BUILD_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 46436459275
+          github-token: ${{ github.token }}
+          path: data/community
+      - name: Refresh and verify current community dictionaries
+        env:
+          RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c "import sys; sys.path.insert(0, 'addon'); from build_synth import refresh_community_dictionaries; refresh_community_dictionaries()"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issues-222-dev5-dictionaries
+          path: data/community/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install Windows compiler and translations
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+      - uses: actions/cache/restore@v6
+        id: rules
+        with:
+          path: vendor/openevv61/build
+          key: sapi-rules-ubuntu24-gcc13-v1-x64-9c59e7ed5ce1addafea455ef4506e0a9e2baa9b2b52300fcadd0cce5fefb8ae0
+      - name: Rebuild changed native rules
+        if: steps.rules.outputs.cache-hit == 'true'
+        run: |
+          find vendor/openevv61/build -type f -exec touch {} +
+          sleep 1
+          touch vendor/openevv61/src/reloq61_bridge.c vendor/openevv61/src/reloq61_english_phonetics.c vendor/openevv61/src/reloq61_pitch_declination.h
+          touch vendor/openevv61/src/reloq61_english_word_edges.c
+          touch vendor/openevv61/lang/enus61/delta_rules_c28_enus61.c vendor/openevv61/lang/engb61/delta_rules_c04_engb61.c
+          touch vendor/openevv61/src/eci/dict/eci_usrdct.c
+          touch vendor/openevv61/lang/fifi/delta_rules_c10_fifi.c vendor/openevv61/lang/frca61/delta_rules_c15_frca61.c
+          touch vendor/openevv61/lang/jajp61/delta_rules_c23_jajp61.c vendor/openevv61/lang/kokr61/delta_rules_c02_kokr61.c
+          touch vendor/openevv61/lang/zhcn61/delta_rules_c03_zhcn61.c
+      - name: Build Windows x64 engine
+        run: make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+      - name: Build and verify NVDA add-on
+        run: |
+          python3 addon/test_release_translations.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.2.2-dev5.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issues-222-dev5-nvda
+          path: dist/reloq-c-synth-x64-2.2.2-dev5.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: package
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issues-222-dev5-nvda
+          path: candidate
+      - uses: actions/download-artifact@v8
+        with:
+          name: issues-222-dev4-nvda
+          run-id: 46660097829
+          github-token: ${{ github.token }}
+          path: prior-dev4
+      - name: Compare release cores and packaged NVDA driver
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($version in @('2.1.3','2.2.1')) {
+            gh release download "v$version" --repo "$env:GITHUB_REPOSITORY" --pattern "reloq-c-synth-x64-$version.nvda-addon" --dir "reference-$version"
+            if ($LASTEXITCODE -ne 0) { throw "Reference $version download failed" }
+          }
+          python -c "import zipfile; paths=['candidate/reloq-c-synth-x64-2.2.2-dev5.nvda-addon','reference-2.1.3/reloq-c-synth-x64-2.1.3.nvda-addon','reference-2.2.1/reloq-c-synth-x64-2.2.1.nvda-addon','prior-dev4/reloq-c-synth-x64-2.2.2-dev4.nvda-addon']; dirs=['candidate/unpacked','reference-2.1.3/unpacked','reference-2.2.1/unpacked','prior-dev4/unpacked']; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt add-on')), z.extract('synthDrivers/reloqC/eci.dll',d)))(zipfile.ZipFile(p),d) for p,d in zip(paths,dirs)]"
+          if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
+          $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item reference-2.1.3/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $previous = (Get-Item reference-2.2.1/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $prior = (Get-Item prior-dev4/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_camel_prominence.py --library $dll
+          if ($LASTEXITCODE -ne 0) { throw 'CamelCase surname regression' }
+          python -B nvda/test_eci_english_vowel_syllables.py --library $dll --reference-213 $old --reference-221 $previous --prior-core $prior
+          if ($LASTEXITCODE -ne 0) { throw 'English vowel syllable regression' }
+          python -B nvda/test_eci_declination222.py --library $dll --reference-213 $old --reference-221 $previous
+          if ($LASTEXITCODE -ne 0) { throw 'Pitch, sk or vowel regression' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.2.2-dev5.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA/native regression' }
+          python -B tools/test_nvda_upgrade.py --previous reference-2.2.1/reloq-c-synth-x64-2.2.1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.2.2-dev5.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA upgrade identity regression' }
+      - name: Test release NVDA 2026.3.2 and alpha NVDA 2027.1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2026.3.2 download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA 2026.3.2 hash mismatch' }
+          Invoke-WebRequest -Uri 'https://download.nvaccess.org/snapshots/alpha/nvda_snapshot_alpha-58297,24820590.exe' -OutFile candidate/nvda-2027.1-alpha.exe
+          $sig = Get-AuthenticodeSignature candidate/nvda-2027.1-alpha.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'NV Access') { throw 'NVDA alpha signature verification failed' }
+          foreach ($case in @(@('2026.3.2','candidate/nvda_2026.3.2.exe'),@('2027.1','candidate/nvda-2027.1-alpha.exe'))) {
+            $portable = Join-Path $pwd ("portable-nvda-" + $case[0])
+            $installer = (Get-Item $case[1]).FullName
+            $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+            if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw "NVDA $($case[0]) portable install failed" }
+            python -B addon/test_nvda_real_settings.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.2.2-dev5.nvda-addon --work ("settings-results-" + $case[0])
+            if ($LASTEXITCODE -ne 0) { throw "NVDA $($case[0]) settings regression" }
+          }
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-native
+          run-id: 45919355377
+          github-token: ${{ github.token }}
+          path: reference-213
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-native
+          run-id: 46456466024
+          github-token: ${{ github.token }}
+          path: reference-221
+      - name: Install Speech Dispatcher headers
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends libspeechd-dev
+      - name: Verify core, reference sound, SAPI and Speech Dispatcher
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Ivendor/openevv61/src tests/test_reloq_pitch_declination.c -lm -o /tmp/test-pitch-declination
+          /tmp/test-pitch-declination
+          make -C eci -j4 all sd_reloq
+          python3 -B nvda/test_eci_languages.py
+          python3 -B nvda/test_eci_camel_prominence.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_english_vowel_syllables.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
+          python3 -B nvda/test_eci_declination222.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
+          python3 speechd/test_speechd.py eci/sd_reloq speechd/reloq.conf --library eci/libreloq_eci.so
+          make -C sapi -j4 test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: issues-222-dev5-linux-core
+          path: eci/libreloq_eci.so
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify Android native transport
+        run: python3 android/test_native_transport.py --java-home "$JAVA_HOME" --library eci/libreloq_eci.so
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Verify Android settings and translations
+        run: |
+          sdkmanager 'platforms;android-35'
+          python3 android/test_versioning.py
+          python3 android/test_translations.py
+          python3 android/test_settings.py --settings-only --java-home "$JAVA_HOME" --android-jar "$ANDROID_HOME/platforms/android-35/android.jar"
+          python3 android/test_direct_boot.py --java-home "$JAVA_HOME"
+  sapi:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issues-222-dev5-dictionaries
+          path: data/community
+      - uses: actions/download-artifact@v8
+        with:
+          name: issues-222-dev5-nvda
+          path: candidate
+      - name: Install Windows compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Build SAPI adapter using the same engine
+        run: |
+          python3 -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.2.2-dev5.nvda-addon'); z.extract('synthDrivers/reloqC/eci.dll','candidate')"
+          python3 sapi/build.py --core candidate/synthDrivers/reloqC/eci.dll
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issues-222-dev5-sapi
+          path: dist/reloq-c-sapi5-x64-2.2.2-dev5-payload.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  sapi-windows:
+    needs: sapi
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issues-222-dev5-sapi
+          path: candidate
+      - name: Verify SAPI slider and tab order
+        shell: pwsh
+        run: |
+          Expand-Archive candidate/reloq-c-sapi5-x64-2.2.2-dev5-payload.zip -DestinationPath candidate/sapi
+          python sapi/test_dialog_order.py --directory candidate/sapi
+          if ($LASTEXITCODE -ne 0) { throw 'SAPI settings dialog regression' }

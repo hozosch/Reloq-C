@@ -108,10 +108,10 @@ def main():
                     assert phonemes(current, text) == phonemes(old, text)
                     assert render(current, [text]) == render(old, [text]), (hex(language), rate, text)
                     checks += 1
-                # The independently added trans- syllable rule is retained.
+                # The original trans- syllable assignment is restored.
                 for text in ('transcribe', 'transcription', 'retranscribe'):
-                    assert phonemes(current, text) == phonemes(previous, text)
-                    assert render(current, [text]) == render(previous, [text]), (hex(language), rate, text)
+                    assert phonemes(current, text) == phonemes(old, text)
+                    assert render(current, [text]) == render(old, [text]), (hex(language), rate, text)
                     checks += 1
         finally:
             current.close(); old.close(); previous.close()
