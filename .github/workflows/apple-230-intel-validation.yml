@@ -1,0 +1,39 @@
+name: Validate ReLoq 2.3.0 Apple builds on Intel macOS
+on:
+  push:
+    branches: [codex/apple-230-intel-validation]
+permissions:
+  contents: read
+jobs:
+  apple:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 02c3a5b8d8d30c6a2e7138ba391a8725bf1e6b5f
+          persist-credentials: false
+      - name: Build ARM64 iOS, simulator and macOS libraries
+        run: |
+          make -j3 -f tools/apple/Makefile OUT="$RUNNER_TEMP/reloq-apple" xcframework > "$RUNNER_TEMP/apple-build.log" 2>&1 || {
+            tail -n 120 "$RUNNER_TEMP/apple-build.log"
+            exit 1
+          }
+      - name: Build a native Intel macOS test library
+        run: |
+          make -j3 -f tools/apple/Makefile PLATFORM=macos TARGET=x86_64-apple-macos11.0 OUT="$RUNNER_TEMP/reloq-apple-intel" lib > "$RUNNER_TEMP/apple-intel-build.log" 2>&1 || {
+            tail -n 120 "$RUNNER_TEMP/apple-intel-build.log"
+            exit 1
+          }
+      - name: Compile and run native macOS ECI smoke test
+        run: |
+          xcrun --sdk macosx clang -O2 -std=c11 -Wall -Wextra -Werror -Iinclude \
+            tests/test_apple_eci_smoke.c "$RUNNER_TEMP/reloq-apple-intel/macos/libreloq.a" \
+            -liconv -lm -o "$RUNNER_TEMP/test-apple-eci"
+          "$RUNNER_TEMP/test-apple-eci"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reloq-230-apple-xcframework
+          path: ${{ runner.temp }}/reloq-apple/ReLoq.xcframework
+          if-no-files-found: error
+          retention-days: 7
