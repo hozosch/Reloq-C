@@ -54,9 +54,12 @@ def main():
                 current.set_parameter(PITCH_DECLINATION, 0)
                 controlled = render(current, [text, EciIndex(7)])
                 assert len(original[0]) == len(controlled[0]) and original[1] == controlled[1]
+                # Chinese and Japanese retain their unmodified contour.
+                if language in (0x60000, 0x60001, 0x80000):
+                    assert original == controlled, (hex(language), rate, 'must preserve melody')
                 # Canadian French's native exponential is already flat for
                 # this sentence; limiting a zero decline cannot change it.
-                if language != 0x30001:
+                elif language != 0x30001:
                     assert original != controlled, (hex(language), rate, '0 had no effect')
                 current.set_parameter(PITCH_DECLINATION, 100)
                 assert render(current, [text, EciIndex(7)]) == original
@@ -81,8 +84,8 @@ def main():
     finally:
         current.close(); previous.close()
 
-    # Limiting the Chinese phrase baseline does not touch the lexical tones
-    # of a first isolated syllable, in either writing system.
+    # The Chinese lexical tones of isolated syllables are unchanged in
+    # either writing system, independently of the stored setting.
     for language, characters in ((0x60000, '妈麻马骂'), (0x60001, '媽麻馬罵')):
         current = engine(args.library, language)
         try:

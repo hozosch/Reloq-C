@@ -157,6 +157,7 @@ jobs:
           python3 -B nvda/test_eci_pitch_glide.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_pitch_boundary.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_f0_tag.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_main_quotes.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_waechst.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_er_compounds.py --library eci/libreloq_eci.so
@@ -205,6 +206,33 @@ jobs:
         run: |
           python3 -B nvda/test_eci_release221.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-220 reference-220/libreloq_eci.so
           python3 -B nvda/test_eci_english_aw70.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.3.0'
+        with:
+          name: linux-native
+          run-id: 45919355377
+          github-token: ${{ github.token }}
+          path: reference-213
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.3.0'
+        with:
+          name: linux-native
+          run-id: 46456466024
+          github-token: ${{ github.token }}
+          path: reference-221
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.3.0'
+        with:
+          name: issues-222-dev5-linux-core
+          run-id: 46875554378
+          github-token: ${{ github.token }}
+          path: reference-dev5
+      - name: Compare pitch, English and Chinese/Japanese with tested cores
+        if: needs.version.outputs.value == '2.3.0'
+        run: |
+          python3 -B nvda/test_eci_declination222.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
+          python3 -B nvda/test_eci_english_vowel_syllables.py --library eci/libreloq_eci.so --reference-213 reference-213/libreloq_eci.so --reference-221 reference-221/libreloq_eci.so
+          python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so --reference reference-dev5/libreloq_eci.so
       - name: Verify SAPI delivery, timing and cancellation against the engine
         run: make -C sapi test
       - uses: actions/setup-java@v6
@@ -361,7 +389,7 @@ jobs:
           python -c "import zipfile; z=zipfile.ZipFile(r'$addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
           if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
           $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
-          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
+          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
             python -B $test --library $dll
             if ($LASTEXITCODE -ne 0) { throw "$test failed" }
           }
@@ -370,6 +398,35 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.3.0'
+        with:
+          name: issues-222-dev5-nvda
+          run-id: 46875554378
+          github-token: ${{ github.token }}
+          path: reference-dev5
+      - name: Compare 2.3.0 pitch and English against previous Windows builds
+        if: needs.version.outputs.value == '2.3.0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($version in @('2.1.3','2.2.1')) {
+            gh release download "v$version" --repo "$env:GITHUB_REPOSITORY" --pattern "reloq-c-synth-x64-$version.nvda-addon" --dir "reference-$version"
+            if ($LASTEXITCODE -ne 0) { throw "Reference $version download failed" }
+          }
+          python -c "import zipfile; paths=['reference-2.1.3/reloq-c-synth-x64-2.1.3.nvda-addon','reference-2.2.1/reloq-c-synth-x64-2.2.1.nvda-addon','reference-dev5/reloq-c-synth-x64-2.2.2-dev5.nvda-addon']; dirs=['reference-2.1.3','reference-2.2.1','reference-dev5']; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt add-on')), z.extract('synthDrivers/reloqC/eci.dll',d)))(zipfile.ZipFile(p),d) for p,d in zip(paths,dirs)]"
+          if ($LASTEXITCODE -ne 0) { throw 'Reference core extraction failed' }
+          $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item reference-2.1.3/synthDrivers/reloqC/eci.dll).FullName
+          $previous = (Get-Item reference-2.2.1/synthDrivers/reloqC/eci.dll).FullName
+          $prior = (Get-Item reference-dev5/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_declination222.py --library $dll --reference-213 $old --reference-221 $previous
+          if ($LASTEXITCODE -ne 0) { throw 'Pitch and English regressions' }
+          python -B nvda/test_eci_english_vowel_syllables.py --library $dll --reference-213 $old --reference-221 $previous --prior-core $prior
+          if ($LASTEXITCODE -ne 0) { throw 'English vowel and syllable regressions' }
+          python -B nvda/test_eci_declination_cjk.py --library $dll --reference $prior
+          if ($LASTEXITCODE -ne 0) { throw 'Chinese or Japanese pitch regression' }
       - uses: actions/checkout@v7
         if: needs.version.outputs.value == '2.2.0' || needs.version.outputs.value == '2.2.1'
         with:
@@ -664,7 +721,9 @@ jobs:
           name: linda-addon
           path: artifacts/linda
       - name: Collect the installable packages
-        run: python3 tools/release_packages.py collect artifacts release-packages
+        run: |
+          python3 tools/release_packages.py collect artifacts release-packages
+          cat release-packages/manifest.json
       - uses: actions/upload-artifact@v7
         with:
           name: release-packages

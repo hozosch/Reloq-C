@@ -580,11 +580,18 @@ static int synthesize_generic(struct reloq_eci_engine *e,
         e->word_segmentation,e->camel_case,
         reloq61_worker_dictionary_handle(e->rule_worker),e->dictionary_disabled,guards,length,
         e->camel_ignore_dictionary});
+    /* Chinese and Japanese use this contour for their own pitch patterns;
+     * a phrase-wide cap can distort them. Scope the effective value per
+     * language run so inline language changes still use the saved setting. */
+    int exempt=e->language==RELOQ_ECI_CHINESE_CHINA||e->language==RELOQ_ECI_CHINESE_TAIWAN||
+        e->language==RELOQ_ECI_JAPANESE;
+    int previous_declination=reloq61_pitch_declination_scope(exempt?100:e->pitch_declination);
     int rendered=reset?RELOQ_DE_UTTERANCE_INVALID:reloq_language_rules_render(e->language,phrase,length,e->process_tags||admitted,
         frame_volume?(e->native_volume_active?e->native_volume:e->generic_volume):100,
         e->native_wpm,e->original_acoustic_clock==1||(e->original_acoustic_clock==2&&
             (e->language==0x20000||e->language==0x120000||e->language==0x130000)),e->pitch_glide_ms,&e->pitch_glide_ms,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
         send_pcm,send_generic_index,&bridge);
+    reloq61_pitch_declination_scope(previous_declination);
     reloq_wordseg_scope(wordseg);
     free(english_indices);free(english_pitch);
     if(preflight_cancelled(&cancel_check)||reloq_session_cancelled(e->text_session))return RELOQ_ECI_CANCELLED;

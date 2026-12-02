@@ -26,9 +26,10 @@ installation in place.
 
 Voice settings
 --------------
-“Pitch decline (%)” sets the maximum phrase-wide pitch fall across all languages.
+“Pitch decline (%)” sets the maximum phrase-wide pitch fall for supported languages.
 100 retains the original, 4 matches the previous German option, and 0 prevents
-phrase-wide decline. The setting is shared even with per-language voices.
+phrase-wide decline. Chinese and Japanese keep their original contours. The
+setting is shared even with per-language voices and applies to other languages.
 
 Open Start > ReLoq C SAPI5 > ReLoq C - Voice settings, ReLoqSettings.exe,
 or the voice's Settings / Properties in a SAPI program. The same Start menu
