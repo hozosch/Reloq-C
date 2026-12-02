@@ -1,0 +1,50 @@
+name: Validate ReLoq 2.3.0 with current NVDA
+on:
+  push:
+    branches: [codex/nvda-230-validation]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  nvda:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 02c3a5b8d8d30c6a2e7138ba391a8725bf1e6b5f
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvda-addon
+          run-id: 46894615647
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Test release NVDA 2026.3.2 and alpha NVDA 2027.1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2026.3.2 download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA 2026.3.2 hash mismatch' }
+          Invoke-WebRequest -Uri 'https://download.nvaccess.org/snapshots/alpha/nvda_snapshot_alpha-58297,24820590.exe' -OutFile candidate/nvda-2027.1-alpha.exe
+          $sig = Get-AuthenticodeSignature candidate/nvda-2027.1-alpha.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'NV Access') { throw 'NVDA alpha signature verification failed' }
+          foreach ($case in @(@('2026.3.2','candidate/nvda_2026.3.2.exe'),@('2027.1','candidate/nvda-2027.1-alpha.exe'))) {
+            $portable = Join-Path $pwd ("portable-nvda-" + $case[0])
+            $installer = (Get-Item $case[1]).FullName
+            $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+            if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw "NVDA $($case[0]) portable install failed" }
+            python -B addon/test_nvda_real_settings.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.3.0.nvda-addon --work ("settings-results-" + $case[0])
+            if ($LASTEXITCODE -ne 0) { throw "NVDA $($case[0]) settings regression" }
+          }
+      - name: Check upgrade identity from 2.2.1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.2.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.2.1.nvda-addon' --dir previous
+          if ($LASTEXITCODE -ne 0) { throw 'Previous add-on download failed' }
+          python -B tools/test_nvda_upgrade.py --previous previous/reloq-c-synth-x64-2.2.1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.3.0.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA upgrade identity regression' }
