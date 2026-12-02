@@ -113,6 +113,11 @@ def main():
                     assert phonemes(current, text) == phonemes(old, text)
                     assert render(current, [text]) == render(old, [text]), (hex(language), rate, text)
                     checks += 1
+                # The separate s/z-before-r correction remains in place.
+                for text in ('transracial', 'transriverine', 'Israeli', 'misrate', 'disranking'):
+                    assert phonemes(current, text) == phonemes(previous, text)
+                    assert render(current, [text]) == render(previous, [text]), (hex(language), rate, text)
+                    checks += 1
         finally:
             current.close(); old.close(); previous.close()
 
