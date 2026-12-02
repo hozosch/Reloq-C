@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: an\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: an\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&Adhibir fichero…"
@@ -192,18 +192,18 @@ msgstr "Editar o diccionario d'o NVDA…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "A versión %s d'Eloquence C ye disponible. Deseyas descargar-la y instalar-la?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "A versión %s d'ReLoq C ye disponible. Deseyas descargar-la y instalar-la?"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: preba de persa y pinglish"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: preba de persa y pinglish"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: quinze variedatz d'idioma"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: quinze variedatz d'idioma"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Os fichers d'Eloquence s'alzan con Aceptar u Aplicar. As importacions y edicions d'o NVDA s'aplican immediatament."
@@ -409,8 +409,8 @@ msgstr "Borrar ista copia importada? O diccionario orichinal se conservará."
 msgid "Rou&ghness"
 msgstr "&Aspereza"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Triga primero Eloquence C como sintetizador."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Triga primero ReLoq C como sintetizador."
 
 msgid "Shorten pa&uses"
 msgstr "Achiquir as &pausas"

@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: ja\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: ja\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "追加(&A)…"
@@ -192,18 +192,18 @@ msgstr "NVDA 辞書を編集…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "Eloquence C のバージョン %s が利用できます。ダウンロードしてインストールしますか？"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "ReLoq C のバージョン %s が利用できます。ダウンロードしてインストールしますか？"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: ペルシャ語とピングリッシュのテスト"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: ペルシャ語とピングリッシュのテスト"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: 15 種類の言語"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: 15 種類の言語"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Eloquence ファイルは OK または適用で保存されます。NVDA 辞書のインポートと編集は直ちに反映されます。"
@@ -409,8 +409,8 @@ msgstr "このインポート済みコピーを削除しますか？元の辞書
 msgid "Rou&ghness"
 msgstr "ざらつき(&G)"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "最初に Eloquence C を音声エンジンとして選択してください。"
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "最初に ReLoq C を音声エンジンとして選択してください。"
 
 msgid "Shorten pa&uses"
 msgstr "ポーズを短縮(&U):"

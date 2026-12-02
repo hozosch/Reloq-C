@@ -311,7 +311,7 @@ def _parts(speech_sequence, *, base_pitch=50, base_pitch_hz=0, base_rate=50, bas
 class SynthDriver(BaseSynthDriver):
     name = "reloqC"
     # Translators: Name in NVDA's synthesizer selection dialog.
-    description = _("Eloquence C")
+    description = _("ReLoq C")
     supportedCommands = {IndexCommand, CharacterModeCommand, PitchCommand, RateCommand,
                          VolumeCommand, LangChangeCommand, EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand}
     supportedNotifications = {synthIndexReached, synthDoneSpeaking}
@@ -478,7 +478,7 @@ class SynthDriver(BaseSynthDriver):
             revision = source["source_commit"]
         except (OSError, ValueError, KeyError, TypeError):
             revision = "local"
-        log.info("Eloquence C loaded driver %s, source %s, DLL %s", __file__, revision, DLL)
+        log.info("ReLoq C loaded driver %s, source %s, DLL %s", __file__, revision, DLL)
 
     def _prepare_speech_sequence(self, sequence):
         if self._terminating:
@@ -1602,7 +1602,7 @@ class SynthDriver(BaseSynthDriver):
             synthDoneSpeaking.notify(synth=self)
 
     def _on_error(self, error):
-        log.error("Eloquence C synthesis failed", exc_info=(
+        log.error("ReLoq C synthesis failed", exc_info=(
             type(error), error, error.__traceback__))
         if isinstance(error, DictionaryStartupError):
             self._show_dictionary_startup_error()
@@ -1644,7 +1644,7 @@ class SynthDriver(BaseSynthDriver):
             characters = sum(len(p.text) if isinstance(p, EciText) else len(p.original) if isinstance(p, EciCapitalWord) else len(p) if isinstance(p, str) else 0 for p in parts)
             protected_tags = sum(isinstance(p, EciTagCommand) for p in speechSequence)
             if characters >= 1024 or protected_tags:
-                log.info("Eloquence C queued speech: characters=%d, protected_tags=%d, rate=%d Hz, tags=%s",
+                log.info("ReLoq C queued speech: characters=%d, protected_tags=%d, rate=%d Hz, tags=%s",
                     characters, protected_tags, SAMPLE_RATES[int(self._sampleRate)], tags)
             wanted = (segment, camel, not priority)
             for parameter, old, value in zip((WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY), self._applied_segmentation, wanted):
@@ -1675,5 +1675,5 @@ class SynthDriver(BaseSynthDriver):
         if transport is not None and not transport.shutdown(timeout=1.5):
             # The worker still owns WavePlayer until native cancellation
             # completes. It must not be closed underneath a native callback.
-            log.warning("Eloquence C worker did not stop within 1.5 seconds")
+            log.warning("ReLoq C worker did not stop within 1.5 seconds")
 

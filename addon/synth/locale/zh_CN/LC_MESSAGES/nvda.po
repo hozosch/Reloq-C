@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: zh_CN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: zh_CN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "添加(&A)…"
@@ -192,18 +192,18 @@ msgstr "编辑 NVDA 词典…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "Eloquence C 版本 %s 已发布。是否下载并安装？"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "ReLoq C 版本 %s 已发布。是否下载并安装？"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C：波斯语和 Pinglish 测试"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C：波斯语和 Pinglish 测试"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C：十五种语言变体"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C：十五种语言变体"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Eloquence 文件通过“确定”或“应用”保存。NVDA 词典的导入和编辑立即生效。"
@@ -409,8 +409,8 @@ msgstr "移除此导入副本？原始词典将予保留。"
 msgid "Rou&ghness"
 msgstr "粗糙度(&G)"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "请先选择 Eloquence C 作为语音合成器。"
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "请先选择 ReLoq C 作为语音合成器。"
 
 msgid "Shorten pa&uses"
 msgstr "缩短停顿(&U):"

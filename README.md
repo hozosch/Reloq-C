@@ -54,9 +54,11 @@ All four integrations are available. Android offers an offline TTS service, live
 
 ## Using the NVDA add-on
 
-The synthesizer is listed as **Eloquence C**. It requires NVDA 2026.1 or later in a 64-bit process. The DLL is currently built for Windows x64.
+The synthesizer is listed as **ReLoq C**. It requires NVDA 2026.1 or later in a 64-bit process. The DLL is currently built for Windows x64.
 
-Install the `.nvda-addon` file from [Releases](https://github.com/hozosch/Reloq-C/releases) with NVDA, restart NVDA and press **NVDA+Control+S** to select **Eloquence C**. Choose your language and voice in NVDA's Speech settings. The ReLoq settings category manages dictionaries and offers automatic and manual package update checks.
+Install the `.nvda-addon` file from [Releases](https://github.com/hozosch/Reloq-C/releases) with NVDA, restart NVDA and press **NVDA+Control+S** to select **ReLoq C**. Choose your language and voice in NVDA's Speech settings. The ReLoq settings category manages dictionaries and offers automatic and manual package update checks.
+
+To update the pronunciation dictionaries, select ReLoq C as the synthesizer and open **NVDA Settings → ReLoq C → Pronunciation dictionaries**. Choose the dictionary source, select **Apply** if you changed it, and then choose **Update dictionaries now**. This refreshes that source's `master` branch and is separate from add-on updates. Android and SAPI5 also offer dictionary updates in their settings. The Speech Dispatcher module reads local dictionary files and does not itself download updates.
 
 The [English user guide](docs/USER-GUIDE.en.md) and [German user guide](docs/USER-GUIDE.de.md) cover languages, settings and dictionaries.
 

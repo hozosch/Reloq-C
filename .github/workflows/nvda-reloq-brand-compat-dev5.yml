@@ -1,0 +1,91 @@
+name: NVDA ReLoq branding and compatibility trial
+on:
+  push:
+    branches: [codex/issues-76-78-222-dev5]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issues-222-dev4-nvda
+          run-id: 46660097829
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Install translation tools
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gettext
+      - name: Build from the tested dev4 engine
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import sys
+          old = Path('candidate/reloq-c-synth-x64-2.2.2-dev4.nvda-addon')
+          with ZipFile(old) as package:
+              assert package.testzip() is None
+              dll = Path('eci/eci.dll')
+              dll.write_bytes(package.read('synthDrivers/reloqC/eci.dll'))
+              prefix = 'synthDrivers/reloqC/communityDictionaries/'
+              directory = Path('data/community')
+              directory.mkdir(parents=True, exist_ok=True)
+              for name in package.namelist():
+                  if name.startswith(prefix) and '/' not in name[len(prefix):]:
+                      (directory / name[len(prefix):]).write_bytes(package.read(name))
+          sys.path.insert(0, 'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          build(DEFAULT_OUTPUT, dll, refresh_dictionaries=False)
+          PY
+          python3 addon/test_release_translations.py
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.2.2-dev5.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nvda-brand-compat-dev5
+          path: dist/reloq-c-synth-x64-2.2.2-dev5.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    needs: package
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvda-brand-compat-dev5
+          path: candidate
+      - name: Test release NVDA 2026.3.2 and alpha NVDA 2027.1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2026.3.2 download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA 2026.3.2 hash mismatch' }
+          Invoke-WebRequest -Uri 'https://download.nvaccess.org/snapshots/alpha/nvda_snapshot_alpha-58297,24820590.exe' -OutFile candidate/nvda-2027.1-alpha.exe
+          $sig = Get-AuthenticodeSignature candidate/nvda-2027.1-alpha.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'NV Access') { throw 'NVDA alpha signature verification failed' }
+          foreach ($case in @(@('2026.3.2','candidate/nvda_2026.3.2.exe'),@('2027.1','candidate/nvda-2027.1-alpha.exe'))) {
+            $portable = Join-Path $pwd ("portable-nvda-" + $case[0])
+            $installer = (Get-Item $case[1]).FullName
+            $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+            if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw "NVDA $($case[0]) portable install failed" }
+            python -B addon/test_nvda_real_settings.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.2.2-dev5.nvda-addon --work ("settings-results-" + $case[0])
+            if ($LASTEXITCODE -ne 0) { throw "NVDA $($case[0]) settings regression" }
+          }

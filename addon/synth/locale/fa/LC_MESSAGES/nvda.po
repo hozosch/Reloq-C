@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: fa\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: fa\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&افزودن پرونده…"
@@ -192,18 +192,18 @@ msgstr "ویرایش واژه‌نامهٔ NVDA…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "نسخهٔ %s از Eloquence C در دسترس است. دانلود و نصب شود؟"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "نسخهٔ %s از ReLoq C در دسترس است. دانلود و نصب شود؟"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: آزمایش فارسی و پینگلیش"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: آزمایش فارسی و پینگلیش"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: پانزده گونهٔ زبانی"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: پانزده گونهٔ زبانی"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "پرونده‌های Eloquence با تأیید یا اعمال ذخیره می‌شوند. وارد کردن و ویرایش واژه‌نامه‌های NVDA بلافاصله اعمال می‌شود."
@@ -409,8 +409,8 @@ msgstr "این نسخهٔ واردشده حذف شود؟ واژه‌نامهٔ �
 msgid "Rou&ghness"
 msgstr "&خشونت صدا"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "ابتدا Eloquence C را به عنوان موتور گفتار انتخاب کنید."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "ابتدا ReLoq C را به عنوان موتور گفتار انتخاب کنید."
 
 msgid "Shorten pa&uses"
 msgstr "کوتاه کردن &مکث‌ها"

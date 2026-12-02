@@ -1,12 +1,12 @@
-# German translation of the Eloquence C NVDA add-on.
+# German translation of the ReLoq C NVDA add-on.
 # The source language of the interface is English.
 msgid ""
 msgstr ""
-"Project-Id-Version: Eloquence C 1.1.3\n"
+"Project-Id-Version: ReLoq C 1.1.3\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-12 22:55+0300\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
-"Last-Translator: Eloquence C port project\n"
+"Last-Translator: ReLoq C port project\n"
 "Language-Team: German\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
@@ -121,8 +121,8 @@ msgstr "Entfernen des NVDA-Wörterbuchs fehlgeschlagen: %s"
 
 #. Translators: Name in NVDA's synthesizer selection dialog.
 #: addon/synth/synthDrivers/reloqC/__init__.py:161
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #: addon/synth/synthDrivers/reloqC/__init__.py:165
 msgid "&Language"
@@ -242,8 +242,8 @@ msgstr "Persisch"
 msgid "Persian (Pinglish)"
 msgstr "Persisch (Pinglish)"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: Persisch- und Pinglish-Test"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: Persisch- und Pinglish-Test"
 
 msgid "Test build with Persian and Pinglish."
 msgstr "Testversion mit Persisch und Pinglish."
@@ -283,8 +283,8 @@ msgstr "Männlich 4"
 
 #. Translators: Add-on name shown in NVDA's add-on manager.
 #: addon/build_translations.py:30
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: fünfzehn Sprachvarianten"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: fünfzehn Sprachvarianten"
 
 #. Translators: Add-on description; this refers to the spoken language.
 #: addon/build_translations.py:32
@@ -337,8 +337,8 @@ msgstr "Aragonesisch"
 msgid "Use &community pronunciation dictionaries"
 msgstr "&Gemeinschaftswörterbücher für die Aussprache verwenden"
 
-msgid "Eloquence C pronunciation dictionaries"
-msgstr "Eloquence C: Aussprachewörterbücher"
+msgid "ReLoq C pronunciation dictionaries"
+msgstr "ReLoq C: Aussprachewörterbücher"
 
 msgid "&Own dictionary files (later files take priority):"
 msgstr "Eigene &Wörterbuchdateien (spätere Dateien haben Vorrang):"
@@ -421,11 +421,11 @@ msgstr "Wörterbücher aktualisiert. Community-Stand: %s"
 msgid "Own dictionaries updated."
 msgstr "Eigene Wörterbücher aktualisiert."
 
-msgid "Eloquence C pronunciation &dictionaries…"
-msgstr "Eloquence C: Aussprache&wörterbücher…"
+msgid "ReLoq C pronunciation &dictionaries…"
+msgstr "ReLoq C: Aussprache&wörterbücher…"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Bitte zuerst Eloquence C als Sprachausgabe auswählen."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Bitte zuerst ReLoq C als Sprachausgabe auswählen."
 
 msgid "Pronunciation dictionaries"
 msgstr "Aussprachewörterbücher"
@@ -635,8 +635,8 @@ msgstr "Bandbreite des Equalizer-Filters"
 msgid "Automatically check for add-on updates"
 msgstr "Automatisch nach Add-on-Updates suchen"
 
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "Eloquence C Version %s ist verfügbar. Herunterladen und installieren?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "ReLoq C Version %s ist verfügbar. Herunterladen und installieren?"
 
 msgid "Give dictionaries priority over camel case"
 msgstr "Wörterbucheinträge haben Vorrang"

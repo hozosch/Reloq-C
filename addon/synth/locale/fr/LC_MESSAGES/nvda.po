@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&Ajouter…"
@@ -192,18 +192,18 @@ msgstr "Modifier le dictionnaire NVDA…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "La version %s d’Eloquence C est disponible. La télécharger et l’installer ?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "La version %s d’ReLoq C est disponible. La télécharger et l’installer ?"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C : test du persan et du pinglish"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C : test du persan et du pinglish"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C : quinze variantes linguistiques"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C : quinze variantes linguistiques"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Les fichiers Eloquence sont enregistrés avec OK ou Appliquer. Les importations et modifications NVDA prennent effet immédiatement."
@@ -409,8 +409,8 @@ msgstr "Supprimer cette copie importée ? Le dictionnaire d’origine sera conse
 msgid "Rou&ghness"
 msgstr "&Raucité "
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Sélectionnez d’abord Eloquence C comme synthétiseur."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Sélectionnez d’abord ReLoq C comme synthétiseur."
 
 msgid "Shorten pa&uses"
 msgstr "Raccourcir les &pauses :"

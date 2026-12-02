@@ -1,6 +1,6 @@
-# Eloquence C translation template.
+# ReLoq C translation template.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 #: addon/synth/globalPlugins/reloqCDictionaries/__init__.py:228
 msgid "&Add file…"
@@ -253,20 +253,16 @@ msgid "Eloquence"
 msgstr ""
 
 #: addon/synth/synthDrivers/reloqC/__init__.py:253 addon/synth/globalPlugins/reloqCDictionaries/__init__.py:115
-msgid "Eloquence C"
+msgid "ReLoq C"
 msgstr ""
 
 #: addon/synth/globalPlugins/reloqCDictionaries/__init__.py:806
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
+msgid "ReLoq C version %s is available. Download and install it?"
 msgstr ""
 
 #: addon/build_translations.py:37
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr ""
-
-#: addon/build_translations.py:30
-msgid "Eloquence C: fifteen language variants"
+msgid "ReLoq C: Persian and Pinglish test"
 msgstr ""
 
 #: addon/synth/globalPlugins/reloqCDictionaries/__init__.py:238
@@ -540,7 +536,7 @@ msgid "Rou&ghness"
 msgstr ""
 
 #: addon/synth/globalPlugins/reloqCDictionaries/__init__.py:243
-msgid "Select Eloquence C as the synthesizer first."
+msgid "Select ReLoq C as the synthesizer first."
 msgstr ""
 
 #: addon/synth/synthDrivers/reloqC/__init__.py:275

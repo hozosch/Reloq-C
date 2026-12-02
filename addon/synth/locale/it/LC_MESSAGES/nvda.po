@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&Aggiungi…"
@@ -192,18 +192,18 @@ msgstr "Modifica il dizionario NVDA…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "È disponibile la versione %s di Eloquence C. Scaricarla e installarla?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "È disponibile la versione %s di ReLoq C. Scaricarla e installarla?"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: prova del persiano e del pinglish"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: prova del persiano e del pinglish"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: quindici varianti linguistiche"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: quindici varianti linguistiche"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "I file Eloquence vengono salvati con OK o Applica. Le importazioni e le modifiche NVDA hanno effetto immediato."
@@ -409,8 +409,8 @@ msgstr "Rimuovere questa copia importata? Il dizionario originale verrà conserv
 msgid "Rou&ghness"
 msgstr "&Ruvidezza"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Seleziona prima Eloquence C come sintetizzatore."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Seleziona prima ReLoq C come sintetizzatore."
 
 msgid "Shorten pa&uses"
 msgstr "Accorcia &pause:"

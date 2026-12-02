@@ -1,4 +1,4 @@
-# Eloquence C – Bedienungsanleitung
+# ReLoq C – Bedienungsanleitung
 
 ## Version 2.2.2
 
@@ -40,7 +40,7 @@ Camel-Case-Wörter und Mehrzahlformen von Akronymen werden zuverlässiger behand
 
 Die Zahlen 12 und 19 verwenden auf Brasilianisch-Portugiesisch auch in größeren Zahlen die üblichen Vokale. ECI-Betonungsbefehle verwenden dieselbe Sprachmelodie wie der entsprechende Reglerwert.
 
-In der NVDA-Einstellungskategorie Eloquence C kann die Zerlegung unbekannter englischer Wörter eingeschaltet werden. Sie ist zunächst deaktiviert und gilt unabhängig von der Groß- und Kleinschreibung für amerikanisches und britisches Englisch. Bei vollständig großgeschriebenen Wörtern bleibt Eloquences eigene Buchstabierung erhalten, wenn der Sprachkern das Wort buchstabiert; andere können weiterhin zerlegt werden. Erkannte Wörter und Wörterbucheinträge bleiben möglichst erhalten; die Erkennung kann sich bei unbekannten Namen und Fremdwörtern irren.
+In der NVDA-Einstellungskategorie ReLoq C kann die Zerlegung unbekannter englischer Wörter eingeschaltet werden. Sie ist zunächst deaktiviert und gilt unabhängig von der Groß- und Kleinschreibung für amerikanisches und britisches Englisch. Bei vollständig großgeschriebenen Wörtern bleibt Eloquences eigene Buchstabierung erhalten, wenn der Sprachkern das Wort buchstabiert; andere können weiterhin zerlegt werden. Erkannte Wörter und Wörterbucheinträge bleiben möglichst erhalten; die Erkennung kann sich bei unbekannten Namen und Fremdwörtern irren.
 
 Die getrennte Option **Camel-Case-Wörter zerlegen (alle Sprachen)** setzt Wortgrenzen bei Binnen-Großbuchstaben, zum Beispiel `meinWort` und `HTTPServer`. Sie ist zunächst ausgeschaltet. Bei aktivierter Option erscheint direkt darunter **Wörterbucheinträge haben Vorrang**. Das Kontrollfeld ist zunächst aktiviert; ausgeschaltet werden erkannte Camel-Case-Wörter vor Einträgen für das gesamte Wort zerlegt. Eloquence-Wörterbücher können dabei die einzelnen Wortteile aussprechen. NVDA kann mit seinem eigenen eingebauten Sprachwörterbuch unabhängig davon ebenfalls Camel Case aufteilen.
 
@@ -78,7 +78,7 @@ Der deutsche E-I-Gleitlaut ist auf Öffnung 85, Rücklage 45 und Weichheit 45 ab
 
 Englische Uhrzeiten wie `13:28:25` behalten die normale Stunden-/Minutenlesung und ergänzen „and twenty five seconds“. Bei einer Sekunde steht der Singular; Sekundenbruchteile bleiben in der gewöhnlichen Zahlenlesung. Dies gilt für US- und britisches Englisch im nativen Kern, auch für NVDA und andere ECI-Programme. Quellindizes bleiben ihren ursprünglichen Textpositionen zugeordnet.
 
-Eloquence C ist die NVDA-Erweiterung des Projekts [ReLoq C](https://github.com/hozosch/Reloq-C). Sie entwickelt den Eloquence-Klang mit gezielten Aussprachekorrekturen, Unicode-Unterstützung und zusätzlichen Klangmöglichkeiten weiter. NVDA ist die erste Anbindung und dient derzeit zum Prüfen der Sprachausgabe. Derselbe Kern ist auch für Android mit ARM64 oder x86-64 und für Windows SAPI5 verfügbar.
+Das NVDA-Add-on des Projekts [ReLoq C](https://github.com/hozosch/Reloq-C) entwickelt den Eloquence-Klang mit gezielten Aussprachekorrekturen, Unicode-Unterstützung und zusätzlichen Klangmöglichkeiten weiter. NVDA ist die erste Anbindung und dient derzeit zum Prüfen der Sprachausgabe. Derselbe Kern ist auch für Android mit ARM64 oder x86-64 und für Windows SAPI5 verfügbar.
 
 ## Installieren und auswählen
 
@@ -86,10 +86,10 @@ Benötigt wird NVDA ab 2026.1 mit einem 64-Bit-Prozess. Das Paket enthält eine 
 
 1. Lade eine `.nvda-addon`-Datei aus den [Releases](https://github.com/hozosch/Reloq-C/releases), sobald dort ein Paket angeboten wird.
 2. Öffne die Datei mit NVDA, bestätige die Installation und starte NVDA neu.
-3. Drücke **NVDA+Strg+S**, wähle **Eloquence C** und bestätige.
+3. Drücke **NVDA+Strg+S**, wähle **ReLoq C** und bestätige.
 4. Wähle in den NVDA-Einstellungen unter **Sprachausgabe** die gewünschte Sprache und Stimme.
 
-Beim ersten Start übernimmt Eloquence C die NVDA-Sprache, sofern sie
+Beim ersten Start übernimmt ReLoq C die NVDA-Sprache, sofern sie
 unterstützt wird. Eine gespeicherte Sprachwahl hat Vorrang.
 
 Die ZIP-Datei des Repository-Quellcodes ist kein installierbares Add-on. Weitere Bedienungshinweise bietet das [NVDA-Benutzerhandbuch](https://download.nvaccess.org/documentation/de/userGuide.html).
@@ -136,13 +136,13 @@ Die folgenden Optionen befinden sich in den Sprachausgaben-Einstellungen:
 
 **Weicher Modus** senkt ab 16 kHz die Präsenz stimmhafter Anteile bei etwa 3 bis 4 kHz und lässt ab 22 kHz die zusätzliche Richness weg. Er reduziert außerdem die Behauchung stimmhafter Laute und ist zunächst ausgeschaltet.
 
-Unter **NVDA-Einstellungen → Eloquence C → Genaue Grundtonhöhe** kann die Grundtonhöhe zusätzlich als ganze Zahl in Hertz angegeben werden. Aktiviere dazu **Grundtonhöhe in Hertz verwenden**, gib den Wert ein und wähle **OK** oder **Übernehmen**. Die normale NVDA-Stimmhöhe behält ihre ECI-Skala von 0 bis 100. Wird dieser Regler verändert, schaltet Eloquence mit einer Ansage zurück auf die ECI-Skala; der Hertz-Wert bleibt für eine spätere erneute Aktivierung gespeichert. Stimmen- und Sprachwechsel behalten die aktivierte Hertz-Vorgabe bei. Bei Betonung 0 lässt sich die Grundtonhöhe gut überprüfen; Tonsprachen können weiterhin sprachliche Tonverläufe verwenden.
+Unter **NVDA-Einstellungen → ReLoq C → Genaue Grundtonhöhe** kann die Grundtonhöhe zusätzlich als ganze Zahl in Hertz angegeben werden. Aktiviere dazu **Grundtonhöhe in Hertz verwenden**, gib den Wert ein und wähle **OK** oder **Übernehmen**. Die normale NVDA-Stimmhöhe behält ihre ECI-Skala von 0 bis 100. Wird dieser Regler verändert, schaltet Eloquence mit einer Ansage zurück auf die ECI-Skala; der Hertz-Wert bleibt für eine spätere erneute Aktivierung gespeichert. Stimmen- und Sprachwechsel behalten die aktivierte Hertz-Vorgabe bei. Bei Betonung 0 lässt sich die Grundtonhöhe gut überprüfen; Tonsprachen können weiterhin sprachliche Tonverläufe verwenden.
 
-Unter **NVDA-Einstellungen → Eloquence C → Genaue Sprechgeschwindigkeit** kann die Geschwindigkeit alternativ als ganze Zahl von 1 bis 6000 Wörtern pro Minute eingegeben werden. Die normale NVDA-Geschwindigkeit bleibt als eigener Wert erhalten. Wird der normale Regler oder die Geschwindigkeitsverstärkung verändert, schaltet Eloquence mit einer Ansage auf die normale Skala zurück; der WPM-Wert bleibt gespeichert. Die tatsächliche Wortzahl hängt von Sprache, Text und Pausen ab.
+Unter **NVDA-Einstellungen → ReLoq C → Genaue Sprechgeschwindigkeit** kann die Geschwindigkeit alternativ als ganze Zahl von 1 bis 6000 Wörtern pro Minute eingegeben werden. Die normale NVDA-Geschwindigkeit bleibt als eigener Wert erhalten. Wird der normale Regler oder die Geschwindigkeitsverstärkung verändert, schaltet Eloquence mit einer Ansage auf die normale Skala zurück; der WPM-Wert bleibt gespeichert. Die tatsächliche Wortzahl hängt von Sprache, Text und Pausen ab.
 
 Hertz und WPM ändern die laufende Sprachausgabe bereits im Dialog. **Übernehmen** oder **OK** speichert die aktuellen Werte; **Abbrechen** stellt den zuletzt übernommenen Zustand wieder her.
 
-Unter **NVDA-Einstellungen → Eloquence C → Equalizer** kann die Klangfarbe optional mit Tiefen, Mitten und Höhen von jeweils -12 bis +12 dB verändert werden. Die Voreinstellungen „Ausgewogen“, „Warm“, „Hell“ und „Sanft“ dienen als Ausgangspunkt. Sobald ein Band geändert wird, entsteht eine benutzerdefinierte Einstellung, die auch beim Wechsel zu einer Voreinstellung erhalten bleibt. Die Änderungen sind sofort hörbar und folgen ebenfalls Übernehmen, OK und Abbrechen. Der Equalizer ist zunächst ausgeschaltet; ausgeschaltet bleibt die Ausgabe unverändert. „Ausgewogen“ setzt die drei einfachen Bereiche auf null, lässt aber erweiterte Filter aktiv. Unter „Erweiterte Filter“ lassen sich fünf Filter einzeln aktivieren und mit Frequenz (1–24000 Hz), Verstärkung (-12 bis +12 dB) und Bandbreite (10–400 Prozent einer Oktave) einstellen. 100 Prozent entspricht einer Oktave. Frequenzen ab der halben Abtastrate sind ohne Wirkung, bleiben aber gespeichert. Der Pegel wird nur begrenzt, wenn das bearbeitete Signal sonst übersteuern würde.
+Unter **NVDA-Einstellungen → ReLoq C → Equalizer** kann die Klangfarbe optional mit Tiefen, Mitten und Höhen von jeweils -12 bis +12 dB verändert werden. Die Voreinstellungen „Ausgewogen“, „Warm“, „Hell“ und „Sanft“ dienen als Ausgangspunkt. Sobald ein Band geändert wird, entsteht eine benutzerdefinierte Einstellung, die auch beim Wechsel zu einer Voreinstellung erhalten bleibt. Die Änderungen sind sofort hörbar und folgen ebenfalls Übernehmen, OK und Abbrechen. Der Equalizer ist zunächst ausgeschaltet; ausgeschaltet bleibt die Ausgabe unverändert. „Ausgewogen“ setzt die drei einfachen Bereiche auf null, lässt aber erweiterte Filter aktiv. Unter „Erweiterte Filter“ lassen sich fünf Filter einzeln aktivieren und mit Frequenz (1–24000 Hz), Verstärkung (-12 bis +12 dB) und Bandbreite (10–400 Prozent einer Oktave) einstellen. 100 Prozent entspricht einer Oktave. Frequenzen ab der halben Abtastrate sind ohne Wirkung, bleiben aber gespeichert. Der Pegel wird nur begrenzt, wenn das bearbeitete Signal sonst übersteuern würde.
 
 **ECI-Tags verarbeiten** ist zunächst ausgeschaltet. Eingeschaltet können unterstützte Backtick-Befehle im Text Aussprache, Buchstabierung, Betonung, Stimmparameter, Stimmen und Sprachen steuern. Für gewöhnliches Lesen ist die Option nicht erforderlich. Eigene Aussprachewörterbücher können Ausspracheangaben unabhängig von dieser Einstellung enthalten.
 
@@ -160,7 +160,7 @@ Emoji-Namen werden beim normalen Lesen und bei der Zeichennavigation in der gew�
 
 ## Aussprachewörterbücher
 
-Wähle zuerst Eloquence C als aktive Sprachausgabe. Öffne dann **NVDA-Einstellungen → Eloquence C**.
+Wähle zuerst ReLoq C als aktive Sprachausgabe. Öffne dann **NVDA-Einstellungen → ReLoq C**.
 
 Mit **Gemeinschaftswörterbücher für die Aussprache verwenden** ergänzt du Deutsch und US-Englisch um Einträge aus [eigencrow/IBMTTSDictionaries](https://github.com/eigencrow/IBMTTSDictionaries). Die Option ist zunächst ausgeschaltet. **Wörterbücher jetzt aktualisieren** prüft den aktuellen Zweig `master`; eine neue vollständige Version wird im Hintergrund übernommen. Für diese Aktualisierung wird Internet benötigt.
 

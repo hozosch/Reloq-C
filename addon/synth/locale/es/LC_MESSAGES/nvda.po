@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&Añadir…"
@@ -192,18 +192,18 @@ msgstr "Editar diccionario de NVDA…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "La versión %s de Eloquence C está disponible. ¿Descargarla e instalarla?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "La versión %s de ReLoq C está disponible. ¿Descargarla e instalarla?"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: prueba de persa y pinglish"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: prueba de persa y pinglish"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: quince variantes de idioma"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: quince variantes de idioma"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Los archivos de Eloquence se guardan con Aceptar o Aplicar. Las importaciones y ediciones de NVDA se aplican inmediatamente."
@@ -409,8 +409,8 @@ msgstr "¿Eliminar esta copia importada? El diccionario original se conservará.
 msgid "Rou&ghness"
 msgstr "&Aspereza"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Primero selecciona Eloquence C como sintetizador."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Primero selecciona ReLoq C como sintetizador."
 
 msgid "Shorten pa&uses"
 msgstr "Acortar &pausas:"

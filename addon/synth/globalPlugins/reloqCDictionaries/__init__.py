@@ -130,7 +130,7 @@ class EqualizerFiltersDialog(wx.Dialog):
 
 
 class EloquenceSettingsPanel(SettingsPanel):
-    title = _("Eloquence C")
+    title = _("ReLoq C")
 
     def makeSettings(self, content):
         from synthDrivers.reloqC._reloq_languages import LANGUAGES, LANGUAGE_DISPLAY_ORDER
@@ -263,7 +263,7 @@ class EloquenceSettingsPanel(SettingsPanel):
             0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.status = wx.StaticText(self, label=_(
             "Own entries override community entries. Original files are kept unchanged.")
-            if self.synth else _("Select Eloquence C as the synthesizer first."))
+            if self.synth else _("Select ReLoq C as the synthesizer first."))
         content.Add(self.status, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         row = wx.BoxSizer(wx.HORIZONTAL)
         self.update = wx.Button(self, label=_("&Update dictionaries now"))
@@ -854,7 +854,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._offered.add(update.identity)
         settings['lastOffered'] = update.identity
         result = gui.messageBox(
-            _("Eloquence C version %s is available. Download and install it?") % update.version,
+            _("ReLoq C version %s is available. Download and install it?") % update.version,
             _("Add-on updates"), wx.YES_NO | wx.ICON_QUESTION, parent=gui.mainFrame)
         if result != wx.YES or self._closed:
             return

@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: el\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: el\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&Προσθήκη…"
@@ -192,18 +192,18 @@ msgstr "Επεξεργασία λεξικού NVDA…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "Η έκδοση %s του Eloquence C είναι διαθέσιμη. Να γίνει λήψη και εγκατάσταση;"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "Η έκδοση %s του ReLoq C είναι διαθέσιμη. Να γίνει λήψη και εγκατάσταση;"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: δοκιμή περσικών και Pinglish"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: δοκιμή περσικών και Pinglish"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: δεκαπέντε γλωσσικές παραλλαγές"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: δεκαπέντε γλωσσικές παραλλαγές"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Τα αρχεία Eloquence αποθηκεύονται με OK ή Εφαρμογή. Οι εισαγωγές και αλλαγές του NVDA εφαρμόζονται αμέσως."
@@ -409,8 +409,8 @@ msgstr "Να αφαιρεθεί αυτό το εισαχθέν αντίγραφ�
 msgid "Rou&ghness"
 msgstr "&Τραχύτητα"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Επιλέξτε πρώτα το Eloquence C ως συνθέτη."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Επιλέξτε πρώτα το ReLoq C ως συνθέτη."
 
 msgid "Shorten pa&uses"
 msgstr "Συντόμευση &παύσεων:"

@@ -1,4 +1,4 @@
-# Eloquence C – user guide
+# ReLoq C – user guide
 
 ## Version 2.2.2
 
@@ -40,7 +40,7 @@ CamelCase words and plural acronyms are handled more reliably, while pronunciati
 
 In Brazilian Portuguese, 12 and 19 use their usual vowels within larger numbers as well. ECI inflection commands use the same intonation as the corresponding setting.
 
-The Eloquence C NVDA settings category can optionally split unfamiliar English words, irrespective of capitalization. It is off by default and applies to American and British English. Fully capitalized words keep Eloquence's own spelling when the engine spells them; others can still be segmented. Known words and dictionary entries are preserved where possible; unfamiliar names and foreign words can still be misidentified.
+The ReLoq C NVDA settings category can optionally split unfamiliar English words, irrespective of capitalization. It is off by default and applies to American and British English. Fully capitalized words keep Eloquence's own spelling when the engine spells them; others can still be segmented. Known words and dictionary entries are preserved where possible; unfamiliar names and foreign words can still be misidentified.
 
 The separate **Split camel-case words (all languages)** option inserts word boundaries at internal capitals, for example `myWord` and `HTTPServer`. It is initially off. When enabled, **Give dictionaries priority over camel case** appears immediately below it and is checked by default. Clear it to split recognized camel-case words before applying whole-word entries; native Eloquence dictionaries can still pronounce their individual parts. NVDA's own built-in speech dictionary may split camel case independently of this setting.
 
@@ -78,7 +78,7 @@ The German E-I glide defaults to opening 85, backness 45 and softness 45. German
 
 English clock times such as `13:28:25` keep the ordinary hours/minutes reading and append “and twenty five seconds”. One second uses the singular; fractional seconds remain in the normal number reader. This applies to US and British English in the native core, including NVDA and other ECI clients. Source indices remain attached to their original text positions.
 
-Eloquence C is the NVDA add-on from [ReLoq C](https://github.com/hozosch/Reloq-C). It develops the familiar Eloquence sound with pronunciation corrections, Unicode support and additional voice controls. NVDA is the first integration and current speech testing platform. The same engine is also available for Android on ARM64 and x86-64, and for Windows SAPI5.
+The NVDA add-on from [ReLoq C](https://github.com/hozosch/Reloq-C) develops the familiar Eloquence sound with pronunciation corrections, Unicode support and additional voice controls. NVDA is the first integration and current speech testing platform. The same engine is also available for Android on ARM64 and x86-64, and for Windows SAPI5.
 
 ## Install and select
 
@@ -86,10 +86,10 @@ You need NVDA 2026.1 or later in a 64-bit process. The package contains a Window
 
 1. Download a `.nvda-addon` file from [Releases](https://github.com/hozosch/Reloq-C/releases) when a package is available there.
 2. Open it with NVDA, confirm installation and restart NVDA.
-3. Press **NVDA+Control+S**, choose **Eloquence C** and confirm.
+3. Press **NVDA+Control+S**, choose **ReLoq C** and confirm.
 4. Choose a language and voice in NVDA's **Speech** settings.
 
-On first use, Eloquence C selects NVDA's language when supported. A saved
+On first use, ReLoq C selects NVDA's language when supported. A saved
 language selection takes precedence.
 
 The repository source ZIP is not an installable add-on. See the [NVDA user guide](https://download.nvaccess.org/documentation/en/userGuide.html) for general NVDA instructions.
@@ -136,13 +136,13 @@ These controls are in NVDA's Speech settings:
 
 **Mellow mode** softens voiced presence around 3–4 kHz at sample rates of 16 kHz and above and omits the added richness from 22 kHz. It also reduces breathiness during voicing and is off by default.
 
-Under **NVDA settings → Eloquence C → Exact base pitch**, enable **Use base pitch in hertz**, enter a whole number, and choose **OK** or **Apply**. NVDA's regular pitch slider retains the 0–100 ECI scale. Changing that slider switches back to the ECI scale with an announcement; the Hertz value is retained for later. Voice and language changes preserve an active Hertz baseline. Inflection 0 is useful for checking the pitch; tonal languages can retain their linguistic contours.
+Under **NVDA settings → ReLoq C → Exact base pitch**, enable **Use base pitch in hertz**, enter a whole number, and choose **OK** or **Apply**. NVDA's regular pitch slider retains the 0–100 ECI scale. Changing that slider switches back to the ECI scale with an announcement; the Hertz value is retained for later. Voice and language changes preserve an active Hertz baseline. Inflection 0 is useful for checking the pitch; tonal languages can retain their linguistic contours.
 
-Under **NVDA settings → Eloquence C → Exact speech rate**, the rate can instead be entered as a whole number from 1 to 6000 words per minute. The normal NVDA rate remains a separate saved value. Changing the normal rate slider or rate boost switches back to that scale with an announcement; the WPM value is retained. The actual number of words per minute depends on the language, text and pauses.
+Under **NVDA settings → ReLoq C → Exact speech rate**, the rate can instead be entered as a whole number from 1 to 6000 words per minute. The normal NVDA rate remains a separate saved value. Changing the normal rate slider or rate boost switches back to that scale with an announcement; the WPM value is retained. The actual number of words per minute depends on the language, text and pauses.
 
 Hertz and WPM changes take effect immediately while the dialog is open. **Apply** or **OK** saves the current values; **Cancel** restores the last applied values.
 
-Under **NVDA settings → Eloquence C → Equalizer**, bass, midrange and treble can each be adjusted from -12 to +12 dB. The Balanced, Warm, Bright and Smooth presets are starting points. Changing a band selects the custom setting, which is retained when switching presets. Changes are audible immediately and follow Apply, OK and Cancel. The equalizer is off by default; turning it off leaves the audio unchanged. Balanced sets the three simple bands to zero while leaving any advanced filters active. Advanced filters lets you enable and adjust five independent filters by frequency (1–24000 Hz), gain (-12 to +12 dB), and bandwidth (10–400 percent of an octave). 100 percent is one octave. Frequencies at or above half the sample rate remain saved but are inactive at that rate. The output is limited only when processing would otherwise exceed the PCM range.
+Under **NVDA settings → ReLoq C → Equalizer**, bass, midrange and treble can each be adjusted from -12 to +12 dB. The Balanced, Warm, Bright and Smooth presets are starting points. Changing a band selects the custom setting, which is retained when switching presets. Changes are audible immediately and follow Apply, OK and Cancel. The equalizer is off by default; turning it off leaves the audio unchanged. Balanced sets the three simple bands to zero while leaving any advanced filters active. Advanced filters lets you enable and adjust five independent filters by frequency (1–24000 Hz), gain (-12 to +12 dB), and bandwidth (10–400 percent of an octave). 100 percent is one octave. Frequencies at or above half the sample rate remain saved but are inactive at that rate. The output is limited only when processing would otherwise exceed the PCM range.
 
 **Process ECI tags** is off by default. When enabled, supported backtick commands in text can control pronunciation, spelling, emphasis, voice parameters, voices and languages. This option is not needed for ordinary reading. Pronunciation dictionaries can contain pronunciation annotations independently of this setting.
 
@@ -160,7 +160,7 @@ Emoji names are read in the selected language during ordinary reading and charac
 
 ## Pronunciation dictionaries
 
-Select Eloquence C first, then open **NVDA Settings → Eloquence C**.
+Select ReLoq C first, then open **NVDA Settings → ReLoq C**.
 
 **Use community pronunciation dictionaries** adds German and American English entries from [eigencrow/IBMTTSDictionaries](https://github.com/eigencrow/IBMTTSDictionaries). It is off by default. **Update dictionaries now** checks the current `master` branch and applies a complete update in the background. Updating requires internet access.
 

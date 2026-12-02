@@ -330,7 +330,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert driver._get_language() == "de_DE"
                 assert driver.voice == "1"
                 assert list(driver.availableVoices) == list(map(str, range(1, 9)))
-                assert driver.description == "Eloquence C"
+                assert driver.description == "ReLoq C"
                 assert driver.availableLanguages["de_DE"].displayName == "German"
                 assert isinstance(driver.availableLanguages["de_DE"], sys.modules["synthDriverHandler"].LanguageInfo)
                 assert [v.displayName for v in driver.availableVoices.values()] == [

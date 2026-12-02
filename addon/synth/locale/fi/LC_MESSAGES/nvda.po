@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: fi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: fi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "&Lisää…"
@@ -192,18 +192,18 @@ msgstr "Muokkaa NVDA:n sanastoa…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "Eloquence C:n versio %s on saatavilla. Ladataanko ja asennetaanko se?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "ReLoq C:n versio %s on saatavilla. Ladataanko ja asennetaanko se?"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: persian ja pinglishin testiversio"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: persian ja pinglishin testiversio"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: viisitoista kielimuunnelmaa"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: viisitoista kielimuunnelmaa"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Eloquence-tiedostot tallennetaan OK- tai Käytä-painikkeella. NVDA-tuonnit ja -muokkaukset tulevat heti voimaan."
@@ -409,8 +409,8 @@ msgstr "Poistetaanko tämä tuotu kopio? Alkuperäinen sanasto säilytetään."
 msgid "Rou&ghness"
 msgstr "&Karheus"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "Valitse ensin Eloquence C puhesyntetisaattoriksi."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "Valitse ensin ReLoq C puhesyntetisaattoriksi."
 
 msgid "Shorten pa&uses"
 msgstr "Lyhennä &taukoja:"

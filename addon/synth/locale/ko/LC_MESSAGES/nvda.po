@@ -1,7 +1,7 @@
 # Translations reuse ReLoq C platform UI wording and standard locale names.
 # Current messages are translated; native-speaker review is still needed.
 msgid ""
-msgstr "Project-Id-Version: Eloquence C 1.4.1\nLanguage: ko\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: ReLoq C 1.4.1\nLanguage: ko\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 msgid "&Add file…"
 msgstr "추가(&A)…"
@@ -192,18 +192,18 @@ msgstr "NVDA 사전 편집…"
 msgid "Eloquence"
 msgstr "Eloquence"
 
-msgid "Eloquence C"
-msgstr "Eloquence C"
+msgid "ReLoq C"
+msgstr "ReLoq C"
 
 #, python-format
-msgid "Eloquence C version %s is available. Download and install it?"
-msgstr "Eloquence C 버전 %s을 사용할 수 있습니다. 다운로드하여 설치할까요?"
+msgid "ReLoq C version %s is available. Download and install it?"
+msgstr "ReLoq C 버전 %s을 사용할 수 있습니다. 다운로드하여 설치할까요?"
 
-msgid "Eloquence C: Persian and Pinglish test"
-msgstr "Eloquence C: 페르시아어 및 핑글리시 테스트"
+msgid "ReLoq C: Persian and Pinglish test"
+msgstr "ReLoq C: 페르시아어 및 핑글리시 테스트"
 
-msgid "Eloquence C: fifteen language variants"
-msgstr "Eloquence C: 15가지 언어 변형"
+msgid "ReLoq C: fifteen language variants"
+msgstr "ReLoq C: 15가지 언어 변형"
 
 msgid "Eloquence files are saved with OK or Apply. NVDA imports and edits take effect immediately."
 msgstr "Eloquence 파일은 확인 또는 적용을 눌러 저장합니다. NVDA 사전 가져오기와 편집은 즉시 적용됩니다."
@@ -409,8 +409,8 @@ msgstr "가져온 이 복사본을 제거할까요? 원본 사전은 유지됩�
 msgid "Rou&ghness"
 msgstr "거친 정도(&G)"
 
-msgid "Select Eloquence C as the synthesizer first."
-msgstr "먼저 Eloquence C를 음성 합성기로 선택하세요."
+msgid "Select ReLoq C as the synthesizer first."
+msgstr "먼저 ReLoq C를 음성 합성기로 선택하세요."
 
 msgid "Shorten pa&uses"
 msgstr "쉼 줄이기(&U):"
