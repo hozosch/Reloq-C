@@ -42,7 +42,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             from config.featureFlagEnums import SayAllReadingUnitFlag
             from speech.sayAll import CURSOR, SayAllHandler
             self.api,self.speech,self.handler,self.cursor=api,speech,SayAllHandler,CURSOR
-            config.conf['speech']['sayAllReadingUnit']=FeatureFlag(SayAllReadingUnitFlag.PARAGRAPH,
+            config.conf['speech']['sayAllReadingUnit']=FeatureFlag(SayAllReadingUnitFlag.SENTENCE,
                                                                    SayAllReadingUnitFlag.SENTENCE)
             nvwave.WavePlayer=self.player
             reloq.SynthDriver._make_player=staticmethod(self.player)
@@ -52,8 +52,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self.synth.language='de_DE'
             original=self.synth._transport.submit
             def submit(parts,**kwargs):
-                self.records.append([{'type':type(p).__name__, 'text':getattr(p,'text',p if isinstance(p,str) else None),
-                                      'language':getattr(p,'language',None), 'index':getattr(p,'value',None)} for p in parts])
+                row=[{'type':type(p).__name__, 'text':getattr(p,'text',p if isinstance(p,str) else None),
+                      'language':getattr(p,'language',None), 'index':getattr(p,'value',None)} for p in parts]
+                if any(p['text'] for p in row): self.records.append(row)
                 return original(parts,**kwargs)
             self.synth._transport.submit=submit
             self.frame=wx.Frame(None,title='ReLoq paragraph diagnostic')
