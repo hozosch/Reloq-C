@@ -1,5 +1,9 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.3.1
+
+Bei der Einstellung **Nur am Textende** bleiben Pausen vor einem Sprachwechsel innerhalb derselben Ausgabe erhalten. Das Linux-Modul für Speech Dispatcher kann Wörterbücher aktualisieren und lädt sie danach bei der nächsten Ausgabe neu.
+
 ## Version 2.3.0
 
 Der neue gemeinsame Schieber **Tonhöhenabsenkung (%)** legt die maximale satzweite Absenkung fest. 100 erhält die ursprüngliche Absenkung, 4 entspricht der bisherigen deutschen Einstellung und 0 verhindert die satzweite Absenkung. Bei Chinesisch und Japanisch hat der Schieber keine Wirkung. Die Einstellung bleibt für andere Sprachen gespeichert. Der englische k-Laut nach s und die englischen Silbengrenzen entsprechen wieder Version 2.1.3.

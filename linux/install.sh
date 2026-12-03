@@ -89,6 +89,7 @@ if (( uninstall )); then
         [[ -n ${path} ]] && rm -f -- "${path}"
     done < "${record}"
     rm -f -- "${record}"
+    rm -f -- "${shareDir}/dictionaries/.reloq-community-baseline.json"
     rmdir -- "${shareDir}/dictionaries" "${shareDir}/licenses" "${shareDir}" "${includeDir}" 2>/dev/null || true
     printf 'ReLoq C was removed. Your %s/reloq.conf was kept.\n' "${moduleConfigDir}"
     printf '%s\n' 'Restart Speech Dispatcher when convenient: killall speech-dispatcher'
@@ -114,11 +115,32 @@ put() { # mode source destination
 
 put 755 "${here}/sd_reloq" "${moduleDir}/sd_reloq"
 put 755 "${here}/reloq-speechd-enable" "${binDir}/reloq-speechd-enable"
+put 755 "${here}/reloq-dictionaries-update" "${binDir}/reloq-dictionaries-update"
+put 644 "${here}/_reloq_dictionaries.py" "${binDir}/_reloq_dictionaries.py"
+# Keep the prior bundle's identity when upgrading before the first manual
+# refresh. This lets the updater recognize unchanged community files.
+if [[ -f ${binDir}/reloq-dictionaries-bundled.json &&
+      ! -e ${shareDir}/dictionaries/.reloq-community-baseline.json ]] &&
+   ! cmp -s -- "${binDir}/reloq-dictionaries-bundled.json" "${here}/reloq-dictionaries-bundled.json"; then
+    install -D -m 644 -- "${binDir}/reloq-dictionaries-bundled.json" \
+        "${shareDir}/dictionaries/.reloq-community-baseline.json"
+fi
+put 644 "${here}/reloq-dictionaries-bundled.json" "${binDir}/reloq-dictionaries-bundled.json"
+put 644 "${here}/reloq-dictionaries-2.3.0.json" "${binDir}/reloq-dictionaries-2.3.0.json"
 put 755 "${here}/libreloq_eci.so" "${libDir}/libreloq_eci.so"
 put 644 "${here}/include/eci.h" "${includeDir}/eci.h"
 put 644 "${here}/include/reloq_eci.h" "${includeDir}/reloq_eci.h"
 for file in "${here}"/dictionaries/*; do
-    put 644 "${file}" "${shareDir}/dictionaries/${file##*/}"
+    destination=${shareDir}/dictionaries/${file##*/}
+    if [[ -e ${destination} || -L ${destination} ]]; then
+        # A package upgrade must not replace locally edited pronunciation
+        # data. Retain ownership of files from a previous installation only.
+        if [[ -f ${record} ]] && grep -Fxq -- "${destination}" "${record}"; then
+            installed+=("${destination}")
+        fi
+    else
+        put 644 "${file}" "${destination}"
+    fi
 done
 for file in "${here}"/licenses/*; do
     put 644 "${file}" "${shareDir}/licenses/${file##*/}"
@@ -140,3 +162,8 @@ printf '%s\n' '' \
     '  spd-say -o reloq "Hello from ReLoq C"' \
     'Optional pronunciation dictionaries: see DictionaryDirectory in' \
     "  ${moduleConfigDir}/reloq.conf"
+if [[ ${mode} == user ]]; then
+    printf 'Update dictionaries later with: %q --user\n' "${binDir}/reloq-dictionaries-update"
+else
+    printf 'Update dictionaries later with: sudo %q --system --prefix %q\n' "${binDir}/reloq-dictionaries-update" "${prefix}"
+fi

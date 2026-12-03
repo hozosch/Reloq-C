@@ -296,6 +296,7 @@ SPEECHD_MODULEDIR ?= $(or $(shell pkg-config --variable=modulebindir speech-disp
 SPEECHD_CONFDIR ?= /etc/speech-dispatcher/modules
 USER_MODULEDIR ?= $(HOME)/.local/libexec/speech-dispatcher-modules
 USER_CONFDIR ?= $(or $(XDG_CONFIG_HOME),$(HOME)/.config)/speech-dispatcher/modules
+USER_BINDIR ?= $(HOME)/.local/bin
 
 build/posix/speechd_reloq.o: ../speechd/reloq.c ../speechd/spd_audio.h ../vendor/speechd-module/spd_module_main.h ../include/reloq_eci.h
 	@mkdir -p $(dir $@)
@@ -317,6 +318,10 @@ speechd-install: sd_reloq
 	install -D -m 755 sd_reloq $(DESTDIR)$(SPEECHD_MODULEDIR)/sd_reloq
 	test -e $(DESTDIR)$(SPEECHD_CONFDIR)/reloq.conf || install -D -m 644 ../speechd/reloq.conf $(DESTDIR)$(SPEECHD_CONFDIR)/reloq.conf
 	install -D -m 755 ../speechd/reloq-speechd-enable $(DESTDIR)$(PREFIX)/bin/reloq-speechd-enable
+	install -D -m 755 ../linux/reloq-dictionaries-update $(DESTDIR)$(PREFIX)/bin/reloq-dictionaries-update
+	install -D -m 644 ../nvda/_reloq_dictionaries.py $(DESTDIR)$(PREFIX)/bin/_reloq_dictionaries.py
+	install -D -m 644 ../data/community/manifest.json $(DESTDIR)$(PREFIX)/bin/reloq-dictionaries-bundled.json
+	install -D -m 644 ../linux/community-2.3.0.json $(DESTDIR)$(PREFIX)/bin/reloq-dictionaries-2.3.0.json
 
 # Without root. Speech Dispatcher only discovers modules in its system
 # directory, so reloq-speechd-enable registers this one in the user's
@@ -324,6 +329,10 @@ speechd-install: sd_reloq
 speechd-install-user: sd_reloq
 	install -D -m 755 sd_reloq $(USER_MODULEDIR)/sd_reloq
 	test -e $(USER_CONFDIR)/reloq.conf || install -D -m 644 ../speechd/reloq.conf $(USER_CONFDIR)/reloq.conf
+	install -D -m 755 ../linux/reloq-dictionaries-update $(USER_BINDIR)/reloq-dictionaries-update
+	install -D -m 644 ../nvda/_reloq_dictionaries.py $(USER_BINDIR)/_reloq_dictionaries.py
+	install -D -m 644 ../data/community/manifest.json $(USER_BINDIR)/reloq-dictionaries-bundled.json
+	install -D -m 644 ../linux/community-2.3.0.json $(USER_BINDIR)/reloq-dictionaries-2.3.0.json
 	../speechd/reloq-speechd-enable --module $(USER_MODULEDIR)/sd_reloq --module-config $(USER_CONFDIR)/reloq.conf
 
 # The ECI library and its header for other Linux programs.

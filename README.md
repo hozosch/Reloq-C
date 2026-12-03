@@ -4,6 +4,7 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
+**2.3.1** keeps final-only pause shortening across language changes within one utterance and adds dictionary updates for the Linux Speech Dispatcher module.
 **2.3.0** adds a shared pitch-decline slider. The default 100 retains the original decline; 4 matches the earlier German option. Chinese and Japanese keep their native contours regardless of this setting. English s+k and syllable boundaries return to their 2.1.3 behavior, while the 2.2.1 vowel corrections are retained.
 **2.1.3** improves German compound boundaries and pronunciations of “wächst” and related forms, and Greek pronunciation of English phrases and symbol names.
 **2.1.2** improves the sound of English “sh” before “r” and the schwa in transitions such as “Iowa awaits”.
@@ -31,7 +32,7 @@ The [latest release](https://github.com/hozosch/Reloq-C/releases/latest) provide
 | Linux Speech Dispatcher | `-linux-x64-*.tar.gz` | x86-64, glibc 2.35+, Speech Dispatcher 0.11+ |
 | Linda on Linux | `-synth-linux-x64-*.nvda-addon` | x86-64, glibc 2.35+ and Linda |
 
-Release **2.3.0** updates existing Windows and Android installations. For Linux installation instructions, see the [Linux guide](linux/README.md). If you are upgrading directly from the published 1.1 NVDA or Android package, consult the [1.1.1 transition notes](docs/releases/1.1.1.md) for the one-time identity change. See the [2.3.0 release notes](docs/releases/2.3.0.md) for this update. Source archives are for developers and are not installable packages.
+Release **2.3.1** updates existing Windows and Android installations. For Linux installation instructions, see the [Linux guide](linux/README.md). If you are upgrading directly from the published 1.1 NVDA or Android package, consult the [1.1.1 transition notes](docs/releases/1.1.1.md) for the one-time identity change. See the [2.3.1 release notes](docs/releases/2.3.1.md) for this update. Source archives are for developers and are not installable packages.
 
 ## Current features
 
@@ -58,7 +59,7 @@ The synthesizer is listed as **ReLoq C**. It requires NVDA 2026.1 or later in a 
 
 Install the `.nvda-addon` file from [Releases](https://github.com/hozosch/Reloq-C/releases) with NVDA, restart NVDA and press **NVDA+Control+S** to select **ReLoq C**. Choose your language and voice in NVDA's Speech settings. The ReLoq settings category manages dictionaries and offers automatic and manual package update checks.
 
-To update the pronunciation dictionaries, select ReLoq C as the synthesizer and open **NVDA Settings → ReLoq C → Pronunciation dictionaries**. Choose the dictionary source, select **Apply** if you changed it, and then choose **Update dictionaries now**. This refreshes that source's `master` branch and is separate from add-on updates. Android and SAPI5 also offer dictionary updates in their settings. The Speech Dispatcher module reads local dictionary files and does not itself download updates.
+To update the pronunciation dictionaries, select ReLoq C as the synthesizer and open **NVDA Settings → ReLoq C → Pronunciation dictionaries**. Choose the dictionary source, select **Apply** if you changed it, and then choose **Update dictionaries now**. This refreshes that source's `master` branch and is separate from add-on updates. Android and SAPI5 also offer dictionary updates in their settings. For Speech Dispatcher, run `reloq-dictionaries-update` to update the locally installed dictionaries; the module reloads them on the next utterance.
 
 The [English user guide](docs/USER-GUIDE.en.md) and [German user guide](docs/USER-GUIDE.de.md) cover languages, settings and dictionaries.
 

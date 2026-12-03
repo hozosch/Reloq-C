@@ -1,0 +1,96 @@
+name: Test NVDA 2.3.1 dev1 pause boundaries
+on:
+  push:
+    branches: [codex/test-231-dev1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  addon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 46894615647
+          github-token: ${{ github.token }}
+          path: data/community
+      - name: Install translation compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gettext
+      - name: Extract the exact released 2.3.0 engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.3.0 --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.3.0.nvda-addon' --dir previous
+          echo 'a93879ae003edf666d57107fe500231f19a3b4943ac87d285337b60bc746d7cb  previous/reloq-c-synth-x64-2.3.0.nvda-addon' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile('previous/reloq-c-synth-x64-2.3.0.nvda-addon') as addon:
+              assert addon.testzip() is None
+              Path('eci/eci.dll').write_bytes(addon.read('synthDrivers/reloqC/eci.dll'))
+          PY
+      - name: Build and verify the test add-on
+        run: |
+          export RELOQ_BUILD_EPOCH="$(date +%s)"
+          python3 addon/test_release_translations.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import addon_output, addon_version, build
+          build(addon_output(addon_version(), 'windows'), Path('eci/eci.dll'), refresh_dictionaries=False)
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.3.1-dev1.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reloq-231-dev1-nvda
+          path: dist/reloq-c-synth-x64-2.3.1-dev1.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: addon
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: reloq-231-dev1-nvda
+          path: candidate
+      - name: Test language changes and preserved original pauses
+        shell: pwsh
+        run: |
+          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.3.1-dev1.nvda-addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll','candidate')"
+          if ($LASTEXITCODE -ne 0) { throw 'Test core extraction failed' }
+          $dll=(Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_pause_language_segments.py --library $dll
+          if ($LASTEXITCODE -ne 0) { throw 'Language-boundary pause regression' }
+          $env:PYTHONPATH='addon;nvda'
+          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.3.1-dev1.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - name: Test actual NVDA 2026.3.2
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA hash mismatch' }
+          $portable=Join-Path $pwd 'portable-nvda'
+          $installer=(Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p=Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable installation failed' }
+          python -B addon/test_nvda_real_settings.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.3.1-dev1.nvda-addon --work settings-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA settings regression' }

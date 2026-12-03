@@ -8,6 +8,7 @@ switched on, and must load them without a warning.
 """
 
 import argparse
+import importlib.machinery
 import os
 from pathlib import Path
 import subprocess
@@ -41,6 +42,8 @@ def main():
         with tarfile.open(archive) as tar:
             names = set(tar.getnames())
             for name in ("install.sh", "sd_reloq", "libreloq_eci.so", "reloq.conf", "reloq-speechd-enable",
+                         "reloq-dictionaries-update", "_reloq_dictionaries.py", "reloq-dictionaries-bundled.json",
+                         "reloq-dictionaries-2.3.0.json",
                          "README.md", "include/reloq_eci.h", "dictionaries/ENUmain.dic",
                          "dictionaries/DEURoot.dic", "licenses/OpenEVV-LICENSE.txt"):
                 assert f"{top}/{name}" in names, name
@@ -68,10 +71,15 @@ def main():
         module_config = config_root / "modules/reloq.conf"
         dictionaries = home / ".local/share/reloq-c/dictionaries"
         for path in (module, module_config, home / ".local/lib/libreloq_eci.so",
-                     home / ".local/bin/reloq-speechd-enable", dictionaries / "ENUmain.dic",
+                     home / ".local/bin/reloq-speechd-enable", home / ".local/bin/reloq-dictionaries-update",
+                     home / ".local/bin/_reloq_dictionaries.py", dictionaries / "ENUmain.dic",
                      home / ".local/include/reloq-c/reloq_eci.h"):
             assert path.is_file(), path
         assert os.access(module, os.X_OK)
+        updater_path = home / ".local/bin/reloq-dictionaries-update"
+        result = subprocess.run([str(updater_path), "--help"], env=environment,
+                                capture_output=True, text=True, timeout=30)
+        assert result.returncode == 0 and '--directory' in result.stdout, result.stdout + result.stderr
         text = module_config.read_text()
         assert f"#DictionaryDirectory {dictionaries}\n" in text, text
         speechd_conf = (config_root / "speechd.conf").read_text()
@@ -84,6 +92,25 @@ def main():
         try:
             audio, _, _, event = process.speak("The installed voice speaks.")
             assert event == "702 END" and audio
+            before, _, _, event = process.speak("Unigram")
+            assert event == "702 END" and before
+            process.set(language="de-DE", synthesis_voice="NULL")
+            before_de, _, _, event = process.speak("TestEintrag")
+            assert event == "702 END" and before_de
+            print("linux package: update dictionaries without interrupting the module", flush=True)
+            from test_dictionaries import Server
+            server = Server()
+            server.data['ENUmain.dic'] += b'\nUnigram\t`[.1tEst]\n'
+            server.data['DEUmain.dic'] += b'\nTestEintrag\t`[.1haUs]\n'
+            updater = importlib.machinery.SourceFileLoader('installed_dictionary_updater', str(updater_path)).load_module()
+            result = updater.update(dictionaries, home / '.cache/reloq-test', fetch=server)
+            assert {'ENUmain.dic', 'DEUmain.dic'} <= set(result['updated']), result
+            after_update = (dictionaries / 'ENUmain.dic').read_bytes()
+            after_de, _, _, event = process.speak('TestEintrag')
+            assert event == '702 END' and after_de and after_de != before_de, 'German dictionary was not reloaded'
+            process.set(language="en-US", synthesis_voice="NULL")
+            after, _, _, event = process.speak('Unigram')
+            assert event == '702 END' and after and after != before, 'English dictionary was not reloaded'
         finally:
             assert process.close() == 0
         errors = process.process.stderr.read().decode("utf-8", "replace")
@@ -95,6 +122,7 @@ def main():
                                 capture_output=True, text=True, timeout=120)
         assert result.returncode == 0 and "Kept your existing" in result.stdout, result.stdout + result.stderr
         assert module_config.read_text() == edited
+        assert (dictionaries / 'ENUmain.dic').read_bytes() == after_update, 'upgrade replaced updated data'
         assert (config_root / "speechd.conf").read_text().count('AddModule "reloq"') == 1
 
         print("linux package: removal", flush=True)

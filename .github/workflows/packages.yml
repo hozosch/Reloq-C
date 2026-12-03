@@ -80,6 +80,7 @@ jobs:
         run: |
           python3 -B nvda/test_dictionary_manager.py
           python3 -B nvda/test_dictionary_update_ui.py
+          python3 -B linux/test_dictionary_update.py
       - uses: actions/download-artifact@v8
         with:
           name: dictionary-snapshot
@@ -157,6 +158,7 @@ jobs:
           python3 -B nvda/test_eci_pitch_glide.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_pitch_boundary.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_f0_tag.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_pause_language_segments.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_main_quotes.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_waechst.py --library eci/libreloq_eci.so
@@ -389,7 +391,7 @@ jobs:
           python -c "import zipfile; z=zipfile.ZipFile(r'$addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
           if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
           $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
-          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
+          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_pause_language_segments.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
             python -B $test --library $dll
             if ($LASTEXITCODE -ne 0) { throw "$test failed" }
           }
@@ -625,6 +627,17 @@ jobs:
         run: |
           python3 -B linux/package.py
           python3 -B linux/test_package.py --archive dist/reloq-c-linux-x64-${{ needs.version.outputs.value }}.tar.gz
+      - uses: actions/download-artifact@v8
+        if: startsWith(needs.version.outputs.value, '2.3.1')
+        with:
+          name: linux-archive
+          run-id: 46894615647
+          github-token: ${{ github.token }}
+          path: previous-linux
+      - name: Test dictionary updates after upgrading from 2.3.0
+        if: startsWith(needs.version.outputs.value, '2.3.1')
+        run: |
+          python3 -B linux/test_dictionary_upgrade.py --previous previous-linux/reloq-c-linux-x64-2.3.0.tar.gz --candidate dist/reloq-c-linux-x64-${{ needs.version.outputs.value }}.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: linux-native
