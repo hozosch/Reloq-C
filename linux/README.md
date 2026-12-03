@@ -12,6 +12,7 @@ Both contain the same C engine as the Windows and Android packages, with all fif
 - A 64-bit Intel or AMD processor.
 - The GNU C library 2.35 or later, as in Ubuntu 22.04, Debian 12, Fedora 36 or newer.
 - For the module: Speech Dispatcher 0.11 or later.
+- To update its pronunciation dictionaries: Python 3 and an internet connection.
 - For the add-on: Linda.
 
 ## Speech Dispatcher module
@@ -44,6 +45,15 @@ Settings that Speech Dispatcher does not send, such as the sample rate, pause sh
 
 The community pronunciation dictionaries for German and American English are installed with the module. To use them, remove the `#` before the `DictionaryDirectory` line in `reloq.conf` and restart Speech Dispatcher.
 
+To update these dictionaries from the current community `master` branch, run:
+
+```sh
+~/.local/bin/reloq-dictionaries-update --user  # user installation
+sudo reloq-dictionaries-update --system   # system installation
+```
+
+The command downloads and verifies a complete snapshot before updating the installed files. It preserves volumes you have edited, removed, or supplied yourself and reports their names. It does not enable dictionaries if they are disabled, change a custom `DictionaryDirectory`, or interrupt speech. The running ReLoq 2.3.1 module reloads enabled dictionaries on the next utterance; after upgrading from an older version, first restart Speech Dispatcher so the new module is running. If you use a different dictionary directory, specify it with `--directory PATH`; for a system installation under a nondefault prefix, also pass `--prefix PATH`.
+
 ### How the module is registered
 
 Speech Dispatcher finds a module in its own module directory by itself, as long as `speechd.conf` lists no module explicitly. The first `AddModule` line there turns that discovery off for every module.
@@ -66,7 +76,7 @@ This removes the installed files and the lines `reloq-speechd-enable` added, and
 
 ## Linda add-on
 
-Install `reloq-c-synth-linux-x64-<version>.nvda-addon` as you would any NVDA add-on: open it from Linda's add-on store with **Install from external source**, restart Linda, and select **Eloquence C** with **Linda+Control+S**. The [English user guide](../docs/USER-GUIDE.en.md) applies unchanged.
+Install `reloq-c-synth-linux-x64-<version>.nvda-addon` as you would any NVDA add-on: open it from Linda's add-on store with **Install from external source**, restart Linda, and select **ReLoq C** with **Linda+Control+S**. The [English user guide](../docs/USER-GUIDE.en.md) applies unchanged.
 
 Use the Linux package with Linda: the Windows package carries `eci.dll`, which Linda cannot load. The add-on's update check only offers Linux packages to a Linux installation, and Windows packages to Windows.
 

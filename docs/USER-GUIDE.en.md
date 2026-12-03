@@ -1,5 +1,9 @@
 # ReLoq C – user guide
 
+## Version 2.3.1
+
+With **Only at text end**, pauses before a language change within the same utterance are retained. The Linux Speech Dispatcher module supports dictionary updates and reloads them on the next utterance.
+
 ## Version 2.3.0
 
 The shared **Pitch decline (%)** slider sets the maximum phrase-wide fall: 100 keeps the original decline, 4 matches the former German setting, and 0 stops the phrase-wide decline. Chinese and Japanese keep their original contours at every setting; the stored value still applies to other languages. English k after s and English syllable boundaries return to their 2.1.3 behavior.
