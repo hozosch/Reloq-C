@@ -1,0 +1,35 @@
+name: Validate 2.3.1 dev4 paragraph reading
+on:
+  push:
+    branches: [codex/probe-sayall-paragraph-candidate]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  paragraph:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: reloq-231-dev4-nvda
+          run-id: 47216309241
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Check real NVDA paragraph boundaries
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA hash mismatch' }
+          $portable=Join-Path $pwd 'portable-nvda'
+          $installer=(Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p=Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable installation failed' }
+          python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.3.1-dev4.nvda-addon --plugin addon/test_nvda_sayall_paragraph_candidate_check.py --work paragraph-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA paragraph pause regression' }
