@@ -31,7 +31,7 @@ jobs:
           echo 'a93879ae003edf666d57107fe500231f19a3b4943ac87d285337b60bc746d7cb  previous/reloq-c-synth-x64-2.3.0.nvda-addon' | sha256sum --check
           python3 - <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile
+          from zipfile import ZipFile, ZIP_DEFLATED
           with ZipFile('previous/reloq-c-synth-x64-2.3.0.nvda-addon') as addon:
               assert addon.testzip() is None
               Path('eci/eci.dll').write_bytes(addon.read('synthDrivers/reloqC/eci.dll'))
@@ -47,9 +47,9 @@ jobs:
           from build_synth import addon_output, addon_version, build
           target = addon_output(addon_version(), 'windows')
           build(target, Path('eci/eci.dll'), refresh_dictionaries=False)
-          from zipfile import ZipFile
+          from zipfile import ZipFile, ZIP_DEFLATED
           with ZipFile(target, 'a') as package:
-              package.write('addon/synth/globalPlugins/reloqCPauseProbe.py', 'globalPlugins/reloqCPauseProbe.py')
+              package.write('addon/synth/globalPlugins/reloqCPauseProbe.py', 'globalPlugins/reloqCPauseProbe.py', compress_type=ZIP_DEFLATED)
           PY
           for language in en de; do
             PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.3.1-dev2.nvda-addon"))' "$language"
