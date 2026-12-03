@@ -145,11 +145,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self.synth.language = 'de_DE'
             self.synth.voiceTags = False
             original = self.synth._transport.submit
-            def submit(parts):
+            def submit(parts, **kwargs):
                 self.records.append([{'kind':type(item).__name__, 'text':getattr(item,'text',None),
                                       'original':getattr(item,'original',None),
                                       'guarded':getattr(item,'segmentation_guarded',False)} for item in parts])
-                return original(parts)
+                return original(parts, **kwargs)
             self.synth._transport.submit = submit
             own_native = RESULT.parent / 'own-native-DEU.dic'
             own_native.write_bytes(b'TestEintrag\tHaus\n')
