@@ -103,9 +103,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         try:
             focus=self.api.getFocusObject()
             app=getattr(getattr(focus,'appModule',None),'appName','')
-            if 'soffice' not in app.casefold():
+            if 'soffice' not in app.casefold() or 'SymphonyParagraphEditableText' not in repr(focus):
                 self.tries+=1
-                if self.tries>=12:raise RuntimeError('LibreOffice did not receive focus: '+repr(focus))
+                if self.tries>=12:raise RuntimeError('LibreOffice document did not receive focus: '+repr(focus)+' role='+repr(getattr(focus,'role',None)))
                 wx.CallLater(3000,self.wait_for_office);return
             self.focus=repr(focus);self.begin()
         except BaseException:self.fail()
