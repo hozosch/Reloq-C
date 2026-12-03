@@ -24,7 +24,7 @@ class Player:
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def __init__(self):
         super().__init__()
-        self.players=[]; self.records=[]; self.results=[]; self.mode=0
+        self.players=[]; self.records=[]; self.results=[]; self.boundaries=[]; self.mode=0
         wx.CallLater(1600, self.setup)
 
     def fail(self):
@@ -42,6 +42,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             from config.featureFlagEnums import SayAllReadingUnitFlag
             from speech.sayAll import CURSOR, SayAllHandler
             self.api,self.speech,self.handler,self.cursor=api,speech,SayAllHandler,CURSOR
+            from speech.extensions import pre_speech
+            pre_speech.register(self.observe_boundary)
             config.conf['speech']['sayAllReadingUnit']=FeatureFlag(SayAllReadingUnitFlag.SENTENCE,
                                                                    SayAllReadingUnitFlag.SENTENCE)
             nvwave.WavePlayer=self.player
@@ -63,11 +65,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             wx.CallLater(2500,self.begin)
         except BaseException:self.fail()
 
+    def observe_boundary(self, speechSequence, **kwargs):
+        try:
+            if not self.handler.isRunning(): return
+            names = [getattr(x, '_name', '') for x in speechSequence if getattr(x, '_name', '')]
+            if 'say-all:lineReached' not in names: return
+            active = self.handler._getActiveSayAll()
+            reader = active.reader
+            probe = reader.copy(); probe.collapse(end=True)
+            import textInfos
+            moved = probe.move(textInfos.UNIT_CHARACTER, 1, endPoint='end')
+            pending = self.handler.speechWithoutPausesInstance._pendingSpeechSequence
+            self.boundaries.append({'callbacks': names, 'nextChar': probe.text if moved else None,
+                                    'hasMore': bool(moved), 'pending': [x for x in pending if isinstance(x,str)]})
+        except Exception as e: self.boundaries.append({'error':repr(e)})
+
     def begin(self):
         try:
             self.speech.cancelSpeech()
             self.control.SetFocus();self.control.SetInsertionPoint(0)
-            self.records=[]
+            self.records=[]; self.boundaries=[]
             for player in self.players: player.data.clear()
             self.synth.pauseMode=str(self.mode)
             focus=self.api.getCaretObject()
@@ -79,7 +96,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def finish_case(self):
         try:
             self.results.append({'mode':self.mode,'focus':self.focus,'jobs':self.records,
-                                 'audio_bytes':sum(len(p.data) for p in self.players),
+                                 'boundaries':self.boundaries[:10], 'audio_bytes':sum(len(p.data) for p in self.players),
                                  'running':self.handler.isRunning()})
             if not self.records: raise AssertionError('no say-all speech reached the driver')
             self.handler.stop();self.speech.cancelSpeech()
