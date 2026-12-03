@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import subprocess
 import traceback
+import threading
+import time
 import zipfile
 import globalPluginHandler
 import wx
@@ -12,16 +14,32 @@ RESULT = Path(os.environ['RELOQ_SEGMENTATION_PROBE_RESULT'])
 PARAS = ('Erster Satz. Zweiter Satz. Dritter Satz.', 'Vierter Satz. Fünfter Satz. Letzter Satz.')
 
 class Player:
-    def __init__(self): self.data=bytearray()
+    def __init__(self, rate=22050):
+        self.data=bytearray();self.rate=rate;self.cv=threading.Condition();self.queue=[];self.until=0.;self.closed=False
+        threading.Thread(target=self.worker,daemon=True).start()
     def feed(self,data,size=None,onDone=None):
         if callable(size) and onDone is None: onDone=size
-        self.data.extend(data)
-        if onDone:onDone()
-    def idle(self):pass
-    def sync(self):pass
-    def stop(self):pass
+        with self.cv:
+            self.data.extend(data);self.until=max(time.monotonic(),self.until)+len(data)/(2*self.rate)
+            self.queue.append((self.until,onDone));self.cv.notify_all()
+    def worker(self):
+        while True:
+            with self.cv:
+                while not self.queue and not self.closed:self.cv.wait()
+                if self.closed:return
+                delay=self.queue[0][0]-time.monotonic()
+                if delay>0:self.cv.wait(delay);continue
+                _,callback=self.queue.pop(0);self.cv.notify_all()
+            if callback:callback()
+    def idle(self):
+        with self.cv:
+            while self.queue and not self.closed:self.cv.wait()
+    def sync(self):self.idle()
+    def stop(self):
+        with self.cv:self.queue.clear();self.until=0.;self.cv.notify_all()
     def pause(self,switch):pass
-    def close(self):pass
+    def close(self):
+        with self.cv:self.closed=True;self.cv.notify_all()
 
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def __init__(self):
@@ -31,7 +49,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         RESULT.write_text(json.dumps({'ok':False,'error':traceback.format_exc(),
                                       'cases':self.results},ensure_ascii=False),encoding='utf8')
     def player(self,*args,**kwargs):
-        p=Player();self.players.append(p);return p
+        p=Player(args[0] if args and isinstance(args[0],int) and args[0]>1000 else kwargs.get('samplesPerSec',22050));self.players.append(p);return p
     def setup(self):
         try:
             import api,config,nvwave,speech,synthDriverHandler
@@ -42,7 +60,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self.api,self.speech,self.handler,self.cursor=api,speech,SayAllHandler,CURSOR
             config.conf['speech']['sayAllReadingUnit']=FeatureFlag(SayAllReadingUnitFlag.PARAGRAPH,
                                                                    SayAllReadingUnitFlag.SENTENCE)
-            config.conf['speech']['autoLanguageSwitching']=False
+            config.conf['speech']['autoLanguageSwitching']=True
             nvwave.WavePlayer=self.player;reloq.SynthDriver._make_player=staticmethod(self.player)
             speech.cancelSpeech()
             if not synthDriverHandler.setSynth('reloqC'):raise RuntimeError('synth selection failed')
@@ -104,7 +122,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def start_sayall(self):
         try:
             self.handler.readText(self.cursor.CARET,startedFromScript=True)
-            wx.CallLater(6000,self.finish_case)
+            wx.CallLater(16000,self.finish_case)
         except BaseException:self.fail()
     def finish_case(self):
         try:
