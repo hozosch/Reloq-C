@@ -1,0 +1,33 @@
+name: Diagnose NVDA paragraph say-all pauses
+on:
+  push:
+    branches: [codex/probe-sayall-paragraph-231]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download the released ReLoq and NVDA
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.3.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.3.0.nvda-addon' --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'ReLoq 2.3.0 download failed' }
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA hash mismatch' }
+          $portable = Join-Path $pwd 'portable-nvda'
+          $installer = (Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'Portable NVDA installation failed' }
+      - name: Observe real paragraph say-all in both pause modes
+        shell: pwsh
+        run: |
+          python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-2.3.0.nvda-addon --plugin addon/test_nvda_sayall_diagnostic.py --work sayall-diagnostic
+          if ($LASTEXITCODE -ne 0) { throw 'Say-all diagnostic failed' }
