@@ -28,6 +28,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <spd_module_main.h>
@@ -124,6 +127,16 @@ typedef struct {
 } TextBuffer;
 
 static ECIHand engines[LANGUAGE_COUNT];
+/* The updater atomically replaces this marker after all verified volumes
+ * have been installed. Each cached language handle reloads on its next use. */
+typedef struct {
+    dev_t device;
+    ino_t inode;
+    off_t size;
+    struct timespec modified;
+    int present;
+} DictionaryRevision;
+static DictionaryRevision dictionaryRevisions[LANGUAGE_COUNT];
 static int available[LANGUAGE_COUNT];
 static size_t currentLanguage = SIZE_MAX;
 static short *audioFrame;
@@ -411,12 +424,55 @@ static int ECICALL on_message(ECIHand handle, int message, int parameter,
     return eciDataProcessed;
 }
 
+static DictionaryRevision dictionary_revision(void)
+{
+    DictionaryRevision revision = {0};
+    static const char suffix[] = "/.reloq-community-baseline.json";
+    struct stat status;
+    size_t length;
+    char *path;
+
+    if (!config.dictionaryDirectory)
+        return revision;
+    length = strlen(config.dictionaryDirectory);
+    if (length > SIZE_MAX - sizeof suffix || !(path = malloc(length + sizeof suffix)))
+        return revision;
+    memcpy(path, config.dictionaryDirectory, length);
+    memcpy(path + length, suffix, sizeof suffix);
+    if (!stat(path, &status) && S_ISREG(status.st_mode)) {
+        revision.device = status.st_dev;
+        revision.inode = status.st_ino;
+        revision.size = status.st_size;
+        revision.modified = status.st_mtim;
+        revision.present = 1;
+    }
+    free(path);
+    return revision;
+}
+
+static int dictionary_revision_changed(DictionaryRevision old, DictionaryRevision now)
+{
+    return now.present && (!old.present || old.device != now.device ||
+        old.inode != now.inode || old.size != now.size ||
+        old.modified.tv_sec != now.modified.tv_sec ||
+        old.modified.tv_nsec != now.modified.tv_nsec);
+}
+
 static ECIHand open_engine(size_t language)
 {
     ECIHand handle;
+    DictionaryRevision revision = dictionary_revision();
 
-    if (engines[language])
+    if (engines[language]) {
+        if (dictionary_revision_changed(dictionaryRevisions[language], revision)) {
+            if (eciSetDictionaryPath(engines[language], config.dictionaryDirectory))
+                dictionaryRevisions[language] = revision;
+            else
+                warn("updated dictionaries in %s could not be loaded; retaining the previous set",
+                     config.dictionaryDirectory);
+        }
         return engines[language];
+    }
     handle = eciNewEx(languages[language].id);
     if (!handle)
         return NULL;
@@ -437,10 +493,13 @@ static ECIHand open_engine(size_t language)
         eciDelete(handle);
         return NULL;
     }
-    if (config.dictionaryDirectory
-        && !eciSetDictionaryPath(handle, config.dictionaryDirectory))
-        warn("dictionaries in %s could not be loaded; speaking without them",
-             config.dictionaryDirectory);
+    if (config.dictionaryDirectory) {
+        if (!eciSetDictionaryPath(handle, config.dictionaryDirectory))
+            warn("dictionaries in %s could not be loaded; speaking without them",
+                 config.dictionaryDirectory);
+        else
+            dictionaryRevisions[language] = revision;
+    }
     engines[language] = handle;
     debug_log("opened %s", languages[language].locale);
     return handle;

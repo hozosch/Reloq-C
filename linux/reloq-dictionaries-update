@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Update the optional Speech Dispatcher dictionaries from community master."""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+from _reloq_dictionaries import FILES, REPOSITORY, SHA, _blob, fetch_master, validate_snapshot
+
+
+BASELINE = '.reloq-community-baseline.json'
+VOLUMES = tuple(name for name in FILES if name.endswith('.dic'))
+HELPER_DIR = Path(__file__).resolve().parent
+REFERENCES = (HELPER_DIR / 'reloq-dictionaries-bundled.json',
+              HELPER_DIR / 'reloq-dictionaries-2.3.0.json')
+
+
+def known_blobs(path):
+    """Accept only known community manifest shapes, never paths from the file."""
+    try:
+        value = json.loads(path.read_text(encoding='utf-8'))
+        if (value.get('repository', '').lower() != REPOSITORY.lower() or
+                value.get('branch') != 'master' or
+                not SHA.fullmatch(value.get('commit', '')) or
+                set(value.get('files', {})) != set(FILES)):
+            return {}
+        result = {name: value['files'][name]['sha'] for name in FILES}
+        if not all(isinstance(sha, str) and SHA.fullmatch(sha) for sha in result.values()):
+            return {}
+        return result
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
+def file_identity(path):
+    try:
+        st = path.lstat()
+    except FileNotFoundError:
+        return None
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_mode)
+
+
+def update(destination, cache, references=REFERENCES, *, fetch=None):
+    """Download and verify first; replace only unmodified community volumes."""
+    destination, cache = Path(destination), Path(cache)
+    cache.mkdir(parents=True, exist_ok=True)
+    lock_name = hashlib.sha256(os.fsencode(str(destination.absolute()))).hexdigest()
+    with (cache / (lock_name + '.lock')).open('a+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        options = {'fetch': fetch} if fetch is not None else {}
+        snapshot = fetch_master(cache / 'snapshots', publish=False, **options)
+        latest = validate_snapshot(snapshot)
+        # A previous installation, the installed bundle, and the published
+        # 2.3.0 snapshot can all be valid starting points after an upgrade.
+        known = {name: {latest['files'][name]['sha']} for name in FILES}
+        for path in (*references, destination / BASELINE):
+            for name, sha in known_blobs(Path(path)).items():
+                known[name].add(sha)
+
+        if destination.exists() and not destination.is_dir():
+            raise ValueError(f'not a dictionary directory: {destination}')
+        destination.mkdir(parents=True, exist_ok=True)
+        empty = not any((destination / name).exists() or (destination / name).is_symlink()
+                        for name in VOLUMES)
+        changes, skipped, unchanged = [], [], []
+        for name in VOLUMES:
+            path = destination / name
+            identity = file_identity(path)
+            if identity is None:
+                if empty:
+                    changes.append((name, None))
+                else:
+                    skipped.append(name)  # Do not recreate a removed volume.
+                continue
+            if not stat.S_ISREG(identity[-1]):
+                skipped.append(name)
+                continue
+            data = path.read_bytes()
+            digest = _blob(data)
+            if digest == latest['files'][name]['sha']:
+                unchanged.append(name)
+            elif digest in known[name]:
+                changes.append((name, identity))
+            else:
+                skipped.append(name)  # An edited or unknown volume is yours.
+
+        metadata = destination / BASELINE
+        if metadata.is_symlink():
+            raise ValueError(f'dictionary baseline must not be a symbolic link: {metadata}')
+        metadata_identity = file_identity(metadata)
+        with tempfile.TemporaryDirectory(prefix='.reloq-update-', dir=destination) as folder:
+            stage = Path(folder)
+            for name, _ in changes:
+                shutil.copyfile(snapshot / name, stage / name)
+                os.chmod(stage / name, 0o644)
+            (stage / BASELINE).write_text(json.dumps(latest, indent=2) + '\n', encoding='utf-8')
+            os.chmod(stage / BASELINE, 0o644)
+            planned = changes + [(BASELINE, metadata_identity)]
+            # Stage all data before changing any installed file. Keep copies
+            # until the commit succeeds so ordinary I/O failures can roll back.
+            backups = stage / 'backups'
+            backups.mkdir()
+            for name, identity in planned:
+                if identity is not None:
+                    if not stat.S_ISREG(identity[-1]):
+                        raise ValueError(f'not a regular file: {destination / name}')
+                    shutil.copy2(destination / name, backups / name)
+            applied = []
+            try:
+                for name, identity in planned:
+                    path = destination / name
+                    if file_identity(path) != identity:
+                        raise OSError(f'dictionary changed during update: {path}')
+                    replacement = stage / name
+                    digest = _blob(replacement.read_bytes())
+                    os.replace(replacement, path)
+                    applied.append((name, identity, digest))
+            except BaseException:
+                for name, identity, digest in reversed(applied):
+                    path = destination / name
+                    # Do not overwrite an editor's later change during rollback.
+                    if file_identity(path) is None or path.is_symlink() or _blob(path.read_bytes()) != digest:
+                        continue
+                    if identity is None:
+                        path.unlink()
+                    else:
+                        os.replace(backups / name, path)
+                raise
+        return {'commit': latest['commit'], 'updated': [name for name, _ in changes],
+                'unchanged': unchanged, 'preserved': skipped}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--user', action='store_true', help='update the current user installation')
+    mode.add_argument('--system', action='store_true', help='update the system installation (may need sudo)')
+    parser.add_argument('--prefix', type=Path, default=Path('/usr/local'),
+                        help='system installation prefix (default: /usr/local)')
+    parser.add_argument('--directory', type=Path, help='update a specific DictionaryDirectory')
+    args = parser.parse_args(argv)
+    system = args.system or (not args.user and os.geteuid() == 0)
+    home = Path.home()
+    data = args.prefix / 'share' if system else Path(os.environ.get('XDG_DATA_HOME') or home / '.local/share')
+    destination = args.directory or data / 'reloq-c/dictionaries'
+    cache = Path(os.environ.get('XDG_CACHE_HOME') or home / '.cache') / 'reloq-c/dictionary-updates'
+    try:
+        result = update(destination, cache)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f'Dictionary update failed: {error}', file=sys.stderr)
+        print('The previously installed dictionaries remain available.', file=sys.stderr)
+        return 1
+    print(f"Community master: {result['commit']}")
+    print(f'Dictionary directory: {destination}')
+    print(f"Updated: {len(result['updated'])}; unchanged: {len(result['unchanged'])}.")
+    if result['preserved']:
+        print('Preserved edited, unknown or removed files: ' + ', '.join(result['preserved']))
+    print('ReLoq C 2.3.1 or later reloads enabled dictionaries on the next utterance.')
+    print('If an older Speech Dispatcher module is still running, restart it after upgrading.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

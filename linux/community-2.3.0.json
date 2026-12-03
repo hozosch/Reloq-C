@@ -1,0 +1,35 @@
+{
+  "repository": "eigencrow/IBMTTSDictionaries",
+  "branch": "master",
+  "commit": "887204c9107adf1b390ac544bd6c0968cdb06175",
+  "files": {
+    "DEUmain.dic": {
+      "sha": "fb8c156bbd28f1dceeed53e2527ed5e0370c6fa7",
+      "size": 917
+    },
+    "DEURoot.dic": {
+      "sha": "a3dd101862ff7c70376ba6a617b8103a6ef2a75f",
+      "size": 3533
+    },
+    "DEUabbr.dic": {
+      "sha": "e6bf1e8cd1a40845c0bf6866d1fe03ed6596be8b",
+      "size": 254
+    },
+    "ENUmain.dic": {
+      "sha": "b7b04898ae5084b7bfd69fb4d309c3b0c86796f1",
+      "size": 28489
+    },
+    "ENURoot.dic": {
+      "sha": "44421fb9a3f47ee6324c21ad04390fd4a0cb5eee",
+      "size": 2277301
+    },
+    "ENUabbr.dic": {
+      "sha": "edfdaa94d633a08fe57d63dbd12294a1f40f6450",
+      "size": 1489
+    },
+    "LICENSE.md": {
+      "sha": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+      "size": 7048
+    }
+  }
+}

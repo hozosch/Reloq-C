@@ -23,9 +23,9 @@ def N_(message: str) -> str:
     return message
 
 if __package__:
-    from ._reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS
+    from ._reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
 else:
-    from _reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS
+    from _reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
 
 
 def speech_has_context(parts):
@@ -316,6 +316,7 @@ class LanguageEngine:
 
     def speak(self, parts, on_pcm, on_index, *, reset_cancellation=True):
         self._assert_owner()
+        parts = tuple(parts)
         in_context = speech_has_context(parts)
         # Validate all selections before any speech escapes this job.
         for part in parts:
@@ -326,8 +327,17 @@ class LanguageEngine:
         key = self._home
         pending = []
         prosody = {}
+        # Native handles render one language run at a time. An intermediate
+        # run is not the end of the NVDA utterance, even when it ends in a
+        # full stop. Remember whether a later run actually contains text.
+        later_text = [False] * (len(parts) + 1)
+        for i in range(len(parts) - 1, -1, -1):
+            part = parts[i]
+            source = (part if isinstance(part, str) else part.text if isinstance(part, EciText) and
+                      not part.is_control else part.original if isinstance(part, EciCapitalWord) else '')
+            later_text[i] = later_text[i + 1] or bool(source.strip())
 
-        def flush():
+        def flush(continuing=False):
             if self._cancelled.is_set():
                 return False
             if not pending:
@@ -344,7 +354,18 @@ class LanguageEngine:
                               replace(part, source_in_context=True) if isinstance(part, EciText) and
                               part.text and not part.is_control and not part.character_mode else part
                               for part in chunk)
-            result = engine.speak(chunk, on_pcm, on_index)
+            # Mode 1 belongs to the whole utterance, not each temporary
+            # language handle. Restore it even on cancellation or failure.
+            suppress_tail_cut = continuing and self._parameters.get(PAUSE_MODE, 0) == 1
+            if suppress_tail_cut:
+                engine.set_parameter(PAUSE_MODE, 0)
+                self._engine_parameters[key[0]][PAUSE_MODE] = 0
+            try:
+                result = engine.speak(chunk, on_pcm, on_index)
+            finally:
+                if suppress_tail_cut:
+                    engine.set_parameter(PAUSE_MODE, 1)
+                    self._engine_parameters[key[0]][PAUSE_MODE] = 1
             # Handles are per language. Carry the last accepted glide tag to
             # other and future handles after its audio has actually rendered.
             tagged = any((isinstance(part, EciText) and '`vfg' in part.text) or
@@ -356,12 +377,12 @@ class LanguageEngine:
             return result and not self._cancelled.is_set()
 
         try:
-            for part in parts:
+            for position, part in enumerate(parts):
                 if isinstance(part, EciLanguage):
                     next_key = self._key(part.language, part.voice)
                     if next_key == key:
                         continue
-                    if not flush():
+                    if not flush(continuing=later_text[position + 1]):
                         return False
                     key = next_key
                     # Capital/spelling pitch remains active across a real

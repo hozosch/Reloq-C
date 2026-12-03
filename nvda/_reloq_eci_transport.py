@@ -50,6 +50,7 @@ class _Job:
     generation: int
     parts: tuple[str | EciIndex | EciPitch | EciLanguage, ...]
     finish_sequence: bool
+    preserve_final_pause: bool = False
     queued_at: float = field(default_factory=time.monotonic)
 
 
@@ -287,7 +288,7 @@ class EciTextTransport:
         _log.error("direct ECI transport failed", exc_info=error)
 
     def submit(self, parts: Sequence[str | EciIndex | EciPitch | EciLanguage], *,
-               finish_sequence: bool = True) -> int:
+               finish_sequence: bool = True, preserve_final_pause: bool = False) -> int:
         snapshot = tuple(parts)
         if not all(isinstance(item, (str, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord)) for item in snapshot):
             raise TypeError("expected text, index, prosody or language parts")
@@ -297,7 +298,7 @@ class EciTextTransport:
             self._number += 1
             number = self._number
             self._jobs.append(_Job(number, self._generation, snapshot,
-                                   finish_sequence))
+                                   finish_sequence, preserve_final_pause))
             self._condition.notify_all()
             return number
 
@@ -691,7 +692,17 @@ class EciTextTransport:
                 self._add_marker(job.generation, "index", index)
 
         try:
-            completed = engine.speak(job.parts, on_pcm, on_index)
+            # A say-all chunk is not the text end if NVDA already knows that
+            # more text follows. This override belongs only to this job and
+            # never changes the user's persistent pause setting.
+            preserve = job.preserve_final_pause and self._pause_mode == 1
+            if preserve:
+                engine.set_parameter(PAUSE_MODE, 0)
+            try:
+                completed = engine.speak(job.parts, on_pcm, on_index)
+            finally:
+                if preserve:
+                    engine.set_parameter(PAUSE_MODE, 1)
             if not self._is_current(job.generation):
                 return
             if not completed:
