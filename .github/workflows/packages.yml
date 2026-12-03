@@ -81,6 +81,7 @@ jobs:
           python3 -B nvda/test_dictionary_manager.py
           python3 -B nvda/test_dictionary_update_ui.py
           python3 -B linux/test_dictionary_update.py
+          python3 -B addon/test_sayall_pause_boundary.py
       - uses: actions/download-artifact@v8
         with:
           name: dictionary-snapshot
@@ -159,6 +160,7 @@ jobs:
           python3 -B nvda/test_eci_pitch_boundary.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_f0_tag.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_pause_language_segments.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_sayall_pause.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_main_quotes.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_waechst.py --library eci/libreloq_eci.so
@@ -391,7 +393,7 @@ jobs:
           python -c "import zipfile; z=zipfile.ZipFile(r'$addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
           if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
           $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
-          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_pause_language_segments.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
+          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_pause_language_segments.py','nvda/test_eci_sayall_pause.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
             python -B $test --library $dll
             if ($LASTEXITCODE -ne 0) { throw "$test failed" }
           }
@@ -581,6 +583,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA early startup probe failed' }
           python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin addon/test_nvda_real_dictionary_feedback_plugin.py --work dictionary-feedback-results
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA dictionary feedback probe failed' }
+      - name: Verify continuous-reading pauses in real NVDA
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda-sayall'
+          $installer = (Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          foreach ($unit in @('sentence','paragraph')) {
+            python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin "addon/test_nvda_sayall_${unit}_plugin.py" --work "sayall-${unit}-results"
+            if ($LASTEXITCODE -ne 0) { throw "Real NVDA $unit say-all pause probe failed" }
+          }
   # Linux packages, verified alongside the other release candidates.
   linux:
     needs: [version, dictionaries]

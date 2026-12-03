@@ -2,7 +2,7 @@
 
 ## Version 2.3.1
 
-With **Only at text end**, pauses before a language change within the same utterance are retained. The Linux Speech Dispatcher module supports dictionary updates and reloads them on the next utterance.
+With **Only at text end**, sentence pauses are retained while continuous reading has more text, as are pauses before a language change within the same utterance. The Linux Speech Dispatcher module supports dictionary updates and reloads them on the next utterance.
 
 ## Version 2.3.0
 

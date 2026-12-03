@@ -4,7 +4,7 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
-**2.3.1** keeps final-only pause shortening across language changes within one utterance and adds dictionary updates for the Linux Speech Dispatcher module.
+**2.3.1** preserves internal pauses during continuous reading and language changes when shortening only at the text end, and adds dictionary updates for the Linux Speech Dispatcher module.
 **2.3.0** adds a shared pitch-decline slider. The default 100 retains the original decline; 4 matches the earlier German option. Chinese and Japanese keep their native contours regardless of this setting. English s+k and syllable boundaries return to their 2.1.3 behavior, while the 2.2.1 vowel corrections are retained.
 **2.1.3** improves German compound boundaries and pronunciations of “wächst” and related forms, and Greek pronunciation of English phrases and symbol names.
 **2.1.2** improves the sound of English “sh” before “r” and the schwa in transitions such as “Iowa awaits”.

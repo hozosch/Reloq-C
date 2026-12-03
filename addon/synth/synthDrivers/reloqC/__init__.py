@@ -46,7 +46,8 @@ from ._reloq_wordseg import (WordSegmenter, dictionary_keys, split_camel, protec
                              builtin_acronym)
 from ._reloq_languages import (GERMAN, LANGUAGES, LANGUAGE_ALIASES, LANGUAGE_DISPLAY_ORDER, LanguageEngine, language_for,
                                ACOUSTIC_CLOCK_BITS, ACOUSTIC_CLOCK_DEFAULT, ACOUSTIC_CLOCK_MAX)
-from ._speech_tags import EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand, protect_sequence, register_remote_commands
+from ._speech_tags import (EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand,
+                           SayAllContinuation, say_all_continues, protect_sequence, register_remote_commands)
 
 
 # The Windows package carries eci.dll; the Linux package for Linda carries the
@@ -313,7 +314,7 @@ class SynthDriver(BaseSynthDriver):
     # Translators: Name in NVDA's synthesizer selection dialog.
     description = _("ReLoq C")
     supportedCommands = {IndexCommand, CharacterModeCommand, PitchCommand, RateCommand,
-                         VolumeCommand, LangChangeCommand, EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand}
+                         VolumeCommand, LangChangeCommand, EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand, SayAllContinuation}
     supportedNotifications = {synthIndexReached, synthDoneSpeaking}
     supportedSettings = (
         BaseSynthDriver.LanguageSetting(),
@@ -486,6 +487,8 @@ class SynthDriver(BaseSynthDriver):
         from synthDriverHandler import getSynth
         if getSynth() is not self:
             return sequence
+        if self._pauseMode == "1" and say_all_continues(sequence):
+            sequence = [SayAllContinuation(), *sequence]
         earcons_padding = _earcons_appended_space(sequence)
         needs_processing = (earcons_padding or self._voiceTags or self._wordSegmentation or self._camelCase or
                             self._imported_dictionaries.records or
@@ -1608,6 +1611,7 @@ class SynthDriver(BaseSynthDriver):
             self._show_dictionary_startup_error()
 
     def speak(self, speechSequence):
+        preserve_final_pause = any(isinstance(item, SayAllContinuation) for item in speechSequence)
         with self._submit_lock:
             if self._terminating:
                 return
@@ -1651,7 +1655,7 @@ class SynthDriver(BaseSynthDriver):
                 if value != old:
                     self._transport.set_parameter(parameter, int(value))
             self._applied_segmentation = wanted
-            self._transport.submit(parts)
+            self._transport.submit(parts, preserve_final_pause=preserve_final_pause)
 
     def cancel(self):
         with self._submit_lock:

@@ -2,7 +2,7 @@
 
 ## Version 2.3.1
 
-Bei der Einstellung **Nur am Textende** bleiben Pausen vor einem Sprachwechsel innerhalb derselben Ausgabe erhalten. Das Linux-Modul für Speech Dispatcher kann Wörterbücher aktualisieren und lädt sie danach bei der nächsten Ausgabe neu.
+Bei der Einstellung **Nur am Textende** bleiben Satzpausen beim fortlaufenden Lesen erhalten, solange weiterer Text folgt. Auch Pausen vor einem Sprachwechsel innerhalb derselben Ausgabe bleiben erhalten. Das Linux-Modul für Speech Dispatcher kann Wörterbücher aktualisieren und lädt sie danach bei der nächsten Ausgabe neu.
 
 ## Version 2.3.0
 

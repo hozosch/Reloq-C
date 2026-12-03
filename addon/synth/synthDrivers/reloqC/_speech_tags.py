@@ -45,6 +45,70 @@ class CapitalWordCommand(SynthCommand):
         return f"CapitalWordCommand({self.original!r}, {self.segmented!r})"
 
 
+class SayAllContinuation(SynthCommand):
+    """The current NVDA reading chunk is followed by more document text."""
+
+
+def say_all_continues(sequence):
+    """Check the reading cursor while NVDA is preparing this exact chunk.
+
+    NVDA converts its callbacks into indexes before the synth sees them.
+    Examine the original callback and a copy of the reading cursor here;
+    never move the user's caret or retain any document text.
+    """
+    if not any(getattr(item, "_name", None) == "say-all:lineReached" for item in sequence):
+        return False
+    try:
+        import textInfos
+        from speech.sayAll import SayAllHandler
+        if SayAllHandler is None or not SayAllHandler.isRunning():
+            return False
+        active = SayAllHandler._getActiveSayAll()
+        reader = getattr(active, "reader", None)
+        if reader is None:
+            return False
+        pending = SayAllHandler.speechWithoutPausesInstance._pendingSpeechSequence
+        if any(isinstance(item, str) and item.strip() for item in pending):
+            return True
+        cursor = reader.copy()
+        cursor.collapse(end=True)
+        # Some text controls report a movable final paragraph mark forever.
+        # Compare with the real document end as well when the control offers
+        # it, rather than mistaking that phantom mark for further content.
+        try:
+            document_end = reader.obj.makeTextInfo(textInfos.POSITION_ALL)
+            document_end.collapse(end=True)
+        except (AttributeError, LookupError, NotImplementedError, RuntimeError, TypeError, ValueError):
+            document_end = None
+        # Skip trailing whitespace so the real final sentence can still use
+        # the user's requested shortened tail. Bound work on the UI thread.
+        for _ in range(256):
+            if document_end is not None:
+                try:
+                    if cursor.compareEndPoints(document_end, "endToEnd") >= 0:
+                        return False
+                except (AttributeError, LookupError, NotImplementedError, RuntimeError, TypeError, ValueError):
+                    document_end = None
+            before = cursor.copy()
+            if cursor.move(textInfos.UNIT_CHARACTER, 1, endPoint="end") <= 0:
+                return False
+            try:
+                if cursor.compareEndPoints(before, "endToEnd") <= 0:
+                    return False
+            except (AttributeError, NotImplementedError):
+                pass
+            text = cursor.text
+            if text and not text.isspace():
+                return True
+            cursor.collapse(end=True)
+        # Unusually long whitespace is not enough evidence of text ending.
+        return True
+    except Exception:
+        # A third-party TextInfo may not support lookahead; keep existing
+        # behavior rather than interrupting reading.
+        return False
+
+
 def register_remote_commands():
     """Let NVDA Remote reconstruct our commands when ReLoq is on both ends.
 
@@ -53,7 +117,7 @@ def register_remote_commands():
     dictionary words. Do not replace another add-on's registered class.
     """
     commands = importlib.import_module("speech.commands")
-    for command in (EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand):
+    for command in (EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand, SayAllContinuation):
         existing = getattr(commands, command.__name__, None)
         if existing is None:
             setattr(commands, command.__name__, command)
