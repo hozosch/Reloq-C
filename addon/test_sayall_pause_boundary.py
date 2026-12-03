@@ -32,7 +32,7 @@ class SayAllPauseBoundaryTests(unittest.TestCase):
         commands.SynthCommand = type('SynthCommand', (), {})
         commands.CharacterModeCommand = type('CharacterModeCommand', (commands.SynthCommand,), {})
         sayall = types.ModuleType('speech.sayAll')
-        textinfos = types.ModuleType('textInfos'); textinfos.UNIT_CHARACTER = 'character'
+        textinfos = types.ModuleType('textInfos'); textinfos.UNIT_CHARACTER = 'character'; textinfos.POSITION_ALL = 'all'
         cls.modules = {'speech': speech, 'speech.commands': commands,
                        'speech.sayAll': sayall, 'textInfos': textinfos}
         cls.sayall = sayall
@@ -72,6 +72,23 @@ class SayAllPauseBoundaryTests(unittest.TestCase):
     def test_invalid_text_info_never_interrupts_speech(self):
         self.sayall.SayAllHandler = types.SimpleNamespace(isRunning=lambda: True,
             _getActiveSayAll=lambda: types.SimpleNamespace(reader=object()),
+            speechWithoutPausesInstance=types.SimpleNamespace(_pendingSpeechSequence=[]))
+        with mock.patch.dict(sys.modules, self.modules):
+            self.assertFalse(self.tags.say_all_continues([types.SimpleNamespace(_name='say-all:lineReached')]))
+
+    def test_control_with_repeated_end_marker(self):
+        class WanderingTextInfo(TextInfo):
+            @property
+            def obj(self):
+                return types.SimpleNamespace(makeTextInfo=lambda position: WanderingTextInfo(self.document, 0, len(self.document) + 1))
+            def copy(self): return WanderingTextInfo(self.document, self.start, self.end)
+            def move(self, unit, amount, endPoint=None): self.end += 1; return 1
+            @property
+            def text(self):
+                return self.document[self.start:self.end] if self.start < len(self.document) else '\r'
+        reader = WanderingTextInfo('Letzter Satz.', 0, len('Letzter Satz.'))
+        self.sayall.SayAllHandler = types.SimpleNamespace(isRunning=lambda: True,
+            _getActiveSayAll=lambda: types.SimpleNamespace(reader=reader),
             speechWithoutPausesInstance=types.SimpleNamespace(_pendingSpeechSequence=[]))
         with mock.patch.dict(sys.modules, self.modules):
             self.assertFalse(self.tags.say_all_continues([types.SimpleNamespace(_name='say-all:lineReached')]))

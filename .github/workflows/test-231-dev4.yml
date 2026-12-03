@@ -1,0 +1,89 @@
+name: Test NVDA 2.3.1 dev4 say-all boundaries
+on:
+  push:
+    branches: [codex/test-231-dev4]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  addon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: reloq-231-dev3-nvda
+          run-id: 47215733452
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Verify the boundary and update the test add-on
+        run: |
+          python3 -B addon/test_sayall_pause_boundary.py
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json, os, re, time
+          previous = Path('previous/reloq-c-synth-x64-2.3.1-dev3.nvda-addon')
+          target = Path('dist/reloq-c-synth-x64-2.3.1-dev4.nvda-addon')
+          target.parent.mkdir(exist_ok=True)
+          revision = os.environ['GITHUB_SHA']
+          assert re.fullmatch('[a-f0-9]{40}', revision)
+          with ZipFile(previous) as source, ZipFile(target, 'w') as result:
+              assert source.testzip() is None
+              for info in source.infolist():
+                  data = source.read(info)
+                  if info.filename == 'manifest.ini':
+                      data = Path('addon/synth/manifest.ini').read_bytes()
+                      assert b'2.3.1-dev4' in data
+                  elif info.filename == 'synthDrivers/reloqC/_speech_tags.py':
+                      data = Path('addon/synth/synthDrivers/reloqC/_speech_tags.py').read_bytes()
+                  elif info.filename == 'doc/source.json':
+                      metadata = json.loads(data)
+                      metadata.update(source_commit=revision, source_url='https://github.com/hozosch/Reloq-C/tree/'+revision, build_epoch=int(time.time()))
+                      data = (json.dumps(metadata, indent=2)+'\n').encode()
+                  result.writestr(info, data)
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.3.1-dev4.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reloq-231-dev4-nvda
+          path: dist/reloq-c-synth-x64-2.3.1-dev4.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    needs: addon
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: reloq-231-dev4-nvda
+          path: candidate
+      - name: Check native speech and real NVDA sentence reading
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.3.1-dev4.nvda-addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll','candidate')"
+          if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
+          $dll=(Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
+          python -B nvda/test_eci_sayall_pause.py --library $dll
+          if ($LASTEXITCODE -ne 0) { throw 'Native say-all pause regression' }
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA hash mismatch' }
+          $portable=Join-Path $pwd 'portable-nvda'
+          $installer=(Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p=Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable installation failed' }
+          python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.3.1-dev4.nvda-addon --plugin addon/test_nvda_sayall_candidate_check.py --work sayall-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA say-all pause regression' }

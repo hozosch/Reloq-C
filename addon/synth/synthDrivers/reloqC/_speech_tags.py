@@ -72,9 +72,23 @@ def say_all_continues(sequence):
             return True
         cursor = reader.copy()
         cursor.collapse(end=True)
+        # Some text controls report a movable final paragraph mark forever.
+        # Compare with the real document end as well when the control offers
+        # it, rather than mistaking that phantom mark for further content.
+        try:
+            document_end = reader.obj.makeTextInfo(textInfos.POSITION_ALL)
+            document_end.collapse(end=True)
+        except (AttributeError, LookupError, NotImplementedError, RuntimeError, TypeError, ValueError):
+            document_end = None
         # Skip trailing whitespace so the real final sentence can still use
         # the user's requested shortened tail. Bound work on the UI thread.
         for _ in range(256):
+            if document_end is not None:
+                try:
+                    if cursor.compareEndPoints(document_end, "endToEnd") >= 0:
+                        return False
+                except (AttributeError, LookupError, NotImplementedError, RuntimeError, TypeError, ValueError):
+                    document_end = None
             before = cursor.copy()
             if cursor.move(textInfos.UNIT_CHARACTER, 1, endPoint="end") <= 0:
                 return False
