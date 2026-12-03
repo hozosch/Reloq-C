@@ -1,0 +1,35 @@
+name: Recheck SAPI dictionary download
+on:
+  push:
+    branches: [codex/probe-sapi-dictionary-231]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  download:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sapi-native-x64
+          run-id: 47216936120
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Check external API availability
+        shell: pwsh
+        run: |
+          $headers=@{'User-Agent'='ReLoq-C-test'}
+          foreach ($url in @('https://api.github.com/repos/Mohamed00/AltIBMTTSDictionaries/branches/master','https://api.github.com/repos/eigencrow/IBMTTSDictionaries/branches/master')) {
+            try {
+              $reply=Invoke-WebRequest -Uri $url -Headers $headers -UseBasicParsing
+              Write-Output "API status $($reply.StatusCode), remaining $($reply.Headers['x-ratelimit-remaining'])"
+            } catch { Write-Output "API request failed: $($_.Exception.Message)" }
+          }
+      - name: Check the exact release candidate's dictionary updater
+        shell: pwsh
+        run: |
+          $zip = (Get-ChildItem candidate/reloq-c-sapi5-x64-*.zip | Select-Object -First 1).FullName
+          Expand-Archive -Path $zip -DestinationPath test-x64
+          & './test-x64/Test-Dictionary.exe'
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate SAPI dictionary test failed' }
