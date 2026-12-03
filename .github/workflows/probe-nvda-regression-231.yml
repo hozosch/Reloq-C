@@ -1,0 +1,40 @@
+name: Validate the repaired NVDA regression test
+on:
+  push:
+    branches: [codex/probe-nvda-regression-231]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  nvda:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvda-addon
+          run-id: 47216936120
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Run existing real-NVDA regression tests with the corrected probe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.1 --repo nvaccess/nvda --pattern nvda_2026.3.1.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.1.exe -Algorithm SHA256).Hash -ne '6F80A5B0CA720A7D0D314B5BE212F37388BBE81A1107AC3298C1821A1CD3F052') { throw 'NVDA hash mismatch' }
+          $portable=Join-Path $pwd 'portable-nvda'
+          $installer=(Get-Item candidate/nvda_2026.3.1.exe).FullName
+          $p=Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable installation failed' }
+          $addon=(Get-Item candidate/reloq-c-synth-x64-2.3.1.nvda-addon).FullName
+          python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon "$addon" --work segmentation-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA dictionary and segmentation failed' }
+          foreach ($case in @('real_issue40','real_early_start','real_dictionary_feedback')) {
+            python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon "$addon" --plugin "addon/test_nvda_${case}_plugin.py" --work "${case}-results"
+            if ($LASTEXITCODE -ne 0) { throw "Real NVDA $case failed" }
+          }
