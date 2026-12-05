@@ -41,16 +41,20 @@ def reference_phonemes(dll, dialect, text):
         dll.eciDelete(handle)
 
 GERMAN = {
-    'edited_1_file': 'edited 1 file',
-    'edited_eins_file': 'edited eins file',
-    'hat_1_file': 'hat 1 file',
-    'siehe_1_file': 'siehe 1 file',
-    'aus_1_file': 'aus 1 file',
-    'ein_file': '1 file',
-    'eins': '1',
-    'datei': 'geändert 1 Datei',
-    'test_datei': 'Test 1 Datei',
-    'text_wort': 'Text 1 Wort',
+    '1_von_2': '1 von 2',
+    'eins_von_zwei': 'eins von zwei',
+    'eine_von_zwei': 'eine von zwei',
+    'eins_von_2': 'eins von 2',
+    '1_von_zwei': '1 von zwei',
+    '2_von_3': '2 von 3',
+    '1_von_3': '1 von 3',
+    '1_von_20': '1 von 20',
+    'datei_1_von_2': 'Datei 1 von 2',
+    'seite_1_von_2': 'Seite 1 von 2',
+    '1_von_2_punkt': '1 von 2.',
+    '1': '1',
+    'eins': 'eins',
+    'zahl_1': 'Zahl 1',
 }
 ENGLISH = (
     'unsaved project', 'unsaved project - reaper', 'untitled project',
@@ -72,7 +76,7 @@ records = []
 for name, text in GERMAN.items():
     for rate in (8000, 11025):
         for gender in (0, 1):
-            for speed in (75, 98):
+            for speed in (75, 98, 150):
                 for clock in ((0,) if args.engine == 'original' else (0, 1)):
                     path = output / f'{name}-{rate}-{gender}-{speed}-{clock}.wav'
                     row = capture(library, args.engine == 'original', text, speed, path,

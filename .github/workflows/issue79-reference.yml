@@ -1,4 +1,4 @@
-name: Compare issue 79 and German one with 32-bit original
+name: Compare German one of two with 32-bit original
 on:
   push:
     branches: ['codex/observe-issue79-reference-*']
@@ -17,14 +17,14 @@ jobs:
         with:
           python-version: '3.13'
           architecture: x86
-      - name: Download verified ReLoq C 2.3.1 x86
+      - name: Download verified ReLoq C current x86
         uses: actions/download-artifact@v8
         with:
           name: sapi-native-x86
           path: candidate
-          run-id: 47220973857
+          run-id: 47522395823
           github-token: ${{ github.token }}
-      - name: Prepare pinned original and released candidate
+      - name: Prepare pinned original and current candidate
         shell: bash
         run: |
           python - <<'PY'
@@ -51,7 +51,7 @@ jobs:
         run: |
           python tools/observe_issue79_reference.py --library reference/ECI.DLL --engine original --output observations/original
           if ($LASTEXITCODE -ne 0) { throw 'Original observation failed' }
-      - name: Observe matching ReLoq 2.3.1
+      - name: Observe matching ReLoq C
         run: |
           python tools/observe_issue79_reference.py --library candidate/eci.dll --engine reloq --output observations/reloq
           if ($LASTEXITCODE -ne 0) { throw 'ReLoq observation failed' }
