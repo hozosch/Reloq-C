@@ -70,14 +70,18 @@ output = args.output.resolve()
 output.mkdir(parents=True, exist_ok=True)
 records = []
 for name, text in GERMAN.items():
-    for speed in (75, 98):
-        path = output / f'{name}-{speed}.wav'
-        row = capture(library, args.engine == 'original', text, speed, path,
-                      buffer_samples=110, want_phones=True, dialect=0x40000,
-                      sample_rate=11025, gender=0)
-        row.update(file=path.name, engine=args.engine, label=name)
-        records.append(row)
-        print(args.engine, name, speed, row['samples'], len(row['events']), flush=True)
+    for rate in (8000, 11025):
+        for gender in (0, 1):
+            for speed in (75, 98):
+                for clock in ((0,) if args.engine == 'original' else (0, 1)):
+                    path = output / f'{name}-{rate}-{gender}-{speed}-{clock}.wav'
+                    row = capture(library, args.engine == 'original', text, speed, path,
+                                  buffer_samples=80, want_phones=True, dialect=0x40000,
+                                  sample_rate=rate, gender=gender, acoustic_clock=clock)
+                    row.update(file=path.name, engine=args.engine, label=name, rate=rate,
+                               gender=gender, clock=clock)
+                    records.append(row)
+                    print(args.engine, name, rate, gender, speed, clock, row['samples'], flush=True)
 
 if args.engine == 'original':
     directory = os.add_dll_directory(str(library.parent))
