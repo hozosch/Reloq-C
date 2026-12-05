@@ -1,0 +1,63 @@
+name: Compare issue 79 and German one with 32-bit original
+on:
+  push:
+    branches: ['codex/observe-issue79-reference-*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          architecture: x86
+      - name: Download verified ReLoq C 2.3.1 x86
+        uses: actions/download-artifact@v8
+        with:
+          name: sapi-native-x86
+          path: candidate
+          run-id: 47220973857
+          github-token: ${{ github.token }}
+      - name: Prepare pinned original and released candidate
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, pathlib, re, urllib.request, zipfile
+          root=pathlib.Path('reference'); root.mkdir()
+          archive=pathlib.Path('reference-addon.zip')
+          urllib.request.urlretrieve('https://github.com/fastfinge/eloquence_64/releases/download/v25/Eloquence-v25.nvda-addon',archive)
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='3b14eaa9923a006553b7ea6152abf2ca9cd8f11c1b3dcebe2a905658863ea409'
+          with zipfile.ZipFile(archive) as z:
+              for name in z.namelist():
+                  if name.lower().startswith('synthdrivers/eloquence/') and name.lower().endswith(('.dll','.syn','.ini')):
+                      (root/pathlib.PurePosixPath(name).name).write_bytes(z.read(name))
+          ini=root/'ECI.INI'
+          data=ini.read_text(encoding='latin1')
+          data=re.sub(r'(?im)^(\s*Path\s*=\s*).*?[\\/]?([^\\/\r\n]+\.syn)\s*$',
+              lambda m: m[1]+str((root/m[2]).resolve()), data)
+          ini.write_text(data,encoding='ascii')
+          payload,=pathlib.Path('candidate').glob('*.zip')
+          with zipfile.ZipFile(payload) as z:
+              assert z.testzip() is None
+              (pathlib.Path('candidate')/'eci.dll').write_bytes(z.read('eci.dll'))
+          PY
+      - name: Observe 32-bit Eloquence_64 backend
+        run: |
+          python tools/observe_issue79_reference.py --library reference/ECI.DLL --engine original --output observations/original
+          if ($LASTEXITCODE -ne 0) { throw 'Original observation failed' }
+      - name: Observe matching ReLoq 2.3.1
+        run: |
+          python tools/observe_issue79_reference.py --library candidate/eci.dll --engine reloq --output observations/reloq
+          if ($LASTEXITCODE -ne 0) { throw 'ReLoq observation failed' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue79-reference-observations
+          path: observations/
+          if-no-files-found: error
+          retention-days: 7
