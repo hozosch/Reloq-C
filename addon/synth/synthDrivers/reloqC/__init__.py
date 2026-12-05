@@ -380,7 +380,7 @@ class SynthDriver(BaseSynthDriver):
 
     def __init__(self):
         if not self.check():
-            raise RuntimeError(f"The x64 ECI library {DLL.name} cannot load in this process")
+            raise RuntimeError(f"The 64-bit ECI library {DLL.name} cannot load in this process")
         register_remote_commands()
         self._terminating = False
         self._submit_lock = threading.RLock()

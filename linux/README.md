@@ -1,15 +1,15 @@
 # ReLoq C on Linux
 
-ReLoq C runs on 64-bit Intel and AMD Linux systems in two ways. ARM Linux and BT Speak Pro are outside the currently tested targets.
+ReLoq C runs on 64-bit Intel and AMD (`x64`) and 64-bit ARM (`arm64`, also called AArch64) Linux systems in two ways. Pick the package that matches `uname -m`: `x86_64` needs `x64`, `aarch64` needs `arm64`. 32-bit ARM and BT Speak Pro are outside the currently tested targets.
 
-- **Speech Dispatcher module** `reloq`, for Orca and every other program that speaks through Speech Dispatcher. It comes in `reloq-c-linux-x64-<version>.tar.gz`.
-- **Linda add-on** `reloq-c-synth-linux-x64-<version>.nvda-addon`, for [Linda](https://github.com/Mudb0y/linda), the NVDA port to Linux. It has the same voices, settings, dictionaries and update checks as the NVDA add-on on Windows.
+- **Speech Dispatcher module** `reloq`, for Orca and every other program that speaks through Speech Dispatcher. It comes in `reloq-c-linux-<arch>-<version>.tar.gz`.
+- **Linda add-on** `reloq-c-synth-linux-<arch>-<version>.nvda-addon`, for [Linda](https://github.com/Mudb0y/linda), the NVDA port to Linux. It has the same voices, settings, dictionaries and update checks as the NVDA add-on on Windows.
 
 Both contain the same C engine as the Windows and Android packages, with all fifteen language variants and the eight voice presets.
 
 ## Requirements
 
-- A 64-bit Intel or AMD processor.
+- A 64-bit Intel, AMD or ARM processor.
 - The GNU C library 2.35 or later, as in Ubuntu 22.04, Debian 12, Fedora 36 or newer.
 - For the module: Speech Dispatcher 0.11 or later.
 - To update its pronunciation dictionaries: Python 3 and an internet connection.
@@ -20,8 +20,8 @@ Both contain the same C engine as the Windows and Android packages, with all fif
 Unpack the archive and run the installer from its directory:
 
 ```sh
-tar xf reloq-c-linux-x64-<version>.tar.gz
-cd reloq-c-linux-x64-<version>
+tar xf reloq-c-linux-<arch>-<version>.tar.gz
+cd reloq-c-linux-<arch>-<version>
 sudo ./install.sh --system    # for every user
 ./install.sh --user           # or for yourself only, without root
 ```
@@ -76,7 +76,7 @@ This removes the installed files and the lines `reloq-speechd-enable` added, and
 
 ## Linda add-on
 
-Install `reloq-c-synth-linux-x64-<version>.nvda-addon` as you would any NVDA add-on: open it from Linda's add-on store with **Install from external source**, restart Linda, and select **ReLoq C** with **Linda+Control+S**. The [English user guide](../docs/USER-GUIDE.en.md) applies unchanged.
+Install `reloq-c-synth-linux-<arch>-<version>.nvda-addon` as you would any NVDA add-on: open it from Linda's add-on store with **Install from external source**, restart Linda, and select **ReLoq C** with **Linda+Control+S**. The [English user guide](../docs/USER-GUIDE.en.md) applies unchanged.
 
 Use the Linux package with Linda: the Windows package carries `eci.dll`, which Linda cannot load. The add-on's update check only offers Linux packages to a Linux installation, and Windows packages to Windows.
 

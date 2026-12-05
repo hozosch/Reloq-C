@@ -29,6 +29,12 @@ def main():
     assert linux_names('2.0.0') == ()
     assert set(linux_names('2.1.0')) == {'reloq-c-linux-x64-2.1.0.tar.gz',
                                         'reloq-c-synth-linux-x64-2.1.0.nvda-addon'}
+    assert set(linux_names('2.3.1')) == {'reloq-c-linux-x64-2.3.1.tar.gz',
+                                        'reloq-c-synth-linux-x64-2.3.1.nvda-addon'}
+    assert set(linux_names('2.3.2')) == {'reloq-c-linux-x64-2.3.2.tar.gz',
+                                        'reloq-c-synth-linux-x64-2.3.2.nvda-addon',
+                                        'reloq-c-linux-arm64-2.3.2.tar.gz',
+                                        'reloq-c-synth-linux-arm64-2.3.2.nvda-addon'}
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         snapshot = root / 'snapshot'
@@ -61,16 +67,21 @@ def main():
         assert verify_packaged_build_epoch(archives[0][0],[archives[1][0],archives[2][0]],
                     [archives[3][0],archives[4][0]])==epoch
         linux = root/'reloq-c-linux-x64-2.1.0.tar.gz'
-        def build_linux(stale=False):
+        def build_linux(stale=False, arch='x64'):
             with tarfile.open(linux,'w:gz') as archive:
                 contents={f'dictionaries/{n}': (b'stale' if stale and n==FILES[0] else (snapshot/n).read_bytes())
                           for n in FILES if n.endswith('.dic')}
                 contents.update({n:b'test' for n in ('sd_reloq','libreloq_eci.so','install.sh',
                                   'licenses/SpeechDispatcher-module-LICENSE.txt')})
                 for name, data in contents.items():
-                    member=tarfile.TarInfo(f'reloq-c-linux-x64-2.1.0/{name}')
+                    member=tarfile.TarInfo(f'reloq-c-linux-{arch}-2.1.0/{name}')
                     member.size,member.mtime=len(data),epoch
                     archive.addfile(member,io.BytesIO(data))
+        build_linux(arch='arm64')
+        verify_linux_archive(linux,'2.1.0',snapshot,epoch,'arm64')
+        try:verify_linux_archive(linux,'2.1.0',snapshot,epoch)
+        except KeyError:pass
+        else:raise AssertionError('an arm64 archive was accepted as x64')
         build_linux()
         verify_linux_archive(linux,'2.1.0',snapshot,epoch)
         build_linux(stale=True)
