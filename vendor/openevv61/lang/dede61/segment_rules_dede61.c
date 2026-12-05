@@ -321,7 +321,7 @@ void reloq_dede61_adjust_connected_number_nucleus(void *state)
     duration+=bonus;
     memcpy((unsigned char *)d+DG_BASE+2696,&duration,sizeof duration);
 }
-static int32_t german_duration(void *state,int16_t kind,int32_t value)
+static int32_t german_duration(void *state,int16_t kind,int32_t value,int32_t left,int32_t right)
 {
     delta_state *d=state;int32_t pos;
     memcpy(&pos,(const unsigned char *)state+DG_BASE+712,sizeof pos);
@@ -346,7 +346,12 @@ static int32_t german_duration(void *state,int16_t kind,int32_t value)
             int16_t stress;memcpy(&stress,(const unsigned char *)d+DG_BASE+374,2);
             int stop=following==1||following==3||following==5;
             replacement=(stop?(stress?100:120):(stress?81:105))*10000;
+        /* Only replace the duration of /s/ itself. The planner can also
+         * request a word-initial interval while /s/ is still current; the
+         * same replacement there distorts the preceding vowel onset. */
         } else if(id==9&&reloq61_spr_feature(d,&current,14)==0&&following==7&&
+                  (left&~3)==(*EVV_AT(const int32_t *,current.node)&~3)&&
+                  (right&~3)==current.after&&
                   begins_projection(d,&next,7)&&prior_phone(d,&current,&prior)&&
                   reloq61_spr_feature(d,&prior,0)==22) {
             replacement=650000;
