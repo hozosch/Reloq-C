@@ -26,6 +26,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_engb61.h"
+#include "reloq61_english_participle.h"
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */
@@ -6600,6 +6601,10 @@ L1557:;
 L1562:;
     AT(int32_t, -12) = (0);
 L1570:;
+    /* This rule is entered only for a native noun/verb pronunciation
+     * pair. A preceding adjectival participle selects the noun reading. */
+    if(reloq61_english_participle_noun_context(state))
+        AT(int32_t, -12) = (STATE(uint16_t, s76));
     STATE(int16_t, s370) = ((int32_t)AT(int16_t, -12));
     goto L1762;
 L1583:;
