@@ -41,16 +41,22 @@ def reference_phonemes(dll, dialect, text):
         dll.eciDelete(handle)
 
 GERMAN = {
-    "plain": "1 von 2",
+    "eins_von": "eins von zwei",
+    "eins_vor": "eins vor zwei",
+    "eins_fuer": "eins für zwei",
+    "eins_fuer_alle": "eins für alle",
+    "eins_falsch": "eins fällt falsch",
+    "eins_fehlt": "eins fehlt",
+    "keins_fehlt": "keins fehlt",
+    "meins_fehlt": "meins fehlt",
+    "deins_fehlt": "deins fehlt",
+    "hans_faehrt": "Hans fährt fort",
+    "hans_fand": "Hans fand Freunde",
+    "hans_fuer": "Hans für Fritz",
+    "zins_faellig": "Zins fällt",
+    "tanzfest": "Tanzfest",
     "eins_zwei": "eins zwei",
-    "vv": "`vv100 1 von 2",
-    "pp_da": "`pp0 `da0 1 von 2",
-    "driver": "`pp0 `da0 `vv100 1 von 2",
-    "driver_p0": "`pp0 `da0 `vv100 1 von 2 `p0 ",
-    "driver_p1": "`pp0 `da0 `vv100 1 von 2 `p1 ",
-    "suffix_p0": "1 von 2 `p0 ",
-    "suffix_p1": "1 von 2 `p1 ",
-    "1_von_2_punkt": "1 von 2.",
+    "eine_von": "eine von zwei",
 }
 ENGLISH = (
     'unsaved project', 'unsaved project - reaper', 'untitled project',
