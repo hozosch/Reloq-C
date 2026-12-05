@@ -185,6 +185,18 @@ jobs:
           python3 -B nvda/test_eci_cjk_latin_native.py
           python3 -B nvda/test_eci_asian_greek_native.py
       - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.3.2'
+        with:
+          name: linux-native
+          run-id: 47220973857
+          github-token: ${{ github.token }}
+          path: reference-231
+      - name: Verify German onset and English stress against 2.3.1
+        if: needs.version.outputs.value == '2.3.2'
+        run: |
+          python3 -B nvda/test_eci_german_eins_onset.py --library eci/libreloq_eci.so --baseline reference-231/libreloq_eci.so
+          python3 -B nvda/test_eci_english_participle_context.py --library eci/libreloq_eci.so --baseline reference-231/libreloq_eci.so --dictionary data/community
+      - uses: actions/download-artifact@v8
         if: needs.version.outputs.value == '2.2.1'
         with:
           name: linux-native
@@ -402,6 +414,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - name: Verify 2.3.2 German onset and English stress
+        if: needs.version.outputs.value == '2.3.2'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.3.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.3.1.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.3.1 baseline download failed' }
+          $addon = (Get-Item candidate/reloq-c-synth-x64-2.3.2.nvda-addon).FullName
+          python -c "import zipfile; z=zipfile.ZipFile(r'$addon'); assert z.testzip() is None; z.extractall('candidate'); z=zipfile.ZipFile('baseline/reloq-c-synth-x64-2.3.1.nvda-addon'); assert z.testzip() is None; z.extractall('baseline/unpacked')"
+          if ($LASTEXITCODE -ne 0) { throw 'Add-on extraction failed' }
+          $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item baseline/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dictionary = (Get-Item candidate/synthDrivers/reloqC/communityDictionaries).FullName
+          python -B nvda/test_eci_german_eins_onset.py --library $dll --baseline $old
+          if ($LASTEXITCODE -ne 0) { throw 'German vowel onset or s-to-f regression' }
+          python -B nvda/test_eci_english_participle_context.py --library $dll --baseline $old --dictionary $dictionary
+          if ($LASTEXITCODE -ne 0) { throw 'English noun stress regression' }
       - uses: actions/download-artifact@v8
         if: needs.version.outputs.value == '2.3.0'
         with:

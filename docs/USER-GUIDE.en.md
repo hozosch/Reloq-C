@@ -1,5 +1,9 @@
 # ReLoq C – user guide
 
+## Version 2.3.2
+
+English noun stress is corrected in phrases such as “unsaved project”. The German vowel onset in “eins von zwei” is corrected while the s-to-f transition in words such as “Kombinationsfeld” is retained.
+
 ## Version 2.3.1
 
 With **Only at text end**, sentence pauses are retained while continuous reading has more text, as are pauses before a language change within the same utterance. The Linux Speech Dispatcher module supports dictionary updates and reloads them on the next utterance.

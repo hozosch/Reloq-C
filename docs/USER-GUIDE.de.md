@@ -1,5 +1,9 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.3.2
+
+Im Englischen wird „project“ in Wendungen wie „unsaved project“ als Hauptwort betont. Im Deutschen wurde der Vokalbeginn in „eins von zwei“ korrigiert; der S-F-Übergang in Wörtern wie „Kombinationsfeld“ bleibt erhalten.
+
 ## Version 2.3.1
 
 Bei der Einstellung **Nur am Textende** bleiben Satzpausen beim fortlaufenden Lesen erhalten, solange weiterer Text folgt. Auch Pausen vor einem Sprachwechsel innerhalb derselben Ausgabe bleiben erhalten. Das Linux-Modul für Speech Dispatcher kann Wörterbücher aktualisieren und lädt sie danach bei der nächsten Ausgabe neu.
