@@ -22,7 +22,7 @@ from urllib.request import urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nvda"))
 from _reloq_dictionaries import FILES as DICTIONARY_FILES, fetch_master, validate_snapshot
 
-from pe_format import assert_x64_pe, assert_x86_64_elf, glibc_floor
+from pe_format import assert_aarch64_elf, assert_x64_pe, assert_x86_64_elf, glibc_floor
 from build_translations import translation_entries
 
 
@@ -40,7 +40,16 @@ def addon_version(manifest: Path = SOURCE / "manifest.ini") -> str:
 PLATFORMS = {
     "windows": ("x64", "eci.dll", assert_x64_pe, "make -C eci windows-x64"),
     "linux": ("linux-x64", "libreloq_eci.so", assert_x86_64_elf, "make -C eci libreloq_eci.so"),
+    "linux-arm64": ("linux-arm64", "libreloq_eci.so", assert_aarch64_elf, "make -C eci libreloq_eci.so"),
 }
+
+
+def linux_platform(machine: str | None = None) -> str:
+    """The Linda package platform for this machine's architecture."""
+    import platform
+    return "linux-arm64" if (machine or platform.machine()).lower() in ("aarch64", "arm64") else "linux"
+
+
 # Linux packages are built on Ubuntu 22.04 so that Linda on older distributions
 # can load them; a library needing a newer C library is reported.
 RELEASE_GLIBC = (2, 35)
@@ -96,7 +105,7 @@ def make_entries(dll_path: Path, platform: str = "windows") -> dict[str, bytes]:
     _tag, library_name, check_library, build_command = PLATFORMS[platform]
     dll = dll_path.read_bytes()
     check_library(dll)
-    if platform == "linux" and glibc_floor(dll) > RELEASE_GLIBC:
+    if platform.startswith("linux") and glibc_floor(dll) > RELEASE_GLIBC:
         print("warning: libreloq_eci.so needs glibc " + ".".join(map(str, glibc_floor(dll))) +
               "; release packages are built against glibc 2.35 or older", file=sys.stderr)
     entries = {}
@@ -215,7 +224,7 @@ def build(output: Path, dll_path: Path, *, refresh_dictionaries: bool = True,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--platform", choices=sorted(PLATFORMS), default="windows",
-                        help="windows: NVDA with eci.dll; linux: Linda with libreloq_eci.so")
+                        help="windows: NVDA with eci.dll; linux, linux-arm64: Linda with libreloq_eci.so")
     parser.add_argument("--dll", type=Path,
                         help="the engine library (default: eci/eci.dll or eci/libreloq_eci.so)")
     parser.add_argument("--output", type=Path)

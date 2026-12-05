@@ -22,6 +22,7 @@ import zipfile
 from unittest import mock
 
 from nvda_speech_test_api import speech_api
+from build_synth import linux_platform
 from test_synth import main as contract_test
 
 
@@ -725,7 +726,7 @@ def main():
     try:
         contract_test(inspect, dll_path=library,
             inspect_only=True, package_path=args.addon.resolve() if args.addon else None,
-            platform="windows" if sys.platform == "win32" else "linux")
+            platform="windows" if sys.platform == "win32" else linux_platform())
     finally:
         sys.argv = previous_argv
     if args.output:

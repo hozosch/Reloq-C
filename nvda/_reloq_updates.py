@@ -14,16 +14,27 @@ LIMIT = 128 * 1024 * 1024
 
 
 def package_pattern(platform):
-    """Release asset names for one package platform: x64 (Windows) or linux-x64 (Linda)."""
-    if platform not in ("x64", "linux-x64"):
+    """Release asset names for one package platform: x64 (Windows), linux-x64 or linux-arm64 (Linda)."""
+    if platform not in ("x64", "linux-x64", "linux-arm64"):
         raise ValueError("unknown package platform")
     return re.compile(rf"reloq-c-synth-{platform}-(\d+\.\d+\.\d+)\.nvda-addon\Z")
 
 
 def installed_platform():
-    """The Linux package is the one that carries libreloq_eci.so beside this module."""
+    """The Linux package is the one that carries libreloq_eci.so beside this module.
+
+    Its ELF machine field names the architecture, so an update never replaces
+    the library with one built for another processor."""
     library = Path(__file__).with_name("libreloq_eci.so")
-    return "linux-x64" if sys.platform.startswith("linux") and library.is_file() else "x64"
+    if not (sys.platform.startswith("linux") and library.is_file()):
+        return "x64"
+    try:
+        with library.open("rb") as stream:
+            header = stream.read(20)
+    except OSError:
+        header = b""
+    # e_machine 183 is AArch64; anything else keeps the original x64 package.
+    return "linux-arm64" if header[:4] == b"\x7fELF" and header[18:20] == b"\xb7\x00" else "linux-x64"
 
 
 PACKAGE = package_pattern(installed_platform())

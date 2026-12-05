@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Package the Linux Speech Dispatcher module, library and dictionaries.
 
-The result, dist/reloq-c-linux-x64-<version>.tar.gz, unpacks into one
-directory with install.sh. The archive is reproducible: entries are sorted,
+The result, dist/reloq-c-linux-<arch>-<version>.tar.gz (x64 or arm64, read from
+the built library), unpacks into one directory with install.sh. The archive is reproducible: entries are sorted,
 owned by root and dated RELOQ_BUILD_EPOCH (or 1 January 1980).
 
     make -C eci -j4 libreloq_eci.so sd_reloq
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "addon"))
 sys.path.insert(0, str(ROOT / "nvda"))
 from build_synth import addon_version  # noqa: E402
-from pe_format import assert_x86_64_elf  # noqa: E402
+from pe_format import assert_linux_elf, elf_arch  # noqa: E402
 from _reloq_dictionaries import FILES as DICTIONARY_FILES, validate_snapshot  # noqa: E402
 
 LICENSES = {
@@ -38,19 +38,31 @@ LICENSES = {
 }
 
 
-def output_name(version: str) -> str:
-    return f"reloq-c-linux-x64-{version}.tar.gz"
+ARCHES = ("x64", "arm64")
 
 
-def entries(library: Path, module: Path) -> dict[str, tuple[bytes, int]]:
+def output_name(version: str, arch: str = "x64") -> str:
+    if arch not in ARCHES:
+        raise ValueError(f"unknown Linux architecture: {arch}")
+    return f"reloq-c-linux-{arch}-{version}.tar.gz"
+
+
+def library_arch(library: Path) -> str:
+    return elf_arch(library.read_bytes())
+
+
+def entries(library: Path, module: Path, arch: str = "x64") -> dict[str, tuple[bytes, int]]:
     """Archive member name -> (contents, mode), relative to the top directory."""
     library_data = library.read_bytes()
     module_data = module.read_bytes()
-    assert_x86_64_elf(library_data)
-    # ET_EXEC or, for a position-independent executable, ET_DYN; x86-64.
-    if (len(module_data) < 64 or module_data[:4] != b"\x7fELF" or module_data[16] not in (2, 3)
-            or module_data[18:20] != b"\x3e\x00"):
-        raise ValueError("sd_reloq is not an x86-64 ELF executable")
+    assert_linux_elf(library_data, arch)
+    # ET_EXEC or, for a position-independent executable, ET_DYN.
+    try:
+        module_arch = elf_arch(module_data)
+    except ValueError:
+        module_arch = None
+    if module_data[16:17] not in (b"\x02", b"\x03") or module_arch != arch:
+        raise ValueError(f"sd_reloq is not a Linux {arch} ELF executable")
     validate_snapshot(ROOT / "data/community")
     files = {
         "install.sh": ((ROOT / "linux/install.sh").read_bytes(), 0o755),
@@ -74,12 +86,14 @@ def entries(library: Path, module: Path) -> dict[str, tuple[bytes, int]]:
     return files
 
 
-def build(output: Path, library: Path, module: Path, version: str | None = None) -> Path:
+def build(output: Path, library: Path, module: Path, version: str | None = None,
+          arch: str | None = None) -> Path:
     version = version or addon_version()
-    top = output_name(version).removesuffix(".tar.gz")
+    arch = arch or library_arch(library)
+    top = output_name(version, arch).removesuffix(".tar.gz")
     stamp = int(os.environ.get("RELOQ_BUILD_EPOCH") or 315532800)
     output.parent.mkdir(parents=True, exist_ok=True)
-    files = entries(library, module)
+    files = entries(library, module, arch)
     directories = sorted({top} | {f"{top}/{name.rsplit('/', 1)[0]}" for name in files if "/" in name})
     # The gzip header would otherwise record the output name and the time.
     with output.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw,
@@ -103,9 +117,11 @@ def main() -> None:
     parser.add_argument("--library", type=Path, default=ROOT / "eci/libreloq_eci.so")
     parser.add_argument("--module", type=Path, default=ROOT / "eci/sd_reloq")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--arch", choices=ARCHES, help="default: the architecture of --library")
     args = parser.parse_args()
     version = addon_version()
-    print(build(args.output or ROOT / "dist" / output_name(version), args.library, args.module, version))
+    arch = args.arch or library_arch(args.library)
+    print(build(args.output or ROOT / "dist" / output_name(version, arch), args.library, args.module, version, arch))
 
 
 if __name__ == "__main__":
