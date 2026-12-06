@@ -12,7 +12,7 @@ addon = root / 'original/reloq-c-synth-x64-2.3.2.nvda-addon'
 work = root / 'probe-output'
 work.mkdir(exist_ok=True)
 with zipfile.ZipFile(addon) as z:
-    dll = work / 'eci.dll'
+    dll = root / 'original/eci.dll'
     dll.write_bytes(z.read('synthDrivers/reloqC/eci.dll'))
 cases = json.loads((root / 'tools/issue81_japanese_cases.json').read_text(encoding='utf-8'))
 engine = DirectEciEngine(dll, dialect=0x80000, encoding='utf8', native_voice=True)
@@ -32,4 +32,3 @@ try:
             out.writeframes(data)
 finally:
     engine.close()
-    dll.unlink(missing_ok=True)

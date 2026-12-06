@@ -36,7 +36,10 @@ if ($voices.Count -eq 0) {
 
 $synth = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::new()
 $synth.Voice = $voices[0]
-$cases = @(Get-Content tools/issue81_japanese_cases.json -Raw -Encoding UTF8 | ConvertFrom-Json)
+$caseData = Get-Content tools/issue81_japanese_cases.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$cases = @()
+foreach ($item in $caseData) { $cases += $item }
+if ($cases.Count -ne 4) { throw "Expected four test cases, received $($cases.Count)." }
 $method = [System.WindowsRuntimeSystemExtensions].GetMethods() |
     Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and
         $_.GetParameters().Count -eq 1 -and
@@ -45,6 +48,7 @@ $method = [System.WindowsRuntimeSystemExtensions].GetMethods() |
 if (-not $method) { throw 'Could not find the WinRT AsTask adapter.' }
 try {
     foreach ($case in $cases) {
+        if ($case.id -is [array] -or $case.text -is [array]) { throw 'Expected one text per case.' }
         $operation = $synth.SynthesizeTextToStreamAsync([string]$case.text)
         $task = $method.MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream]).Invoke($null, @($operation))
         $stream = $task.GetAwaiter().GetResult()
