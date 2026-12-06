@@ -100,6 +100,14 @@ combination, not a test of the full Open JTalk or NVDA Japanese speech
 frontend. Contextual disambiguation, numbers, Latin text, unknown words and
 prosody all need further work and native-speaker review.
 
+A second experiment passed that same analysis through the Open JTalk 1.11
+pronunciation, number and accent-processing stages from commit
+`462fc38e7520aa89e4d32b2611749208528c901e` of the
+[r9y9/Open JTalk fork](https://github.com/r9y9/open_jtalk). The `オリ` reading
+remained in the two precipitation examples. This was an isolated frontend
+test using the libkuraji dictionary, not a complete Open JTalk audio build or
+a test of any particular NVDA Japanese release.
+
 The current [`ic_ReadSentence`](../vendor/openevv61/rom/jajp/inputchar.c)
 ends an internal analysis unit at some Japanese commas (`、`). The later
 [`pc_WriteBGInfo`](../vendor/openevv61/rom/jajp/prosctrl.c) emits different
