@@ -47,6 +47,25 @@ hashes match the installer build metadata, but the SAPI installer itself was
 not independently extracted for this check. These findings do not establish
 the status of any other table, language, test, platform or release.
 
+## Existing German experiment
+
+There is an earlier, partial word-to-phoneme implementation in
+[`reloq_german_g2p.c`](../src/reloq_german_g2p.c). On Linux, its existing unit
+test builds and passes with the two source files below, without linking the
+current OpenEVV provider:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -ffunction-sections -fdata-sections -Iinclude \
+  tests/test_reloq_german_g2p.c src/reloq_german_g2p.c \
+  src/reloq_german_morphology.c -Wl,--gc-sections -o /tmp/reloq-german-g2p-probe
+/tmp/reloq-german-g2p-probe
+```
+
+This is a possible starting point for investigation, not a complete alternate
+synthesizer. Its included data, history and test expectations still need a
+provenance review. A passing historical unit test does not establish parity
+with the current language provider, its sound, or redistribution status.
+
 ## Working toward replacements
 
 1. Inventory source components and the packages that actually contain them,
