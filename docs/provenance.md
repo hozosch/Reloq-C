@@ -113,13 +113,28 @@ For `今日は天気がいいので公園へ行きます。`, the output places 
 first phrase. Adding an explicit comma after `ので` moves the emitted comma to
 that later position. Run
 `python3 tools/observe_japanese_boundaries.py --library /path/to/libreloq_eci.so`
-to repeat these observations. The probe does not establish how long a listener
-hears a pause or whether the contour sounds sentence-final.
+to repeat these observations. Adding `--audio-dir /path/to/new-directory`
+creates controlled original/trial WAV pairs for examples without source
+commas and verifies the unchanged phoneme roundtrip first. The probe does not
+establish whether a contour sounds sentence-final.
 
 In a user's Japanese Windows OneCore listening test, audible pauses occurred
 at punctuation in the tested examples; compare further examples and
 distinguish pauses from sentence-final melody before deciding which boundaries
 or contours to change.
+
+In a controlled offline trial, seven sample sentences were synthesized once
+as text and again from their unmodified public phoneme output; the PCM was
+byte-identical for each pair. Removing only the emitted comma in each of four
+sentences whose input contained no comma shortened the audio by approximately
+0.32–0.37 seconds. For one of those sentences, the original recording contained
+an approximately 0.35-second low-energy interval where OneCore Ayumi had no
+comparable internal interval. With an explicit comma in the same sentence,
+both recordings contained a low-energy interval at a comparable position;
+its precise alignment still needs a listening check. These are limited test
+cases with different voices and default speaking rates, not a general boundary
+algorithm or proof of a particular sentence-final contour. Source indices,
+other punctuation, longer utterances and listening quality remain to be tested.
 Do not assume that merely replacing the dictionary also replaces the existing
 language rules, romanizer tables or acoustic provider.
 
