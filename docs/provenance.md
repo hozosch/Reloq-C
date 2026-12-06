@@ -136,6 +136,22 @@ at punctuation in the tested examples; compare further examples and
 distinguish pauses from sentence-final melody before deciding which boundaries
 or contours to change.
 
+OneCore is a useful comparison, not a rule that human Japanese speech never
+pauses without a written comma. In a small
+[Japanese reading study](https://www.isca-archive.org/icslp_1998/fujisaki98b_icslp.pdf),
+one native speaker read a 15-sentence story five times with punctuation removed
+and still made pauses within sentences. Other
+[read-speech research](https://www.isca-archive.org/icslp_1992/kaiki92_icslp.html)
+observed variation by grammatical boundary. These findings do not establish
+that any particular synthetic pause or duration is natural. Pitch-accent and
+phrase cues can also be present without an audible silence; compare naturalness,
+intelligibility and screen-reader responsiveness with Japanese listeners.
+The [JSUT corpus](https://sites.google.com/site/shinnosuketakamichi/publication/jsut)
+offers paired Japanese text and recordings from one native speaker as a possible
+human reference, though one reader cannot represent all natural speech. Its
+audio has separate terms and is not generally redistributable; check those terms
+before use or sharing rather than assuming the text license applies to audio.
+
 In a controlled offline trial, seven sample sentences were synthesized once
 as text and again from their unmodified public phoneme output; the PCM was
 byte-identical for each pair. Removing only the emitted comma in each of four
@@ -148,6 +164,11 @@ its precise alignment still needs a listening check. These are limited test
 cases with different voices and default speaking rates, not a general boundary
 algorithm or proof of a particular sentence-final contour. Source indices,
 other punctuation, longer utterances and listening quality remain to be tested.
+
+A further listening comparison keeps the existing speech samples on either
+side and cuts only a run of zero-valued PCM, leaving about 80 ms of silent
+core at three selected boundaries. This is audio editing for comparison, not
+an implemented pause rule or a claim that 80 ms is universally natural.
 Do not assume that merely replacing the dictionary also replaces the existing
 language rules, romanizer tables or acoustic provider.
 
