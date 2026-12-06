@@ -91,19 +91,24 @@ compiled dictionary occupied about 67.7 MB, or 14.9 MB in this experiment's
 gzip-compressed tar archive. These are measurements of the experiment, not
 predictions of final package size or runtime performance.
 
-The raw MeCab result for `雨が降ります` selected `オリ` for `降り` instead of
-the intended rain reading `フリ`. That is a limitation of this experimental
-dictionary and analyzer combination, not a test of the full Open JTalk or
-NVDA Japanese speech frontend. Contextual disambiguation, numbers, Latin text,
-unknown words and prosody all need further work and native-speaker review.
+The raw MeCab result for both `雨が降ります` and `雪が降ります` selected
+`オリ` for `降り` instead of the intended precipitation reading `フリ`. The
+dictionary does contain both readings; in the experiment the analyzer selected
+`オリ` in those examples as well as in `駅で降ります`, where that reading is
+appropriate. This is a limitation of this experimental dictionary and analyzer
+combination, not a test of the full Open JTalk or NVDA Japanese speech
+frontend. Contextual disambiguation, numbers, Latin text, unknown words and
+prosody all need further work and native-speaker review.
 
 The current [`ic_ReadSentence`](../vendor/openevv61/rom/jajp/inputchar.c)
 ends an internal analysis unit at some Japanese commas (`、`). The later
 [`pc_WriteBGInfo`](../vendor/openevv61/rom/jajp/prosctrl.c) emits different
 markers for final and non-final groups. This makes the boundary a useful
 investigation point, but it does not by itself prove what a listener hears or
-which stage produces an undesired final melody. Compare with a Japanese
-Windows OneCore voice before deciding which boundaries or contours to change.
+which stage produces an undesired final melody. In a user's Japanese Windows
+OneCore listening test, audible pauses occurred at punctuation in the tested
+examples; compare further examples and distinguish pauses from sentence-final
+melody before deciding which boundaries or contours to change.
 Do not assume that merely replacing the dictionary also replaces the existing
 language rules, romanizer tables or acoustic provider.
 
