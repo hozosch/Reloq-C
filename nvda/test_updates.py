@@ -52,8 +52,31 @@ class Updates(unittest.TestCase):
             with tempfile.TemporaryDirectory() as directory:
                 fetch = lambda *a, **kw: io.BytesIO(self.bytes)
                 self.assertEqual(download(update, directory, fetch=fetch).name, linux_name)
+        arm_name = 'reloq-c-synth-linux-arm64-0.2.197.nvda-addon'
+        arm = {**self.asset, 'name': arm_name, 'browser_download_url':
+               'https://github.com/hozosch/Reloq-C/releases/download/v0.2.197/' + arm_name}
+        feed = [{'assets': [linux, arm, self.asset], 'draft': False}]
+        with patch.object(_reloq_updates, 'PACKAGE', _reloq_updates.package_pattern('linux-arm64')):
+            self.assertEqual(select(feed, '0.2.196').name, arm_name)
+            self.assertIsNone(select([{'assets': [linux, self.asset]}], '0.2.196'))
+        with patch.object(_reloq_updates, 'PACKAGE', _reloq_updates.package_pattern('linux-x64')):
+            self.assertEqual(select(feed, '0.2.196').name, linux_name)
         with self.assertRaises(ValueError):
             _reloq_updates.package_pattern('arm64')
+
+    def test_linux_architecture_comes_from_the_packaged_library(self):
+        header = bytearray(64)
+        header[:6] = b'\x7fELF\x02\x01'
+        with tempfile.TemporaryDirectory() as directory:
+            module = Path(directory) / '_reloq_updates.py'
+            library = module.with_name('libreloq_eci.so')
+            with patch.object(_reloq_updates, '__file__', str(module)), \
+                    patch.object(_reloq_updates.sys, 'platform', 'linux'):
+                self.assertEqual(_reloq_updates.installed_platform(), 'x64')
+                for machine, expected in ((62, 'linux-x64'), (183, 'linux-arm64')):
+                    header[18:20] = machine.to_bytes(2, 'little')
+                    library.write_bytes(bytes(header))
+                    self.assertEqual(_reloq_updates.installed_platform(), expected)
 
     def test_development_build_waits_for_matching_stable_release(self):
         def feed(number):

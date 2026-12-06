@@ -632,7 +632,18 @@ jobs:
   # Linux packages, verified alongside the other release candidates.
   linux:
     needs: [version, dictionaries]
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The x64 artifact names predate arm64 and are kept for earlier runs.
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            suffix: ''
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            suffix: '-arm64'
+    runs-on: ${{ matrix.runner }}
     # Ubuntu 22.04's C library (2.35) is the oldest the packages support.
     container: ubuntu:22.04
     timeout-minutes: 40
@@ -673,35 +684,47 @@ jobs:
         run: python3 -B linux/test_speechd_server.py
       - name: Package, install, use and remove the Linux archive
         run: |
-          python3 -B linux/package.py
-          python3 -B linux/test_package.py --archive dist/reloq-c-linux-x64-${{ needs.version.outputs.value }}.tar.gz
+          python3 -B linux/package.py --arch ${{ matrix.arch }}
+          python3 -B linux/test_package.py --archive dist/reloq-c-linux-${{ matrix.arch }}-${{ needs.version.outputs.value }}.tar.gz
       - uses: actions/download-artifact@v8
-        if: startsWith(needs.version.outputs.value, '2.3.1')
+        if: matrix.arch == 'x64' && startsWith(needs.version.outputs.value, '2.3.1')
         with:
           name: linux-archive
           run-id: 46894615647
           github-token: ${{ github.token }}
           path: previous-linux
       - name: Test dictionary updates after upgrading from 2.3.0
-        if: startsWith(needs.version.outputs.value, '2.3.1')
+        if: matrix.arch == 'x64' && startsWith(needs.version.outputs.value, '2.3.1')
         run: |
           python3 -B linux/test_dictionary_upgrade.py --previous previous-linux/reloq-c-linux-x64-2.3.0.tar.gz --candidate dist/reloq-c-linux-x64-${{ needs.version.outputs.value }}.tar.gz
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-native
+          name: linux-native${{ matrix.suffix }}
           path: eci/libreloq_eci.so
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-archive
-          path: dist/reloq-c-linux-x64-*.tar.gz
+          name: linux-archive${{ matrix.suffix }}
+          path: dist/reloq-c-linux-${{ matrix.arch }}-*.tar.gz
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
   linda:
     needs: [version, linux]
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            platform: linux
+            suffix: ''
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux-arm64
+            suffix: '-arm64'
+    runs-on: ${{ matrix.runner }}
     env:
       RELOQ_BUILD_EPOCH: ${{ needs.version.outputs.build_epoch }}
     steps:
@@ -714,7 +737,7 @@ jobs:
           path: data/community
       - uses: actions/download-artifact@v8
         with:
-          name: linux-native
+          name: linux-native${{ matrix.suffix }}
           path: eci
       - name: Install translation compiler
         timeout-minutes: 6
@@ -728,18 +751,18 @@ jobs:
           import pathlib, sys
           sys.path.insert(0, 'addon')
           from build_synth import addon_output, addon_version, build
-          build(addon_output(addon_version(), 'linux'), pathlib.Path('eci/libreloq_eci.so'),
-                refresh_dictionaries=False, platform='linux')
+          build(addon_output(addon_version(), '${{ matrix.platform }}'), pathlib.Path('eci/libreloq_eci.so'),
+                refresh_dictionaries=False, platform='${{ matrix.platform }}')
           PY
       - name: Verify the Linda driver and offline dictionary startup
         run: |
           for language in en de; do
-            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-linux-x64-${{ needs.version.outputs.value }}.nvda-addon"), platform="linux")' "$language"
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-linux-${{ matrix.arch }}-${{ needs.version.outputs.value }}.nvda-addon"), platform="${{ matrix.platform }}")' "$language"
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: linda-addon
-          path: dist/reloq-c-synth-linux-x64-*.nvda-addon
+          name: linda-addon${{ matrix.suffix }}
+          path: dist/reloq-c-synth-linux-${{ matrix.arch }}-*.nvda-addon
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
@@ -775,11 +798,13 @@ jobs:
           path: artifacts/nvda
       - uses: actions/download-artifact@v8
         with:
-          name: linux-archive
+          pattern: linux-archive*
+          merge-multiple: true
           path: artifacts/linux
       - uses: actions/download-artifact@v8
         with:
-          name: linda-addon
+          pattern: linda-addon*
+          merge-multiple: true
           path: artifacts/linda
       - name: Collect the installable packages
         run: |

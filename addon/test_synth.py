@@ -18,7 +18,7 @@ from unittest import mock
 import zipfile
 
 from pe_format import assert_x64_pe
-from build_synth import build, PLATFORMS
+from build_synth import build, linux_platform, PLATFORMS
 from nvda_test_api import (
     configuration_manager, install as install_nvda_contract, load as load_nvda_api,
 )
@@ -135,7 +135,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
     global LIBRARY_NAME
     _tag, LIBRARY_NAME, check_library, _build = PLATFORMS[platform]
     library_entry = "synthDrivers/reloqC/" + LIBRARY_NAME
-    if platform == "linux" and not sys.platform.startswith("linux"):
+    if platform.startswith("linux") and not sys.platform.startswith("linux"):
         raise SystemExit("the Linux package is tested on Linux")
     # ctypes keeps a loaded Windows module mapped until process exit, even
     # after all ECI handles/threads are closed. The native fixture must not
@@ -1392,4 +1392,4 @@ if __name__ == "__main__":
     # --linux tests the Linda package, which carries libreloq_eci.so.
     linux = "--linux" in sys.argv
     sys.argv = [argument for argument in sys.argv if argument != "--linux"]
-    main(platform="linux" if linux else "windows")
+    main(platform=linux_platform() if linux else "windows")
