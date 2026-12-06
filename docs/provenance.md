@@ -62,9 +62,13 @@ cc -std=c11 -O2 -Wall -Wextra -ffunction-sections -fdata-sections -Iinclude \
 ```
 
 This is a possible starting point for investigation, not a complete alternate
-synthesizer. Its included data, history and test expectations still need a
-provenance review. A passing historical unit test does not establish parity
-with the current language provider, its sound, or redistribution status.
+synthesizer. Its source comments refer both to public-output observations and
+to named internal functions of the original; one function is described as
+formulated from `assign_ger_vowel_diaphons`. Its included data, history and
+test expectations therefore need a provenance review before it can be treated
+as a behavior-only implementation. A passing historical unit test does not
+establish parity with the current language provider, its sound, or
+redistribution status.
 
 ## Working toward replacements
 
