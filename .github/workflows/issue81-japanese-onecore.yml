@@ -1,0 +1,35 @@
+name: Probe Japanese OneCore and ReLoq
+on:
+  push:
+    branches: ['codex/issue-81-onecore-probe']
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check Japanese OneCore voice and synthesize samples
+        shell: powershell
+        timeout-minutes: 12
+        run: ./tools/issue81_onecore_probe.ps1
+      - name: Download released ReLoq NVDA add-on
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.3.2 --repo hozosch/Reloq-C --pattern 'reloq-c-synth-x64-2.3.2.nvda-addon' --dir original
+          if ($LASTEXITCODE -ne 0) { throw 'ReLoq release download failed' }
+      - name: Synthesize the same texts with ReLoq
+        shell: pwsh
+        run: |
+          python -B tools/issue81_reloq_probe.py
+          if ($LASTEXITCODE -ne 0) { throw 'ReLoq synthesis failed' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: japanese-onecore-reloq-probe
+          path: probe-output/
+          if-no-files-found: warn
+          retention-days: 7
