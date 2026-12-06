@@ -108,6 +108,11 @@ remained in the two precipitation examples. This was an isolated frontend
 test using the libkuraji dictionary, not a complete Open JTalk audio build or
 a test of any particular NVDA Japanese release.
 
+For comparison, ReLoq 2.3.2's public phoneme output also reads the inflected
+`降り` as `o.ri` in the same rain and snow examples, while `雨が降る` produces
+`fu.ru`. The observations show a context/inflection problem in both paths;
+they do not establish which replacement strategy will generalize best.
+
 The current [`ic_ReadSentence`](../vendor/openevv61/rom/jajp/inputchar.c)
 ends an internal analysis unit at some Japanese commas (`、`). The later
 [`pc_WriteBGInfo`](../vendor/openevv61/rom/jajp/prosctrl.c) emits different
