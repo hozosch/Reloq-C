@@ -105,10 +105,21 @@ ends an internal analysis unit at some Japanese commas (`、`). The later
 [`pc_WriteBGInfo`](../vendor/openevv61/rom/jajp/prosctrl.c) emits different
 markers for final and non-final groups. This makes the boundary a useful
 investigation point, but it does not by itself prove what a listener hears or
-which stage produces an undesired final melody. In a user's Japanese Windows
-OneCore listening test, audible pauses occurred at punctuation in the tested
-examples; compare further examples and distinguish pauses from sentence-final
-melody before deciding which boundaries or contours to change.
+which stage produces an undesired final melody.
+
+A separate probe of the released 2.3.2 Linux x64 library's phoneme output
+found comma markers in four of six sample sentences whose input had no comma.
+For `今日は天気がいいので公園へ行きます。`, the output places one after the
+first phrase. Adding an explicit comma after `ので` moves the emitted comma to
+that later position. Run
+`python3 tools/observe_japanese_boundaries.py --library /path/to/libreloq_eci.so`
+to repeat these observations. The probe does not establish how long a listener
+hears a pause or whether the contour sounds sentence-final.
+
+In a user's Japanese Windows OneCore listening test, audible pauses occurred
+at punctuation in the tested examples; compare further examples and
+distinguish pauses from sentence-final melody before deciding which boundaries
+or contours to change.
 Do not assume that merely replacing the dictionary also replaces the existing
 language rules, romanizer tables or acoustic provider.
 
