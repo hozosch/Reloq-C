@@ -39,7 +39,7 @@ $synth.Voice = $voices[0]
 $caseData = Get-Content tools/issue81_japanese_cases.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $cases = @()
 foreach ($item in $caseData) { $cases += $item }
-if ($cases.Count -ne 4) { throw "Expected four test cases, received $($cases.Count)." }
+if ($cases.Count -ne 6) { throw "Expected six test cases, received $($cases.Count)." }
 $method = [System.WindowsRuntimeSystemExtensions].GetMethods() |
     Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and
         $_.GetParameters().Count -eq 1 -and
