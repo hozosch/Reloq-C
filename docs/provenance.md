@@ -47,7 +47,7 @@ hashes match the installer build metadata, but the SAPI installer itself was
 not independently extracted for this check. These findings do not establish
 the status of any other table, language, test, platform or release.
 
-## Existing German experiment
+## Historical German word-to-phoneme experiment
 
 There is an earlier, partial word-to-phoneme implementation in
 [`reloq_german_g2p.c`](../src/reloq_german_g2p.c). On Linux, its existing unit
@@ -61,7 +61,8 @@ cc -std=c11 -O2 -Wall -Wextra -ffunction-sections -fdata-sections -Iinclude \
 /tmp/reloq-german-g2p-probe
 ```
 
-This is a possible starting point for investigation, not a complete alternate
+This is not the former German acoustic planner and is not being proposed as a
+return to that earlier German synthesis path. It is not a complete alternate
 synthesizer. Its source comments refer both to public-output observations and
 to named internal functions of the original; one function is described as
 formulated from `assign_ger_vowel_diaphons`. Its included data, history and
@@ -69,6 +70,42 @@ test expectations therefore need a provenance review before it can be treated
 as a behavior-only implementation. A passing historical unit test does not
 establish parity with the current language provider, its sound, or
 redistribution status.
+
+## Japanese replacement research
+
+Japanese word readings, morphological analysis, accent and sentence prosody
+are separate problems. A single-kanji reading list is useful, but a character
+can have different readings depending on the word and context. A promising
+candidate for further investigation is the
+[libkuraji JTalk dictionary](https://github.com/nishimotz/libkuraji-jtalk-dic),
+based on NAIST-JDIC and Japanese NVDA additions. The repository states BSD
+3-Clause terms for its own additions and includes the underlying component
+notices; the exact version and all included files must be checked before use.
+This version does not contain the separate general English reading dictionary.
+
+An initial Linux experiment built dictionary source commit
+`1381f9d4bd58886b306922793b194974751253db` with MeCab commit
+`61b90ba6e669dc2d7d533d4a80d206f3b31d52b1`. The analysis produced word
+boundaries, readings, word classes and accent fields for sample texts. The
+compiled dictionary occupied about 67.7 MB, or 14.9 MB in this experiment's
+gzip-compressed tar archive. These are measurements of the experiment, not
+predictions of final package size or runtime performance.
+
+The raw MeCab result for `雨が降ります` selected `オリ` for `降り` instead of
+the intended rain reading `フリ`. That is a limitation of this experimental
+dictionary and analyzer combination, not a test of the full Open JTalk or
+NVDA Japanese speech frontend. Contextual disambiguation, numbers, Latin text,
+unknown words and prosody all need further work and native-speaker review.
+
+The current [`ic_ReadSentence`](../vendor/openevv61/rom/jajp/inputchar.c)
+ends an internal analysis unit at some Japanese commas (`、`). The later
+[`pc_WriteBGInfo`](../vendor/openevv61/rom/jajp/prosctrl.c) emits different
+markers for final and non-final groups. This makes the boundary a useful
+investigation point, but it does not by itself prove what a listener hears or
+which stage produces an undesired final melody. Compare with a Japanese
+Windows OneCore voice before deciding which boundaries or contours to change.
+Do not assume that merely replacing the dictionary also replaces the existing
+language rules, romanizer tables or acoustic provider.
 
 ## Working toward replacements
 
