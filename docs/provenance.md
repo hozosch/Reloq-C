@@ -1,0 +1,75 @@
+# Provenance inventory and replacement work
+
+ReLoq C aims to become an implementation whose code and data can be used,
+modified and redistributed under established free-software terms. The
+current project is **not yet known to meet that goal as a whole**. ReLoq's
+own code is offered under GPL-3.0-or-later; that grant does not license
+third-party material. This document records the first audit findings, not a
+complete inventory or a legal determination.
+
+The current release does not require the original DLL/SYN modules at runtime.
+That fact alone does not establish independent authorship of the compiled
+rules or data.
+
+## First findings
+
+The source references below describe the tree at the 2.3.2 release. Source
+presence, build inclusion and actual binary contents are separate questions.
+Compiling an object does not prove every part survives linking, and a table
+missing from one binary does not prove that the entire package is independent.
+
+| Component | Evidence and present status |
+| --- | --- |
+| English and German language provider | [`README-ReLoq.md`](../vendor/openevv61/README-ReLoq.md) describes the 6.1 rules as transcribed from Apple modules and the C port as partly generated. [`Makefile.native`](../vendor/openevv61/Makefile.native) includes both language directories in the provider build. Other languages and their data need the same file-by-file audit. |
+| Japanese romanizer tables | [`rom_tables_jajp.c`](../vendor/openevv61/rom/jajp/rom_tables_jajp.c) describes the tables as lifted byte-for-byte from IBM objects. Its complete 61,254-byte `dictman_tables` array was found byte-for-byte in the release packages listed below. Other Japanese data and code still require separate review. |
+| XML scanner tables | [`eci_xmltok_tables.c`](../vendor/openevv61/src/eci/ssml/eci_xmltok_tables.c) is identified in the [vendor notice](../vendor/openevv61/NOTICE) as lifted from an IBM object. The file is in the source tree and is selected by the provider's source wildcard. Its presence in each final binary has not been established. |
+| Klatt tables | [`klatt_tables.c`](../vendor/openevv61/src/klatt/klatt_tables.c) is identified in the vendor notice as lifted from an IBM object. The provider's default `PARAMETERS_ONLY=1` build explicitly excludes it; other build configurations still need review. |
+| Community dictionaries | [`data/community/LICENSE.md`](../data/community/LICENSE.md) and its manifest declare CC0 1.0. Their source and contribution history should still be documented and reviewed independently of the bundled provider. |
+| ReLoq engine, adapters and test material | ReLoq-authored work and other included data have different histories. Being outside `vendor/openevv61` is not, on its own, evidence that every file, generated table or test fixture has independent provenance. The acoustic and voice data, observed lexicons, generators and references need individual review. |
+
+The vendor notice contains inherited upstream descriptions and later ReLoq
+additions. Some historical paths or build descriptions need not describe the
+current release; check the current files and build configuration as well.
+
+## Binary check for the Japanese table
+
+For 2.3.2, the entire `dictman_tables` byte array was compared with the native
+libraries inside the release packages. The package hashes were compared with
+the [2.3.2 release](https://github.com/hozosch/Reloq-C/releases/tag/v2.3.2)
+and the release manifest. A match was found in:
+
+- Linux x64 Speech Dispatcher archive and Linda add-on;
+- Windows x64 NVDA add-on;
+- Android arm64 and x86_64 APKs.
+
+The table was also found in the x64 SAPI build payload. Its payload and core
+hashes match the installer build metadata, but the SAPI installer itself was
+not independently extracted for this check. These findings do not establish
+the status of any other table, language, test, platform or release.
+
+## Working toward replacements
+
+1. Inventory source components and the packages that actually contain them,
+   recording the evidence, upstream origin, license claims and open questions.
+   Include voice/acoustic data, dictionaries and build-time generators.
+2. Choose a bounded component and specify its observable inputs and outputs.
+   Develop and review a replacement independently or use appropriately
+   licensed material with documented sources and license compatibility. A
+   mechanical translation of original-derived rules or a copy of their tables
+   would not resolve their provenance. Review the provenance and distribution
+   rights of comparison fixtures as well as implementation data.
+3. Keep the existing provider usable while alternatives are developed. Compare
+   pronunciation, prosody, controls, latency and resource use across realistic
+   inputs and platforms, with listening tests where needed. A replacement must
+   be evaluated on its own evidence; a behavioral comparison does not by itself
+   establish its legal status.
+4. Track which components remain unresolved before describing any complete
+   build as freely redistributable. Do not promise complete language coverage
+   or exact sound until tested.
+
+Performance is part of the evaluation: capture startup time, time to first
+audio, sustained synthesis cost and memory on relevant devices before and
+after a change. The dictionary-loading proposal in
+[issue 83](https://github.com/hozosch/Reloq-C/issues/83) is a possible separate
+performance improvement; applying it alone would not replace original-derived
+rules or data.

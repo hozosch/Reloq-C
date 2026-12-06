@@ -14,7 +14,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Third-party files and separately licensed data retain their own notices and
 licenses. This project notice does not replace them. In particular:
-- vendor/openevv61: MIT; preserve its LICENSE and NOTICE.
+- vendor/openevv61: OpenEVV's own work is MIT-licensed; preserve its LICENSE
+  and NOTICE. Some rules and data were transcribed or copied from IBM or ETI
+  Eloquence modules and are not licensed by that MIT grant. See also
+  vendor/openevv61/README-ReLoq.md and docs/provenance.md.
 - data/community: CC0 1.0; see LICENSE.md and manifest.json.
 - Unicode data: the Unicode license retained with the source data.
 - SCOWL data: its retained copyright and permission notice.
