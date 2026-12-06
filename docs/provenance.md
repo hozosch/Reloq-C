@@ -172,6 +172,52 @@ an implemented pause rule or a claim that 80 ms is universally natural.
 Do not assume that merely replacing the dictionary also replaces the existing
 language rules, romanizer tables or acoustic provider.
 
+### Phrase prediction and Japanese boundaries
+
+The public phrase-prediction setting already exists and defaults to off. A
+proposal for Japanese is to keep the current additional phrase pauses when
+it is on and avoid automatically introduced audible pauses when it is off,
+while retaining explicitly written punctuation and requested pauses. This is
+an experimental policy, not a claim that all Japanese speakers pause only at
+punctuation or that ReLoq would otherwise match OneCore's prosody. Pitch
+accents, non-silent phrase transitions, source positions and the treatment of
+long text require separate verification. Because the setting defaults to off,
+applying such a policy would change the default Japanese output.
+
+The setting does not currently have that effect. In a Linux x64 experiment
+using the released 2.3.2 library, all 13 probe inputs produced byte-identical
+PCM and identical phoneme strings with prediction off and on. They included
+explicit punctuation, two sentences, mixed Latin text and a repetitive
+69-character stress case. In one two-sentence example containing a written
+comma, the output contained both an extra internal comma and the source comma;
+removing all commas, or only operating on texts with no comma at all, would
+therefore be insufficient. Re-run the observation with
+`python3 tools/observe_japanese_boundaries.py --library /path/to/libreloq_eci.so --compare-prediction`.
+The output reports hashes, comma counts and index callbacks; it does not
+judge their linguistic correctness.
+
+That direct ECI probe also inserted one index at an interior Unicode character
+boundary. In all 13 Japanese samples, the index callback arrived at the end
+of the generated audio, with either prediction setting. Separate German and
+English controls returned an interior callback for their tested inputs. This
+is a limited native-API observation, not an NVDA end-user diagnosis, but it
+must be investigated when comparing or changing the Japanese frontend. Equal
+index callbacks between settings do not mean their positions are correct.
+
+A compatibility change to the existing Japanese provider would not replace
+its original-derived code or dictionary. The independent alternative needs a
+separate text-analysis boundary: use appropriately licensed Japanese word and
+accent data with a morphological analyzer, convert its output to ReLoq's
+phonetic and prosodic representation, and develop a boundary policy that knows
+whether a pause came from user text, an explicit control or prediction.
+Numbers, Latin text, unknown words, per-request settings, source positions,
+accent, timing, latency and all target platforms require their own tests. The
+dictionary experiment above is only a starting point: MeCab is C++ internally
+(with a C API), its footprint and platform builds need evaluation, and it
+does not replace the original-derived acoustic scheduling on its own. A
+distributable fully independent build also has to exclude or replace remaining
+original-derived components in other languages and shared code.
+
 ## Working toward replacements
 
 1. Inventory source components and the packages that actually contain them,
