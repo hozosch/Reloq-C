@@ -1,3 +1,4 @@
+param([switch]$InstalledAttempt)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 New-Item -ItemType Directory -Force probe-output | Out-Null
@@ -10,19 +11,28 @@ function Get-JapaneseVoice {
         Where-Object { $_.Language -like 'ja-*' })
 }
 $voices = @(Get-JapaneseVoice)
-if ($voices.Count -eq 0) {
+if ($voices.Count -eq 0 -and -not $InstalledAttempt) {
     Write-Output 'No Japanese OneCore voice is installed; trying Windows optional language capabilities.'
     foreach ($capability in @('Language.Basic~~~ja-JP~0.0.1.0', 'Language.TextToSpeech~~~ja-JP~0.0.1.0')) {
         & dism.exe /Online /Add-Capability "/CapabilityName:$capability" /NoRestart
         if ($LASTEXITCODE -ne 0) { Write-Warning "DISM returned $LASTEXITCODE for $capability" }
     }
-    $voices = @(Get-JapaneseVoice)
+    # WinRT may cache its voice inventory in the current process. Start a
+    # fresh PowerShell process after installing the language capabilities.
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -InstalledAttempt
+    exit $LASTEXITCODE
 }
 $available = @([Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices |
     ForEach-Object { @{ name = $_.DisplayName; language = $_.Language; id = $_.Id } })
 @{ voices = $available; japanese_voice_count = $voices.Count } |
     ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 probe-output/voices.json
-if ($voices.Count -eq 0) { throw 'No Japanese OneCore voice available after capability attempt.' }
+if ($voices.Count -eq 0) {
+    Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens' |
+        Select-Object Name | Format-Table | Out-String | Write-Output
+    Get-WindowsCapability -Online -Name 'Language.TextToSpeech~~~ja-JP~0.0.1.0' |
+        Select-Object Name, State | Format-List | Out-String | Write-Output
+    throw 'No Japanese OneCore voice available after capability attempt in a fresh process.'
+}
 
 $synth = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::new()
 $synth.Voice = $voices[0]
