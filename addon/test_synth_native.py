@@ -488,6 +488,59 @@ def main():
                         assert len(run([phrase])) > len(run([joined])) + 2000, (enabled, phrase)
                     report["checks"] += 1
                 driver.abbreviationDictionary = True
+                # Exercise full quoted examples through NVDA's actual symbol
+                # processor as well as the packaged native engine. At level
+                # 200 NVDA announces the quotation marks; both versions keep
+                # those announcements and differ only in the abbreviation.
+                for locale in ('en_US', 'en_GB'):
+                    driver.language = locale
+                    for level in (0, 100, 200):
+                        for opening, closing in (('"', '"'), ('„', '“')):
+                            for source, target in (
+                                ('connect to WI-FI now', 'connect to Wi-Fi now'),
+                                ('the TX card', 'the T X card'),
+                                ('SD card', 'S D card'),
+                                ('It has 120 Cal. per serving', 'It has 120 calories per serving'),
+                                ('5 in. of rain', '5 inches of rain'),
+                                ('5 ft. tall', '5 feet tall'),
+                                ('Ft. Worth', 'Fort Worth'),
+                                ('a song ft. Drake', 'a song featuring Drake'),
+                                ('approx. 4', 'approximately 4'),
+                                ('CO2 levels', 'C O 2 levels'),
+                                ('insert a microSD card', 'insert a micro S D card'),
+                            ):
+                                actual, expected = opening + source + closing, opening + target + closing
+                                if level == 200 and source == 'connect to WI-FI now':
+                                    # At this symbol level NVDA also announces
+                                    # the hyphen before text reaches the core.
+                                    # Check the quote handling with those same
+                                    # symbol names on the unquoted expression.
+                                    left = api.processText(locale, opening, level).strip()
+                                    right = api.processText(locale, closing, level).strip()
+                                    expected = f'{left} {source} {right}'
+                                assert run([actual], level=level) == run([expected], level=level), (locale, level, actual)
+                                report['checks'] += 1
+                        if level in (0, 100):
+                            for source, target in (('"120 Cal."', '"120 calories."'),
+                                                   ('"5 in."', '"5 inches."')):
+                                assert run([source], level=level) == run([target], level=level), (locale, level, source)
+                                report['checks'] += 1
+                        else:
+                            for source, target in (('"120 Cal."', '"120 calories"'),
+                                                   ('"5 in."', '"5 inches"')):
+                                assert run([source], level=level) == run([target], level=level), (locale, level, source)
+                                report['checks'] += 1
+                for locale, examples in (
+                    ('fr_FR', (('M. Émile arrive', 'Monsieur Émile arrive'),
+                               ('env. 4 jours', 'environ 4 jours'))),
+                    ('es_ES', (('aprox. 4 días', 'aproximadamente 4 días'),)),
+                ):
+                    driver.language = locale
+                    for level in (0, 100, 200):
+                        for source, target in examples:
+                            actual, expected = '"' + source + '"', '"' + target + '"'
+                            assert run([actual], level=level) == run([expected], level=level), (locale, level, actual)
+                            report['checks'] += 1
                 driver.voiceTags = True
                 driver.language = "de_DE"
                 driver.voice = "1"

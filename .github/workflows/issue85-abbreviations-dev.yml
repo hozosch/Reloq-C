@@ -1,4 +1,4 @@
-name: Contextual abbreviations listening candidate
+name: Quoted contextual abbreviations listening candidate
 on:
   push:
     branches: [codex/issue85-context-abbreviations]
@@ -39,18 +39,18 @@ jobs:
           manifest = Path('addon/synth/manifest.ini')
           text = manifest.read_text(encoding='utf8')
           assert 'version = "2.4.0"' in text
-          manifest.write_text(text.replace('version = "2.4.0"', 'version = "2.4.1-dev1"'), encoding='utf8')
+          manifest.write_text(text.replace('version = "2.4.0"', 'version = "2.4.1-dev2"'), encoding='utf8')
           sys.path.insert(0, 'addon')
           from build_synth import build, DEFAULT_OUTPUT
           build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
           PY
           for language in en de; do
-            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.4.1-dev1.nvda-addon"))' "$language"
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.4.1-dev2.nvda-addon"))' "$language"
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: issue85-abbreviations-dev1-nvda
-          path: dist/reloq-c-synth-x64-2.4.1-dev1.nvda-addon
+          name: issue85-abbreviations-dev2-nvda
+          path: dist/reloq-c-synth-x64-2.4.1-dev2.nvda-addon
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
@@ -64,20 +64,29 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: issue85-abbreviations-dev1-nvda
+          name: issue85-abbreviations-dev2-nvda
           path: candidate
-      - name: Compare the Windows engine and NVDA integration with 2.4.0
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue85-abbreviations-dev1-nvda
+          run-id: 47930632862
+          github-token: ${{ github.token }}
+          path: dev1
+      - name: Compare Windows speech and NVDA integration with 2.4.0 and dev1
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v2.4.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.4.0.nvda-addon' --dir baseline
           if ($LASTEXITCODE -ne 0) { throw 'Baseline download failed' }
-          python -c "import zipfile; files=[('candidate/reloq-c-synth-x64-2.4.1-dev1.nvda-addon','candidate/unpacked'),('baseline/reloq-c-synth-x64-2.4.0.nvda-addon','baseline/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          python -c "import zipfile; files=[('candidate/reloq-c-synth-x64-2.4.1-dev2.nvda-addon','candidate/unpacked'),('baseline/reloq-c-synth-x64-2.4.0.nvda-addon','baseline/unpacked'),('dev1/reloq-c-synth-x64-2.4.1-dev1.nvda-addon','dev1/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
           if ($LASTEXITCODE -ne 0) { throw 'Could not unpack candidate or baseline' }
           $dll = (Get-Item candidate/unpacked/synthDrivers/reloqC/eci.dll).FullName
           $old = (Get-Item baseline/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dev1 = (Get-Item dev1/unpacked/synthDrivers/reloqC/eci.dll).FullName
           $env:PYTHONPATH = 'addon;nvda'
+          python -B nvda/test_eci_quoted_abbreviations.py --library $dll --dev1 $dev1
+          if ($LASTEXITCODE -ne 0) { throw 'Quoted abbreviation regression' }
           python -B nvda/test_eci_context_abbreviations.py --library $dll --baseline $old --dictionary candidate/unpacked/synthDrivers/reloqC/communityDictionaries
           if ($LASTEXITCODE -ne 0) { throw 'Contextual abbreviation regression' }
           python -B nvda/test_eci_acronyms_native.py --library $dll
@@ -90,5 +99,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Analysis options regression' }
           python -B nvda/test_eci_chinese_pause_melody.py --library $dll
           if ($LASTEXITCODE -ne 0) { throw 'Chinese pause and melody regression' }
-          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.4.1-dev1.nvda-addon
+          python -B addon/test_synth_native.py --library $dll --addon candidate/reloq-c-synth-x64-2.4.1-dev2.nvda-addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA native integration regression' }
+          python -B tools/test_nvda_upgrade.py --previous dev1/reloq-c-synth-x64-2.4.1-dev1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.4.1-dev2.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA upgrade identity regression' }

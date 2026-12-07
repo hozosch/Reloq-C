@@ -1081,15 +1081,54 @@ static int context_equal(const unsigned char *a,size_t n,const char *s)
 }
 static int context_space(unsigned char c)
 {return c==' '||c=='\t'||c=='\n'||c=='\r';}
-static size_t context_next(const unsigned char *a,size_t n,size_t at)
-{while(at<n&&context_space(a[at]))++at;return at;}
-static size_t context_previous(const unsigned char *a,size_t at)
-{while(at&&context_space(a[at-1]))--at;return at;}
-static int context_number_before(const unsigned char *a,size_t at)
+/* Enclosing punctuation is transparent to context lookup, but remains in
+ * the input for the ordinary symbol and sentence planners. Decode the same
+ * CP1252 or UTF-8 representation as the active language, rather than
+ * assuming that a quotation mark occupies one source byte. */
+static int context_enclosure(uint32_t c)
 {
-    size_t end=context_previous(a,at),begin=end;
-    while(begin&&!context_space(a[begin-1])&&!strchr("()[]{};:!?",a[begin-1]))--begin;
-    if(begin==end)return 0;
+    return c=='"'||c=='\''||c=='('||c==')'||c=='['||c==']'||c=='{'||c=='}'||
+        c==0xab||c==0xbb||(c>=0x2018&&c<=0x201f)||c==0x2039||c==0x203a||
+        (c>=0x3008&&c<=0x3011)||(c>=0x3014&&c<=0x301f)||c==0xff08||c==0xff09;
+}
+static int context_transparent(uint32_t c)
+{
+    return c==' '||c=='\t'||c=='\r'||c=='\n'||c==0xa0||c==0x202f||c==0x2009||
+        context_enclosure(c);
+}
+static size_t context_next(const unsigned char *a,size_t n,size_t at,int utf8)
+{
+    while(at<n) {
+        uint32_t cp=0;size_t next=wordseg_character(a,n,at,utf8,&cp);
+        if(next<=at||!context_transparent(cp))break;
+        at=next;
+    }
+    return at;
+}
+static size_t context_previous(const unsigned char *a,size_t at,int utf8)
+{
+    while(at) {
+        size_t begin=at-1;
+        if(utf8)while(begin&&(a[begin]&0xc0)==0x80)--begin;
+        uint32_t cp=0;size_t end=wordseg_character(a,at,begin,utf8,&cp);
+        if(end!=at||!context_transparent(cp))break;
+        at=begin;
+    }
+    return at;
+}
+static int context_previous_token(const unsigned char *a,size_t at,int utf8,size_t *begin,size_t *end)
+{
+    *end=context_previous(a,at,utf8);*begin=*end;
+    /* A preceding full stop or comma is a clause boundary, not a decimal
+     * separator or a reason to attach the previous number to this unit. */
+    if(!*end||a[*end-1]=='.'||a[*end-1]==',')return 0;
+    while(*begin&&(context_ascii_word(a[*begin-1])||strchr(".,/+-",a[*begin-1])))--*begin;
+    return *begin<*end;
+}
+static int context_number_before(const unsigned char *a,size_t at,int utf8)
+{
+    size_t begin=0,end=0;
+    if(!context_previous_token(a,at,utf8,&begin,&end))return 0;
     int number=0;
     for(size_t i=begin;i<end;++i) {
         if(a[i]>='0'&&a[i]<='9')number=1;
@@ -1104,10 +1143,10 @@ static int context_number_before(const unsigned char *a,size_t at)
         if(context_equal(a+begin,end-begin,quantities[i]))return 1;
     return 0;
 }
-static int context_one_before(const unsigned char *a,size_t at)
+static int context_one_before(const unsigned char *a,size_t at,int utf8)
 {
-    size_t end=context_previous(a,at),begin=end;
-    while(begin&&!context_space(a[begin-1]))--begin;
+    size_t begin=0,end=0;
+    if(!context_previous_token(a,at,utf8,&begin,&end))return 0;
     return (end-begin==1&&a[begin]=='1')||context_equal(a+begin,end-begin,"one");
 }
 static int context_upper_at(const unsigned char *a,size_t n,size_t at,int utf8)
@@ -1118,8 +1157,7 @@ static int context_upper_at(const unsigned char *a,size_t n,size_t at,int utf8)
 }
 static int context_sentence_end(const unsigned char *a,size_t n,size_t end,int utf8)
 {
-    size_t p=context_next(a,n,end);
-    while(p<n&&(a[p]=='"'||a[p]=='\''||a[p]==')'||a[p]==']'))p=context_next(a,n,p+1);
+    size_t p=context_next(a,n,end,utf8);
     return p==n||context_upper_at(a,n,p,utf8);
 }
 static int context_protected(const unsigned char *a,const size_t *map,size_t n,
@@ -1245,12 +1283,12 @@ static int context_state(const unsigned char *s,int family,int chinese_native)
     for(size_t i=0;i<count;++i)if(s[0]==list[i][0]&&s[1]==list[i][1])return 1;
     return 0;
 }
-static int context_state_location(const unsigned char *a,size_t n,size_t begin,size_t end,int english)
+static int context_state_location(const unsigned char *a,size_t n,size_t begin,size_t end,int english,int utf8)
 {
-    size_t p=context_next(a,n,end),q=p;
+    size_t p=context_next(a,n,end,utf8),q=p;
     while(q<n&&a[q]>='0'&&a[q]<='9')++q;
     if(q-p==5&&(q==n||!context_ascii_word(a[q])))return 1;
-    size_t before=context_previous(a,begin);
+    size_t before=context_previous(a,begin,utf8);
     if(before&&a[before-1]==',') {
         if(p==n||strchr(",.;:!?)]}",a[p]))return 1;
     }
@@ -1262,6 +1300,56 @@ static int context_state_location(const unsigned char *a,size_t n,size_t begin,s
     for(size_t i=0;i<sizeof location/sizeof *location;++i)
         if(context_equal(a+start,before-start,location[i]))return 1;
     return 0;
+}
+
+/* In the English providers some closing quotation marks immediately after an
+ * address are consumed as part of the last token. This can hide a state or
+ * turn a ZIP code into a cardinal number. Insert only a word boundary before
+ * the matching closing quote; retain both original quote characters. */
+static int context_address_quote_input(unsigned char **text,size_t **source,size_t *length,
+    int language,const struct wordseg_marks *marks)
+{
+    if((language>>16)!=1)return 0;
+    const unsigned char *a=*text;const size_t *map=*source,n=*length;
+    struct reloq_wordseg_options options=reloq_wordseg_current();
+    struct german_shared_buffer b={0};size_t copied=0;
+    int spelling=0,disabled=options.abbreviations_disabled;
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
+            if(tag.kind==RELOQ_TAG_DICTIONARY)disabled=!tag.value;
+            i+=tag.length;continue;
+        }
+        if(spelling||disabled||(a[i]!=0xab&&a[i]!=0xbb&&a[i]!=0x84)){++i;continue;}
+        unsigned char closing=a[i]==0xab?0xbb:a[i]==0xbb?0xab:0x93;size_t close=i+1;
+        size_t limit=n-i>1024?i+1024:n;
+        while(close<limit&&a[close]!=closing&&!(a[i]==0x84&&a[close]==0x94)&&
+              a[close]!='\n'&&a[close]!='\r')++close;
+        if(close>=limit||(a[close]!=closing&&!(a[i]==0x84&&a[close]==0x94))){++i;continue;}
+        int tagged=0,address=0;
+        for(size_t j=i+1;j<close;++j) {
+            if(a[j]=='`'&&reloq_inline_tag_read(a+j,close-j,1).length){tagged=1;break;}
+            if(!context_ascii_word(a[j])||(j>i+1&&context_ascii_word(a[j-1])))continue;
+            size_t state=j;
+            size_t state_end=0;
+            if(state+4<=close&&context_equal(a+state,3,"cal")&&a[state+3]=='.')state_end=state+4;
+            else if(state+2<=close&&a[state]>='A'&&a[state]<='Z'&&a[state+1]>='A'&&a[state+1]<='Z'&&
+                    (state+2==close||!context_ascii_word(a[state+2]))&&
+                    (context_state(a+state,6,1)||(a[state]=='O'&&a[state+1]=='K')))state_end=state+2;
+            if(!state_end)continue;
+            if(context_state_location(a,close,state,state_end,1,0))address=1;
+        }
+        if(!tagged&&address&&close>i+1&&!context_space(a[close-1])&&a[close-1]!=0xa0&&
+           !context_protected(a,map,n,i,close+1,marks,options,1,0,disabled)) {
+            if(context_replace(&b,a,map,&copied,close,close,(const unsigned char *)" ",1))goto fail;
+            i=close+1;continue;
+        }
+        ++i;
+    }
+    if(context_finish(&b,text,source,length,copied))goto fail;
+    return 0;
+fail:free(b.bytes);free(b.map);return -1;
 }
 static int context_chinese_native(const unsigned char *a,size_t n)
 {
@@ -1279,6 +1367,7 @@ static int context_chinese_native(const unsigned char *a,size_t n)
 static int context_abbreviations_input(unsigned char **text,size_t **source,size_t *length,
     int language,const struct wordseg_marks *marks,int *trusted_tags)
 {
+    if(context_address_quote_input(text,source,length,language,marks))return -1;
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
     struct reloq_wordseg_options options=reloq_wordseg_current();
     int family=language>>16,english=family==1,utf8=family==6||family==8||family==10||family==18;
@@ -1315,31 +1404,42 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
         if(english&&end<n&&a[end]=='.'&&
            !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
            !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
-            size_t next=context_next(a,n,end+1);const char *replacement=NULL;char punctuated[32];
+            size_t next=context_next(a,n,end+1,utf8);const char *replacement=NULL;char punctuated[32];
             int sentence_end=context_sentence_end(a,n,end+1,utf8);
-            if(!disabled&&end-i==2&&a[i]=='i'&&a[i+1]=='n'&&!context_number_before(a,i)) {
-                replacement="in .";
+            int quantity=context_number_before(a,i,utf8),unit=0;
+            int singular=quantity&&context_one_before(a,i,utf8);
+            if(!disabled&&end-i==2&&a[i]=='i'&&a[i+1]=='n') {
+                if(quantity){replacement=singular?"inch":"inches";unit=1;}
+                else replacement="in .";
             } else if(!disabled&&context_equal(a+i,end-i,"cal")) {
-                if(context_state_location(a,n,i,end+1,english)) {
+                if(context_state_location(a,n,i,end+1,english,utf8)) {
                     /* Cal. is also a state abbreviation in a real address. */
-                } else if(context_number_before(a,i)) {
+                } else if(quantity) {
                     /* A numbered California law reporter is not food energy. */
                     if(!(next+3<=n&&context_equal(a+next,3,"app"))&&
-                       !(next+4<=n&&context_equal(a+next,4,"rptr")))
-                        replacement=context_one_before(a,i)?"calorie":"calories";
+                       !(next+4<=n&&context_equal(a+next,4,"rptr"))) {
+                        replacement=singular?"calorie":"calories";unit=1;
+                    }
                 } else replacement=sentence_end?"Cal .":"Cal";
-            } else if(end-i==2&&a[i]=='F'&&a[i+1]=='t'&&!context_number_before(a,i)&&
+            } else if(context_equal(a+i,end-i,"ft")&&quantity) {
+                replacement=singular?"foot":"feet";unit=1;
+            } else if(end-i==2&&a[i]=='F'&&a[i+1]=='t'&&!quantity&&
                       context_upper_at(a,n,next,utf8)) {
                 replacement="Fort";
-            } else if(end-i==2&&a[i]=='f'&&a[i+1]=='t'&&!context_number_before(a,i)&&
+            } else if(end-i==2&&a[i]=='f'&&a[i+1]=='t'&&!quantity&&
                       i>0&&next<n&&(context_upper_at(a,n,next,utf8)||(a[next]>='0'&&a[next]<='9'))) {
                 replacement="featuring";
             } else if(context_equal(a+i,end-i,"approx")&&next<n&&a[next]>='0'&&a[next]<='9') {
                 replacement="approximately";
             }
             if(replacement) {
-                if(context_equal(a+i,end-i,"cal")&&context_number_before(a,i)&&sentence_end) {
-                    int count=snprintf(punctuated,sizeof punctuated,"%s.",replacement);
+                if(unit&&sentence_end) {
+                    uint32_t cp=0;
+                    int enclosed=end+1<n&&wordseg_character(a,n,end+1,utf8,&cp)>end+1&&
+                        context_enclosure(cp);
+                    /* A space before the full stop keeps the native parser
+                     * from speaking it as "dot" inside some quotations. */
+                    int count=snprintf(punctuated,sizeof punctuated,enclosed?"%s .":"%s.",replacement);
                     if(count<=0||(size_t)count>=sizeof punctuated)goto fail;
                     replacement=punctuated;
                 }
@@ -1350,7 +1450,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
         if(!english&&end<n&&a[end]=='.'&&
            !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
            !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
-            size_t next=context_next(a,n,end+1);const char *replacement=NULL;
+            size_t next=context_next(a,n,end+1,utf8);const char *replacement=NULL;
             if(next<n&&a[next]>='0'&&a[next]<='9') {
                 if(family==3&&context_equal(a+i,end-i,"env"))replacement="environ";
                 else if((family==2||family==7)&&context_equal(a+i,end-i,"aprox"))replacement="aproximadamente";
@@ -1378,7 +1478,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
         if(!disabled&&end-i==2&&a[i]>='A'&&a[i]<='Z'&&a[i+1]>='A'&&a[i+1]<='Z'&&
            (english||family==6||family==10||family==18)&&
            !(i&&a[i-1]=='-')&&!(end<n&&(a[end]=='-'||a[end]=='\''))&&
-           context_state(a+i,family,chinese_native||chinese_number)&&!context_state_location(a,n,i,end,english)&&
+           context_state(a+i,family,chinese_native||chinese_number)&&!context_state_location(a,n,i,end,english,utf8)&&
            !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)) {
             unsigned char replacement[32];size_t used=0;
             if(english||(family==6&&(chinese_native||chinese_number))) {
