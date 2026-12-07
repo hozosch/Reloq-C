@@ -494,7 +494,7 @@ def main():
                 # those announcements and differ only in the abbreviation.
                 for locale in ('en_US', 'en_GB'):
                     driver.language = locale
-                    for level in (0, 100, 200):
+                    for level in (0, 100, 200, 300):
                         for opening, closing in (('"', '"'), ('„', '“')):
                             for source, target in (
                                 ('connect to WI-FI now', 'connect to Wi-Fi now'),
@@ -510,11 +510,11 @@ def main():
                                 ('insert a microSD card', 'insert a micro S D card'),
                             ):
                                 actual, expected = opening + source + closing, opening + target + closing
-                                if level == 200 and source == 'connect to WI-FI now':
-                                    # At this symbol level NVDA also announces
-                                    # the hyphen before text reaches the core.
-                                    # Check the quote handling with those same
-                                    # symbol names on the unquoted expression.
+                                if level == 300 or (level == 200 and source == 'connect to WI-FI now'):
+                                    # At these symbol levels NVDA announces
+                                    # punctuation before text reaches the core.
+                                    # Compare with the same unquoted expression
+                                    # and the quotation marks' spoken names.
                                     left = api.processText(locale, opening, level).strip()
                                     right = api.processText(locale, closing, level).strip()
                                     expected = f'{left} {source} {right}'
@@ -525,11 +525,13 @@ def main():
                                                    ('"5 in."', '"5 inches."')):
                                 assert run([source], level=level) == run([target], level=level), (locale, level, source)
                                 report['checks'] += 1
-                        else:
-                            for source, target in (('"120 Cal."', '"120 calories"'),
-                                                   ('"5 in."', '"5 inches"')):
+                        elif level == 200:
+                            for source, target in (('"120 Cal."', '"120 calories."'),
+                                                   ('"5 in."', '"5 inches."')):
                                 assert run([source], level=level) == run([target], level=level), (locale, level, source)
                                 report['checks'] += 1
+                        assert run(['"Austin, TX"'], level=level) == run(['"Austin, Texas"'], level=level), (locale, level, 'quoted address')
+                        report['checks'] += 1
                 for locale, examples in (
                     ('fr_FR', (('M. Émile arrive', 'Monsieur Émile arrive'),
                                ('env. 4 jours', 'environ 4 jours'))),

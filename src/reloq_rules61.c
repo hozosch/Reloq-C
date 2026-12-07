@@ -1155,9 +1155,39 @@ static int context_upper_at(const unsigned char *a,size_t n,size_t at,int utf8)
     return at<n&&wordseg_character(a,n,at,utf8,&cp)>at&&
         !!(reloq_wordseg_category(cp)&RELOQ_WORDSEG_UPPER);
 }
-static int context_sentence_end(const unsigned char *a,size_t n,size_t end,int utf8)
+
+/* At higher symbol levels a host may announce a matched pair of quotation
+ * marks as words before the text reaches ECI. Recognize only a paired marker,
+ * so a normal following word such as "card" cannot turn TX into a state. */
+static size_t context_spoken_quote_end(const unsigned char *a,size_t n,size_t before,size_t at)
+{
+    static const char *const labels[]={"double right pointing angle bracket",
+        "double left pointing angle bracket","double low quote","single low quote",
+        "right quote","left quote","right tick","left tick","apostrophe","quote","tick"};
+    if(at>=n)return at;
+    for(size_t i=0;i<sizeof labels/sizeof *labels;++i) {
+        size_t count=strlen(labels[i]);
+        if(count>n-at||!context_equal(a+at,count,labels[i])||
+           (at+count<n&&context_ascii_word(a[at+count])))continue;
+        int prefix_quote=0,prefix_tick=0,prefix_bracket=0;
+        for(size_t j=0;j<before;) {
+            if(!context_ascii_word(a[j])){++j;continue;}
+            size_t end=j+1;while(end<before&&context_ascii_word(a[end]))++end;
+            prefix_quote|=context_equal(a+j,end-j,"quote");
+            prefix_tick|=context_equal(a+j,end-j,"tick")||context_equal(a+j,end-j,"apostrophe");
+            prefix_bracket|=context_equal(a+j,end-j,"bracket");
+            j=end;
+        }
+        int bracket=strstr(labels[i],"bracket")!=NULL;
+        if((bracket&&prefix_bracket)||(!bracket&&(prefix_quote||prefix_tick)))return at+count;
+    }
+    return at;
+}
+static int context_sentence_end(const unsigned char *a,size_t n,size_t begin,size_t end,int utf8)
 {
     size_t p=context_next(a,n,end,utf8);
+    size_t spoken=context_spoken_quote_end(a,n,begin,p);
+    if(spoken>p)p=context_next(a,n,spoken,utf8);
     return p==n||context_upper_at(a,n,p,utf8);
 }
 static int context_protected(const unsigned char *a,const size_t *map,size_t n,
@@ -1286,14 +1316,15 @@ static int context_state(const unsigned char *s,int family,int chinese_native)
 static int context_state_location(const unsigned char *a,size_t n,size_t begin,size_t end,int english,int utf8)
 {
     size_t p=context_next(a,n,end,utf8),q=p;
+    size_t spoken=english?context_spoken_quote_end(a,n,begin,p):p;
     while(q<n&&a[q]>='0'&&a[q]<='9')++q;
     if(q-p==5&&(q==n||!context_ascii_word(a[q])))return 1;
     size_t before=context_previous(a,begin,utf8);
     if(before&&a[before-1]==',') {
-        if(p==n||strchr(",.;:!?)]}",a[p]))return 1;
+        if(p==n||strchr(",.;:!?)]}",a[p])||spoken>p)return 1;
     }
     if(!english)return 0;
-    if(p<n&&!strchr(".,;:!?)]}",a[p]))return 0;
+    if(p<n&&!strchr(".,;:!?)]}",a[p])&&spoken==p)return 0;
     size_t start=before;while(start&&((a[start-1]>='a'&&a[start-1]<='z')||
         (a[start-1]>='A'&&a[start-1]<='Z')))--start;
     static const char *const location[]={"in","from","near","to","across","outside","within"};
@@ -1405,7 +1436,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
            !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
            !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
             size_t next=context_next(a,n,end+1,utf8);const char *replacement=NULL;char punctuated[32];
-            int sentence_end=context_sentence_end(a,n,end+1,utf8);
+            int sentence_end=context_sentence_end(a,n,i,end+1,utf8);
             int quantity=context_number_before(a,i,utf8),unit=0;
             int singular=quantity&&context_one_before(a,i,utf8);
             if(!disabled&&end-i==2&&a[i]=='i'&&a[i+1]=='n') {

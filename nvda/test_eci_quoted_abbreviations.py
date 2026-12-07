@@ -8,7 +8,7 @@ from _reloq_eci_direct import (DICTIONARY, PROCESS_TAGS, DirectEciEngine,
 from test_eci_german_clock_native import render
 
 
-QUOTES = (('"', '"'), ('„', '“'), ('“', '”'), ('«', '»'), ('»', '«'),
+QUOTES = (('"', '"'), ('„', '“'), ('“', '”'), ('«', '»'), ('»', '«'), ('«\u00a0', '\u00a0»'),
           ("'", "'"), ('‘', '’'), ('‚', '‘'), ('(', ')'), ('[', ']'))
 
 
@@ -77,6 +77,12 @@ def main():
                     ('approx. "4"', 'approximately "4"'),
                     ('Austin, "TX"', 'Austin, Texas'),
                     ('living in "TX".', 'living in Texas.'),
+                    ('quote Austin, TX quote', 'quote Austin, Texas quote'),
+                    ('double low quote Austin, TX left quote', 'double low quote Austin, Texas left quote'),
+                    ('quote 120 Cal. quote', 'quote 120 calories. quote'),
+                    ('quote 5 in. quote', 'quote 5 inches. quote'),
+                    ('quote 5 in. quote of rain', 'quote 5 inches quote of rain'),
+                    ('Please note, TX card please', 'Please note, T X card please'),
                     ('5. "in. of rain"', '5. "in . of rain"'),
                 ):
                     assert render(engine, [source]) == render(engine, [expected]), (hex(dialect), tags, source, 'context')
