@@ -319,6 +319,15 @@ def main():
             for source in ('approx. 4', '"approx. 4"', 'Ft. Worth', 'a song ft. Drake'):
                 assert render(engine, [source]) == render(baseline, [source]), (source, 'community dictionary, abbreviation dictionary off')
                 checks += 1
+            # Inline dictionary controls have the same scope as the setting.
+            engine.set_parameter(DICTIONARY, 0)
+            engine.set_parameter(PROCESS_TAGS, 1)
+            for source, expected in (
+                ('`da0 approx. 4 `da1 approx. 4', '`da0 approx. 4 `da1 approximately 4'),
+                ('`da0 Ft. Worth `da1 Ft. Worth', '`da0 Ft. Worth `da1 Fort Worth'),
+            ):
+                assert render(engine, [source]) == render(engine, [expected]), (source, 'inline abbreviation switch')
+                checks += 1
         finally:
             engine.close()
             baseline.close()
