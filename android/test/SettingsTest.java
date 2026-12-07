@@ -162,6 +162,12 @@ public final class SettingsTest {
         BootPreferences.mirror(memory(privateData),memory(bootData));
         require(bootData.get("voice.5.pitch").equals(52)&&!bootData.containsKey("voice.5.volume"));
         require(privateData.containsKey("dictionarySources"));
+        privateData.put("numberDigitThreshold",13);privateData.put("volumeGainDb",9);
+        privateData.put("smartSymbols",true);privateData.put("smartEmoji",true);
+        BootPreferences.mirror(memory(privateData),memory(bootData));
+        require(bootData.get("numberDigitThreshold").equals(13)&&bootData.get("volumeGainDb").equals(9));
+        VoiceSettings restoredBoot=Preferences.read(memory(bootData),5);
+        require(restoredBoot.volumeGainDb==9&&restoredBoot.smartSymbols&&restoredBoot.smartEmoji);
 
         DictionaryData.Merger merge=new DictionaryData.Merger();
         merge.add("ENUmain.dic",data("  Word\tapple  \r\nword\tpear\nignored\naccent\t\u0080\u00fc\nphoneme\t`0h@l'oU\n"));

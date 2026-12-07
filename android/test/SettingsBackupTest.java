@@ -14,7 +14,8 @@ public final class SettingsBackupTest {
         Map<String,Object> after=SettingsBackup.read(new ByteArrayInputStream(data.toByteArray()));
         require(after.size()==5&&after.get("volumeGainDb").equals(6)&&after.get("voice.7.head").equals(32),"round trip");
         require(!after.containsKey("dictionarySources")&&!after.containsKey("dictionarySnapshot"),"no device-specific paths");
-        for(String invalid:new String[]{"format=bad\n","format=reloq-settings-1\nsetting.volumeGainDb=not-a-number\n",
+        for(String invalid:new String[]{"format=bad\n","format=reloq-settings-1\n",
+                "format=reloq-settings-1\nsetting.volumeGainDb=not-a-number\n",
                 "format=reloq-settings-1\nsetting.smartEmoji=maybe\n"}) {
             try{SettingsBackup.read(new ByteArrayInputStream(invalid.getBytes("UTF-8")));throw new AssertionError("accepted invalid data");}
             catch(IOException expected){}

@@ -18,7 +18,29 @@ final class NumberReading {
         "\u8ba2\u5355\u53f7", "\u5355\u53f7", "\u7f16\u53f7",
         "\u8d26\u53f7", "\u5361\u53f7", "\u9a8c\u8bc1\u7801"
     };
+    private static final Pattern INLINE_TAG=Pattern.compile(
+        "`(?:\\[[^`\\[\\]]*\\]|(?:ts[012]|da[01]|pp[01]|v(?:[1-9]|(?:wpm|bhz|fg|b|s|v|f|g|h|r|y)[0-9]+)|p[0-9]+|l[0-9]+(?:\\.[0-9]+){0,2}|00|[0-9])(?![0-9]))");
     private NumberReading() {}
+
+    /** Keep explicitly enabled controls and spelling/phonetic spans opaque. */
+    static String prepare(String text,int mode,int baseDialect,int digitThreshold,boolean tags) {
+        if(text==null||text.indexOf('`')<0)return prepare(text,mode,baseDialect,digitThreshold);
+        Matcher matcher=INLINE_TAG.matcher(text);StringBuilder out=new StringBuilder(text.length());
+        int at=0;boolean spelling=false;
+        while(matcher.find()) {
+            // Dictionary pronunciations use SPR even with public tags disabled.
+            if(!tags&&!matcher.group().startsWith("`["))continue;
+            String plain=text.substring(at,matcher.start());
+            out.append(spelling?plain:prepare(plain,mode,baseDialect,digitThreshold));
+            String tag=matcher.group();out.append(tag);
+            if(tag.equals("`ts0"))spelling=false;
+            else if(tag.equals("`ts1")||tag.equals("`ts2"))spelling=true;
+            at=matcher.end();
+        }
+        String tail=text.substring(at);
+        out.append(spelling?tail:prepare(tail,mode,baseDialect,digitThreshold));
+        return out.toString();
+    }
 
     static String prepare(String text,int mode,int baseDialect) {
         return prepare(text,mode,baseDialect,1);

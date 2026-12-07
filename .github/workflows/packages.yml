@@ -134,6 +134,8 @@ jobs:
           python3 -B nvda/test_eci_wpm_setting.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_wpm_languages.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_ptbr_numbers.py --library eci/libreloq_eci.so
+          cc -O1 -ffunction-sections -fdata-sections -Iinclude tests/test_reloq_unicode_symbols.c src/reloq_unicode.c src/reloq_unicode_names.c src/reloq_character.c -Wl,--gc-sections -o /tmp/reloq-unicode-symbols
+          /tmp/reloq-unicode-symbols
           python3 -B nvda/test_eci_large_numbers.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_numeric_compounds.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_equalizer.py --library eci/libreloq_eci.so

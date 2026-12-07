@@ -9,6 +9,10 @@ public final class NumberReadingTest {
         require(!NumberReading.prepare("12345",NumberReading.DIGITS,0x40000,5).equals("12345"),"threshold splits a five-digit number");
         require(NumberReading.prepare("1234567890123",NumberReading.DIGITS,0x40000,14).equals("1234567890123"),"allow a German Billion as a value");
         require(!NumberReading.prepare("1234567890123",NumberReading.DIGITS,0x40000,13).equals("1234567890123"),"threshold includes its selected length");
+        require(NumberReading.prepare("`vbhz180 1234 `p100 `[.1a] `ts1 1234 `ts0 5678",NumberReading.DIGITS,0x40000,1,true)
+            .equals("`vbhz180 1 2 3 4 `p100 `[.1a] `ts1 1234 `ts0 5 6 7 8"),"enabled ECI tags and spelling remain intact");
+        require(NumberReading.prepare("`[.12345] 12345",NumberReading.DIGITS,0x40000,1,false)
+            .equals("`[.12345] 1 2 3 4 5"),"dictionary pronunciation remains intact without public tags");
         require(NumberReading.prepare("1.234",NumberReading.DIGITS,0x40000,5).equals("1.234"),"grouped value below threshold");
         require(NumberReading.prepare("1.234.567",NumberReading.DIGITS,0x40000,5).equals("1 2 3 4 5 6 7"),"grouped digits count across separators");
         require(NumberReading.prepare("1.000.000.000.000",NumberReading.DIGITS,0x40000,14).equals("1.000.000.000.000"),"grouped Billion stays numeric");

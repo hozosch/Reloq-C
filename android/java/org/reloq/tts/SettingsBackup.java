@@ -55,6 +55,7 @@ final class SettingsBackup {
                 catch(NumberFormatException error){throw new IOException("Invalid integer",error);}
             }
         }
+        if(result.isEmpty())throw new IOException("No supported settings");
         return result;
     }
 }
