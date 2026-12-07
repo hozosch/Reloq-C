@@ -471,6 +471,20 @@ static int large_number_minimum(int family)
     case 7:case 9:return 16;case 8:return 17;default:return 100;
     }
 }
+/* A following ordinal marker belongs to the provider's ordinal grammar.
+ * Expanding the preceding cardinal would make that marker apply only to
+ * the last generated number. Keep both attached and spaced markers intact. */
+static int large_number_ordinal_suffix(const unsigned char *a,size_t n,size_t at)
+{
+    while(at<n) {
+        if(a[at]==' '||a[at]=='\t'||a[at]==0xa0){++at;continue;}
+        if(at+1<n&&a[at]==0xc2&&a[at+1]==0xa0){at+=2;continue;}
+        break;
+    }
+    if(at>=n)return 0;
+    if(a[at]==0xaa||a[at]==0xba)return 1;
+    return at+1<n&&a[at]==0xc2&&(a[at+1]==0xaa||a[at+1]==0xba);
+}
 static int large_number_input(unsigned char **text,size_t **source,size_t *length,int language,int tags)
 {
     const unsigned char *a=*text;const size_t *map=*source;size_t n=*length;
@@ -508,6 +522,7 @@ static int large_number_input(unsigned char **text,size_t **source,size_t *lengt
             }
         }
         if(end<n&&large_number_ident(a[end]))invalid=1;
+        if(large_number_ordinal_suffix(a,n,end))invalid=1;
         if(end+1<n&&(a[end]=='.'||a[end]==','||a[end]=='/'||a[end]==':')&&large_number_digit(a[end+1]))invalid=1;
         if(i>=2&&(a[i-1]=='.'||a[i-1]==','||a[i-1]=='/'||a[i-1]==':')&&large_number_digit(a[i-2]))invalid=1;
         int minimum=large_number_minimum(family);

@@ -76,6 +76,39 @@ def main():
             engine.close()
             if baseline:
                 baseline.close()
+    # Ordinal indicators are not cardinal-number suffixes. The old native
+    # ordinal behavior must survive even when a neighboring cardinal expands.
+    for dialect in (0x20000, 0x20001, 0x50000, 0x70000, 0x130000):
+        engine = DirectEciEngine(args.library.resolve(), dialect=dialect, encoding='utf8', native_voice=True)
+        baseline = (DirectEciEngine(args.baseline.resolve(), dialect=dialect,
+                                    encoding='utf8', native_voice=True) if args.baseline else None)
+        try:
+            for number in ('1234567890121', '1234567890122', '1.234.567.890.121'):
+                for marker in ('ª', 'º'):
+                    for separator in ('', ' '):
+                        text = number + separator + marker
+                        assert engine._phonemes_for_probe(text), (hex(dialect), text)
+                        checks += 1
+                        if baseline:
+                            assert engine._phonemes_for_probe(text) == baseline._phonemes_for_probe(text), (
+                                hex(dialect), text)
+                            assert render(engine, [text, EciIndex(7)]) == render(baseline, [text, EciIndex(7)]), (
+                                hex(dialect), text)
+                            checks += 2
+                if dialect in (0x20000, 0x20001, 0x130000) and '.' not in number:
+                    assert engine._phonemes_for_probe(number + 'ª') == engine._phonemes_for_probe(number + ' ª'), (
+                        hex(dialect), number)
+                    checks += 1
+            if dialect in (0x20000, 0x20001):
+                sentence = '1000000000000 y 1234567890121ª'
+                reference = 'un billón y 1234567890121ª'
+                assert engine._phonemes_for_probe(sentence) == engine._phonemes_for_probe(reference), hex(dialect)
+                assert render(engine, [sentence, EciIndex(7)]) == render(engine, [reference, EciIndex(7)]), hex(dialect)
+                checks += 2
+        finally:
+            engine.close()
+            if baseline:
+                baseline.close()
     # An explicit dictionary entry for a large numeric token still wins.
     for dialect, name in ((0x40000, 'DEUmain.dic'), (0x10000, 'ENUmain.dic')):
         with tempfile.TemporaryDirectory() as temporary:
