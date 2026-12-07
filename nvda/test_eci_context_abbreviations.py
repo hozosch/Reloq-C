@@ -64,7 +64,8 @@ def main():
                     assert engine._phonemes_for_probe(source) == expected, (hex(dialect), tags, state)
                     checks += 1
                 for source in ('Sioux City, IA 51101', 'Boston, MA 02108',
-                               'Sacramento, CA 95814', 'Austin, TX', 'living in TX.',
+                               'Sacramento, CA 95814', 'Sacramento, Cal. 95814',
+                               'Austin, TX', 'living in TX.', 'I live in Cal.',
                                '5 ft. tall', '5 in. of rain', 'one in. of rain',
                                '120 Cal. App. 4th',
                                'Dr., Smith and Ms., Jones', 'https://WI-FI.example/CO2',

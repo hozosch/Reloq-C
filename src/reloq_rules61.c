@@ -1307,7 +1307,9 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
             if(!disabled&&end-i==2&&a[i]=='i'&&a[i+1]=='n'&&!context_number_before(a,i)) {
                 replacement="in .";
             } else if(!disabled&&end-i==3&&a[i]=='C'&&a[i+1]=='a'&&a[i+2]=='l') {
-                if(context_number_before(a,i)) {
+                if(context_state_location(a,n,i,end+1,english)) {
+                    /* Cal. is also a state abbreviation in a real address. */
+                } else if(context_number_before(a,i)) {
                     /* A numbered California law reporter is not food energy. */
                     if(!(next+3<=n&&context_equal(a+next,3,"app"))&&
                        !(next+4<=n&&context_equal(a+next,4,"rptr")))
