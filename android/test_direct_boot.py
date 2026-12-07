@@ -98,6 +98,8 @@ final class NativeEngine { static int created,synthesized;static int[] controls;
  static final java.util.List<Integer> dialects=new java.util.ArrayList<>();
  static final java.util.List<String> texts=new java.util.ArrayList<>();
  static long create(){++created;return 42;} static void dictionary(long c,String p){path=p;}
+ static boolean isEmoji(int cp){return cp>=0x1f000;}
+ static String symbolName(int cp,int language){return cp=='*'?"Stern":null;}
  static boolean synthesize(long c,int d,int[] v,byte[] t,Object sink,boolean g){++synthesized;controls=v;
   text=new String(t,java.nio.charset.StandardCharsets.UTF_8);guarded=g;
   if(!(sink instanceof PcmQueue))return true;
@@ -264,6 +266,12 @@ public class DirectBootTest {
    check(NativeEngine.dialects.equals(java.util.Arrays.asList(0x60000)));
    check(NativeEngine.texts.get(0).contains("反斜杠"));}
   finally {slash.onDestroy();}
+  Context.locked=true;Context.de.data.put("androidVoice",false);Context.de.data.put("language",1);
+  Context.de.data.put("smartSymbols",true);Context.de.data.put("volumeGainDb",6);
+  SynthesisRequest.text="**";NativeEngine.texts.clear();
+  ReLoqService filtered=new ReLoqService();filtered.onCreate();
+  try {speak(filtered,4);check(NativeEngine.text.trim().equals("2 mal Stern"));}
+  finally {filtered.onDestroy();}
   System.out.println("Direct Boot service: locked PCM and active dictionaries, no credential access, unlock, migration, replacement and removal passed");
  } }"""
 }
@@ -314,7 +322,7 @@ def main():
             target=build/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content)
         folder=ROOT/"android/java/org/reloq/tts"
         sources=[folder/(name+".java") for name in ("Catalog","VoiceSettings","AutoLanguage","NumberReading","Preferences","BootPreferences",
-            "DictionaryData","SpeechDictionary","BootDictionaries","UpgradeReceiver","PcmQueue","VolumeGain","ReLoqService")]
+            "DictionaryData","SpeechDictionary","BootDictionaries","UpgradeReceiver","PcmQueue","VolumeGain","SymbolRepeats","ReLoqService")]
         sources+=list(build.rglob("*.java"))
         subprocess.run([str(java_tool(args.java_home,"javac")),"-encoding","UTF-8","-d",str(build),*map(str,sources)],check=True)
         try:

@@ -17,6 +17,8 @@
     <string name="sample_rate">Sample rate</string>
     <string name="pause_mode">Shorten pauses</string>
     <string name="number_mode">Number reading</string>
+    <string name="number_digit_threshold">Read as individual digits from this many digits</string>
+    <string name="volume_gain_off">Off</string>
     <string name="sample_text">Text to read</string>
     <string name="speak">Read test text</string>
     <string name="stop">Stop</string>
@@ -144,4 +146,12 @@
     <string name="dictionary_all_voices">All voices</string>
     <string-array name="dictionary_formats"><item>Detect automatically</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">Pitch decline (%)</string>
+    <string name="smart_symbols">Summarize repeated symbols</string>
+    <string name="smart_emoji">Summarize repeated emoji</string>
+    <string name="settings_export">Back up settings</string>
+    <string name="settings_import">Restore settings</string>
+    <string name="settings_backup_help">The backup contains settings, not personal dictionary files.</string>
+    <string name="settings_export_done">Settings saved.</string>
+    <string name="settings_import_done">Settings restored.</string>
+    <string name="settings_file_error">Could not read or write the settings file.</string>
 </resources>

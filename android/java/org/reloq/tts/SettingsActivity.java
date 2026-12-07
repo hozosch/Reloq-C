@@ -17,6 +17,7 @@ import android.widget.*;
 
 /** Main settings page: language selection, equalizer, speech test and links. */
 public final class SettingsActivity extends Activity {
+    private static final int EXPORT_SETTINGS=71,IMPORT_SETTINGS=72;
     private TextToSpeech tts;
     private boolean ready,returnFromVoice,initializing=true;
     private LinearLayout content;
@@ -131,6 +132,20 @@ public final class SettingsActivity extends Activity {
         dictionaries.setOnClickListener(v -> startActivity(new Intent(this,DictionaryActivity.class)));
         Button updates=new Button(this);updates.setText(R.string.app_updates);content.addView(updates);
         updates.setOnClickListener(v -> startActivity(new Intent(this,UpdateActivity.class)));
+        Button exportSettings=new Button(this);exportSettings.setText(R.string.settings_export);content.addView(exportSettings);
+        exportSettings.setOnClickListener(v -> {
+            Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"ReLoq-settings.properties");
+            try{startActivityForResult(intent,EXPORT_SETTINGS);}
+            catch(android.content.ActivityNotFoundException error){Toast.makeText(this,R.string.settings_file_error,Toast.LENGTH_LONG).show();}
+        });
+        Button importSettings=new Button(this);importSettings.setText(R.string.settings_import);content.addView(importSettings);
+        importSettings.setOnClickListener(v -> {
+            Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try{startActivityForResult(intent,IMPORT_SETTINGS);}
+            catch(android.content.ActivityNotFoundException error){Toast.makeText(this,R.string.settings_file_error,Toast.LENGTH_LONG).show();}
+        });
+        TextView backupHelp=new TextView(this);backupHelp.setText(R.string.settings_backup_help);content.addView(backupHelp);
         heading(R.string.test_speech);
         TextView caption=new TextView(this);caption.setText(R.string.sample_text);
         text=new EditText(this);text.setId(View.generateViewId());caption.setLabelFor(text.getId());
@@ -189,6 +204,43 @@ public final class SettingsActivity extends Activity {
         PowerManager power=(PowerManager)getSystemService(POWER_SERVICE);
         boolean ok=power!=null&&power.isIgnoringBatteryOptimizations(getPackageName());
         button.setText(ok?R.string.battery_check_normal:R.string.battery_check_missing);
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+        try {
+            if(requestCode==EXPORT_SETTINGS) {
+                java.util.Map<String,Object> snapshot=new java.util.HashMap<>(preferences.getAll());
+                snapshot.put("automaticUpdates",UpdateScheduler.enabled(this));
+                try(java.io.OutputStream stream=getContentResolver().openOutputStream(data.getData(),"wt")) {
+                    if(stream==null)throw new java.io.IOException("No output stream");
+                    SettingsBackup.write(snapshot,stream);
+                }
+                Toast.makeText(this,R.string.settings_export_done,Toast.LENGTH_LONG).show();
+            } else if(requestCode==IMPORT_SETTINGS) {
+                java.util.Map<String,Object> restored;
+                try(java.io.InputStream stream=getContentResolver().openInputStream(data.getData())) {
+                    if(stream==null)throw new java.io.IOException("No input stream");
+                    restored=SettingsBackup.read(stream);
+                }
+                SharedPreferences.Editor edit=preferences.edit();
+                for(String key:preferences.getAll().keySet())if(SettingsBackup.type(key)!=0)edit.remove(key);
+                for(java.util.Map.Entry<String,Object> entry:restored.entrySet()) {
+                    if(entry.getKey().equals("automaticUpdates"))continue;
+                    if(entry.getValue() instanceof Boolean)edit.putBoolean(entry.getKey(),(Boolean)entry.getValue());
+                    else edit.putInt(entry.getKey(),(Integer)entry.getValue());
+                }
+                if(!edit.commit())throw new java.io.IOException("Could not save settings");
+                if(restored.get("automaticUpdates") instanceof Boolean) {
+                    getSharedPreferences(UpdateScheduler.PREFS,MODE_PRIVATE).edit()
+                        .putBoolean("automatic",(Boolean)restored.get("automaticUpdates")).apply();
+                    UpdateScheduler.schedule(this);
+                }
+                BootPreferences.refresh(this);
+                Toast.makeText(this,R.string.settings_import_done,Toast.LENGTH_LONG).show();
+                recreate();
+            }
+        } catch(Exception error) {Toast.makeText(this,R.string.settings_file_error,Toast.LENGTH_LONG).show();}
     }
     @Override protected void onResume() {
         super.onResume();

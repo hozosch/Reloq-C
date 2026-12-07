@@ -47,7 +47,7 @@ fi
 if [[ ${mode} == system ]]; then
     moduleDir=$(pkg-config --variable=modulebindir speech-dispatcher 2>/dev/null || true)
     if [[ -z ${moduleDir} ]]; then
-        for candidate in /usr/lib/x86_64-linux-gnu/speech-dispatcher-modules \
+        for candidate in "/usr/lib/$(uname -m)-linux-gnu/speech-dispatcher-modules" \
                          /usr/lib64/speech-dispatcher-modules /usr/lib/speech-dispatcher-modules \
                          /usr/libexec/speech-dispatcher-modules; do
             if [[ -d ${candidate} ]]; then moduleDir=${candidate}; break; fi

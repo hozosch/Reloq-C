@@ -44,12 +44,19 @@ def android_names(version):
     return tuple(f'reloq-c-android-{arch}-{version}.apk' for arch in archs)
 
 
-def linux_names(version):
+def linux_arches(version):
+    """Linux packages began with x64 in 2.1.0; arm64 joins in 2.4.0."""
     names(version)
-    if tuple(map(int, version.split('.'))) < (2, 1, 0):
+    number = tuple(map(int, version.split('.')))
+    if number < (2, 1, 0):
         return ()
-    return (f'reloq-c-linux-x64-{version}.tar.gz',
-            f'reloq-c-synth-linux-x64-{version}.nvda-addon')
+    return ('x64', 'arm64') if number >= (2, 4, 0) else ('x64',)
+
+
+def linux_names(version):
+    return tuple(name for arch in linux_arches(version)
+                 for name in (f'reloq-c-linux-{arch}-{version}.tar.gz',
+                              f'reloq-c-synth-linux-{arch}-{version}.nvda-addon'))
 
 
 def verify_packaged_dictionaries(archives, directory):
@@ -84,9 +91,9 @@ def verify_packaged_build_epoch(addon, androids, payloads, other_addons=()):
     return epoch
 
 
-def verify_linux_archive(path, version, directory, epoch):
+def verify_linux_archive(path, version, directory, epoch, arch='x64'):
     """Ensure the Linux archive uses this candidate's dictionaries and epoch."""
-    top = f'reloq-c-linux-x64-{version}'
+    top = f'reloq-c-linux-{arch}-{version}'
     with tarfile.open(path, 'r:gz') as archive:
         for name in DICTIONARY_FILES:
             if not name.endswith('.dic'):
@@ -138,9 +145,9 @@ def collect(source, destination):
          *((p, 'assets/community/') for p in androids),
          *((p, 'dictionaries/') for p in payloads)], Path('data/community'))
     epoch = verify_packaged_build_epoch(addon, androids, payloads, linda)
-    if linux:
-        archive = next(p for p in linux.values() if p.name.endswith('.tar.gz'))
-        verify_linux_archive(archive, version, Path('data/community'), epoch)
+    for arch in linux_arches(version):
+        verify_linux_archive(linux[f'reloq-c-linux-{arch}-{version}.tar.gz'], version,
+                             Path('data/community'), epoch, arch)
     destination.mkdir(parents=True, exist_ok=False)
     manifest = {'version': version, 'release_version': release_version(version),
                 'source_commit': os.environ['GITHUB_SHA'],

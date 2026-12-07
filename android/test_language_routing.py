@@ -22,12 +22,12 @@ def main():
         source = ROOT / "android/java/org/reloq/tts"
         test = ROOT / "android/test"
         files = [source / (name + ".java") for name in
-                 ("Catalog", "VoiceSettings", "AutoLanguage", "NumberReading", "VolumeGain")]
+                 ("Catalog", "VoiceSettings", "AutoLanguage", "NumberReading", "VolumeGain", "SymbolRepeats", "SettingsBackup")]
         files += [test / (name + ".java") for name in
-                  ("AutoLanguageTest", "NumberReadingTest", "VolumeGainTest")]
+                  ("AutoLanguageTest", "NumberReadingTest", "VolumeGainTest", "SymbolRepeatsTest", "SettingsBackupTest")]
         files += list((folder / "generated").rglob("RateCurve.java"))
         subprocess.run([str(javac), "-encoding", "UTF-8", "-d", str(folder), *map(str, files)], check=True)
-        for name in ("AutoLanguageTest", "NumberReadingTest", "VolumeGainTest"):
+        for name in ("AutoLanguageTest", "NumberReadingTest", "VolumeGainTest", "SymbolRepeatsTest", "SettingsBackupTest"):
             subprocess.run([str(java), "-cp", str(folder), "org.reloq.tts." + name], check=True, timeout=30)
 
 

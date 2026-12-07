@@ -2,6 +2,10 @@
 .DEFAULT_GOAL := all
 CC ?= cc
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Werror -pedantic
+# AArch64 Linux makes plain char unsigned. Keep the signed char of x64 and
+# Android (which passes -fsigned-char itself) for host builds on Arm.
+HOST_CHAR := $(if $(filter aarch64% arm%,$(shell $(CC) -dumpmachine 2>/dev/null)),-fsigned-char)
+CFLAGS += $(HOST_CHAR)
 SECTIONS := -ffunction-sections -fdata-sections
 CPPFLAGS ?=
 WINDOWS_ARCH ?= x64
@@ -44,7 +48,7 @@ RULES61_SOURCES += ../vendor/openevv61/src/reloq61_text_case.inc
 RULES61_SOURCES += ../vendor/openevv61/src/reloq61_dictionary.inc
 RULES61_SOURCES += ../vendor/openevv61/lang/kokr61/foreign_words_lexicon_kokr61.inc ../vendor/openevv61/lang/kokr61/foreign_units_kokr61.inc ../vendor/openevv61/lang/kokr61/foreign_expansions_kokr61.inc ../vendor/openevv61/lang/kokr61/foreign_vowels_kokr61.inc
 $(RULES61): $(RULES61_SOURCES)
-	$(MAKE) -C ../vendor/openevv61 -f Makefile.native BUILD=build/release OPT='$(PROVIDER_OPT) $(PROVIDER_LTO)' RULE_OPT='$(PROVIDER_RULE_OPT)'
+	$(MAKE) -C ../vendor/openevv61 -f Makefile.native BUILD=build/release OPT='$(PROVIDER_OPT) $(PROVIDER_LTO) $(HOST_CHAR)' RULE_OPT='$(PROVIDER_RULE_OPT)'
 $(RULES61_WIN): $(RULES61_SOURCES)
 	$(MAKE) -C ../vendor/openevv61 -f Makefile.native BUILD=$(WINDOWS_RULE_BUILD) OPT='$(PROVIDER_OPT) $(PROVIDER_LTO)' RULE_OPT='$(PROVIDER_RULE_OPT)' PORT=win32 CC=$(WINDOWS_CC) AR=$(patsubst %gcc-posix,%gcc-ar-posix,$(patsubst %gcc,%gcc-ar,$(WINDOWS_CC)))
 $(RULES61_ANDROID): $(RULES61_SOURCES)
@@ -90,7 +94,7 @@ ANDROID_OBJECTS := $(patsubst ../src/%.c,$(ANDROID_BUILD)/%.o,$(SOURCE))
 $(ANDROID_BUILD)/%.o: ../src/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(ANDROID_CC) $(CPPFLAGS) $(ANDROID_CFLAGS) $(SECTIONS) -ffp-contract=off -fPIC -fvisibility=hidden -I../include -c $< -o $@
-$(ANDROID_BUILD)/reloq_jni.o: ../android/native/reloq_jni.c ../include/reloq_eci.h
+$(ANDROID_BUILD)/reloq_jni.o: ../android/native/reloq_jni.c ../include/reloq_eci.h ../include/reloq_unicode.h
 	@mkdir -p $(dir $@)
 	$(ANDROID_CC) $(ANDROID_CFLAGS) $(SECTIONS) -fPIC -fvisibility=hidden -I../include -c $< -o $@
 libreloq_android.so: $(ANDROID_OBJECTS) $(ANDROID_BUILD)/reloq_jni.o $(RULES61_ANDROID)

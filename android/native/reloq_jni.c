@@ -7,6 +7,7 @@
 #include <string.h>
 #include "reloq_eci.h"
 #include "reloq_voice_controls.h"
+#include "reloq_unicode.h"
 
 #define PCM_SAMPLES 1100
 typedef struct {
@@ -26,6 +27,23 @@ typedef struct {
     jobject sink;
     jmethodID write, cancelled;
 } android_engine;
+
+JNIEXPORT jboolean JNICALL
+Java_org_reloq_tts_NativeEngine_isEmoji(JNIEnv *env,jclass type,jint codepoint)
+{
+    (void)env;(void)type;
+    return reloq_unicode_is_emoji((uint32_t)codepoint)?JNI_TRUE:JNI_FALSE;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_org_reloq_tts_NativeEngine_symbolNameUtf8(JNIEnv *env,jclass type,jint codepoint,jint language)
+{
+    (void)type;char name[1024];
+    if(!reloq_unicode_symbol_name((uint32_t)codepoint,language,name,sizeof name))return NULL;
+    jsize n=(jsize)strlen(name);jbyteArray result=(*env)->NewByteArray(env,n);
+    if(result)(*env)->SetByteArrayRegion(env,result,0,n,(const jbyte *)name);
+    return result;
+}
 
 static int same_path(const char *a,const char *b)
 {return (!a&&!b)||(a&&b&&!strcmp(a,b));}

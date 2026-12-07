@@ -18,9 +18,35 @@ final class NumberReading {
         "\u8ba2\u5355\u53f7", "\u5355\u53f7", "\u7f16\u53f7",
         "\u8d26\u53f7", "\u5361\u53f7", "\u9a8c\u8bc1\u7801"
     };
+    private static final Pattern INLINE_TAG=Pattern.compile(
+        "`(?:\\[[^`\\[\\]]*\\]|(?:ts[012]|da[01]|pp[01]|v(?:[1-9]|(?:wpm|bhz|fg|b|s|v|f|g|h|r|y)[0-9]+)|p[0-9]+|l[0-9]+(?:\\.[0-9]+){0,2}|00|[0-9])(?![0-9]))");
     private NumberReading() {}
 
+    /** Keep explicitly enabled controls and spelling/phonetic spans opaque. */
+    static String prepare(String text,int mode,int baseDialect,int digitThreshold,boolean tags) {
+        if(text==null||text.indexOf('`')<0)return prepare(text,mode,baseDialect,digitThreshold);
+        Matcher matcher=INLINE_TAG.matcher(text);StringBuilder out=new StringBuilder(text.length());
+        int at=0;boolean spelling=false;
+        while(matcher.find()) {
+            // Dictionary pronunciations use SPR even with public tags disabled.
+            if(!tags&&!matcher.group().startsWith("`["))continue;
+            String plain=text.substring(at,matcher.start());
+            out.append(spelling?plain:prepare(plain,mode,baseDialect,digitThreshold));
+            String tag=matcher.group();out.append(tag);
+            if(tag.equals("`ts0"))spelling=false;
+            else if(tag.equals("`ts1")||tag.equals("`ts2"))spelling=true;
+            at=matcher.end();
+        }
+        String tail=text.substring(at);
+        out.append(spelling?tail:prepare(tail,mode,baseDialect,digitThreshold));
+        return out.toString();
+    }
+
     static String prepare(String text,int mode,int baseDialect) {
+        return prepare(text,mode,baseDialect,1);
+    }
+
+    static String prepare(String text,int mode,int baseDialect,int digitThreshold) {
         if(text==null || text.isEmpty())return text;
         String prepared=prepareDateTimes(prepareUrls(text,baseDialect),baseDialect);
         prepared=prepareSymbols(prepared,baseDialect);
@@ -33,7 +59,21 @@ final class NumberReading {
             if(start==prepared.length())break;
             int end=start;
             while(end<prepared.length() && isDigit(prepared.charAt(end)))++end;
+            if(mode==DIGITS) {
+                int groupedEnd=groupedEnd(prepared,start,end,baseDialect);
+                if(groupedEnd>end) {
+                    StringBuilder compact=new StringBuilder();
+                    for(int i=start;i<groupedEnd;++i)if(isDigit(prepared.charAt(i)))compact.append(prepared.charAt(i));
+                    if(compact.length()<Math.max(1,Math.min(20,digitThreshold)))
+                        out.append(prepared,start,groupedEnd);
+                    else appendIdentifier(out,compact.toString(),baseDialect,false,false);
+                    at=groupedEnd;continue;
+                }
+            }
             boolean qq=qqIdentifier(prepared,start,end);
+            if(mode==DIGITS && end-start<Math.max(1,Math.min(20,digitThreshold))) {
+                out.append(prepared,start,end);at=end;continue;
+            }
             if(mode==VALUE&&!qq) {
                 out.append(prepared,start,end);
                 at=end;continue;
@@ -61,6 +101,22 @@ final class NumberReading {
             at=end;
         }
         return out.toString();
+    }
+
+    private static int groupedEnd(String text,int start,int end,int dialect) {
+        if(end-start>3||text.charAt(start)=='0')return end;
+        boolean commaGroup=(dialect>>16)==1||(dialect>>16)==6||(dialect>>16)==8||(dialect>>16)==10;
+        int at=end;
+        while(at<text.length()) {
+            char separator=text.charAt(at);
+            if(!(separator==' '||separator=='\u00a0'||separator=='\u202f'||
+                 (commaGroup?separator==',':separator=='.')))break;
+            int next=at+1;
+            if(next+3>text.length()||!isDigit(text.charAt(next))||!isDigit(text.charAt(next+1))||
+               !isDigit(text.charAt(next+2))||(next+3<text.length()&&isDigit(text.charAt(next+3))))break;
+            at=next+3;
+        }
+        return at;
     }
 
     private static String prepareLandlines(String text,int baseDialect,boolean allowBareLocal) {

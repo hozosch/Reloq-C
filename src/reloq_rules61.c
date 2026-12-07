@@ -320,6 +320,244 @@ static int german_shared_append(struct german_shared_buffer *b,const unsigned ch
     b->used+=count;return 0;
 }
 
+/* Extend cardinal numbers beyond each provider's native range. This runs on
+ * the admitted input shared by audio and phoneme generation; explicit spelling
+ * and phonetic tags, identifiers, decimals and overlong numbers are left to
+ * the existing provider. The strings for Latin families are CP1252. */
+struct large_number_text {char bytes[512];size_t used;};
+static int large_number_put(struct large_number_text *b,const char *s)
+{
+    size_t n=strlen(s);if(n>=sizeof b->bytes-b->used)return -1;
+    memcpy(b->bytes+b->used,s,n);b->used+=n;b->bytes[b->used]=0;return 0;
+}
+static int large_number_uint(struct large_number_text *b,unsigned n)
+{
+    char s[16];snprintf(s,sizeof s,"%u",n);return large_number_put(b,s);
+}
+static int large_number_spanish_chunk(struct large_number_text *b,unsigned n)
+{
+    static const char *hundreds[]={"","ciento","doscientos","trescientos",
+        "cuatrocientos","quinientos","seiscientos","setecientos","ochocientos","novecientos"};
+    static const char *small[]={"","un","dos","tres","cuatro","cinco","seis","siete","ocho","nueve",
+        "diez","once","doce","trece","catorce","quince","diecis\xE9is","diecisiete","dieciocho","diecinueve",
+        "veinte","veinti\xFAn","veintid\xF3s","veintitr\xE9s","veinticuatro","veinticinco","veintis\xE9is","veintisiete","veintiocho","veintinueve"};
+    static const char *tens[]={"","","","treinta","cuarenta","cincuenta","sesenta","setenta","ochenta","noventa"};
+    if(n==100)return large_number_put(b,"cien");
+    if(n>=100) {
+        if(large_number_put(b,hundreds[n/100]))return -1;
+        n%=100;
+        if(n&&large_number_put(b," "))return -1;
+    }
+    if(n<30)return large_number_put(b,small[n]);
+    if(large_number_put(b,tens[n/10]))return -1;
+    if(n%10&&(large_number_put(b," y ")||large_number_put(b,small[n%10])))return -1;
+    return 0;
+}
+static int large_number_spanish(struct large_number_text *b,unsigned n)
+{
+    if(n>=1000) {
+        unsigned thousands=n/1000;
+        if(thousands!=1&&(large_number_spanish_chunk(b,thousands)||large_number_put(b," ")))return -1;
+        if(large_number_put(b,"mil"))return -1;
+        n%=1000;if(n&&large_number_put(b," "))return -1;
+    }
+    return n?large_number_spanish_chunk(b,n):0;
+}
+static int large_number_chinese_group(struct large_number_text *b,unsigned n,int leading)
+{
+    static const char *digits[]={"零","一","二","三","四","五","六","七","八","九"};
+    static const char *unit[]={"千","百","十",""};
+    unsigned place=1000;int written=0,zero=0;
+    for(int i=0;i<4;++i,place/=10) {
+        unsigned d=n/place%10;
+        if(!d){if(written)zero=1;continue;}
+        if(zero&&large_number_put(b,digits[0]))return -1;
+        /* The leading ten in 十一 may omit 一, but 二百一十 may not. */
+        if(!(i==2&&d==1&&!written&&leading)&&large_number_put(b,digits[d]))return -1;
+        if(large_number_put(b,unit[i]))return -1;
+        written=1;zero=0;
+    }
+    return 0;
+}
+static int large_number_cjk(struct large_number_text *b,const char *digits,int family)
+{
+    size_t len=strlen(digits),at=0;unsigned groups[5]={0};int count=(int)((len+3)/4);
+    for(int i=count-1;i>=0;--i) {
+        size_t take=(i==count-1&&len%4)?len%4:4;
+        while(take--)groups[i]=groups[i]*10+(unsigned)(digits[at++]-'0');
+    }
+    static const char *zh[]={"","万","亿","万亿","京"};
+    static const char *ja[]={"","万","億","兆","京"};
+    int seen=0,zero=0;
+    for(int i=count-1;i>=0;--i) {
+        unsigned value=groups[i];
+        if(!value){if(seen)zero=1;continue;}
+        if(family==6) {
+            if(seen&&(zero||value<1000)&&large_number_put(b,"零"))return -1;
+            if(large_number_chinese_group(b,value,!seen)||large_number_put(b,zh[i]))return -1;
+        } else {
+            if(large_number_uint(b,value)||large_number_put(b,ja[i]))return -1;
+        }
+        seen=1;zero=0;
+    }
+    return 0;
+}
+static int large_number_words(struct large_number_text *b,const char *digits,int family)
+{
+    if(family==6||family==8)return large_number_cjk(b,digits,family);
+    size_t len=strlen(digits);unsigned groups[7]={0};int count=(int)((len+2)/3);size_t at=0;
+    for(int i=count-1;i>=0;--i) {
+        size_t take=(i==count-1&&len%3)?len%3:3;
+        while(take--)groups[i]=groups[i]*10+(unsigned)(digits[at++]-'0');
+    }
+    const char *singular[3]={0},*plural[3]={0},*one="1";
+    switch(family) {
+    case 1:singular[0]=plural[0]="trillion";singular[1]=plural[1]="quadrillion";
+           singular[2]=plural[2]="quintillion";break;
+    case 2:singular[0]="bill\xF3n";plural[0]="billones";
+           singular[2]="trill\xF3n";plural[2]="trillones";one="un";break;
+    case 0x13:singular[0]="bill\xF3n";plural[0]="billons";
+           singular[2]="trill\xF3n";plural[2]="trillons";one="un";break;
+    case 3:singular[0]="billion";plural[0]="billions";singular[1]="billiard";
+           plural[1]="billiards";singular[2]="trillion";plural[2]="trillions";one="un";break;
+    case 4:singular[0]="Billion";plural[0]="Billionen";singular[1]="Billiarde";
+           plural[1]="Billiarden";singular[2]="Trillion";plural[2]="Trillionen";one="eine";break;
+    case 5:singular[0]="bilione";plural[0]="bilioni";singular[1]="biliardo";
+           plural[1]="biliardi";singular[2]="trilione";plural[2]="trilioni";one="un";break;
+    case 7:singular[0]="trilh\xE3o";plural[0]="trilh\xF5""es";singular[1]="quatrilh\xE3o";
+           plural[1]="quatrilh\xF5""es";singular[2]="quintilh\xE3o";plural[2]="quintilh\xF5""es";one="um";break;
+    case 9:singular[0]="biljoona";plural[0]="biljoonaa";singular[1]="biljardi";
+           plural[1]="biljardia";singular[2]="triljoona";plural[2]="triljoonaa";one="yksi";break;
+    default:return -1;
+    }
+    int seen=0;
+    for(int i=6;i>=4;--i) {
+        unsigned value=groups[i];
+        if((family==2||family==0x13)&&i==5)continue;
+        if((family==2||family==0x13)&&i==4)value+=groups[5]*1000;
+        if(!value)continue;
+        if(seen&&large_number_put(b," "))return -1;
+        if(family==2) {if(large_number_spanish(b,value))return -1;}
+        else if(value==1) {if(large_number_put(b,one))return -1;}
+        else if(large_number_uint(b,value))return -1;
+        if(large_number_put(b," ")||large_number_put(b,value==1?singular[i-4]:plural[i-4]))return -1;
+        seen=1;
+    }
+    unsigned long long rest=0;
+    for(int i=3;i>=0;--i)rest=rest*1000+groups[i];
+    if(rest) {
+        char tail[32];snprintf(tail,sizeof tail,"%llu",rest);
+        if((seen&&large_number_put(b," "))||large_number_put(b,tail))return -1;
+    }
+    return 0;
+}
+static int large_number_digit(unsigned char c){return c>='0'&&c<='9';}
+static int large_number_ident(unsigned char c)
+{return (c>='a'&&c<='z')||(c>='A'&&c<='Z')||c=='_'||large_number_digit(c);}
+static size_t large_number_separator(const unsigned char *a,size_t n,size_t at,int family)
+{
+    if(at>=n)return 0;
+    unsigned char mark=(family==1||family==6||family==8||family==10)?',':'.';
+    if(a[at]==mark||a[at]==0xa0)return 1;
+    if(a[at]==' ') {size_t end=at+1;while(end<n&&a[end]==' ')++end;return end-at;}
+    if(at+1<n&&a[at]==0xc2&&a[at+1]==0xa0)return 2;
+    if(at+2<n&&a[at]==0xe2&&a[at+1]==0x80&&a[at+2]==0xaf)return 3;
+    return 0;
+}
+static int large_number_minimum(int family)
+{
+    switch(family) {
+    case 1:return 19;case 2:case 3:case 4:case 5:case 6:case 0x13:return 13;
+    case 7:case 9:return 16;case 8:return 17;default:return 100;
+    }
+}
+/* A following ordinal marker belongs to the provider's ordinal grammar.
+ * Expanding the preceding cardinal would make that marker apply only to
+ * the last generated number. Keep both attached and spaced markers intact. */
+static int large_number_ordinal_suffix(const unsigned char *a,size_t n,size_t at)
+{
+    while(at<n) {
+        if(a[at]==' '||a[at]=='\t'||a[at]==0xa0){++at;continue;}
+        if(at+1<n&&a[at]==0xc2&&a[at+1]==0xa0){at+=2;continue;}
+        break;
+    }
+    if(at>=n)return 0;
+    if(a[at]==0xaa||a[at]==0xba)return 1;
+    return at+1<n&&a[at]==0xc2&&(a[at+1]==0xaa||a[at+1]==0xba);
+}
+static int large_number_input(unsigned char **text,size_t **source,size_t *length,int language,int tags)
+{
+    const unsigned char *a=*text;const size_t *map=*source;size_t n=*length;
+    struct german_shared_buffer b={0};int changed=0,spelling=0,family=language>>16;
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(!tags&&tag.kind!=RELOQ_TAG_SPR&&tag.kind!=RELOQ_TAG_PROMINENCE)
+            tag=(struct reloq_inline_tag){0};
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value!=0;
+            if(tag.kind==RELOQ_TAG_LANGUAGE)family=tag.value>>16;
+            if(changed&&german_shared_append(&b,a+i,map+i,tag.length,0))goto fail;
+            i+=tag.length;continue;
+        }
+        if(spelling||!large_number_digit(a[i])||(i&&large_number_ident(a[i-1]))) {
+            if(changed&&german_shared_append(&b,a+i,map+i,1,0))goto fail;
+            ++i;continue;
+        }
+        size_t end=i;while(end<n&&large_number_digit(a[end]))++end;
+        char digits[20];size_t count=end-i;
+        int invalid=a[i]=='0'||count>=sizeof digits;
+        if(!invalid)memcpy(digits,a+i,count);
+        /* Accept locale-specific 1,000 or 1.000 grouping, with each later
+         * group exactly three digits. Decimal/version continuations are not
+         * rewritten; neither are ordinary runs of unrelated spaced digits. */
+        if(count<=3&&end<n) {
+            size_t cursor=end,separator=large_number_separator(a,n,cursor,family);
+            while(separator) {
+                size_t d=cursor+separator,k=d;while(k<n&&large_number_digit(a[k]))++k;
+                if(k-d!=3){if(k>d)invalid=1;break;}
+                if(count+3>=sizeof digits)invalid=1;
+                if(!invalid)memcpy(digits+count,a+d,3);
+                count+=3;cursor=k;end=k;
+                separator=large_number_separator(a,n,cursor,family);
+            }
+        }
+        if(end<n&&large_number_ident(a[end]))invalid=1;
+        if(large_number_ordinal_suffix(a,n,end))invalid=1;
+        if(end+1<n&&(a[end]=='.'||a[end]==','||a[end]=='/'||a[end]==':')&&large_number_digit(a[end+1]))invalid=1;
+        if(i>=2&&(a[i-1]=='.'||a[i-1]==','||a[i-1]=='/'||a[i-1]==':')&&large_number_digit(a[i-2]))invalid=1;
+        int minimum=large_number_minimum(family);
+        int grouped=end-i>count;
+        int eligible=count>=13&&count<sizeof digits&&
+            (count>=(size_t)minimum||(grouped&&(minimum<100||family==10||family==18)));
+        if(!invalid&&eligible) {
+            /* Exact user dictionary entries take priority over normalization. */
+            void *dictionary=reloq_wordseg_current().dictionary;
+            if(dictionary&&end-i<64) {
+                char original[64];memcpy(original,a+i,end-i);original[end-i]=0;
+                if(es_engsynDictLookup(dictionary,0,original)||
+                   es_engsynDictLookup(dictionary,1,original)||
+                   es_engsynDictLookup(dictionary,2,original))invalid=1;
+            }
+        }
+        if(!invalid&&eligible) {
+            digits[count]=0;struct large_number_text out={{0},0};
+            /* For languages whose provider already knows this magnitude,
+             * remove grouping separators and leave the wording to it. */
+            if(count<(size_t)minimum) {
+                if(large_number_put(&out,digits))goto fail;
+            } else if(large_number_words(&out,digits,family))goto fail;
+            if(!changed){if(german_shared_append(&b,a,map,i,0))goto fail;changed=1;}
+            if(german_shared_append(&b,(const unsigned char *)out.bytes,NULL,out.used,map[i]))goto fail;
+        } else if(changed&&german_shared_append(&b,a+i,map+i,end-i,0))goto fail;
+        i=end;
+    }
+    if(!changed){free(b.bytes);free(b.map);return 0;}
+    if(german_shared_append(&b,(const unsigned char *)"",NULL,0,map[n]))goto fail;
+    b.bytes[b.used]=0;b.map[b.used]=map[n];
+    free(*text);free(*source);*text=b.bytes;*source=b.map;*length=b.used;return 0;
+fail:free(b.bytes);free(b.map);return -1;
+}
+
 /* The segmenter runs on the already admitted native input, before language
  * analysis.  Its output keeps source positions so ECI indices and pitch
  * controls are still projected by the ordinary sentence frontend. */
@@ -1314,6 +1552,7 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
     if(wordseg_input(&input,&map,&n,language,&wordseg_marks)) {
         free(input);free(map);return -2;
     }
+    if(large_number_input(&input,&map,&n,language,tags)){free(input);free(map);return -2;}
     if(family==1)reloq_english_currency_case(input,n,tags);
     if(language==0x40000) {
         german_compact_input(input,map,&n,tags);
@@ -2180,6 +2419,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     struct wordseg_marks wordseg_marks={.indices=indices,.index_count=index_count,
         .pitches=pitches,.pitch_count=pitch_count};
     if(wordseg_input(&a,&map,&n,language,&wordseg_marks))goto memory;
+    if(large_number_input(&a,&map,&n,language,tags))goto memory;
     if(family==1)reloq_english_currency_case(a,n,tags);
     if(language==0x40000)german_compact_input(a,map,&n,tags);
     if(tags&&!plan.cjk_volume&&normalize_word_voice_controls(&a,&map,&n,family==18))goto memory;

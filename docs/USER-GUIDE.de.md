@@ -1,5 +1,11 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.4.0
+
+Das Wörterbuch lädt schneller. Große Zahlen können in allen unterstützten Sprachen bis zu 19 Stellen als Zahlwert gesprochen werden, wenn sie als Zahl erkannt werden. Die deutsche Zahlenregel greift auch in Zusammensetzungen wie „x64-Zweig“. Für Linux und Linda stehen zusätzlich ARM64-Pakete bereit.
+
+Unter Android lässt sich die Ausgabe mit einem dynamischen Limiter in Schritten bis +12 dB verstärken. Bei der Ziffernlesung ist die Grenze zwischen 1 und 20 Stellen einstellbar; voreingestellt sind 5 Stellen. Wiederholte Symbole und Emojis können getrennt zusammengefasst werden. Die Einstellungen können exportiert und importiert werden; persönliche Wörterbuchdateien sind nicht Teil der Sicherung.
+
 ## Version 2.3.2
 
 Im Englischen wird „project“ in Wendungen wie „unsaved project“ als Hauptwort betont. Im Deutschen wurde der Vokalbeginn in „eins von zwei“ korrigiert; der S-F-Übergang in Wörtern wie „Kombinationsfeld“ bleibt erhalten.

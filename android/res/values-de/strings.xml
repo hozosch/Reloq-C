@@ -16,6 +16,8 @@
     <string name="sample_rate">Abtastrate</string>
     <string name="pause_mode">Pausen verkürzen</string>
     <string name="number_mode">Zahlenlesung</string>
+    <string name="number_digit_threshold">Einzelziffern ab dieser Anzahl von Stellen</string>
+    <string name="volume_gain_off">Aus</string>
     <string name="sample_text">Text zum Vorlesen</string>
     <string name="speak">Testtext vorlesen</string>
     <string name="stop">Stoppen</string>
@@ -143,4 +145,12 @@
     <string name="dictionary_all_voices">Alle Stimmen</string>
     <string-array name="dictionary_formats"><item>Automatisch erkennen</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">Tonhöhenabsenkung (%)</string>
+    <string name="smart_symbols">Wiederholte Symbole zusammenfassen</string>
+    <string name="smart_emoji">Wiederholte Emojis zusammenfassen</string>
+    <string name="settings_export">Einstellungen sichern</string>
+    <string name="settings_import">Einstellungen wiederherstellen</string>
+    <string name="settings_backup_help">Die Sicherung enthält Einstellungen, aber keine persönlichen Wörterbuchdateien.</string>
+    <string name="settings_export_done">Einstellungen gespeichert.</string>
+    <string name="settings_import_done">Einstellungen wiederhergestellt.</string>
+    <string name="settings_file_error">Die Einstellungsdatei konnte nicht gelesen oder geschrieben werden.</string>
 </resources>

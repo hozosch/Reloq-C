@@ -353,8 +353,10 @@ static void repair_number_onset(delta_state *d,int32_t begin,int32_t end,
             size_t length=strlen(tens[j]);
             if(!strncmp((const char *)spelling+n,tens[j],length)) {
                 const char *ending=(const char *)spelling+n+length;
-                if(!*ending||!strncmp(ending,"tausend",7)||!strcmp(ending,"ste")||!strcmp(ending,"sten")||
-                   !strcmp(ending,"ster")||!strcmp(ending,"stes")||!strcmp(ending,"stem"))numeric=1;
+                /* The recognized cardinal can also be the first part of
+                 * a compound, such as x64-Zweig. The trailing head must not
+                 * disable the onset policy for the number itself. */
+                if(!*ending||ascii_letter((unsigned char)*ending))numeric=1;
             }
         }
     }

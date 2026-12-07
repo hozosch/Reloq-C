@@ -143,4 +143,14 @@
     <string name="dictionary_all_voices">Όλες οι φωνές</string>
     <string-array name="dictionary_formats"><item>Αυτόματη αναγνώριση</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">Πτώση ύψους φωνής (%)</string>
+    <string name="smart_symbols">Σύνοψη επαναλαμβανόμενων συμβόλων</string>
+    <string name="smart_emoji">Σύνοψη επαναλαμβανόμενων emoji</string>
+    <string name="settings_export">Αποθήκευση ρυθμίσεων</string>
+    <string name="settings_import">Επαναφορά ρυθμίσεων</string>
+    <string name="settings_backup_help">Το αντίγραφο περιέχει ρυθμίσεις, όχι προσωπικά αρχεία λεξικών.</string>
+    <string name="settings_export_done">Οι ρυθμίσεις αποθηκεύτηκαν.</string>
+    <string name="settings_import_done">Οι ρυθμίσεις επαναφέρθηκαν.</string>
+    <string name="settings_file_error">Δεν ήταν δυνατή η ανάγνωση ή η εγγραφή του αρχείου ρυθμίσεων.</string>
+    <string name="number_digit_threshold">Ανάγνωση ψηφίων χωριστά από αυτό το πλήθος</string>
+    <string name="volume_gain_off">Ανενεργό</string>
 </resources>

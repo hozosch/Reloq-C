@@ -376,6 +376,26 @@ static const char *language_label(const char *key,int locale)
     uint32_t offset=multi_names[lo].label[locale];
     return offset?(const char *)multi_name_strings+offset:NULL;
 }
+
+int reloq_unicode_symbol_name(uint32_t cp,int language,char *output,size_t capacity)
+{
+    if(!output||!capacity||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff))return 0;
+    unsigned char encoded[5];size_t n=encode(encoded,cp);encoded[n]=0;
+    char tmp[NAME_CAPACITY];const char *label;
+    if(language==0x40000) {
+        label=cldr((const char *)encoded,0);
+        if(!label)label=name(cp,tmp,0);
+    } else if(language==0x10000) {
+        label=cldr((const char *)encoded,1);
+        if(!label)label=name(cp,tmp,1);
+    } else {
+        int locale=reloq_character_locale(language);
+        label=language_label((const char *)encoded,locale);
+        if(!label)label=language_name(cp,locale,tmp);
+    }
+    if(!label||strlen(label)>=capacity)return 0;
+    memcpy(output,label,strlen(label)+1);return 1;
+}
 static int emoji_presentation(uint32_t cp)
 {
     size_t lo=0,hi=COUNT(unicode_emoji_presentation);

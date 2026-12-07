@@ -143,4 +143,14 @@
     <string name="dictionary_all_voices">모든 음성</string>
     <string-array name="dictionary_formats"><item>자동 감지</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">음높이 하강 (%)</string>
+    <string name="smart_symbols">반복되는 기호 요약</string>
+    <string name="smart_emoji">반복되는 이모지 요약</string>
+    <string name="settings_export">설정 백업</string>
+    <string name="settings_import">설정 복원</string>
+    <string name="settings_backup_help">백업에는 설정만 포함되며 개인 사전 파일은 포함되지 않습니다.</string>
+    <string name="settings_export_done">설정을 저장했습니다.</string>
+    <string name="settings_import_done">설정을 복원했습니다.</string>
+    <string name="settings_file_error">설정 파일을 읽거나 쓸 수 없습니다.</string>
+    <string name="number_digit_threshold">이 자릿수부터 숫자를 한 자리씩 읽기</string>
+    <string name="volume_gain_off">끄기</string>
 </resources>

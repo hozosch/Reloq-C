@@ -33,12 +33,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix="reloq-linux-package-") as scratch:
         scratch = Path(scratch)
         version = package.addon_version()
-        archive = args.archive or package.build(scratch / package.output_name(version),
-                                                args.library, args.module, version)
+        arch = package.library_arch(args.library)
+        archive = args.archive or package.build(scratch / package.output_name(version, arch),
+                                                args.library, args.module, version, arch)
         if not args.archive:
-            again = package.build(scratch / "again.tar.gz", args.library, args.module, version)
+            again = package.build(scratch / "again.tar.gz", args.library, args.module, version, arch)
             assert again.read_bytes() == archive.read_bytes(), "the archive is not reproducible"
-        top = package.output_name(version).removesuffix(".tar.gz")
+        else:
+            assert args.archive.name == package.output_name(version, arch), "the archive is for another architecture"
+        top = package.output_name(version, arch).removesuffix(".tar.gz")
         with tarfile.open(archive) as tar:
             names = set(tar.getnames())
             for name in ("install.sh", "sd_reloq", "libreloq_eci.so", "reloq.conf", "reloq-speechd-enable",
