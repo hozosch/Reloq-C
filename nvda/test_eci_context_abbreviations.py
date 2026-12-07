@@ -328,6 +328,15 @@ def main():
             ):
                 assert render(engine, [source]) == render(engine, [expected]), (source, 'inline abbreviation switch')
                 checks += 1
+            baseline.set_parameter(DICTIONARY, 0)
+            baseline.set_parameter(PROCESS_TAGS, 1)
+            assert render(engine, ['approx. ', EciIndex(41), '4']) == \
+                   render(engine, ['approximately ', EciIndex(41), '4']), 'index before quantity'
+            inside = ['appr', EciIndex(42), 'ox. 4']
+            assert render(engine, inside) == render(baseline, inside), 'index inside abbreviation'
+            guarded = [EciText('approx. 4', segmentation_guarded=True)]
+            assert render(engine, guarded) == render(baseline, guarded), 'protected source text'
+            checks += 3
         finally:
             engine.close()
             baseline.close()
