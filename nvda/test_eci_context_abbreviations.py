@@ -83,10 +83,13 @@ def main():
                                'living in. LOL', 'in. of rain'):
                     assert render(engine, [source]) == render(baseline, [source]), (hex(dialect), tags, source, 'dictionary off')
                     checks += 1
-                for source, expected in (('Ft. Worth', 'Fort Worth'),
-                                         ('a song ft. Drake', 'a song featuring Drake'),
-                                         ('approx. 4', 'approximately 4'),
-                                         ('CO2 levels', 'C O 2 levels'),
+                # Dotted abbreviation expansion follows the same switch.
+                # Non-abbreviation text analysis remains independent of it.
+                for source in ('Ft. Worth', 'a song ft. Drake', 'approx. 4', '5 ft. tall',
+                               '"approx. 4"'):
+                    assert render(engine, [source]) == render(baseline, [source]), (hex(dialect), tags, source, 'abbreviation dictionary off')
+                    checks += 1
+                for source, expected in (('CO2 levels', 'C O 2 levels'),
                                          ('insert a microSD card', 'insert a micro S D card')):
                     assert render(engine, [source]) == render(engine, [expected]), (hex(dialect), tags, source, 'other analysis with dictionary off')
                     checks += 1
@@ -204,8 +207,8 @@ def main():
                     checks += 2
                 engine.set_parameter(DICTIONARY, 1)
                 baseline.set_parameter(DICTIONARY, 1)
-                if dialect in (0x30000, 0x30001):
-                    assert render(engine, ['M. Dupont arrive']) == render(baseline, ['M. Dupont arrive']), (hex(dialect), 'title dictionary off')
+                for source, _ in examples:
+                    assert render(engine, [source]) == render(baseline, [source]), (hex(dialect), source, 'abbreviation dictionary off')
                     checks += 1
                 engine.set_parameter(DICTIONARY, 0)
                 baseline.set_parameter(DICTIONARY, 0)
@@ -269,6 +272,26 @@ def main():
         finally:
             engine.close()
             baseline.close()
+    # A custom Root or Main entry must still beat the automatic expansion.
+    # Include the stock Root alongside a personal Main override as well.
+    for own_volume, own_value in (('Root', b'`[.1tEst]'), ('main', b'`[.1tEst]')):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            if own_volume == 'main':
+                (root / 'ENURoot.dic').write_bytes(b'approx\t`[.0x.1praks]\n')
+            (root / f'ENU{own_volume}.dic').write_bytes(b'approx\t' + own_value + b'\n')
+            engine = open_engine(args.library, 0x10000)
+            baseline = open_engine(args.baseline, 0x10000)
+            try:
+                engine.set_dictionary_path(root)
+                baseline.set_dictionary_path(root)
+                for source in ('approx. 4', '"approx. 4"'):
+                    assert 'tEst' in baseline._phonemes_for_probe(source), (own_volume, source)
+                    assert render(engine, [source]) == render(baseline, [source]), (own_volume, source, 'own dictionary priority')
+                    checks += 1
+            finally:
+                engine.close()
+                baseline.close()
     if args.dictionary:
         engine = open_engine(args.library, 0x10000)
         baseline = open_engine(args.baseline, 0x10000)
@@ -281,11 +304,21 @@ def main():
                 ('connect to WI-FI now', 'connect to Wi-Fi now'),
                 ('CO2 levels', 'C O 2 levels'),
                 ('insert a microSD card', 'insert a micro S D card'),
+                ('approx. 4', 'approximately 4'),
+                ('Approx. 4', 'approximately 4'),
+                ('"approx. 4"', '"approximately 4"'),
             ):
                 assert render(engine, [source]) == render(engine, [expected]), (source, 'community dictionary')
                 checks += 1
             assert render(engine, ['SD card']) == render(baseline, ['SD card']), 'community SD entry has priority'
+            assert render(engine, ['approx']) == render(baseline, ['approx']), 'ordinary root word retains its pronunciation'
             checks += 1
+            checks += 1
+            engine.set_parameter(DICTIONARY, 1)
+            baseline.set_parameter(DICTIONARY, 1)
+            for source in ('approx. 4', '"approx. 4"', 'Ft. Worth', 'a song ft. Drake'):
+                assert render(engine, [source]) == render(baseline, [source]), (source, 'community dictionary, abbreviation dictionary off')
+                checks += 1
         finally:
             engine.close()
             baseline.close()

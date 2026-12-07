@@ -19,7 +19,7 @@ def open_engine(path, dialect):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
-    parser.add_argument('--dev1', type=Path, required=True)
+    parser.add_argument('--previous', '--dev1', dest='previous', type=Path, required=True)
     args = parser.parse_args()
     checks = 0
     cases = (
@@ -49,7 +49,7 @@ def main():
                  'living in TX.')
     for dialect in (0x10000, 0x10001):
         engine = open_engine(args.library, dialect)
-        old = open_engine(args.dev1, dialect)
+        old = open_engine(args.previous, dialect)
         try:
             for tags in (0, 1):
                 engine.set_parameter(PROCESS_TAGS, tags)
@@ -163,7 +163,7 @@ def main():
         (0x60001, ('SD卡', '檢查TX卡')),
     ):
         engine = open_engine(args.library, dialect)
-        old = open_engine(args.dev1, dialect)
+        old = open_engine(args.previous, dialect)
         try:
             old.set_parameter(DICTIONARY, 1)
             for opening, closing in QUOTES[:4]:
@@ -196,7 +196,7 @@ def main():
         folder = Path(temporary)
         (folder / 'ENUmain.dic').write_bytes(b'TX\t`[.1tEst]\nCal\t`[.1tEst]\nin\t`[.1tEst]\n')
         engine = open_engine(args.library, 0x10000)
-        old = open_engine(args.dev1, 0x10000)
+        old = open_engine(args.previous, 0x10000)
         try:
             engine.set_dictionary_path(folder)
             old.set_dictionary_path(folder)

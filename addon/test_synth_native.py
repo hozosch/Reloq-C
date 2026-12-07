@@ -543,6 +543,31 @@ def main():
                             actual, expected = '"' + source + '"', '"' + target + '"'
                             assert run([actual], level=level) == run([expected], level=level), (locale, level, actual)
                             report['checks'] += 1
+                # Wait until the shipped community volumes really reach the
+                # native engine. Earlier tests could run before the async
+                # dictionary setup completed and miss its 'approx' Root entry.
+                ready, completed = threading.Event(), []
+                driver.configure_dictionaries([], True,
+                    lambda error, details: (completed.append((error, details)), ready.set()))
+                assert ready.wait(20) and completed and completed[0][0] is None, completed
+                driver.language = 'en_US'
+                driver.abbreviationDictionary = True
+                for level in (0, 100, 200):
+                    for source, target in (('approx. 4', 'approximately 4'),
+                                           ('"approx. 4"', '"approximately 4"'),
+                                           ('„approx. 4“', '„approximately 4“')):
+                        assert run([source], level=level) == run([target], level=level), (level, source, 'community dictionary enabled')
+                        report['checks'] += 1
+                driver.abbreviationDictionary = False
+                for source, target in (('approx. 4', 'approximately 4'),
+                                       ('Ft. Worth', 'Fort Worth')):
+                    assert run([source]) != run([target]), (source, 'abbreviation dictionary disabled')
+                    report['checks'] += 1
+                ready, completed = threading.Event(), []
+                driver.configure_dictionaries([], False,
+                    lambda error, details: (completed.append((error, details)), ready.set()))
+                assert ready.wait(20) and completed and completed[0][0] is None, completed
+                driver.abbreviationDictionary = True
                 driver.voiceTags = True
                 driver.language = "de_DE"
                 driver.voice = "1"

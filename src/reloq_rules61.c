@@ -1217,6 +1217,22 @@ static int context_protected(const unsigned char *a,const size_t *map,size_t n,
     }
     return 0;
 }
+
+/* A Root entry describes the pronunciation of an ordinary word, not its
+ * dotted abbreviation in a quantity. The shipped English community Root
+ * volume includes this literal pronunciation of the undotted stem. Permit
+ * the contextual abbreviation in that one stock collision while retaining
+ * Main/Abbr entries and any different user-supplied Root pronunciation. */
+static int context_stock_lexical_abbreviation(const unsigned char *a,size_t begin,size_t end,
+    struct reloq_wordseg_options options,int disabled)
+{
+    if(disabled||!options.dictionary||!context_equal(a+begin,end-begin,"approx"))return 0;
+    char original[7];memcpy(original,a+begin,6);original[6]=0;
+    if(es_engsynDictLookup(options.dictionary,0,original)||
+       es_engsynDictLookup(options.dictionary,2,original))return 0;
+    const char *root=es_engsynDictLookup(options.dictionary,1,"approx");
+    return root&&!strcmp(root,"`[.0x.1praks]");
+}
 static int context_replace(struct german_shared_buffer *b,const unsigned char *a,const size_t *map,
     size_t *copied,size_t begin,size_t end,const unsigned char *replacement,size_t replacement_n)
 {
@@ -1437,8 +1453,9 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
             if(context_replace(&b,a,map,&copied,i,end+3,reading,reading_n))goto fail;
             i=end+3;continue;
         }
-        if(english&&end<n&&a[end]=='.'&&
-           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
+        if(english&&!disabled&&end<n&&a[end]=='.'&&
+           (!context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)||
+            context_stock_lexical_abbreviation(a,i,end,options,disabled))&&
            !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
             size_t next=context_next(a,n,end+1,utf8);const char *replacement=NULL;char punctuated[32];
             int sentence_end=context_sentence_end(a,n,i,end+1,utf8);
@@ -1483,7 +1500,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
                 i=end+1;continue;
             }
         }
-        if(!english&&end<n&&a[end]=='.'&&
+        if(!english&&!disabled&&end<n&&a[end]=='.'&&
            !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
            !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
             size_t next=context_next(a,n,end+1,utf8);const char *replacement=NULL;
