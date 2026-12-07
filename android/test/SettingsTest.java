@@ -179,6 +179,11 @@ public final class SettingsTest {
         require(Arrays.equals(result.get("ENUmain.dic"),data("Word\tbanana\naccent\t\u0080\u00fc\nphoneme\t`0h@l'oU\nword\tpear\n")));
         require(Arrays.equals(result.get("DEURoot.dic"),data("\u00e4pfel\tneu\n")));
         require(Arrays.equals(result.get("DEUmain.dic"),data("A\tein\na\tzwei\n")));
+        TreeSet<String> personalContext=new TreeSet<>();
+        DictionaryData.collectContextKeys(personalContext,0x10000,data("MA\tem ay\nca\tsee ay\nword\tother\n"));
+        DictionaryData.collectContextKeys(personalContext,0x40000,data("MA\tother\n"));
+        require(Arrays.equals(DictionaryData.contextOrigin(true,personalContext),
+            data("RELOQ-CONTEXT-1\nC=1\nP=ENU:CA\nP=ENU:MA\n")));
         Map<String,byte[]> before=Map.of("DEUmain.dic",data("Keep\told\nDelete\told\nDuplicate\tfirst\nDuplicate\tsecond\n"),
             "DEURoot.dic",data("READ\told\n"));
         Map<String,byte[]> after=Map.of("DEUmain.dic",data("Keep\tchanged\nDuplicate\tsecond\nAdded\tnew\nAdded\tnewer\n"),

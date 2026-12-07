@@ -563,10 +563,38 @@ def main():
                                        ('Ft. Worth', 'Fort Worth')):
                     assert run([source]) != run([target]), (source, 'abbreviation dictionary disabled')
                     report['checks'] += 1
+                driver.abbreviationDictionary = True
+                addresses = ('Boston, MA 02108', 'Sioux City, IA 51101', 'Sacramento, CA 95814',
+                             '"Boston, MA 02108"', '"Boston, MA"')
+                with_community = {(level, text): run([text], level=level)
+                                  for level in (0, 100, 200) for text in addresses}
                 ready, completed = threading.Event(), []
                 driver.configure_dictionaries([], False,
                     lambda error, details: (completed.append((error, details)), ready.set()))
                 assert ready.wait(20) and completed and completed[0][0] is None, completed
+                for (level, text), audio in with_community.items():
+                    assert audio == run([text], level=level), (level, text, 'community address and ZIP')
+                    report['checks'] += 1
+                for level in (0, 100, 200):
+                    assert run(['"Boston, MA"'], level=level) == run(['"Boston, Massachusetts"'], level=level)
+                    report['checks'] += 1
+                source_class = sys.modules[module.__name__ + '._reloq_dictionary_manager'].DictionarySource
+                with tempfile.TemporaryDirectory() as folder:
+                    own = Path(folder) / 'personal-state.dic'
+                    # The exact community value is still an explicit personal
+                    # selection and must retain its priority in an address.
+                    own.write_bytes(b'MA\tem ay\n')
+                    ready, completed = threading.Event(), []
+                    driver.configure_dictionaries([source_class(str(own), 0x10000, 0)], True,
+                        lambda error, details: (completed.append((error, details)), ready.set()))
+                    assert ready.wait(20) and completed and completed[0][0] is None, completed
+                    assert run(['Boston, MA 02108']) != with_community[(0, 'Boston, MA 02108')]
+                    assert run(['Sacramento, CA 95814']) == with_community[(0, 'Sacramento, CA 95814')]
+                    report['checks'] += 2
+                    ready, completed = threading.Event(), []
+                    driver.configure_dictionaries([], False,
+                        lambda error, details: (completed.append((error, details)), ready.set()))
+                    assert ready.wait(20) and completed and completed[0][0] is None, completed
                 driver.abbreviationDictionary = True
                 driver.voiceTags = True
                 driver.language = "de_DE"

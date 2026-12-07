@@ -29,6 +29,7 @@ PREFIXES = {0x10000: "ENU", 0x10001: "ENG", 0x20000: "ESP", 0x20001: "ESM",
 SUFFIXES = ("main", "Root", "abbr")
 _LOWER = bytes(c + 32 if 65 <= c <= 90 or 0xc0 <= c <= 0xde and c != 0xd7 else c for c in range(256))
 NAMES = frozenset(prefix + suffix + ".dic" for prefix in PREFIXES.values() for suffix in SUFFIXES)
+CONTEXT_ORIGIN = ".reloq-context-origin"
 
 
 def directory_sources(directory):
@@ -77,6 +78,24 @@ def _atomic_json(path, value):
         file.write("\n")
     try:
         os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _mark_verified_community(directory):
+    """Mark only a snapshot whose native volumes were just verified."""
+    target = Path(directory) / CONTEXT_ORIGIN
+    contents = b"RELOQ-CONTEXT-1\nC=1\n"
+    try:
+        if target.read_bytes() == contents:
+            return
+    except FileNotFoundError:
+        pass
+    with tempfile.NamedTemporaryFile(dir=directory, prefix='origin-', delete=False) as file:
+        temporary = Path(file.name)
+        file.write(contents)
+    try:
+        os.replace(temporary, target)
     finally:
         temporary.unlink(missing_ok=True)
 
@@ -166,6 +185,11 @@ def validate_merged(directory):
         data = _read(directory / name)
         if len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
             raise ValueError(f"invalid merged dictionary data: {name}")
+    origin = manifest.get("context_origin")
+    if origin is not None:
+        data = _read(directory / CONTEXT_ORIGIN)
+        if len(data) != origin["size"] or hashlib.sha256(data).hexdigest() != origin["sha256"]:
+            raise ValueError("invalid dictionary origin metadata")
     return manifest
 
 
@@ -204,14 +228,25 @@ def dictionary_update_counts(before, after):
 
 def merge_sources(community, sources, cache, *, replacements=None):
     tables = {}
+    personal_context = set()
     conflicts = 0
     snapshot = validate_snapshot(community) if community else None
     commit = snapshot["commit"] if snapshot else None
 
-    def add(name, data):
+    def context_key(name, key):
+        if name[:3] not in ("ENU", "ENG") or len(key) != 2:
+            return None
+        upper = key.upper()
+        return (name[:3], upper) if all(65 <= c <= 90 for c in upper) else None
+
+    def add(name, data, personal=False):
         nonlocal conflicts
         table = tables.setdefault(name, {})
         for key, value in _entries(data, name):
+            if personal:
+                candidate = context_key(name, key)
+                if candidate is not None:
+                    personal_context.add(candidate)
             # Root lookup folds German keys; Main is a case-sensitive text
             # normalization stage and must retain distinct spelling variants.
             identity = key.translate(_LOWER) if name == "DEURoot.dic" else key
@@ -229,22 +264,37 @@ def merge_sources(community, sources, cache, *, replacements=None):
     for name, data in (replacements or {}).items():
         if name not in NAMES:
             raise ValueError("invalid local dictionary filename")
+        # A locally edited installed volume is personal. Preserve every
+        # two-letter key whose value differs from the verified community.
+        if name[:3] in ("ENU", "ENG"):
+            previous = {key: value for key, (_original, value) in tables.get(name, {}).items()
+                        if context_key(name, key) is not None}
+            replacement = {key: value for key, value in _entries(data, name)
+                           if context_key(name, key) is not None}
+            for key in set(previous) | set(replacement):
+                if previous.get(key) != replacement.get(key):
+                    personal_context.add(context_key(name, key))
         tables[name] = {}
         add(name, data)
     for source in sources:
-        add(source.name, _read(source.path))
+        add(source.name, _read(source.path), personal=True)
     encoded = {name: b"".join(key + b"\t" + value + b"\n" for key, value in sorted(table.values()))
                for name, table in tables.items()}
     if any(len(data) > LIMIT for data in encoded.values()):
         raise ValueError("merged dictionary exceeds 8 MiB")
-    identity = hashlib.sha256(b"reloq-native-dictionaries-1\0")
+    origin = (b"RELOQ-CONTEXT-1\nC=" + (b"1" if snapshot else b"0") + b"\n" +
+              b"".join(b"P=" + prefix.encode("ascii") + b":" + key + b"\n"
+                       for prefix, key in sorted(personal_context)))
+    identity = hashlib.sha256(b"reloq-native-dictionaries-2\0")
     for name, data in sorted(encoded.items()):
         identity.update(name.encode("ascii") + b"\0" + str(len(data)).encode("ascii") + b"\0" + data)
+    identity.update(CONTEXT_ORIGIN.encode("ascii") + b"\0" + origin)
     directory = Path(cache) / "merged"
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / identity.hexdigest()
     manifest = {"format": "reloq-native-dictionaries-1", "community_commit": commit,
                 "own_sources": len(sources), "conflicts": conflicts,
+                "context_origin": {"size": len(origin), "sha256": hashlib.sha256(origin).hexdigest()},
                 "files": {name: {"size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                                  "entries": len(tables[name])} for name, data in encoded.items()}}
     if target.is_dir():
@@ -255,6 +305,7 @@ def merge_sources(community, sources, cache, *, replacements=None):
         stage.mkdir()
         for name, data in encoded.items():
             (stage / name).write_bytes(data)
+        (stage / CONTEXT_ORIGIN).write_bytes(origin)
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf8")
         validate_merged(stage)
         try:
@@ -505,6 +556,7 @@ class DictionaryManager:
         if not sources and not replacements and repository == "community":
             if community:
                 manifest = validate_snapshot(community)
+                _mark_verified_community(community)
                 return community, {"community_commit": manifest["commit"], "own_sources": 0,
                                    "files": {n: {} for n in FILES if n.endswith(".dic")}}
             return None, {"community_commit": None, "own_sources": 0, "files": {}}
@@ -514,7 +566,7 @@ class DictionaryManager:
         # Reuse an already validated merged directory across synthesizer
         # activations, but hash the actual input bytes: timestamps alone can
         # be preserved by editors or synchronization tools.
-        identity = {"enabled": enabled, "repository": repository,
+        identity = {"enabled": enabled, "repository": repository, "context_origin": 1,
                     "community": Path(community).name if community else None,
                     "sources": [s.record() for s in sources], "state": state}
         digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode('utf8'))

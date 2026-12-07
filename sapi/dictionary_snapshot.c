@@ -65,13 +65,14 @@ static int attributes(HCRYPTHASH hash,const WCHAR *path,int required)
                       CryptHashData(hash,(const BYTE *)&a.nFileSizeHigh,sizeof a.nFileSizeHigh,0)&&
                       CryptHashData(hash,(const BYTE *)&a.nFileSizeLow,sizeof a.nFileSizeLow,0)));
 }
-static int signature(const WCHAR *base,const struct sapi_dictionary_file *files,size_t count,WCHAR hex[65])
+static int signature(const WCHAR *base,const struct sapi_dictionary_file *files,size_t count,int community,WCHAR hex[65])
 {
     HCRYPTPROV provider=0;HCRYPTHASH hash=0;BYTE value[32];DWORD length=sizeof value;int ok=0;
     if(!CryptAcquireContextW(&provider,NULL,NULL,PROV_RSA_AES,CRYPT_VERIFYCONTEXT)||
        !CryptCreateHash(provider,CALG_SHA_256,0,0,&hash))goto done;
-    static const BYTE version[]="reloq-speech-dictionaries-1";
+    static const BYTE version[]="reloq-speech-dictionaries-2";
     if(!CryptHashData(hash,version,sizeof version,0)||
+       !CryptHashData(hash,(const BYTE *)&community,sizeof community,0)||
        !CryptHashData(hash,(const BYTE *)base,(DWORD)((wcslen(base)+1)*sizeof(WCHAR)),0))goto done;
     if(base[0])for(size_t i=0;i<sizeof volumes/sizeof *volumes;++i)for(unsigned j=0;j<3;++j){
         WCHAR path[2048];if(!volume_path(path,2048,base,i,j)||!attributes(hash,path,0))goto done;}
@@ -124,10 +125,29 @@ static void clear_stage(const WCHAR *path)
                swprintf(file,2048,L"%ls\\%ls",path,item.cFileName)>=0)DeleteFileW(file);
         }while(FindNextFileW(search,&item));FindClose(search);}}
     if(swprintf(file,2048,L"%ls\\nvda.ready",path)>=0)DeleteFileW(file);
+    if(swprintf(file,2048,L"%ls\\.reloq-context-origin",path)>=0)DeleteFileW(file);
     if(swprintf(file,2048,L"%ls\\ready",path)>=0)DeleteFileW(file);RemoveDirectoryW(path);
 }
-static int build(const WCHAR *base,const struct sapi_dictionary_file *files,size_t count,const WCHAR *stage)
+static void context_personal(unsigned char keys[2][26*26],int language,const unsigned char *data,size_t length)
 {
+    int slot=language==0x10000?0:language==0x10001?1:-1;if(slot<0)return;
+    for(size_t start=0;start<length;) {
+        size_t end=start;while(end<length&&data[end]!='\r'&&data[end]!='\n')++end;
+        size_t tab=start;while(tab<end&&data[tab]!='\t')++tab;
+        size_t a=start,b=tab,value=tab<end?tab+1:end;
+        while(a<b&&(data[a]==' '||data[a]=='\t'))++a;
+        while(b>a&&(data[b-1]==' '||data[b-1]=='\t'))--b;
+        while(value<end&&(data[value]==' '||data[value]=='\t'))++value;
+        if(b-a==2&&value<end) {
+            unsigned x=data[a],y=data[a+1];if(x>='a'&&x<='z')x-=32;if(y>='a'&&y<='z')y-=32;
+            if(x>='A'&&x<='Z'&&y>='A'&&y<='Z')keys[slot][(x-'A')*26+y-'A']=1;
+        }
+        start=end;while(start<length&&(data[start]=='\r'||data[start]=='\n'))++start;
+    }
+}
+static int build(const WCHAR *base,const struct sapi_dictionary_file *files,size_t count,const WCHAR *stage,int community)
+{
+    unsigned char personal[2][26*26]={{0}};
     for(size_t lang=0;lang<sizeof volumes/sizeof *volumes;++lang)for(unsigned volume=0;volume<3;++volume){
         struct sapi_dictionary_input input[SAPI_DICTIONARY_FILES_MAX+1]={0};size_t used=0;WCHAR path[2048];
         if(base[0]){
@@ -141,7 +161,9 @@ static int build(const WCHAR *base,const struct sapi_dictionary_file *files,size
             if(!read_file(files[i].path,1,&data,&length)){ok=0;break;}
             int is_speech=0;
             if(!speech_file(files+i,data,length,&is_speech)){free(data);ok=0;break;}
-            if(is_speech)free(data);else input[used++]=(struct sapi_dictionary_input){data,length};}
+            if(is_speech)free(data);else {
+                context_personal(personal,files[i].dialect,data,length);
+                input[used++]=(struct sapi_dictionary_input){data,length};}}
         unsigned char *merged=NULL;size_t size=0;
         if(ok&&used)ok=sapi_dictionary_merge(input,used,volumes[lang].dialect==0x40000&&volume==1,&merged,&size);
         for(size_t i=0;i<used;++i)free((void *)input[i].data);
@@ -162,7 +184,13 @@ static int build(const WCHAR *base,const struct sapi_dictionary_file *files,size
     }
     if(has_speech){WCHAR path[2048];if(swprintf(path,2048,L"%ls\\nvda.ready",stage)<0)return 0;
         FILE *f=_wfopen(path,L"wb");if(!f)return 0;if(fclose(f))return 0;}
-    WCHAR marker[2048];if(swprintf(marker,2048,L"%ls\\ready",stage)<0)return 0;
+    WCHAR marker[2048];if(swprintf(marker,2048,L"%ls\\.reloq-context-origin",stage)<0)return 0;
+    FILE *origin=_wfopen(marker,L"wb");if(!origin)return 0;
+    int good=fprintf(origin,"RELOQ-CONTEXT-1\nC=%d\n",community?1:0)>0;
+    for(int slot=0;slot<2;++slot)for(int i=0;i<26*26;++i)if(personal[slot][i])
+        if(fprintf(origin,"P=%s:%c%c\n",slot?"ENG":"ENU",'A'+i/26,'A'+i%26)<0)good=0;
+    if(fclose(origin))good=0;if(!good)return 0;
+    if(swprintf(marker,2048,L"%ls\\ready",stage)<0)return 0;
     FILE *f=_wfopen(marker,L"wb");if(!f)return 0;return fclose(f)==0;
 }
 HRESULT sapi_dictionary_prepare(const struct sapi_settings *settings,const struct sapi_dictionary_file *files,
@@ -176,17 +204,18 @@ HRESULT sapi_dictionary_prepare(const struct sapi_settings *settings,const struc
         WIN32_FILE_ATTRIBUTE_DATA a;
         if(!GetFileAttributesExW(base,GetFileExInfoStandard,&a)||!(a.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY))return E_FAIL;
     }
+    int community=settings->dictionaries&&!settings->directory[0];
     HRESULT result=S_OK;
-    if(!count){if(wcslen(base)>=capacity)result=E_INVALIDARG;else wcscpy(path,base);return result;}
+    if(!count&&!community){if(wcslen(base)>=capacity)result=E_INVALIDARG;else wcscpy(path,base);return result;}
     WCHAR root[2048],before[65],after[65],target[2048],stage[2048];
-    if(!snapshot_root(root,2048)||!signature(base,files,count,before)||
+    if(!snapshot_root(root,2048)||!signature(base,files,count,community,before)||
        swprintf(target,2048,L"%ls\\%ls",root,before)<0||wcslen(target)>=capacity)return E_FAIL;
     if(ready(target)){wcscpy(path,target);return S_OK;}
     if(swprintf(stage,2048,L"%ls\\stage-%lu-%lu",root,(unsigned long)GetCurrentProcessId(),
         (unsigned long)GetCurrentThreadId())<0)return E_FAIL;
     clear_stage(stage);
     if(!CreateDirectoryW(stage,NULL))return E_FAIL;
-    if(!build(base,files,count,stage)||!signature(base,files,count,after)||wcscmp(before,after))result=E_FAIL;
+    if(!build(base,files,count,stage,community)||!signature(base,files,count,community,after)||wcscmp(before,after))result=E_FAIL;
     else if(!MoveFileExW(stage,target,MOVEFILE_WRITE_THROUGH)&&!ready(target))result=E_FAIL;
     else {wcscpy(path,target);result=S_OK;}
     clear_stage(stage);return result;
@@ -197,7 +226,8 @@ HRESULT sapi_dictionary_resolve(const struct sapi_settings *settings,WCHAR *path
     struct sapi_dictionary_file *files=calloc(SAPI_DICTIONARY_FILES_MAX,sizeof *files);if(!files)return E_OUTOFMEMORY;
     size_t count=0;HRESULT result=sapi_dictionary_files_load(files,SAPI_DICTIONARY_FILES_MAX,&count);
     DWORD source=sapi_dictionary_source();ULONGLONG now=GetTickCount64();int match=0;
-    if(SUCCEEDED(result)&&count){
+    int cacheable=count||(settings->dictionaries&&!settings->directory[0]);
+    if(SUCCEEDED(result)&&cacheable){
         AcquireSRWLockShared(&cache_lock);
         match=cache.valid&&cache.enabled==settings->dictionaries&&cache.source==source&&
               cache.count==count&&!wcscmp(cache.directory,settings->directory)&&
@@ -214,7 +244,7 @@ HRESULT sapi_dictionary_resolve(const struct sapi_settings *settings,WCHAR *path
            !wcscmp(cache.directory,settings->directory)&&!memcmp(cache.files,files,count*sizeof *files)&&
            ready(cache.path)&&wcslen(cache.path)<capacity){wcscpy(path,cache.path);result=S_OK;}
         ReleaseSRWLockShared(&cache_lock);
-    } else if(SUCCEEDED(result)&&count){
+    } else if(SUCCEEDED(result)&&cacheable){
         AcquireSRWLockExclusive(&cache_lock);
         cache.valid=1;cache.enabled=settings->dictionaries;cache.source=source;cache.checked=now;
         wcscpy(cache.directory,settings->directory);wcscpy(cache.path,path);cache.count=count;
@@ -229,7 +259,8 @@ HRESULT sapi_dictionary_resolve(const struct sapi_settings *settings,WCHAR *path
         path[0]=0;
         if(settings->dictionaries){
             if(settings->directory[0]&&wcslen(settings->directory)<capacity)wcscpy(path,settings->directory);
-            else if(!settings->directory[0])(void)sapi_default_dictionary_path(path,capacity);
+            else if(!settings->directory[0]&&FAILED(sapi_dictionary_prepare(settings,NULL,0,path,capacity)))
+                (void)sapi_default_dictionary_path(path,capacity);
             WIN32_FILE_ATTRIBUTE_DATA info;
             if(path[0]&&(!GetFileAttributesExW(path,GetFileExInfoStandard,&info)||
                          !(info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)))path[0]=0;

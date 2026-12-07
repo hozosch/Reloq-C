@@ -31,6 +31,8 @@
 #include "evv_abi.h"
 #include "klatt_lang.h"
 #include "reloq_lexicon.h"
+#include "reloq61.h"
+#include "reloq_state_names.h"
 
 /* The language module's own handle, which is where the current dictionary
    and the stream it works in are kept. */
@@ -120,7 +122,28 @@ typedef struct DictionarySet {
      * anchors are aligned. */
     int32_t *spr_origins;
     size_t spr_origin_count,spr_origin_capacity;
+    /* A merged snapshot records which two-letter entries were explicitly
+     * supplied by its owner. Unmarked directories remain fully personal. */
+    int community_context;
+    unsigned char personal_context[26*26];
 } DictionarySet;
+
+static _Thread_local struct reloq61_dictionary_filter context_filter;
+struct reloq61_dictionary_filter reloq61_dictionary_filter_scope(struct reloq61_dictionary_filter next)
+{
+    struct reloq61_dictionary_filter previous=context_filter;context_filter=next;return previous;
+}
+void reloq61_dictionary_context_origin(void *set,int community,const unsigned char personal[26*26])
+{
+    DictionarySet *s=set;if(!s)return;
+    s->community_context=community;
+    if(personal)memcpy(s->personal_context,personal,sizeof s->personal_context);
+    else memset(s->personal_context,0,sizeof s->personal_context);
+}
+int reloq61_dictionary_context_community(void *set)
+{
+    DictionarySet *s=set;return s&&s->community_context;
+}
 
 static void dictionary_note_origin(DictionarySet *s,int32_t at,int protect_rhotic)
 {
@@ -222,6 +245,10 @@ extern int syncmark_equ(int32_t l,int32_t r);
 extern int is_token_next(delta_state *d,int8_t f,int32_t at);
 extern int32_t next_token(delta_state *d,int8_t f,int32_t at);
 extern int32_t sync_to_right(delta_state *d,int8_t f,int32_t at);
+extern int32_t sync_to_left(delta_state *d,int8_t f,int32_t at);
+extern int32_t prev_token(int8_t f,int32_t at);
+extern int is_token_prev(int8_t f,int32_t at);
+extern char *field_value(int8_t f,void *tok,int32_t fld);
 extern int   insert_string(delta_state *d, int8_t f, int32_t at,
                            const char *s);
 extern int   non_unique_value(delta_state *d, int8_t f, int32_t fld,
@@ -643,6 +670,40 @@ static int32_t lookup_and_translate(UserDict *u,delta_state *d,
     xlat = hashLookupString(u->hash, exact_case?key:u->last);
     if (xlat == 0)
         return UD_NOT_FOUND;
+    DictionarySet *context_set=DL_CURRENT(DT_LANG(d));
+    unsigned char first=(unsigned char)u->last[0],second=(unsigned char)u->last[1];
+    if(context_set&&context_set->community_context&&context_filter.skip&&
+       first>='A'&&first<='Z'&&second>='A'&&second<='Z'&&!u->last[2]&&
+       !context_set->personal_context[(first-'A')*26+(second-'A')]) {
+        char before[160]={0},after[160]={0};size_t bn=0,an=0;int32_t at=l;
+        int full_left=1;
+        for(int count=0;count<128;++count) {
+            int32_t tok=prev_token(stream,at);if(!tok)break;
+            if(is_token_prev(stream,at)) {
+                const char *v=field_value(stream,EVV_AT(void *,tok),0);size_t n=v?strlen(v):0;
+                if(n>sizeof before-bn-1){full_left=0;break;}
+                memmove(before+n,before,bn+1);memcpy(before,v,n);bn+=n;
+            }
+            int32_t next=sync_to_left(d,stream,at);if(!next||next==at)break;at=next;
+            if(count==127)full_left=0;
+        }
+        at=r;
+        for(int count=0;count<128;++count) {
+            int32_t tok=next_token(d,stream,at);if(!tok)break;
+            if(is_token_next(d,stream,at)) {
+                const char *v=field_value(stream,EVV_AT(void *,tok),0);size_t n=v?strlen(v):0;
+                if(n>sizeof after-an-1)break;
+                memcpy(after+an,v,n);an+=n;after[an]=0;
+            }
+            int32_t next=sync_to_right(d,stream,at);if(!next||next==at)break;at=next;
+        }
+        int decision=context_filter.skip(context_filter.context,before,u->last,after,full_left);
+        if(decision==1)return UD_NOT_FOUND;
+        if(decision==2) {
+            const char *name=reloq_state_name((const unsigned char *)u->last);
+            if(name)xlat=name;else return UD_NOT_FOUND;
+        }
+    }
     if(main_text_analyzed&&!strchr(xlat,'`')) {
         DictionarySet *set=DL_CURRENT(DT_LANG(d));
         if(set&&u==set->vol[0])return UD_NOT_FOUND;
@@ -699,6 +760,7 @@ static void ds_finish(DictionarySet *s)
     memset(s->last_lookup,0,sizeof s->last_lookup);
     s->lexical_view=NULL;
     s->spr_origins=NULL;s->spr_origin_count=0;s->spr_origin_capacity=0;
+    s->community_context=0;memset(s->personal_context,0,sizeof s->personal_context);
     if (s->vol[0] != 0 && s->vol[1] != 0 && s->vol[2] != 0)
         s->status = UD_OK;
     else

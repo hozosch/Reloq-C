@@ -144,6 +144,18 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(validate_merged(directory)['files'],details['files'])
         self.assertEqual(merge_sources(R/'data/community',[a,b,root,english],self.cache)[0],directory)
 
+    def test_address_context_tracks_personal_keys_even_if_values_match(self):
+        plain, _ = merge_sources(R/'data/community', [], self.cache)
+        own = self.source('personal-state.dic', b'MA\tem ay\n', 0x10000)
+        selected, _ = merge_sources(R/'data/community', [own], self.cache)
+        self.assertNotEqual(plain, selected, 'equal dictionaries with different ownership need distinct snapshots')
+        self.assertEqual((plain/'.reloq-context-origin').read_bytes(), b'RELOQ-CONTEXT-1\nC=1\n')
+        self.assertIn(b'P=ENU:MA\n', (selected/'.reloq-context-origin').read_bytes())
+        self.assertEqual(validate_merged(selected)['own_sources'], 1)
+        (selected/'.reloq-context-origin').write_bytes(b'changed\n')
+        with self.assertRaises(ValueError):
+            validate_merged(selected)
+
     def test_main_preserves_case_and_root_uses_native_case_identity(self):
         own=self.source('own.dic',b'word\town value\nARMIN\town armin\n')
         directory,_=merge_sources(R/'data/community',[own],self.cache)

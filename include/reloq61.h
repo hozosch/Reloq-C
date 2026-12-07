@@ -70,6 +70,13 @@ void reloq61_german_syllable_begin(void);
 struct reloq61_text_options {int dictionary_disabled, phrase_prediction, original_questions;};
 struct reloq61_text_options reloq61_text_options_current(void);
 struct reloq61_text_options reloq61_text_options_scope(struct reloq61_text_options);
+/* Scoped admission of automatic community dictionary replacements. The
+ * callback returns 1 to skip or 2 to write the unambiguous state name. */
+struct reloq61_dictionary_filter {
+    int (*skip)(void *,const char *,const char *,const char *,int);
+    void *context;
+};
+struct reloq61_dictionary_filter reloq61_dictionary_filter_scope(struct reloq61_dictionary_filter);
 int reloq61_pitch_smoothing_scope(int enabled);
 int reloq61_pitch_declination_scope(int percent);
 /* Per-synthesis German /Ej/ glide tuning; scope/restore protects nested engines. */

@@ -82,6 +82,31 @@ static const char *dictionary_prefix(int language)
     case 0x120000:return "ELL";case 0x130000:return "ARA";default:return NULL;
     }
 }
+extern void reloq61_dictionary_context_origin(void *,int,const unsigned char [26*26]);
+
+/* Provenance is deliberately opt-in. ECI directories and volumes supplied
+ * directly by a caller remain personal unless the host supplies a verified
+ * community snapshot or a merged snapshot's origin record. */
+static void dictionary_context_origin(void *set,const char *directory,const char *prefix)
+{
+    unsigned char personal[26*26]={0};int community=0,valid=1;
+    FILE *f=dictionary_open(directory,".reloq-context-origin");
+    if(f) {
+        char line[128];
+        if(!fgets(line,sizeof line,f)||strcmp(line,"RELOQ-CONTEXT-1\n"))valid=0;
+        if(!fgets(line,sizeof line,f)||(strcmp(line,"C=0\n")&&strcmp(line,"C=1\n")))valid=0;
+        else community=line[2]=='1';
+        while(valid&&fgets(line,sizeof line,f)) {
+            size_t n=strlen(line);
+            if(n!=9||line[0]!='P'||line[1]!='='||line[5]!=':'||line[8]!='\n'||
+               line[6]<'A'||line[6]>'Z'||line[7]<'A'||line[7]>'Z'){valid=0;break;}
+            if(!memcmp(line+2,prefix,3))personal[(line[6]-'A')*26+(line[7]-'A')]=1;
+        }
+        if(ferror(f))valid=0;
+        fclose(f);
+    }
+    reloq61_dictionary_context_origin(set,valid&&community,personal);
+}
 static int dictionary_compare(const void *a,const void *b)
 {return strcmp(*(const char *const *)a,*(const char *const *)b);}
 /* Fold only an admission key, never the input or a pronunciation. False
@@ -235,6 +260,8 @@ static int dictionary_bind(struct provider_worker *w,delta_state *d)
         w->dictionary_checked=1;
         if(!opened&&!have_overlay){es_engsynDeleteDict(set);return 0;}
         w->dictionary=set;
+        if(!explicit_files&&w->dictionary_path)
+            dictionary_context_origin(set,w->dictionary_path,prefix);
         if(dictionary_compile(w))return -1;
         if(have_overlay&&reloq61_dictionary_set_overlay(set,w->overlay))return -1;
         if(w->language==0x40000&&dictionary_index(w))return -1;

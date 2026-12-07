@@ -39,7 +39,7 @@ int main(void)
     snprintf(community,sizeof community,"%s/community",root);assert(!mkdir(community,0700));
     snprintf(native,sizeof native,"%s/native.dic",root);snprintf(speech,sizeof speech,"%s/speech.dic",root);
     snprintf(path,sizeof path,"%s/ENUmain.dic",community);write_bytes(path,"shared\tcommunity\n");
-    write_bytes(native,"shared\town\n");
+    write_bytes(native,"shared\town\nMA\tem ay\n");
     const char *nvda="\xef\xbb\xbf# NVDA\nyoutube\tbanana\t0\t0\n";write_bytes(speech,nvda);
     struct sapi_dictionary_file files[2]={0};files[0].dialect=files[1].dialect=0x10000;
     wide(files[0].path,1024,native);wide(files[1].path,1024,speech);
@@ -47,15 +47,17 @@ int main(void)
     WCHAR base[1024],destination[1024];wide(base,1024,community);
     for(unsigned enabled=0;enabled<2;++enabled){
         snprintf(stage,sizeof stage,"%s/stage-%u",root,enabled);assert(!mkdir(stage,0700));
-        wide(destination,1024,stage);assert(build(enabled?base:L"",files,2,destination));
-        snprintf(path,sizeof path,"%s/ENUmain.dic",stage);same_file(path,"shared\town\n");
+        wide(destination,1024,stage);assert(build(enabled?base:L"",files,2,destination,enabled));
+        snprintf(path,sizeof path,"%s/ENUmain.dic",stage);same_file(path,"MA\tem ay\nshared\town\n");
+        snprintf(path,sizeof path,"%s/.reloq-context-origin",stage);
+        same_file(path,enabled?"RELOQ-CONTEXT-1\nC=1\nP=ENU:MA\n":"RELOQ-CONTEXT-1\nC=0\nP=ENU:MA\n");
         snprintf(path,sizeof path,"%s/nvda-001-00010000-2.nvda",stage);same_file(path,nvda);
         snprintf(path,sizeof path,"%s/nvda.ready",stage);same_file(path,"");
         same_file(speech,nvda);
     }
     snprintf(stage,sizeof stage,"%s/stage-invalid",root);assert(!mkdir(stage,0700));wide(destination,1024,stage);
     write_bytes(speech,"first\tword\nsecond\tvalue\t0\t0\n");
-    assert(!build(L"",files,2,destination));
+    assert(!build(L"",files,2,destination,0));
     snprintf(path,sizeof path,"%s/ready",stage);assert(access(path,F_OK)!=0);
     puts("SAPI snapshot: own NVDA and native files, migration and community on/off passed");
     return 0;

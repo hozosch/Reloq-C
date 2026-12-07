@@ -7,6 +7,25 @@ import java.util.*;
 
 /** File data only. Text and pronunciation interpretation stay in the C core. */
 final class DictionaryData {
+    static final String CONTEXT_ORIGIN=".reloq-context-origin";
+    static void collectContextKeys(Set<String> result,int language,byte[] data) {
+        String prefix=prefix(language);
+        if(!prefix.equals("ENU")&&!prefix.equals("ENG"))return;
+        String text=new String(data,StandardCharsets.ISO_8859_1);
+        for(String line:text.split("\\r\\n|\\r|\\n")) {
+            int tab=line.indexOf('\t');if(tab<0||line.substring(tab+1).trim().isEmpty())continue;
+            String key=line.substring(0,tab).trim();
+            if(key.length()!=2)continue;
+            char a=key.charAt(0),b=key.charAt(1);
+            if(a>='a'&&a<='z')a-=32;if(b>='a'&&b<='z')b-=32;
+            if(a>='A'&&a<='Z'&&b>='A'&&b<='Z')result.add("P="+prefix+":"+a+b+"\n");
+        }
+    }
+    static byte[] contextOrigin(boolean community,SortedSet<String> personal) {
+        StringBuilder text=new StringBuilder("RELOQ-CONTEXT-1\nC=").append(community?'1':'0').append('\n');
+        for(String entry:personal)text.append(entry);
+        return text.toString().getBytes(StandardCharsets.US_ASCII);
+    }
     static final int LIMIT=8*1024*1024;
     static final String[] COMMUNITY={"DEUmain.dic","DEURoot.dic","DEUabbr.dic",
         "ENUmain.dic","ENURoot.dic","ENUabbr.dic","LICENSE.md"};

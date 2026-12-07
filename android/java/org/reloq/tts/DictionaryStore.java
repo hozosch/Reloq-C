@@ -76,11 +76,15 @@ final class DictionaryStore {
                 JSONObject manifest=json(new File(folder,"manifest.json"));
                 if(!name.equals(manifest.getString("commit")))return false;
                 for(String item:DictionaryData.COMMUNITY)verify(manifest,item,bytes(new File(folder,item)));
+                if(!Arrays.equals(bytes(new File(folder,DictionaryData.CONTEXT_ORIGIN)),
+                        DictionaryData.contextOrigin(true,new TreeSet<>())))return false;
                 return true;
             }
             if(parent==null||!parent.equals(new File(root,"snapshots"))||
                     !name.matches("[a-f0-9]{64}")||!new File(folder,"ready").isFile())return false;
-            File[] entries=folder.listFiles((dir,item) -> item.endsWith(".dic")||SpeechDictionary.isSnapshotName(item));
+            if(!new File(folder,DictionaryData.CONTEXT_ORIGIN).isFile())return false;
+            File[] entries=folder.listFiles((dir,item) -> item.endsWith(".dic")||
+                item.equals(DictionaryData.CONTEXT_ORIGIN)||SpeechDictionary.isSnapshotName(item));
             if(entries==null)return false;
             Arrays.sort(entries,Comparator.comparing(File::getName));
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
@@ -142,6 +146,14 @@ final class DictionaryStore {
     private static void write(File path,byte[] data) throws IOException {
         try(FileOutputStream out=new FileOutputStream(path)){out.write(data);out.getFD().sync();}
     }
+    private static void markVerifiedCommunity(File folder) throws IOException {
+        File target=new File(folder,DictionaryData.CONTEXT_ORIGIN);
+        byte[] expected=DictionaryData.contextOrigin(true,new TreeSet<>());
+        if(target.isFile()&&Arrays.equals(bytes(target),expected))return;
+        File temporary=new File(folder,"context-origin.tmp");write(temporary,expected);
+        try {if(!temporary.renameTo(target))throw new IOException("Dictionary origin publication failed");}
+        finally {temporary.delete();}
+    }
     private static byte[] bytes(File path) throws IOException {
         try(InputStream in=new FileInputStream(path)){return DictionaryData.read(in,DictionaryData.LIMIT);}
     }
@@ -187,6 +199,7 @@ final class DictionaryStore {
     }
     static String rebuild(Context c,boolean enabled,JSONArray own) throws Exception {
         initialize(c);String before=state(c,own);DictionaryData.Merger merger=new DictionaryData.Merger();
+        TreeSet<String> personalContext=new TreeSet<>();
         MessageDigest sourceHash=MessageDigest.getInstance("SHA-256");
         sourceHash.update(own.toString().getBytes(StandardCharsets.UTF_8));sourceHash.update((byte)0);
         File original=null;
@@ -199,6 +212,7 @@ final class DictionaryStore {
                 if(alternative)merger.addAlternative(name,data);
                 else if(own.length()!=0)merger.add(name,data);
             }
+            markVerifiedCommunity(base);
             if(!alternative&&own.length()==0)original=base;
         }
         TreeMap<String,byte[]> speechDictionaries=new TreeMap<>();
@@ -217,11 +231,15 @@ final class DictionaryStore {
                 DictionaryData.prefix(source.getInt("language"));
                 int voice=source.optInt("voice",0);
                 speechDictionaries.put(SpeechDictionary.snapshotName(i,source.getInt("language"),voice),data);
-            } else merger.add(DictionaryData.name(source.getInt("language"),source.getInt("volume")),data);
+            } else {
+                merger.add(DictionaryData.name(source.getInt("language"),source.getInt("volume")),data);
+                DictionaryData.collectContextKeys(personalContext,source.getInt("language"),data);
+            }
         }
         TreeMap<String,byte[]> volumes=merger.finish();String path=original==null?null:original.getAbsolutePath();
         volumes.putAll(speechDictionaries);
         if(!volumes.isEmpty()||((enabled||own.length()!=0)&&original==null)) {
+            volumes.put(DictionaryData.CONTEXT_ORIGIN,DictionaryData.contextOrigin(enabled,personalContext));
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             for(Map.Entry<String,byte[]> row:volumes.entrySet()) {
                 hash.update(row.getKey().getBytes(StandardCharsets.US_ASCII));hash.update((byte)0);

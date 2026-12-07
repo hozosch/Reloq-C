@@ -37,6 +37,7 @@ RULES61_SOURCES += $(wildcard ../vendor/openevv61/rom/*/*.c ../vendor/openevv61/
 RULES61_SOURCES += ../src/reloq_voice_filter.c ../include/reloq_voice_filter.h
 RULES61_SOURCES += ../include/reloq_voice_controls.h
 RULES61_SOURCES += ../include/reloq_inline_tags.h
+RULES61_SOURCES += ../include/reloq_state_names.h
 RULES61_SOURCES += ../src/reloq_orthography.c ../include/reloq_orthography.h
 RULES61_SOURCES += ../src/reloq_german_word_edges.c ../include/reloq_german_word_edges.h
 RULES61_SOURCES += ../vendor/openevv61/src/reloq61_german_alphabet.inc

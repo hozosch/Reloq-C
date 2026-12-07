@@ -121,6 +121,7 @@ public class DirectBootTest {
   Context.ce.data.put("dictionarySources","private URI");
   File first=new File(new Context().getFilesDir(),"dictionaries/snapshots/"+"a".repeat(64));check(first.mkdirs());
   Files.writeString(new File(first,"DEUmain.dic").toPath(),"Apfel\\tApfelwort\\n");
+  Files.writeString(new File(first,".reloq-context-origin").toPath(),"RELOQ-CONTEXT-1\\nC=1\\nP=ENU:MA\\n");
   Files.writeString(new File(first,"nvda-000-00040000-6.nvda").toPath(),"Test\\tErfolg\\t0\\t2\\n");
   Context.ce.data.put("dictionarySnapshot",first.getAbsolutePath());
   new UpgradeReceiver().onReceive(new Context(),new Intent(Intent.ACTION_MY_PACKAGE_REPLACED));
@@ -132,6 +133,7 @@ public class DirectBootTest {
   check(NativeEngine.text.equals("Erfolg")&&NativeEngine.guarded);
   check(NativeEngine.controls[40]==1&&NativeEngine.controls[41]==1);
   check(Files.readString(new File(NativeEngine.path,"DEUmain.dic").toPath()).contains("Apfelwort"));
+  check(Files.readString(new File(NativeEngine.path,".reloq-context-origin").toPath()).contains("P=ENU:MA"));
   check(DictionaryStore.starts==0&&DictionaryStore.acquires==0);
   Context.locked=false;Context.ce.data.put("voice.5.pitch",62);
   Context.ce.data.put("voice.5.pitchHertz",151);Context.ce.data.put("voice.5.pitchHertzMode",true);

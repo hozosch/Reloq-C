@@ -36,7 +36,9 @@ final class BootDictionaries {
         String name=DictionaryData.hash("SHA-256",source.getPath().getBytes(StandardCharsets.UTF_8));
         synchronized(GUARD) {
             File folder=root(c),target=new File(folder,name);
-            if(new File(target,"ready").isFile()) {
+            boolean sourceOrigin=new File(source,DictionaryData.CONTEXT_ORIGIN).isFile();
+            boolean targetOrigin=new File(target,DictionaryData.CONTEXT_ORIGIN).isFile();
+            if(new File(target,"ready").isFile()&&(!sourceOrigin||targetOrigin)) {
                 prepared.put(name,prepared.getOrDefault(name,0)+1);return name;
             }
             if(!folder.isDirectory()&&!folder.mkdirs())throw new IOException("Device dictionary directory unavailable");
@@ -46,6 +48,7 @@ final class BootDictionaries {
                 int copied=0;Set<String> names=new TreeSet<>();
                 for(Catalog.Language language:Catalog.LANGUAGES)
                     for(int volume=0;volume<3;++volume)names.add(DictionaryData.name(language.id,volume));
+                names.add(DictionaryData.CONTEXT_ORIGIN);names.add("manifest.json");
                 File[] speech=source.listFiles((dir,item) -> SpeechDictionary.isSnapshotName(item));
                 if(speech==null)throw new IOException("Dictionary snapshot unavailable");
                 for(File file:speech)names.add(file.getName());

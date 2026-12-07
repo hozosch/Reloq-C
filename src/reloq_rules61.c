@@ -14,6 +14,7 @@
 #include "reloq_voice_controls.h"
 #include "reloq_voice_filter.h"
 #include "reloq_wordseg.h"
+#include "reloq_state_names.h"
 #include "reloq_eci.h"
 #include <limits.h>
 #include <math.h>
@@ -25,6 +26,7 @@
 #include "reloq_pitch_glide.h"
 
 extern const char *ECICALL es_engsynDictLookup(void *,int,const char *);
+extern int reloq61_dictionary_context_community(void *);
 
 static int dash_space(uint32_t c)
 {return c==' '||c=='\t'||c=='\r'||c=='\n'||c==0xa0;}
@@ -1354,6 +1356,61 @@ static int context_state_location(const unsigned char *a,size_t n,size_t begin,s
     return 0;
 }
 
+/* Preserve the native address and ZIP grammar before community dictionary
+ * substitutions. Explicit caller text guards and in-word source marks still
+ * win; a personal native entry is handled separately by the dictionary. */
+struct context_dictionary_admission {
+    unsigned char protected_codes[26*26];
+    int disabled,dynamic_controls;
+};
+static void context_dictionary_admission_init(struct context_dictionary_admission *out,
+    const unsigned char *a,const size_t *map,size_t n,const struct wordseg_marks *marks)
+{
+    memset(out,0,sizeof *out);struct reloq_wordseg_options o=reloq_wordseg_current();
+    out->disabled=o.abbreviations_disabled;
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_DICTIONARY||tag.kind==RELOQ_TAG_SPELL)out->dynamic_controls=1;
+            i+=tag.length;continue;
+        }
+        if(!context_ascii_word(a[i])||(i&&context_ascii_word(a[i-1]))){++i;continue;}
+        size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
+        if(end-i==2&&a[i]>='A'&&a[i]<='Z'&&a[i+1]>='A'&&a[i+1]<='Z') {
+            int protected=wordseg_mark_inside(marks,map[i],map[end]);
+            if(o.protected_text) {
+                size_t last=map[end];if(last>o.protected_length)last=o.protected_length;
+                for(size_t j=map[i];j<last;++j)if(o.protected_text[j]){protected=1;break;}
+            }
+            if(protected)out->protected_codes[(a[i]-'A')*26+(a[i+1]-'A')]=1;
+        }
+        i=end;
+    }
+}
+static int context_dictionary_skip(void *value,const char *before,const char *word,
+    const char *after,int full_left)
+{
+    struct context_dictionary_admission *state=value;
+    if(!state||!word||word[0]<'A'||word[0]>'Z'||word[1]<'A'||word[1]>'Z'||word[2]||
+       state->protected_codes[(word[0]-'A')*26+(word[1]-'A')]||
+       (!context_state((const unsigned char *)word,6,1)&&strcmp(word,"OK")))return 0;
+    if(!full_left&&state->dynamic_controls)return 0;
+    int disabled=state->disabled,spelling=0;size_t left=strlen(before),right=strlen(after);
+    for(size_t i=0;i<left;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read((const unsigned char *)before+i,left-i,1);
+        if(tag.kind==RELOQ_TAG_DICTIONARY)disabled=!tag.value;
+        if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
+        i+=tag.length?tag.length:1;
+    }
+    if(disabled||spelling||left+right+3>512)return 0;
+    unsigned char combined[512];memcpy(combined,before,left);memcpy(combined+left,word,2);
+    memcpy(combined+left+2,after,right);combined[left+2+right]=0;
+    size_t total=left+2+right;
+    if(!context_state_location(combined,total,left,left+2,1,0))return 0;
+    size_t next=context_next(combined,total,left+2,0);
+    return context_spoken_quote_end(combined,total,left,next)>next?2:1;
+}
+
 /* In the English providers some closing quotation marks immediately after an
  * address are consumed as part of the last token. This can hide a state or
  * turn a ZIP code into a cardinal number. Insert only a word boundary before
@@ -1521,6 +1578,19 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
                 if(context_replace(&b,a,map,&copied,i,after,
                    (const unsigned char *)replacement,strlen(replacement)))goto fail;
                 i=after;continue;
+            }
+        }
+        /* When NVDA announces a closing quote as a word, the native grammar
+         * no longer sees a terminal address boundary. Preserve that boundary
+         * without removing the spoken symbol or overriding caller entries. */
+        if(english&&!disabled&&end-i==2&&a[i]>='A'&&a[i]<='Z'&&a[i+1]>='A'&&a[i+1]<='Z') {
+            const char *name=reloq_state_name(a+i);
+            size_t next=context_next(a,n,end,utf8);
+            if(name&&context_spoken_quote_end(a,n,i,next)>next&&
+               context_state_location(a,n,i,end,1,utf8)&&
+               !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)) {
+                if(context_replace(&b,a,map,&copied,i,end,(const unsigned char *)name,strlen(name)))goto fail;
+                i=end;continue;
             }
         }
         /* Word segmentation may have separated a formula's initial ASCII
@@ -2072,7 +2142,15 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
         .phoneme_indices=1,.index=index_sink,.context=context};
     memcpy(q.voice,voice,sizeof q.voice);
     struct reloq61_result result={0};
+    struct context_dictionary_admission dictionary_admission;
+    struct reloq61_dictionary_filter filter={0};
+    if(family==1&&reloq61_dictionary_context_community(reloq_wordseg_current().dictionary)) {
+        context_dictionary_admission_init(&dictionary_admission,input,map,n,&wordseg_marks);
+        filter=(struct reloq61_dictionary_filter){context_dictionary_skip,&dictionary_admission};
+    }
+    struct reloq61_dictionary_filter previous_filter=reloq61_dictionary_filter_scope(filter);
     status=reloq61_generate_phonemes(&q,&result,sink,context);
+    reloq61_dictionary_filter_scope(previous_filter);
     free(input);free(map);free(marks);return status;
 }
 
@@ -3200,8 +3278,16 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     struct reloq61_cancel_check previous_cancel=reloq61_cancel_scope(
         (struct reloq61_cancel_check){rule_cancelled,session});
     int previous_dictionary_scope=language==0x40000?reloq61_dictionary_text_scope(1):0;
+    struct context_dictionary_admission dictionary_admission;
+    struct reloq61_dictionary_filter filter={0};
+    if(family==1&&reloq61_dictionary_context_community(reloq_wordseg_current().dictionary)) {
+        context_dictionary_admission_init(&dictionary_admission,a,map,n,&wordseg_marks);
+        filter=(struct reloq61_dictionary_filter){context_dictionary_skip,&dictionary_admission};
+    }
+    struct reloq61_dictionary_filter previous_filter=reloq61_dictionary_filter_scope(filter);
     int status=reloq61_generate_with_pauses(&q,&r,settings->pause_mode,
         playback.pause_mode?take_pause:NULL,&plan);
+    reloq61_dictionary_filter_scope(previous_filter);
     if(language==0x40000)reloq61_dictionary_text_scope(previous_dictionary_scope);
     reloq61_cancel_scope(previous_cancel);
     if(reloq_session_cancelled(session)){result=RELOQ_DE_UTTERANCE_CANCELLED;goto done;}
