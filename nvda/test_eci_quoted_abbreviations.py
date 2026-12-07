@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from _reloq_eci_direct import (DICTIONARY, PROCESS_TAGS, DirectEciEngine,
+from _reloq_eci_direct import (DICTIONARY, PAUSE_MODE, PROCESS_TAGS, DirectEciEngine,
                                EciIndex, EciText)
 from test_eci_german_clock_native import render
 
@@ -105,6 +105,22 @@ def main():
                 engine.set_parameter(DICTIONARY, 0)
                 old.set_parameter(DICTIONARY, 0)
 
+            # A spoken closing quotation can have an implicit full stop
+            # appended by the synthesizer. Preserve the same sentence pause
+            # as the expanded unit under each pause-shortening policy.
+            for mode in (0, 1, 2):
+                engine.set_parameter(PAUSE_MODE, mode)
+                for tags in (0, 1):
+                    engine.set_parameter(PROCESS_TAGS, tags)
+                    for source, expected in (
+                        ('quote 120 Cal. quote', 'quote 120 calories. quote'),
+                        ('quote 5 in. quote', 'quote 5 inches. quote'),
+                        ('quote 5 in. quote. Next', 'quote 5 inches. quote. Next'),
+                        ('"5 in."', '"5 inches."'),
+                    ):
+                        assert render(engine, [source]) == render(engine, [expected]), (hex(dialect), mode, tags, source)
+                        checks += 1
+            engine.set_parameter(PAUSE_MODE, 0)
             engine.set_parameter(PROCESS_TAGS, 1)
             old.set_parameter(PROCESS_TAGS, 1)
             spelled = '`ts2 "120 Cal. and 5 in." `ts0 next'
