@@ -1,0 +1,32 @@
+name: Verify 2.4 Windows number handling
+on:
+  push:
+    branches: ['codex/verify-2.4-windows-numbers-f1563a3b']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  numbers:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvda-addon
+          path: candidate
+          run-id: 47876370490
+          github-token: ${{ github.token }}
+      - name: Check large cardinals, ordinal guards and German compounds
+        shell: pwsh
+        run: |
+          $addon = (Get-Item candidate/reloq-c-synth-x64-2.4.0.nvda-addon).FullName
+          python -c "import zipfile; z=zipfile.ZipFile(r'$addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
+          if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
+          $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
+          foreach ($test in @('nvda/test_eci_large_numbers.py','nvda/test_eci_german_numeric_compounds.py','nvda/test_eci_crash_regressions.py')) {
+            python -B $test --library $dll
+            if ($LASTEXITCODE -ne 0) { throw "$test failed" }
+          }
