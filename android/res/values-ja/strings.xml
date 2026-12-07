@@ -143,4 +143,14 @@
     <string name="dictionary_all_voices">すべての音声</string>
     <string-array name="dictionary_formats"><item>自動判定</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">ピッチの下降 (%)</string>
+    <string name="smart_symbols">連続する記号をまとめる</string>
+    <string name="smart_emoji">連続する絵文字をまとめる</string>
+    <string name="settings_export">設定をバックアップ</string>
+    <string name="settings_import">設定を復元</string>
+    <string name="settings_backup_help">設定を保存します。個人辞書ファイルは含まれません。</string>
+    <string name="settings_export_done">設定を保存しました。</string>
+    <string name="settings_import_done">設定を復元しました。</string>
+    <string name="settings_file_error">設定ファイルを読み書きできませんでした。</string>
+    <string name="number_digit_threshold">この桁数から数字を一桁ずつ読む</string>
+    <string name="volume_gain_off">オフ</string>
 </resources>

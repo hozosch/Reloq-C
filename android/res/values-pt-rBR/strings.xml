@@ -143,4 +143,14 @@
     <string name="dictionary_all_voices">Todas as vozes</string>
     <string-array name="dictionary_formats"><item>Detectar automaticamente</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">Queda do tom (%)</string>
+    <string name="smart_symbols">Resumir símbolos repetidos</string>
+    <string name="smart_emoji">Resumir emojis repetidos</string>
+    <string name="settings_export">Salvar configurações</string>
+    <string name="settings_import">Restaurar configurações</string>
+    <string name="settings_backup_help">O backup contém configurações, mas não arquivos de dicionário pessoais.</string>
+    <string name="settings_export_done">Configurações salvas.</string>
+    <string name="settings_import_done">Configurações restauradas.</string>
+    <string name="settings_file_error">Não foi possível ler ou gravar o arquivo de configurações.</string>
+    <string name="number_digit_threshold">Ler dígitos separadamente a partir desta quantidade</string>
+    <string name="volume_gain_off">Desativado</string>
 </resources>

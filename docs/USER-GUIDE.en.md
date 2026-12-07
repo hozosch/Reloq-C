@@ -1,5 +1,11 @@
 # ReLoq C – user guide
 
+## Version 2.4.0
+
+Dictionary loading is faster. Cardinal numbers can be spoken up to 19 digits in all supported languages when recognized as numbers. The German number-onset rule also applies in compounds such as “x64-Zweig”. ARM64 Linux and Linda packages are available alongside x64.
+
+On Android, output gain can be set in steps up to +12 dB with a dynamic limiter. The digit-reading threshold is adjustable from 1 to 20 digits and defaults to 5. Repeated symbols and emoji can be counted separately. Settings can be exported and restored; personal dictionary files are not included.
+
 ## Version 2.3.2
 
 English noun stress is corrected in phrases such as “unsaved project”. The German vowel onset in “eins von zwei” is corrected while the s-to-f transition in words such as “Kombinationsfeld” is retained.

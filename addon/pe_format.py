@@ -14,15 +14,39 @@ def assert_x64_pe(dll: bytes) -> None:
         raise ValueError("eci.dll must be PE32+ x86-64; ARM64 and 32-bit are not bundled")
 
 
+# Linux package architecture tag -> ELF e_machine.
+ELF_MACHINES = {"x64": 62, "arm64": 183}
+
+
+def elf_arch(data: bytes) -> str:
+    """The Linux package architecture of a 64-bit little-endian ELF file."""
+    if len(data) < 64 or data[:4] != b"\x7fELF":
+        raise ValueError("not an ELF file")
+    if data[4] != 2 or data[5] != 1:
+        raise ValueError("must be 64-bit little-endian ELF")
+    machine, = struct.unpack_from("<H", data, 18)
+    for arch, value in ELF_MACHINES.items():
+        if machine == value:
+            return arch
+    raise ValueError(f"unsupported ELF machine {machine}")
+
+
+def assert_linux_elf(library: bytes, arch: str) -> None:
+    """The Linux package's libreloq_eci.so: a shared object for one architecture."""
+    try:
+        actual = elf_arch(library)
+    except ValueError as error:
+        raise ValueError(f"libreloq_eci.so: {error}") from None
+    if struct.unpack_from("<H", library, 16)[0] != 3 or actual != arch:
+        raise ValueError(f"libreloq_eci.so must be a Linux {arch} shared object")
+
+
 def assert_x86_64_elf(library: bytes) -> None:
-    """The Linux package's libreloq_eci.so: a 64-bit little-endian x86-64 shared object."""
-    if len(library) < 64 or library[:4] != b"\x7fELF":
-        raise ValueError("libreloq_eci.so is not an ELF file")
-    if library[4] != 2 or library[5] != 1:
-        raise ValueError("libreloq_eci.so must be 64-bit little-endian ELF")
-    kind, machine = struct.unpack_from("<HH", library, 16)
-    if kind != 3 or machine != 62:
-        raise ValueError("libreloq_eci.so must be an x86-64 shared object")
+    assert_linux_elf(library, "x64")
+
+
+def assert_aarch64_elf(library: bytes) -> None:
+    assert_linux_elf(library, "arm64")
 
 
 def glibc_floor(library: bytes) -> tuple[int, ...]:

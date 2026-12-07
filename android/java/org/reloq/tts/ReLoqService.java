@@ -18,6 +18,10 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Future;
 
 public final class ReLoqService extends TextToSpeechService {
+    private static final SymbolRepeats.Names SYMBOL_NAMES=new SymbolRepeats.Names() {
+        public boolean isEmoji(int cp){return NativeEngine.isEmoji(cp);}
+        public String symbolName(int cp,int language){return NativeEngine.symbolName(cp,language);}
+    };
     private final Object contextGuard = new Object();
     private final Object dictionaryGuard = new Object();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r ->
@@ -31,6 +35,17 @@ public final class ReLoqService extends TextToSpeechService {
     private SpeechDictionary speechDictionary;
     private volatile PcmQueue active;
     private volatile Catalog.Language selected = Catalog.LANGUAGES[3];
+
+    private static void sendAudio(SynthesisCallback callback,PcmQueue queue,byte[] block) {
+        for(int offset=0;offset<block.length;) {
+            int count=Math.min(callback.getMaxBufferSize(),block.length-offset);
+            if(count<=0 || queue.isCancelled() ||
+                callback.audioAvailable(block,offset,count)!=TextToSpeech.SUCCESS) {
+                queue.cancel();return;
+            }
+            offset+=count;
+        }
+    }
 
     @Override public void onCreate(){super.onCreate();startDictionariesIfUnlocked();}
 
@@ -153,6 +168,7 @@ public final class ReLoqService extends TextToSpeechService {
         int profile=Catalog.profile(androidVoice?request.getVoiceName():null,
             preferences.getInt("profile",0));
         VoiceSettings settings=Preferences.read(preferences,profile);
+        final int digitThreshold=VoiceSettings.bounded(preferences.getInt("numberDigitThreshold",5),1,20);
         int rate=VoiceSettings.bounded(settings.rate,0,Catalog.RATES.length-1);
         int[] controls=settings.controls(request.getSpeechRate(),request.getPitch(),item.id);
         String originalText=request.getCharSequenceText().toString();
@@ -197,8 +213,9 @@ public final class ReLoqService extends TextToSpeechService {
                                 speechDictionaryPath=path;speechDictionaryLanguage=dialect;speechDictionaryVoice=voice;
                             }
                             SpeechDictionary.Result changed=speechDictionary.apply(speechText);
-                            String prepared=NumberReading.prepare(changed.text,
-                                preferences.getInt("numberMode",NumberReading.AUTO),dialect);
+                            String filtered=SymbolRepeats.prepare(changed.text,dialect,settings.smartSymbols,settings.smartEmoji,SYMBOL_NAMES);
+                            String prepared=NumberReading.prepare(filtered,
+                                preferences.getInt("numberMode",NumberReading.AUTO),dialect,digitThreshold);
                             if(!automatic) {
                                 success=NativeEngine.synthesize(handle,dialect,controls,
                                     prepared.getBytes(StandardCharsets.UTF_8),queue,changed.matched);
@@ -234,18 +251,12 @@ public final class ReLoqService extends TextToSpeechService {
                 finally {if(dictionaries!=null)dictionaries.close();if(bootDictionaries!=null)bootDictionaries.close();queue.finish(success);}
             });
             submitted=true;
+            VolumeGain limiter=settings.volumeGainDb>0?new VolumeGain(settings.volumeGainDb,Catalog.RATES[rate]):null;
             byte[] block;
             while((block=queue.read())!=null) {
-                if(settings.volumeGain)VolumeGain.apply(block);
-                for(int offset=0;offset<block.length;) {
-                    int count=Math.min(callback.getMaxBufferSize(),block.length-offset);
-                    if(count<=0 || queue.isCancelled() ||
-                        callback.audioAvailable(block,offset,count)!=TextToSpeech.SUCCESS) {
-                        queue.cancel(); break;
-                    }
-                    offset+=count;
-                }
+                sendAudio(callback,queue,limiter==null?block:limiter.process(block));
             }
+            if(limiter!=null&&!queue.isCancelled())sendAudio(callback,queue,limiter.finish());
             if(queue.hasFailed() && !queue.isCancelled()) callback.error(TextToSpeech.ERROR_SYNTHESIS);
         } catch(InterruptedException error) {
             Thread.currentThread().interrupt(); queue.cancel();

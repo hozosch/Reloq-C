@@ -13,8 +13,8 @@ import android.widget.*;
 public final class VoiceSettingsActivity extends Activity {
     private LinearLayout content;
     private TextView tempoHelp;
-    private Spinner profiles,rates,pauses,models,numberModes;
-    private CheckBox androidRate,androidPitch,boost,tags,volumeGain,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase;
+    private Spinner profiles,rates,pauses,models,numberModes,numberThreshold,volumeGain;
+    private CheckBox androidRate,androidPitch,boost,tags,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji;
     private RadioButton speedEciMode,speedWpmMode,pitchEciMode,pitchHertzMode;
     private RadioGroup speedModes,pitchModes;
     private Numeric speed,pitch,inflection,pitchDeclination,volume,head,roughness,breathiness;
@@ -38,7 +38,7 @@ public final class VoiceSettingsActivity extends Activity {
             public void onNothingSelected(AdapterView<?> parent) {}
             public void onItemSelected(AdapterView<?> parent,View view,int position,long id) {changed();}
         });
-        content.addView(control);return control;
+        control.setTag(caption);content.addView(control);return control;
     }
     private CheckBox check(int label,boolean value) {
         CheckBox control=new CheckBox(this);control.setText(label);control.setChecked(value);
@@ -78,7 +78,7 @@ public final class VoiceSettingsActivity extends Activity {
             control.setContentDescription(getString(title));
             box=new LinearLayout(VoiceSettingsActivity.this);box.setOrientation(LinearLayout.VERTICAL);
             content.addView(box);box.addView(label);
-            if(title==R.string.speed_eci_value||title==R.string.pitch||title==R.string.volume||title==R.string.inflection||title==R.string.pitch_declination) {
+            if(title==R.string.speed_eci_value||title==R.string.pitch||title==R.string.volume||title==R.string.inflection||title==R.string.pitch_declination||title==R.string.head_size||title==R.string.roughness||title==R.string.breathiness) {
                 LinearLayout row=new LinearLayout(VoiceSettingsActivity.this);
                 decrease=stepButton(-1);increase=stepButton(1);
                 row.addView(decrease);row.addView(control,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
@@ -199,7 +199,7 @@ public final class VoiceSettingsActivity extends Activity {
         inflection=new Numeric(R.string.inflection,settings.inflection);
         pitchDeclination=new Numeric(R.string.pitch_declination,settings.pitchDeclination);
         volume=new Numeric(R.string.volume,settings.volume);
-        volumeGain=check(R.string.volume_gain,settings.volumeGain);
+        volumeGain=select(R.string.volume_gain,new String[]{getString(R.string.volume_gain_off),"+3 dB","+6 dB","+9 dB","+12 dB"},settings.volumeGainDb/3);
         models=select(R.string.anatomy,getResources().getStringArray(R.array.models),settings.gender);
         head=new Numeric(R.string.head_size,settings.head);
         roughness=new Numeric(R.string.roughness,settings.roughness);
@@ -234,11 +234,28 @@ public final class VoiceSettingsActivity extends Activity {
         pauses=select(R.string.pause_mode,getResources().getStringArray(R.array.pause_modes),settings.pauses);
         numberModes=select(R.string.number_mode,getResources().getStringArray(R.array.number_modes),
             preferences.getInt("numberMode",NumberReading.AUTO));
+        String[] thresholds=new String[20];for(int i=0;i<thresholds.length;++i)thresholds[i]=Integer.toString(i+1);
+        numberThreshold=select(R.string.number_digit_threshold,thresholds,
+            VoiceSettings.bounded(preferences.getInt("numberDigitThreshold",5),1,20)-1);
+        numberModes.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(AdapterView<?> parent) {}
+            public void onItemSelected(AdapterView<?> parent,View view,int position,long id) {
+                boolean enabled=position==NumberReading.DIGITS;
+                numberThreshold.setEnabled(enabled);
+                ((TextView)numberThreshold.getTag()).setEnabled(enabled);
+                changed();
+            }
+        });
+        boolean digitsSelected=numberModes.getSelectedItemPosition()==NumberReading.DIGITS;
+        numberThreshold.setEnabled(digitsSelected);
+        ((TextView)numberThreshold.getTag()).setEnabled(digitsSelected);
         abbreviations=check(R.string.abbreviation_dictionary,settings.abbreviations);
         prediction=check(R.string.phrase_prediction,settings.prediction);
         originalQuestions=check(R.string.original_questions,settings.originalQuestions);
         wordSegmentation=check(R.string.word_segmentation,settings.wordSegmentation);
         camelCase=check(R.string.camel_case,settings.camelCase);
+        smartSymbols=check(R.string.smart_symbols,settings.smartSymbols);
+        smartEmoji=check(R.string.smart_emoji,settings.smartEmoji);
         tags=check(R.string.eci_tags,settings.tags);
         initializing=false;
     }
@@ -270,16 +287,19 @@ public final class VoiceSettingsActivity extends Activity {
         s.mellowMode=mellowMode==null?preferences.getBoolean("mellowMode",false):mellowMode.isChecked();
         s.wordSegmentation=wordSegmentation==null?preferences.getBoolean("wordSegmentation",false):wordSegmentation.isChecked();
         s.camelCase=camelCase==null?preferences.getBoolean("camelCase",false):camelCase.isChecked();
+        s.smartSymbols=smartSymbols==null?preferences.getBoolean("smartSymbols",false):smartSymbols.isChecked();
+        s.smartEmoji=smartEmoji==null?preferences.getBoolean("smartEmoji",false):smartEmoji.isChecked();
         if(originalAcousticClock!=null) {
             int bit=1<<clockUiLanguage;
             acousticClockMask=originalAcousticClock.isChecked()?acousticClockMask|bit:acousticClockMask&~bit;
         }
         s.acousticClockMask=acousticClockMask;
         s.tags=tags==null?preferences.getBoolean("tags",false):tags.isChecked();
-        s.volumeGain=volumeGain==null?preferences.getBoolean("volumeGain",false):volumeGain.isChecked();
+        if(volumeGain!=null)s.volumeGainDb=volumeGain.getSelectedItemPosition()*3;
         Preferences.save(preferences,loadedProfile,s);
         preferences.edit().putInt("profile",loadedProfile)
-            .putInt("numberMode",numberModes==null?NumberReading.AUTO:numberModes.getSelectedItemPosition()).apply();
+            .putInt("numberMode",numberModes==null?NumberReading.AUTO:numberModes.getSelectedItemPosition())
+            .putInt("numberDigitThreshold",numberThreshold==null?preferences.getInt("numberDigitThreshold",5):numberThreshold.getSelectedItemPosition()+1).apply();
         BootPreferences.refresh(this);
     }
     private void updatePitchControls() {

@@ -143,4 +143,14 @@
     <string name="dictionary_all_voices">Kaikki äänet</string>
     <string-array name="dictionary_formats"><item>Tunnista automaattisesti</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">Sävelkorkeuden lasku (%)</string>
+    <string name="smart_symbols">Yhdistä toistuvat symbolit</string>
+    <string name="smart_emoji">Yhdistä toistuvat emojit</string>
+    <string name="settings_export">Varmuuskopioi asetukset</string>
+    <string name="settings_import">Palauta asetukset</string>
+    <string name="settings_backup_help">Varmuuskopio sisältää asetukset, ei omia sanakirjatiedostoja.</string>
+    <string name="settings_export_done">Asetukset tallennettu.</string>
+    <string name="settings_import_done">Asetukset palautettu.</string>
+    <string name="settings_file_error">Asetustiedostoa ei voitu lukea tai kirjoittaa.</string>
+    <string name="number_digit_threshold">Lue numerot erikseen tästä määrästä alkaen</string>
+    <string name="volume_gain_off">Pois</string>
 </resources>

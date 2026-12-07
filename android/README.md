@@ -1,13 +1,13 @@
 # Android
 
 ReLoq C uses the same C pronunciation and acoustic core as the NVDA
-add-on. Version `2.3.2` targets ARM64 (`arm64-v8a`) and x86-64 (`x86_64`), Android 8/API 26
+add-on. Version `2.4.0` targets ARM64 (`arm64-v8a`) and x86-64 (`x86_64`), Android 8/API 26
 or later. Speech runs offline. Network access is used for dictionary updates and automatic or manual app-update checks. Package downloads open in the browser.
 
 ## Install or update
 
-Install the `reloq-c-android-arm64-2.3.2.apk` or
-`reloq-c-android-x86_64-2.3.2.apk` from GitHub Releases according to the device architecture. This build
+Install the `reloq-c-android-arm64-2.4.0.apk` or
+`reloq-c-android-x86_64-2.4.0.apk` from GitHub Releases according to the device architecture. This build
 is named **ReLoq C** and uses the app identity `org.reloq.tts`. Installations
 already using this identity update in place and retain their settings and
 dictionaries. The published 1.1 uses an earlier identity, so a direct upgrade
@@ -36,7 +36,7 @@ The TTS service is marked Direct Boot aware. While the device is locked after a 
 The main screen opens separate voice and equalizer settings pages. Automatic
 language detection can be selected as a voice, with a base language for numbers,
 symbols and ambiguous text; Japanese context keeps kana and kanji together.
-Mandarin number reading can be set to values, digits or automatic detection.
+Number reading can be set to values, digits or automatic detection. In digit mode, choose the threshold from 1 to 20 digits (5 by default); shorter numbers retain value reading.
 
 The screens use labelled standard Android checkboxes, sliders and lists, with
 UI text in English, German, Brazilian Portuguese, Spanish, French, Italian,
@@ -59,6 +59,12 @@ text** starts a speech sample, and **Stop** interrupts it.
   request supplies a percentage with 100 meaning normal. Normal is mapped to
   native speed 55; 2× is approximately twice as fast. Rate boost multiplies the
   Android-controlled speed by 1.6, within the native limits.
+- **Output gain** offers Off, +3, +6, +9 and +12 dB with a streaming dynamic
+  limiter. Previously enabled fixed gain migrates to +3 dB; Off bypasses it.
+- Optional smart symbol and emoji filters count consecutive repeated characters.
+  They can be enabled separately. The settings export and import buttons save
+  voice, output, language and update settings; dictionary files and their access
+  permissions remain separate.
 - **Equalizer** adjusts bass, midrange and treble and offers the same presets as
   NVDA. **Advanced filters** selects one of five independent filters, each with
   frequency 1–24000 Hz, gain -12 to +12 dB, and bandwidth 10–400 percent of
@@ -163,7 +169,7 @@ resolved independently and the local snapshot has been verified. Output goes
 under `dist/`. Android uses separate object directories and preserves the
 Windows/Linux outputs. Rebuild the Android objects after changing compiler flags.
 
-`--abi x86_64` builds an x86-64 APK, `dist/reloq-c-android-x86_64-2.3.2.apk`,
+`--abi x86_64` builds an x86-64 APK, `dist/reloq-c-android-x86_64-2.4.0.apk`,
 with its objects under `android/build-x86_64`. The default is `arm64-v8a`.
 The package name and signing identity are the same for both ABIs. App updates
 select the architecture of the installed package. The NDK host directory is
@@ -235,8 +241,8 @@ The NDK-compiled ARM64 register/stack test uses Unicorn and pyelftools:
 ```sh
 python3 android/test_arm64_landing.py \
   vendor/openevv61/build/android-arm64/src/port/evv_land.o
-python3 android/verify_apk.py dist/reloq-c-android-arm64-2.3.2.apk
-python3 android/verify_apk.py dist/reloq-c-android-x86_64-2.3.2.apk --abi x86_64
+python3 android/verify_apk.py dist/reloq-c-android-arm64-2.4.0.apk
+python3 android/verify_apk.py dist/reloq-c-android-x86_64-2.4.0.apk --abi x86_64
 ```
 
 Build verification checks signatures, the install-critical resource table,

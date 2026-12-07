@@ -78,14 +78,19 @@ public final class SettingsTest {
         }
         VoiceSettings options=new VoiceSettings(0);options.abbreviations=false;options.prediction=true;options.originalQuestions=true;options.mellowMode=true;options.wordSegmentation=true;options.camelCase=true;options.setOriginalClock(0x10000,true);
         options.pitchDeclination=4;
-        options.volumeGain=true;
+        options.volumeGainDb=6;
         Map<String,Object> stored=new HashMap<>();Preferences.save(memory(stored),0,options);
         VoiceSettings restored=Preferences.read(memory(stored),0);
         require(restored.pitchDeclination==4&&restored.controls(100,100)[42]==4);
         require(restored.wordSegmentation&&restored.camelCase&&restored.controls(100,100)[40]==1&&restored.controls(100,100)[41]==1);
         require(!restored.abbreviations&&restored.prediction&&restored.originalQuestions&&restored.mellowMode&&restored.originalClock(0x10000)&&restored.controls(100,100)[11]==1&&restored.controls(100,100)[12]==1&&restored.controls(100,100)[13]==1&&restored.controls(100,100)[14]==1&&restored.controls(100,100,0x10000)[39]==1);
-        require(restored.volumeGain);
+        require(restored.volumeGainDb==6);
         VoiceSettings defaults=Preferences.read(memory(new HashMap<>()),0);
+        require(defaults.volumeGainDb==0);
+        Map<String,Object> legacyGain=new HashMap<>();legacyGain.put("volumeGain",true);
+        require(Preferences.read(memory(legacyGain),0).volumeGainDb==3);
+        legacyGain.put("volumeGainDb",9);
+        require(Preferences.read(memory(legacyGain),0).volumeGainDb==9);
         require(defaults.pitchDeclination==100&&defaults.controls(100,100)[42]==100);
         Map<String,Object> legacyDecline=new HashMap<>();legacyDecline.put("reducedPitchDeclination",true);
         require(Preferences.read(memory(legacyDecline),0).pitchDeclination==4);

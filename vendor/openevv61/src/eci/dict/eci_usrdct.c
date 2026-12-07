@@ -327,19 +327,31 @@ THIS int32_t ud_readNextLine(UserDict *u, FILE *f, char *line)
     return line[0] != 0;
 }
 
+/* A byte's acceptance only depends on the active language stream. Compute
+   it once per dictionary load rather than search the character-name table
+   for each byte of every entry. See ReLoq-C issue 83 (daiverd). */
+static void ud_legalBytes(delta_state *d, unsigned char legal[256])
+{
+    int8_t stream = DL_STREAM(DT_LANG(d));
+    legal[0] = 0;
+    for (int c = 1; c < 256; ++c) {
+        char one[2] = {(char)c, 0};
+        const char *name;
+        void *value;
+        legal[c] = (unsigned char)(non_unique_value(d, stream, 0, one, &name, &value) != 0);
+    }
+}
+
 /* Split one line into the word and what to say instead. Every character
    of both has to be one the stream's first field can name; the first that
    is not throws the whole line away. */
-THIS int32_t ud_parseNextLine(UserDict *u, delta_state *d, char *line,
-                              char *word, char *xlat)
+static int32_t ud_parseLine(const unsigned char legal[256], char *line,
+                            char *word, char *xlat)
 {
     char       *wordStart = word;
     char       *xlatStart = xlat;
     char       *p         = line;
-    int8_t      stream    = DL_STREAM(DT_LANG(d));
     int32_t     room;
-
-    (void)u;
 
     while (*p != 0 && isspace((unsigned char)*p))
         p++;
@@ -348,13 +360,7 @@ THIS int32_t ud_parseNextLine(UserDict *u, delta_state *d, char *line,
 
     room = UD_WORD_MAX;
     while (*p != 0 && *p != '\t' && room != 0) {
-        char        one[2];
-        const char *name;
-        void       *value;
-
-        one[0] = *p;
-        one[1] = 0;
-        if (!non_unique_value(d, stream, 0, one, &name, &value))
+        if (!legal[(unsigned char)*p])
             return 0;
 
         *word++ = *p++;
@@ -380,13 +386,7 @@ THIS int32_t ud_parseNextLine(UserDict *u, delta_state *d, char *line,
             *xlat++ = ' ';
             p++;
         } else {
-            char        one[2];
-            const char *name;
-            void       *value;
-
-            one[0] = *p;
-            one[1] = 0;
-            if (!non_unique_value(d, stream, 0, one, &name, &value))
+            if (!legal[(unsigned char)*p])
                 return 0;
 
             *xlat++ = *p++;
@@ -401,6 +401,15 @@ THIS int32_t ud_parseNextLine(UserDict *u, delta_state *d, char *line,
     xlat[1] = 0;
 
     return 1;
+}
+
+THIS int32_t ud_parseNextLine(UserDict *u, delta_state *d, char *line,
+                              char *word, char *xlat)
+{
+    unsigned char legal[256];
+    (void)u;
+    ud_legalBytes(d, legal);
+    return ud_parseLine(legal, line, word, xlat);
 }
 
 /* Put one pair in, each half copied into memory of its own and cut to
@@ -454,9 +463,11 @@ THIS int32_t ud_loadHashTable(UserDict *u, delta_state *d, const char *path)
     char  line[0x2cc];
     char  word[0x88];
     char  xlat[0x208];
+    unsigned char legal[256];
 
+    ud_legalBytes(d, legal);
     while (ud_readNextLine(u, f, line))
-        if (ud_parseNextLine(u, d, line, word, xlat))
+        if (ud_parseLine(legal, line, word, xlat))
             ud_addOneEntry(u, word, xlat);
 
     fclose(f);
@@ -991,11 +1002,12 @@ int reloq61_dictionary_read_data(void *set,int volume,const unsigned char *data,
     if(!u->hash&&!ud_buildHashTable(u,(uint32_t)(bytes/UD_BYTES_PER_ENTRY+1)))return UD_NO_MEMORY;
     const delta_language *previous=delta_lang_set(delta_lang_of(s->machine));
     char line[UD_LINE_ROOM],word[UD_WORD_MAX+1],xlat[UD_XLAT_MAX+1];int status=UD_OK;
+    unsigned char legal[256];ud_legalBytes(s->machine,legal);
     for(size_t at=0;at<bytes;) {
         size_t begin=at;while(at<bytes&&data[at]!='\n')++at;if(at<bytes)++at;
         size_t n=at-begin;if(n>=sizeof line)continue;
         memcpy(line,data+begin,n);line[n]=0;
-        if(ud_parseNextLine(u,s->machine,line,word,xlat)&&
+        if(ud_parseLine(legal,line,word,xlat)&&
            ud_addOneEntry(u,word,xlat)!=UD_OK){status=UD_NO_MEMORY;break;}
     }
     delta_lang_set(previous);return status;

@@ -21,6 +21,10 @@ final class NumberReading {
     private NumberReading() {}
 
     static String prepare(String text,int mode,int baseDialect) {
+        return prepare(text,mode,baseDialect,1);
+    }
+
+    static String prepare(String text,int mode,int baseDialect,int digitThreshold) {
         if(text==null || text.isEmpty())return text;
         String prepared=prepareDateTimes(prepareUrls(text,baseDialect),baseDialect);
         prepared=prepareSymbols(prepared,baseDialect);
@@ -33,7 +37,21 @@ final class NumberReading {
             if(start==prepared.length())break;
             int end=start;
             while(end<prepared.length() && isDigit(prepared.charAt(end)))++end;
+            if(mode==DIGITS) {
+                int groupedEnd=groupedEnd(prepared,start,end,baseDialect);
+                if(groupedEnd>end) {
+                    StringBuilder compact=new StringBuilder();
+                    for(int i=start;i<groupedEnd;++i)if(isDigit(prepared.charAt(i)))compact.append(prepared.charAt(i));
+                    if(compact.length()<Math.max(1,Math.min(20,digitThreshold)))
+                        out.append(prepared,start,groupedEnd);
+                    else appendIdentifier(out,compact.toString(),baseDialect,false,false);
+                    at=groupedEnd;continue;
+                }
+            }
             boolean qq=qqIdentifier(prepared,start,end);
+            if(mode==DIGITS && end-start<Math.max(1,Math.min(20,digitThreshold))) {
+                out.append(prepared,start,end);at=end;continue;
+            }
             if(mode==VALUE&&!qq) {
                 out.append(prepared,start,end);
                 at=end;continue;
@@ -61,6 +79,22 @@ final class NumberReading {
             at=end;
         }
         return out.toString();
+    }
+
+    private static int groupedEnd(String text,int start,int end,int dialect) {
+        if(end-start>3||text.charAt(start)=='0')return end;
+        boolean commaGroup=(dialect>>16)==1||(dialect>>16)==6||(dialect>>16)==8;
+        int at=end;
+        while(at<text.length()) {
+            char separator=text.charAt(at);
+            if(!(separator==' '||separator=='\u00a0'||separator=='\u202f'||
+                 (commaGroup?separator==',':separator=='.')))break;
+            int next=at+1;
+            if(next+3>text.length()||!isDigit(text.charAt(next))||!isDigit(text.charAt(next+1))||
+               !isDigit(text.charAt(next+2))||(next+3<text.length()&&isDigit(text.charAt(next+3))))break;
+            at=next+3;
+        }
+        return at;
     }
 
     private static String prepareLandlines(String text,int baseDialect,boolean allowBareLocal) {

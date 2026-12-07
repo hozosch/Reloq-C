@@ -143,4 +143,14 @@
     <string name="dictionary_all_voices">所有语音</string>
     <string-array name="dictionary_formats"><item>自动检测</item><item>NVDA</item><item>Eloquence</item></string-array>
     <string name="pitch_declination">音调下降 (%)</string>
+    <string name="smart_symbols">汇总重复符号</string>
+    <string name="smart_emoji">汇总重复表情符号</string>
+    <string name="settings_export">备份设置</string>
+    <string name="settings_import">恢复设置</string>
+    <string name="settings_backup_help">备份包含设置，不包含个人词典文件。</string>
+    <string name="settings_export_done">设置已保存。</string>
+    <string name="settings_import_done">设置已恢复。</string>
+    <string name="settings_file_error">无法读取或写入设置文件。</string>
+    <string name="number_digit_threshold">从此位数开始逐位朗读</string>
+    <string name="volume_gain_off">关闭</string>
 </resources>
