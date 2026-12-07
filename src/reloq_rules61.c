@@ -1276,7 +1276,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
     struct reloq_wordseg_options options=reloq_wordseg_current();
     int family=language>>16,english=family==1,utf8=family==6||family==8||family==10||family==18;
-    if(!english&&family!=2&&family!=3&&family!=5&&family!=6&&family!=7&&family!=10&&family!=18)return 0;
+    if(!english&&family!=2&&family!=3&&family!=5&&family!=6&&family!=7&&family!=8&&family!=10&&family!=18)return 0;
     int chinese_native=family==6&&context_chinese_native(a,n);
     int spelling=0,disabled=options.abbreviations_disabled;size_t copied=0;
     struct german_shared_buffer b={0};
@@ -1291,12 +1291,19 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
         size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
         if(spelling){i=end;continue;}
         /* Wi-Fi is a single compound; the first half is not Wisconsin. */
-        if(!disabled&&end-i==2&&a[i]=='W'&&a[i+1]=='I'&&end+3<=n&&a[end]=='-'&&
+        if(!disabled&&end-i==2&&
+           ((a[i]=='W'&&a[i+1]=='I')||
+            (family==8&&context_lower(a[i])=='w'&&context_lower(a[i+1])=='i'))&&
+           end+3<=n&&a[end]=='-'&&
            context_lower(a[end+1])=='f'&&context_lower(a[end+2])=='i'&&
            (end+3==n||!context_ascii_word(a[end+3]))&&
            !context_protected(a,map,n,i,end+3,marks,options,english,utf8,disabled)&&
            !wordseg_dictionary(options.dictionary,a+i,2,english,utf8,disabled)) {
-            if(context_replace(&b,a,map,&copied,i,end+3,(const unsigned char *)"Wi-Fi",5))goto fail;
+            static const unsigned char japanese_wifi[]={
+                0xe3,0x83,0xaf,0xe3,0x82,0xa4,0xe3,0x83,0x95,0xe3,0x82,0xa1,0xe3,0x82,0xa4};
+            const unsigned char *reading=family==8?japanese_wifi:(const unsigned char *)"Wi-Fi";
+            size_t reading_n=family==8?sizeof japanese_wifi:5;
+            if(context_replace(&b,a,map,&copied,i,end+3,reading,reading_n))goto fail;
             i=end+3;continue;
         }
         if(english&&end<n&&a[end]=='.'&&

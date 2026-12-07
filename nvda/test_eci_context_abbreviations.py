@@ -208,6 +208,32 @@ def main():
             engine.close()
             baseline.close()
 
+    # Japanese uses its natural loanword, including when a Japanese word is
+    # directly adjacent. Italian already recognizes the mixed-case spelling.
+    for dialect, examples in (
+        (0x50000, (('WI-FI', 'Wi-Fi'),)),
+        (0x80000, (('WI-FI', 'ワイファイ'), ('Wi-Fi接続', 'ワイファイ接続'))),
+    ):
+        engine = open_engine(args.library, dialect)
+        baseline = open_engine(args.baseline, dialect)
+        try:
+            for tags in (0, 1):
+                engine.set_parameter(PROCESS_TAGS, tags)
+                baseline.set_parameter(PROCESS_TAGS, tags)
+                for source, expected in examples:
+                    assert render(engine, [source]) == render(engine, [expected]), (hex(dialect), source)
+                    checks += 1
+                engine.set_parameter(DICTIONARY, 1)
+                baseline.set_parameter(DICTIONARY, 1)
+                for source, _ in examples:
+                    assert render(engine, [source]) == render(baseline, [source]), (hex(dialect), source, 'dictionary off')
+                    checks += 1
+                engine.set_parameter(DICTIONARY, 0)
+                baseline.set_parameter(DICTIONARY, 0)
+        finally:
+            engine.close()
+            baseline.close()
+
     # Exact caller entries take precedence over each automatic rewrite.
     with TemporaryDirectory() as temporary:
         root = Path(temporary)
