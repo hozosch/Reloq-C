@@ -32,9 +32,11 @@ def main():
     assert set(linux_names('2.3.1')) == {'reloq-c-linux-x64-2.3.1.tar.gz',
                                         'reloq-c-synth-linux-x64-2.3.1.nvda-addon'}
     assert set(linux_names('2.3.2')) == {'reloq-c-linux-x64-2.3.2.tar.gz',
-                                        'reloq-c-synth-linux-x64-2.3.2.nvda-addon',
-                                        'reloq-c-linux-arm64-2.3.2.tar.gz',
-                                        'reloq-c-synth-linux-arm64-2.3.2.nvda-addon'}
+                                        'reloq-c-synth-linux-x64-2.3.2.nvda-addon'}
+    assert set(linux_names('2.4.0')) == {'reloq-c-linux-x64-2.4.0.tar.gz',
+                                        'reloq-c-synth-linux-x64-2.4.0.nvda-addon',
+                                        'reloq-c-linux-arm64-2.4.0.tar.gz',
+                                        'reloq-c-synth-linux-arm64-2.4.0.nvda-addon'}
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         snapshot = root / 'snapshot'

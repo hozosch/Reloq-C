@@ -15,6 +15,7 @@ public final class NumberReadingTest {
             .equals("`[.12345] 1 2 3 4 5"),"dictionary pronunciation remains intact without public tags");
         require(NumberReading.prepare("1.234",NumberReading.DIGITS,0x40000,5).equals("1.234"),"grouped value below threshold");
         require(NumberReading.prepare("1.234.567",NumberReading.DIGITS,0x40000,5).equals("1 2 3 4 5 6 7"),"grouped digits count across separators");
+        require(NumberReading.prepare("1,234,567",NumberReading.DIGITS,0xa0000,5).equals("1 2 3 4 5 6 7"),"Korean comma groups count across separators");
         require(NumberReading.prepare("1.000.000.000.000",NumberReading.DIGITS,0x40000,14).equals("1.000.000.000.000"),"grouped Billion stays numeric");
         for (Catalog.Language language:Catalog.LANGUAGES) {
             if (language.id==0x60000||language.id==0x60001) continue;

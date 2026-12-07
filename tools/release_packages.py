@@ -45,12 +45,12 @@ def android_names(version):
 
 
 def linux_arches(version):
-    """Linux packages began with x64 in 2.1.0; arm64 joins after 2.3.1."""
+    """Linux packages began with x64 in 2.1.0; arm64 joins in 2.4.0."""
     names(version)
     number = tuple(map(int, version.split('.')))
     if number < (2, 1, 0):
         return ()
-    return ('x64', 'arm64') if number > (2, 3, 1) else ('x64',)
+    return ('x64', 'arm64') if number >= (2, 4, 0) else ('x64',)
 
 
 def linux_names(version):

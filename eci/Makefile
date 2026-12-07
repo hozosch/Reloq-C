@@ -94,7 +94,7 @@ ANDROID_OBJECTS := $(patsubst ../src/%.c,$(ANDROID_BUILD)/%.o,$(SOURCE))
 $(ANDROID_BUILD)/%.o: ../src/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(ANDROID_CC) $(CPPFLAGS) $(ANDROID_CFLAGS) $(SECTIONS) -ffp-contract=off -fPIC -fvisibility=hidden -I../include -c $< -o $@
-$(ANDROID_BUILD)/reloq_jni.o: ../android/native/reloq_jni.c ../include/reloq_eci.h
+$(ANDROID_BUILD)/reloq_jni.o: ../android/native/reloq_jni.c ../include/reloq_eci.h ../include/reloq_unicode.h
 	@mkdir -p $(dir $@)
 	$(ANDROID_CC) $(ANDROID_CFLAGS) $(SECTIONS) -fPIC -fvisibility=hidden -I../include -c $< -o $@
 libreloq_android.so: $(ANDROID_OBJECTS) $(ANDROID_BUILD)/reloq_jni.o $(RULES61_ANDROID)

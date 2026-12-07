@@ -1,6 +1,7 @@
 """Large cardinal ranges through the actual shared ECI speech frontend."""
 import argparse
 from pathlib import Path
+import tempfile
 
 from _reloq_eci_direct import DirectEciEngine, EciIndex, PROCESS_TAGS
 from test_eci_german_clock_native import render
@@ -28,8 +29,10 @@ CASES = {
     0x70000: [('1000000000000000', 'um quatrilhão'), ('2000000000000000', '2 quatrilhões')],
     0x80000: [('10000000000000000', '1京'), ('10001000000000000', '1京1兆')],
     0x90000: [('1000000000000000', 'yksi biljardi'), ('2000000000000000', '2 biljardia')],
-    0xa0000: [('1000000000000', '일조'), ('1000000000000000000', '백경')],
+    0xa0000: [('1000000000000', '일조'), ('1,000,000,000,000', '일조'),
+              ('1000000000000000000', '백경'), ('1 000 000 000 000 000 000', '백경')],
     0x120000: [('1000000000000', 'ένα τρισεκατομμύριο'),
+               ('1.000.000.000.000', 'ένα τρισεκατομμύριο'),
                ('1000000000000000000', 'ένα πεντάκις εκατομμύριο')],
     0x130000: [('1000000000000', 'un billón'), ('2000000000000', '2 billons')],
 }
@@ -73,7 +76,18 @@ def main():
             engine.close()
             if baseline:
                 baseline.close()
-    print(f'Large numbers: {checks} speech, phoneme, grouping and unchanged-context checks')
+    # An explicit dictionary entry for a large numeric token still wins.
+    for dialect, name in ((0x40000, 'DEUmain.dic'), (0x10000, 'ENUmain.dic')):
+        with tempfile.TemporaryDirectory() as temporary:
+            (Path(temporary) / name).write_bytes(b'1000000000000000000\tbanana\n')
+            engine = DirectEciEngine(args.library.resolve(), dialect=dialect, encoding='utf8', native_voice=True)
+            try:
+                engine.set_dictionary_path(temporary)
+                assert engine._phonemes_for_probe('1000000000000000000') == engine._phonemes_for_probe('banana')
+                checks += 1
+            finally:
+                engine.close()
+    print(f'Large numbers: {checks} speech, phoneme, grouping, dictionary and unchanged-context checks')
 
 
 if __name__ == '__main__':

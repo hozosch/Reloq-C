@@ -105,7 +105,7 @@ final class NumberReading {
 
     private static int groupedEnd(String text,int start,int end,int dialect) {
         if(end-start>3||text.charAt(start)=='0')return end;
-        boolean commaGroup=(dialect>>16)==1||(dialect>>16)==6||(dialect>>16)==8;
+        boolean commaGroup=(dialect>>16)==1||(dialect>>16)==6||(dialect>>16)==8||(dialect>>16)==10;
         int at=end;
         while(at<text.length()) {
             char separator=text.charAt(at);

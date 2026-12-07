@@ -457,7 +457,7 @@ static int large_number_ident(unsigned char c)
 static size_t large_number_separator(const unsigned char *a,size_t n,size_t at,int family)
 {
     if(at>=n)return 0;
-    unsigned char mark=(family==1||family==6||family==8)?',':'.';
+    unsigned char mark=(family==1||family==6||family==8||family==10)?',':'.';
     if(a[at]==mark||a[at]==0xa0)return 1;
     if(a[at]==' ') {size_t end=at+1;while(end<n&&a[end]==' ')++end;return end-at;}
     if(at+1<n&&a[at]==0xc2&&a[at+1]==0xa0)return 2;
@@ -510,7 +510,11 @@ static int large_number_input(unsigned char **text,size_t **source,size_t *lengt
         if(end<n&&large_number_ident(a[end]))invalid=1;
         if(end+1<n&&(a[end]=='.'||a[end]==','||a[end]=='/'||a[end]==':')&&large_number_digit(a[end+1]))invalid=1;
         if(i>=2&&(a[i-1]=='.'||a[i-1]==','||a[i-1]=='/'||a[i-1]==':')&&large_number_digit(a[i-2]))invalid=1;
-        if(!invalid&&count>=(size_t)large_number_minimum(family)&&count<sizeof digits) {
+        int minimum=large_number_minimum(family);
+        int grouped=end-i>count;
+        int eligible=count>=13&&count<sizeof digits&&
+            (count>=(size_t)minimum||(grouped&&(minimum<100||family==10||family==18)));
+        if(!invalid&&eligible) {
             /* Exact user dictionary entries take priority over normalization. */
             void *dictionary=reloq_wordseg_current().dictionary;
             if(dictionary&&end-i<64) {
@@ -520,9 +524,13 @@ static int large_number_input(unsigned char **text,size_t **source,size_t *lengt
                    es_engsynDictLookup(dictionary,2,original))invalid=1;
             }
         }
-        if(!invalid&&count>=(size_t)large_number_minimum(family)&&count<sizeof digits) {
+        if(!invalid&&eligible) {
             digits[count]=0;struct large_number_text out={{0},0};
-            if(large_number_words(&out,digits,family))goto fail;
+            /* For languages whose provider already knows this magnitude,
+             * remove grouping separators and leave the wording to it. */
+            if(count<(size_t)minimum) {
+                if(large_number_put(&out,digits))goto fail;
+            } else if(large_number_words(&out,digits,family))goto fail;
             if(!changed){if(german_shared_append(&b,a,map,i,0))goto fail;changed=1;}
             if(german_shared_append(&b,(const unsigned char *)out.bytes,NULL,out.used,map[i]))goto fail;
         } else if(changed&&german_shared_append(&b,a+i,map+i,end-i,0))goto fail;
