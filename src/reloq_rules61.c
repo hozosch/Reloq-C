@@ -1110,11 +1110,17 @@ static int context_one_before(const unsigned char *a,size_t at)
     while(begin&&!context_space(a[begin-1]))--begin;
     return (end-begin==1&&a[begin]=='1')||context_equal(a+begin,end-begin,"one");
 }
-static int context_sentence_end(const unsigned char *a,size_t n,size_t end)
+static int context_upper_at(const unsigned char *a,size_t n,size_t at,int utf8)
+{
+    uint32_t cp=0;
+    return at<n&&wordseg_character(a,n,at,utf8,&cp)>at&&
+        !!(reloq_wordseg_category(cp)&RELOQ_WORDSEG_UPPER);
+}
+static int context_sentence_end(const unsigned char *a,size_t n,size_t end,int utf8)
 {
     size_t p=context_next(a,n,end);
     while(p<n&&(a[p]=='"'||a[p]=='\''||a[p]==')'||a[p]==']'))p=context_next(a,n,p+1);
-    return p==n||(a[p]>='A'&&a[p]<='Z');
+    return p==n||context_upper_at(a,n,p,utf8);
 }
 static int context_protected(const unsigned char *a,const size_t *map,size_t n,
     size_t begin,size_t end,const struct wordseg_marks *marks,struct reloq_wordseg_options options,
@@ -1310,7 +1316,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
            !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
            !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
             size_t next=context_next(a,n,end+1);const char *replacement=NULL;char punctuated[32];
-            int sentence_end=context_sentence_end(a,n,end+1);
+            int sentence_end=context_sentence_end(a,n,end+1,utf8);
             if(!disabled&&end-i==2&&a[i]=='i'&&a[i+1]=='n'&&!context_number_before(a,i)) {
                 replacement="in .";
             } else if(!disabled&&context_equal(a+i,end-i,"cal")) {
@@ -1323,10 +1329,10 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
                         replacement=context_one_before(a,i)?"calorie":"calories";
                 } else replacement=sentence_end?"Cal .":"Cal";
             } else if(end-i==2&&a[i]=='F'&&a[i+1]=='t'&&!context_number_before(a,i)&&
-                      next<n&&a[next]>='A'&&a[next]<='Z') {
+                      context_upper_at(a,n,next,utf8)) {
                 replacement="Fort";
             } else if(end-i==2&&a[i]=='f'&&a[i+1]=='t'&&!context_number_before(a,i)&&
-                      i>0&&next<n&&((a[next]>='A'&&a[next]<='Z')||(a[next]>='0'&&a[next]<='9'))) {
+                      i>0&&next<n&&(context_upper_at(a,n,next,utf8)||(a[next]>='0'&&a[next]<='9'))) {
                 replacement="featuring";
             } else if(context_equal(a+i,end-i,"approx")&&next<n&&a[next]>='0'&&a[next]<='9') {
                 replacement="approximately";
@@ -1351,7 +1357,7 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
                 else if(family==5&&context_equal(a+i,end-i,"ca"))replacement="circa";
             }
             if(!disabled&&family==3&&end-i==1&&a[i]=='M'&&
-               next<n&&a[next]>='A'&&a[next]<='Z')replacement="Monsieur";
+               context_upper_at(a,n,next,utf8))replacement="Monsieur";
             if(replacement) {
                 size_t after=end+1;
                 /* The input admission pass can insert an extra space after

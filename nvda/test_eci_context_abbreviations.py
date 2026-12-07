@@ -185,8 +185,10 @@ def main():
     for dialect, examples in (
         (0x20000, (('aprox. 4 días', 'aproximadamente 4 días'),)),
         (0x20001, (('aprox. 4 días', 'aproximadamente 4 días'),)),
-        (0x30000, (('env. 4 jours', 'environ 4 jours'), ('M. Dupont arrive', 'Monsieur Dupont arrive'))),
-        (0x30001, (('env. 4 jours', 'environ 4 jours'), ('M. Dupont arrive', 'Monsieur Dupont arrive'))),
+        (0x30000, (('env. 4 jours', 'environ 4 jours'), ('M. Dupont arrive', 'Monsieur Dupont arrive'),
+                   ('M. Émile arrive', 'Monsieur Émile arrive'))),
+        (0x30001, (('env. 4 jours', 'environ 4 jours'), ('M. Dupont arrive', 'Monsieur Dupont arrive'),
+                   ('M. Émile arrive', 'Monsieur Émile arrive'))),
         (0x50000, (('ca. 4 giorni', 'circa 4 giorni'),)),
         (0x70000, (('aprox. 4 dias', 'aproximadamente 4 dias'),)),
     ):
