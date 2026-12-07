@@ -1187,7 +1187,12 @@ static int context_sentence_end(const unsigned char *a,size_t n,size_t begin,siz
 {
     size_t p=context_next(a,n,end,utf8);
     size_t spoken=context_spoken_quote_end(a,n,begin,p);
-    if(spoken>p)p=context_next(a,n,spoken,utf8);
+    if(spoken>p) {
+        p=context_next(a,n,spoken,utf8);
+        /* Synthesis may append an implicit terminal full stop after the
+         * spoken closing quote. It still closes the quoted sentence. */
+        if(p<n&&strchr(".,;:!?",a[p]))return 1;
+    }
     return p==n||context_upper_at(a,n,p,utf8);
 }
 static int context_protected(const unsigned char *a,const size_t *map,size_t n,

@@ -81,6 +81,7 @@ def main():
                     ('double low quote Austin, TX left quote', 'double low quote Austin, Texas left quote'),
                     ('quote 120 Cal. quote', 'quote 120 calories. quote'),
                     ('quote 5 in. quote', 'quote 5 inches. quote'),
+                    ('quote 5 in. quote. Next', 'quote 5 inches. quote. Next'),
                     ('quote 5 in. quote of rain', 'quote 5 inches quote of rain'),
                     ('Please note, TX card please', 'Please note, T X card please'),
                     ('5. "in. of rain"', '5. "in . of rain"'),
@@ -135,6 +136,40 @@ def main():
                 for opening, closing in QUOTES[:4]:
                     actual = opening + source + closing
                     assert engine._phonemes_for_probe(actual) == engine._phonemes_for_probe(opening + expected + closing), (hex(dialect), actual)
+                    checks += 1
+        finally:
+            engine.close()
+
+    # The previously corrected CJK and Greek paths retain their own voice
+    # and pronunciation when the entire expression is quoted.
+    for dialect, examples in (
+        (0x60000, ('SD卡', '检查TX卡')),
+        (0x60001, ('SD卡', '檢查TX卡')),
+    ):
+        engine = open_engine(args.library, dialect)
+        old = open_engine(args.dev1, dialect)
+        try:
+            old.set_parameter(DICTIONARY, 1)
+            for opening, closing in QUOTES[:4]:
+                for source in examples:
+                    text = opening + source + closing
+                    assert render(engine, [text]) == render(old, [text]), (hex(dialect), text, 'native letters')
+                    checks += 1
+        finally:
+            engine.close()
+            old.close()
+    for dialect, examples in (
+        (0xa0000, (('TX 카드', 'T X 카드'), ('WI-FI', 'Wi-Fi'))),
+        (0x120000, (('κάρτα TX', 'κάρτα T X'), ('WI-FI', 'Wi-Fi'))),
+        (0x80000, (('WI-FI', 'ワイファイ'), ('Wi-Fi接続', 'ワイファイ接続'))),
+    ):
+        engine = open_engine(args.library, dialect)
+        try:
+            for opening, closing in QUOTES[:4]:
+                for source, expected in examples:
+                    actual = opening + source + closing
+                    target = opening + expected + closing
+                    assert engine._phonemes_for_probe(actual) == engine._phonemes_for_probe(target), (hex(dialect), actual)
                     checks += 1
         finally:
             engine.close()
