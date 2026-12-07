@@ -1066,6 +1066,328 @@ static int wordseg_input(unsigned char **text,size_t **source,size_t *length,int
     return wordseg_input_pass(text,source,length,language,marks,0);
 }
 
+/* Context-sensitive readings run on the admitted text shared by phoneme and
+ * audio generation.  Replacements retain source offsets; a caller's index,
+ * pitch mark, guarded text, dictionary entry or explicit spelling wins. */
+static int context_ascii_word(unsigned char c)
+{return (c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9');}
+static unsigned char context_lower(unsigned char c)
+{return c>='A'&&c<='Z'?(unsigned char)(c-'A'+'a'):c;}
+static int context_equal(const unsigned char *a,size_t n,const char *s)
+{
+    size_t m=strlen(s);if(n!=m)return 0;
+    for(size_t i=0;i<n;++i)if(context_lower(a[i])!=(unsigned char)s[i])return 0;
+    return 1;
+}
+static int context_space(unsigned char c)
+{return c==' '||c=='\t'||c=='\n'||c=='\r';}
+static size_t context_next(const unsigned char *a,size_t n,size_t at)
+{while(at<n&&context_space(a[at]))++at;return at;}
+static size_t context_previous(const unsigned char *a,size_t at)
+{while(at&&context_space(a[at-1]))--at;return at;}
+static int context_number_before(const unsigned char *a,size_t at)
+{
+    size_t end=context_previous(a,at),begin=end;
+    while(begin&&!context_space(a[begin-1])&&!strchr("()[]{};:!?",a[begin-1]))--begin;
+    if(begin==end)return 0;
+    int number=0;
+    for(size_t i=begin;i<end;++i) {
+        if(a[i]>='0'&&a[i]<='9')number=1;
+        else if(a[i]!='.'&&a[i]!=','&&a[i]!='/'&&a[i]!='+'&&a[i]!='-') {number=0;break;}
+    }
+    if(number)return 1;
+    static const char *const quantities[]={"one","two","three","four","five","six","seven",
+        "eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen",
+        "seventeen","eighteen","nineteen","twenty","thirty","forty","fifty","hundred",
+        "thousand","million","half","quarter"};
+    for(size_t i=0;i<sizeof quantities/sizeof *quantities;++i)
+        if(context_equal(a+begin,end-begin,quantities[i]))return 1;
+    return 0;
+}
+static int context_one_before(const unsigned char *a,size_t at)
+{
+    size_t end=context_previous(a,at),begin=end;
+    while(begin&&!context_space(a[begin-1]))--begin;
+    return (end-begin==1&&a[begin]=='1')||context_equal(a+begin,end-begin,"one");
+}
+static int context_sentence_end(const unsigned char *a,size_t n,size_t end)
+{
+    size_t p=context_next(a,n,end);
+    while(p<n&&(a[p]=='"'||a[p]=='\''||a[p]==')'||a[p]==']'))p=context_next(a,n,p+1);
+    return p==n||(a[p]>='A'&&a[p]<='Z');
+}
+static int context_protected(const unsigned char *a,const size_t *map,size_t n,
+    size_t begin,size_t end,const struct wordseg_marks *marks,struct reloq_wordseg_options options,
+    int english,int utf8,int disabled)
+{
+    if(wordseg_mark_inside(marks,map[begin],map[end]))return 1;
+    if(options.protected_text) {
+        size_t last=map[end];if(last>options.protected_length)last=options.protected_length;
+        for(size_t j=map[begin];j<last;++j)if(options.protected_text[j])return 1;
+    }
+    if(wordseg_dictionary(options.dictionary,a+begin,end-begin,english,utf8,disabled))return 1;
+    if(end<n&&a[end]=='.'&&
+       wordseg_dictionary(options.dictionary,a+begin,end-begin+1,english,utf8,disabled))return 1;
+    /* A URL, mail address or file path is an identifier, not prose. */
+    size_t left=begin,right=end;
+    while(left&&!context_space(a[left-1]))--left;
+    while(right<n&&!context_space(a[right]))++right;
+    for(size_t i=left;i<right;++i) {
+        if(a[i]=='@'||a[i]=='/'||a[i]=='\\'||a[i]=='_'||a[i]=='=')return 1;
+        if(a[i]=='.'&&i+1<right&&context_ascii_word(a[i+1]))return 1;
+    }
+    return 0;
+}
+static int context_replace(struct german_shared_buffer *b,const unsigned char *a,const size_t *map,
+    size_t *copied,size_t begin,size_t end,const unsigned char *replacement,size_t replacement_n)
+{
+    if(german_shared_append(b,a+*copied,map+*copied,begin-*copied,0)||
+       german_shared_append(b,replacement,NULL,replacement_n,map[begin]))return -1;
+    *copied=end;return 0;
+}
+static int context_finish(struct german_shared_buffer *b,unsigned char **text,size_t **source,
+    size_t *length,size_t copied)
+{
+    const unsigned char *a=*text;const size_t *map=*source,n=*length;
+    if(!b->bytes)return 0;
+    if(german_shared_append(b,a+copied,map+copied,n-copied,0)||
+       german_shared_append(b,(const unsigned char *)"",NULL,0,n))return -1;
+    b->bytes[b->used]=0;b->map[b->used]=map[n];
+    free(*text);free(*source);*text=b->bytes;*source=b->map;*length=b->used;
+    b->bytes=NULL;b->map=NULL;return 0;
+}
+
+/* Formulas made solely from one-letter element symbols and numeric counts
+ * are spelled as elements and counts, not as ordinary uppercase words.
+ * Restrict this to actual formulas, so ordinary model names remain native. */
+static int context_formula(const unsigned char *a,size_t n)
+{
+    unsigned atoms=0,digits=0,nonunit=0;
+    if(n<3||n>32||!strchr("CHNOS",a[0]))return 0;
+    for(size_t i=0;i<n;++i) {
+        if(a[i]>='0'&&a[i]<='9'){++digits;if(a[i]!='1')nonunit=1;continue;}
+        if(!strchr("HCONSF",a[i]))return 0;
+        ++atoms;
+    }
+    return atoms>=2&&digits>0&&nonunit;
+}
+static int context_before_wordseg(unsigned char **text,size_t **source,size_t *length,int language,
+    const struct wordseg_marks *marks)
+{
+    const unsigned char *a=*text;const size_t *map=*source,n=*length;
+    struct reloq_wordseg_options options=reloq_wordseg_current();
+    int family=language>>16,english=family==1,utf8=family==6||family==8||family==10||family==18;
+    int spelling=0,disabled=options.abbreviations_disabled;size_t copied=0;
+    struct german_shared_buffer b={0};
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
+            if(tag.kind==RELOQ_TAG_DICTIONARY)disabled=!tag.value;
+            i+=tag.length;continue;
+        }
+        if(!context_ascii_word(a[i])||(i&&context_ascii_word(a[i-1]))) {++i;continue;}
+        size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
+        /* Chinese already spells many formulas in its own voice; splitting
+         * them would change that voice and its tone. */
+        int formula=family!=6&&family!=8&&family!=5&&context_formula(a+i,end-i);
+        size_t prefix=0;
+        if(english) {
+            static const char *const prefixes[]={"micro","mini","nano"};
+            for(size_t p=0;p<sizeof prefixes/sizeof *prefixes;++p) {
+                size_t len=strlen(prefixes[p]);
+                if(end-i>=len+2&&end-i<=len+5&&!memcmp(a+i,prefixes[p],len)) {
+                    size_t j=i+len;while(j<end&&a[j]>='A'&&a[j]<='Z')++j;
+                    if(j==end){prefix=len;break;}
+                }
+            }
+        }
+        if(!spelling&&(formula||prefix)&&
+           !(i&&a[i-1]=='-')&&!(end<n&&a[end]=='-')&&
+           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)) {
+            unsigned char replacement[96];size_t used=0;
+            for(size_t j=i;j<end;++j) {
+                if((prefix&&j==i+prefix)||
+                   (formula&&j>i&&((a[j]>='0'&&a[j]<='9')!=
+                       (a[j-1]>='0'&&a[j-1]<='9')||!(a[j]>='0'&&a[j]<='9'))))
+                    replacement[used++]=' ';
+                replacement[used++]=a[j];
+            }
+            if(context_replace(&b,a,map,&copied,i,end,replacement,used))goto fail;
+        }
+        i=end;
+    }
+    if(context_finish(&b,text,source,length,copied))goto fail;
+    return 0;
+fail:free(b.bytes);free(b.map);return -1;
+}
+
+static int context_state(const unsigned char *s,int family,int chinese_native)
+{
+    static const char *const affected[]={"AK","AZ","AR","CA","FL","GA","IL","IA","KS","KY",
+        "MN","MT","NE","NV","NH","NJ","NM","NY","NC","ND","RI","SC","SD","TN","TX",
+        "UT","VA","WA","WV","WI","WY"};
+    static const char *const korean[]={"AZ","AR","FL","GA","IL","IA","KY","MN","NE","NV",
+        "NY","RI","TN","TX","UT","VA","WA","WI","WY"};
+    static const char *const all[]={"AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA",
+        "HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO",
+        "MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OR","PA","RI","SC",
+        "SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"};
+    const char *const *list=affected;size_t count=sizeof affected/sizeof *affected;
+    if(family==10){list=korean;count=sizeof korean/sizeof *korean;}
+    if(family==6&&chinese_native){list=all;count=sizeof all/sizeof *all;}
+    for(size_t i=0;i<count;++i)if(s[0]==list[i][0]&&s[1]==list[i][1])return 1;
+    return 0;
+}
+static int context_state_location(const unsigned char *a,size_t n,size_t begin,size_t end,int english)
+{
+    size_t p=context_next(a,n,end),q=p;
+    while(q<n&&a[q]>='0'&&a[q]<='9')++q;
+    if(q-p==5&&(q==n||!context_ascii_word(a[q])))return 1;
+    size_t before=context_previous(a,begin);
+    if(before&&a[before-1]==',') {
+        if(p==n||strchr(",.;:!?)]}",a[p]))return 1;
+    }
+    if(!english)return 0;
+    if(p<n&&!strchr(".,;:!?)]}",a[p]))return 0;
+    size_t start=before;while(start&&((a[start-1]>='a'&&a[start-1]<='z')||
+        (a[start-1]>='A'&&a[start-1]<='Z')))--start;
+    static const char *const location[]={"in","from","near","to","across","outside","within"};
+    for(size_t i=0;i<sizeof location/sizeof *location;++i)
+        if(context_equal(a+start,before-start,location[i]))return 1;
+    return 0;
+}
+static int context_chinese_native(const unsigned char *a,size_t n)
+{
+    /* A Latin word selects the Chinese engine's English-donor path. */
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length){i+=tag.length;continue;}
+        if(!((a[i]>='A'&&a[i]<='Z')||(a[i]>='a'&&a[i]<='z'))){++i;continue;}
+        size_t end=i+1;while(end<n&&((a[end]>='A'&&a[end]<='Z')||(a[end]>='a'&&a[end]<='z')))++end;
+        if(end-i>=3)return 0;
+        i=end;
+    }
+    return 1;
+}
+static int context_abbreviations_input(unsigned char **text,size_t **source,size_t *length,
+    int language,const struct wordseg_marks *marks,int *trusted_tags)
+{
+    const unsigned char *a=*text;const size_t *map=*source,n=*length;
+    struct reloq_wordseg_options options=reloq_wordseg_current();
+    int family=language>>16,english=family==1,utf8=family==6||family==8||family==10||family==18;
+    if(!english&&family!=2&&family!=3&&family!=5&&family!=6&&family!=7&&family!=10&&family!=18)return 0;
+    int chinese_native=family==6&&context_chinese_native(a,n);
+    int spelling=0,disabled=options.abbreviations_disabled;size_t copied=0;
+    struct german_shared_buffer b={0};
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
+            if(tag.kind==RELOQ_TAG_DICTIONARY)disabled=!tag.value;
+            i+=tag.length;continue;
+        }
+        if(!context_ascii_word(a[i])||(i&&context_ascii_word(a[i-1]))) {++i;continue;}
+        size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
+        if(spelling){i=end;continue;}
+        /* Wi-Fi is a single compound; the first half is not Wisconsin. */
+        if(!disabled&&end-i==2&&a[i]=='W'&&a[i+1]=='I'&&end+3<=n&&a[end]=='-'&&
+           context_lower(a[end+1])=='f'&&context_lower(a[end+2])=='i'&&
+           (end+3==n||!context_ascii_word(a[end+3]))&&
+           !context_protected(a,map,n,i,end+3,marks,options,english,utf8,disabled)&&
+           !wordseg_dictionary(options.dictionary,a+i,2,english,utf8,disabled)) {
+            if(context_replace(&b,a,map,&copied,i,end+3,(const unsigned char *)"Wi-Fi",5))goto fail;
+            i=end+3;continue;
+        }
+        if(english&&end<n&&a[end]=='.'&&
+           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
+           !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
+            size_t next=context_next(a,n,end+1);const char *replacement=NULL;char punctuated[32];
+            int sentence_end=context_sentence_end(a,n,end+1);
+            if(!disabled&&end-i==2&&a[i]=='i'&&a[i+1]=='n'&&!context_number_before(a,i)) {
+                replacement="in .";
+            } else if(!disabled&&end-i==3&&a[i]=='C'&&a[i+1]=='a'&&a[i+2]=='l') {
+                if(context_number_before(a,i)) {
+                    /* A numbered California law reporter is not food energy. */
+                    if(!(next+3<=n&&context_equal(a+next,3,"app"))&&
+                       !(next+4<=n&&context_equal(a+next,4,"rptr")))
+                        replacement=context_one_before(a,i)?"calorie":"calories";
+                } else replacement=sentence_end?"Cal .":"Cal";
+            } else if(end-i==2&&a[i]=='F'&&a[i+1]=='t'&&!context_number_before(a,i)&&
+                      next<n&&a[next]>='A'&&a[next]<='Z') {
+                replacement="Fort";
+            } else if(end-i==2&&a[i]=='f'&&a[i+1]=='t'&&!context_number_before(a,i)&&
+                      i>0&&next<n&&((a[next]>='A'&&a[next]<='Z')||(a[next]>='0'&&a[next]<='9'))) {
+                replacement="featuring";
+            } else if(context_equal(a+i,end-i,"approx")&&next<n&&a[next]>='0'&&a[next]<='9') {
+                replacement="approximately";
+            }
+            if(replacement) {
+                if(a[i]=='C'&&context_number_before(a,i)&&sentence_end) {
+                    int count=snprintf(punctuated,sizeof punctuated,"%s.",replacement);
+                    if(count<=0||(size_t)count>=sizeof punctuated)goto fail;
+                    replacement=punctuated;
+                }
+                if(context_replace(&b,a,map,&copied,i,end+1,(const unsigned char *)replacement,strlen(replacement)))goto fail;
+                i=end+1;continue;
+            }
+        }
+        if(!english&&end<n&&a[end]=='.'&&
+           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)&&
+           !context_protected(a,map,n,i,end+1,marks,options,english,utf8,disabled)) {
+            size_t next=context_next(a,n,end+1);const char *replacement=NULL;
+            if(next<n&&a[next]>='0'&&a[next]<='9') {
+                if(family==3&&context_equal(a+i,end-i,"env"))replacement="environ";
+                else if((family==2||family==7)&&context_equal(a+i,end-i,"aprox"))replacement="aproximadamente";
+                else if(family==5&&context_equal(a+i,end-i,"ca"))replacement="circa";
+            }
+            if(!disabled&&family==3&&end-i==1&&a[i]=='M'&&
+               next<n&&a[next]>='A'&&a[next]<='Z')replacement="Monsieur";
+            if(replacement) {
+                size_t after=end+1;
+                /* The input admission pass can insert an extra space after
+                 * a single-letter full stop to preserve sentence boundaries.
+                 * An identified title is not such a boundary. */
+                if(end-i==1&&after+1<n&&a[after]==' '&&a[after+1]==' '&&
+                   map[after]==map[after+1])++after;
+                if(context_replace(&b,a,map,&copied,i,after,
+                   (const unsigned char *)replacement,strlen(replacement)))goto fail;
+                i=after;continue;
+            }
+        }
+        /* Word segmentation may have separated a formula's initial ASCII
+         * letters from its count. A synthetic space shares the digit's
+         * source position, unlike a space the caller actually supplied. */
+        int chinese_number=family==6&&end+1<n&&a[end]==' '&&
+            a[end+1]>='0'&&a[end+1]<='9'&&map[end]==map[end+1];
+        if(!disabled&&end-i==2&&a[i]>='A'&&a[i]<='Z'&&a[i+1]>='A'&&a[i+1]<='Z'&&
+           (english||family==6||family==10||family==18)&&
+           !(i&&a[i-1]=='-')&&!(end<n&&(a[end]=='-'||a[end]=='\''))&&
+           context_state(a+i,family,chinese_native||chinese_number)&&!context_state_location(a,n,i,end,english)&&
+           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)) {
+            unsigned char replacement[32];size_t used=0;
+            if(english||(family==6&&(chinese_native||chinese_number))) {
+                /* In English, spelling mode keeps I and A as letter names
+                 * instead of weakening them as the words "I" and "a". */
+                const char *prefix=english?"`ts2 ":"`da0 ";
+                const char *suffix=english?" `ts0":" `da1";
+                memcpy(replacement+used,prefix,5);used+=5;
+                memcpy(replacement+used,a+i,2);used+=2;
+                memcpy(replacement+used,suffix,5);used+=5;*trusted_tags=1;
+            } else {
+                /* Korean and the Greek/Chinese English donor ignore scoped
+                 * dictionary controls. Use the same language's letter names. */
+                replacement[used++]=a[i];replacement[used++]=' ';replacement[used++]=a[i+1];
+            }
+            if(context_replace(&b,a,map,&copied,i,end,replacement,used))goto fail;
+        }
+        i=end;
+    }
+    if(context_finish(&b,text,source,length,copied))goto fail;
+    return 0;
+fail:free(b.bytes);free(b.map);return -1;
+}
+
 /* Main text aliases are resolved once before grammar, including components
  * of a hyphenated word. Root and phonetic Main entries remain native. */
 static int german_main_input(unsigned char **text,size_t **source,size_t *length,int tags)
@@ -1549,9 +1871,13 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
         family==6||family==8||family==10||family==18,&input,&map,&n);
     if(status)return status;
     struct wordseg_marks wordseg_marks={.phoneme=indices,.phoneme_count=count};
-    if(wordseg_input(&input,&map,&n,language,&wordseg_marks)) {
+    int trusted_tags=0;
+    if(context_before_wordseg(&input,&map,&n,language,&wordseg_marks)||
+       wordseg_input(&input,&map,&n,language,&wordseg_marks)||
+       context_abbreviations_input(&input,&map,&n,language,&wordseg_marks,&trusted_tags)) {
         free(input);free(map);return -2;
     }
+    if(trusted_tags)tags=1;
     if(large_number_input(&input,&map,&n,language,tags)){free(input);free(map);return -2;}
     if(family==1)reloq_english_currency_case(input,n,tags);
     if(language==0x40000) {
@@ -2418,7 +2744,11 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     }
     struct wordseg_marks wordseg_marks={.indices=indices,.index_count=index_count,
         .pitches=pitches,.pitch_count=pitch_count};
+    int trusted_tags=0;
+    if(context_before_wordseg(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(wordseg_input(&a,&map,&n,language,&wordseg_marks))goto memory;
+    if(context_abbreviations_input(&a,&map,&n,language,&wordseg_marks,&trusted_tags))goto memory;
+    if(trusted_tags)tags=1;
     if(large_number_input(&a,&map,&n,language,tags))goto memory;
     if(family==1)reloq_english_currency_case(a,n,tags);
     if(language==0x40000)german_compact_input(a,map,&n,tags);
