@@ -646,6 +646,15 @@ static int overlay_key(delta_state *d,int8_t stream,int32_t l,int32_t r,
     out[count]=0;return 1;
 }
 
+/* Stream field names quote individual tokens. They are graph formatting,
+ * not word boundaries, so omit them only for the contextual lookaround. */
+static void context_unquote_graph(char *text)
+{
+    size_t out=0;
+    for(size_t i=0;text[i];++i)if(text[i]!='\'')text[out++]=text[i];
+    text[out]=0;
+}
+
 /* Take the word between the two marks, look it up, and if it is there put
    the replacement in its place. What came out is kept for the undo. */
 static int32_t lookup_and_translate(UserDict *u,delta_state *d,
@@ -697,6 +706,7 @@ static int32_t lookup_and_translate(UserDict *u,delta_state *d,
             }
             int32_t next=sync_to_right(d,stream,at);if(!next||next==at)break;at=next;
         }
+        context_unquote_graph(before);context_unquote_graph(after);
         int decision=context_filter.skip(context_filter.context,before,u->last,after,full_left);
         if(decision==1)return UD_NOT_FOUND;
         if(decision==2) {

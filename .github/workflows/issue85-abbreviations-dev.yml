@@ -127,7 +127,7 @@ jobs:
           python3 -c 'from pathlib import Path; from android.codegen import generate; generate(Path("/tmp/reloq-android/generated"))'
           "$ANDROID_HOME/build-tools/35.0.1/aapt2" compile --dir android/res -o /tmp/reloq-android/resources.zip
           "$ANDROID_HOME/build-tools/35.0.1/aapt2" link -o /tmp/reloq-android/resources.apk -I "$ANDROID_HOME/platforms/android-35/android.jar" --manifest android/AndroidManifest.xml --java /tmp/reloq-android/generated /tmp/reloq-android/resources.zip
-          mapfile -t sources < <(rg --files android/java /tmp/reloq-android/generated -g '*.java')
+          mapfile -t sources < <(find android/java /tmp/reloq-android/generated -name '*.java' -print)
           "$JAVA_HOME/bin/javac" -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$ANDROID_HOME/platforms/android-35/android.jar:$ANDROID_HOME/build-tools/35.0.1/core-lambda-stubs.jar" -d /tmp/reloq-android/classes "${sources[@]}"
           python3 android/test_settings.py --settings-only --java-home "$JAVA_HOME" --android-jar "$ANDROID_HOME/platforms/android-35/android.jar"
           python3 android/test_direct_boot.py --java-home "$JAVA_HOME"

@@ -556,7 +556,12 @@ class DictionaryManager:
         if not sources and not replacements and repository == "community":
             if community:
                 manifest = validate_snapshot(community)
-                _mark_verified_community(community)
+                try:
+                    _mark_verified_community(community)
+                except OSError:
+                    # A read-only cache must not prevent speech. The native
+                    # core treats an unmarked directory as personal data.
+                    pass
                 return community, {"community_commit": manifest["commit"], "own_sources": 0,
                                    "files": {n: {} for n in FILES if n.endswith(".dic")}}
             return None, {"community_commit": None, "own_sources": 0, "files": {}}

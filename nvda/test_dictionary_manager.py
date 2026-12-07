@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from urllib.error import URLError
 from _reloq_dictionary_manager import (DictionaryManager, DictionarySource, dictionary_update_counts,
     merge_sources, validate_merged, load_sources)
@@ -155,6 +156,13 @@ class ManagerTests(unittest.TestCase):
         (selected/'.reloq-context-origin').write_bytes(b'changed\n')
         with self.assertRaises(ValueError):
             validate_merged(selected)
+
+    def test_read_only_origin_metadata_does_not_block_community_speech(self):
+        community = R/'data/community'
+        with mock.patch('_reloq_dictionary_manager._mark_verified_community', side_effect=PermissionError):
+            path, details = self.manager._build(community, [], True, 'community')
+        self.assertEqual(path, community)
+        self.assertEqual(details['own_sources'], 0)
 
     def test_main_preserves_case_and_root_uses_native_case_identity(self):
         own=self.source('own.dic',b'word\town value\nARMIN\town armin\n')

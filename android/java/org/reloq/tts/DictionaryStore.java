@@ -76,13 +76,10 @@ final class DictionaryStore {
                 JSONObject manifest=json(new File(folder,"manifest.json"));
                 if(!name.equals(manifest.getString("commit")))return false;
                 for(String item:DictionaryData.COMMUNITY)verify(manifest,item,bytes(new File(folder,item)));
-                if(!Arrays.equals(bytes(new File(folder,DictionaryData.CONTEXT_ORIGIN)),
-                        DictionaryData.contextOrigin(true,new TreeSet<>())))return false;
                 return true;
             }
             if(parent==null||!parent.equals(new File(root,"snapshots"))||
                     !name.matches("[a-f0-9]{64}")||!new File(folder,"ready").isFile())return false;
-            if(!new File(folder,DictionaryData.CONTEXT_ORIGIN).isFile())return false;
             File[] entries=folder.listFiles((dir,item) -> item.endsWith(".dic")||
                 item.equals(DictionaryData.CONTEXT_ORIGIN)||SpeechDictionary.isSnapshotName(item));
             if(entries==null)return false;
@@ -107,9 +104,15 @@ final class DictionaryStore {
         if(!expected&&path==null)return;
         boolean complete=expected?completeSnapshot(c,path):path==null;
         String content=sourceContent(c,own);
-        if(!complete||!Objects.equals(state(c,own),settings.getString("dictionarySourceState",null))||
-                !content.equals(settings.getString("dictionaryContentState",null)))
+        boolean changed=!complete||!Objects.equals(state(c,own),settings.getString("dictionarySourceState",null))||
+                !content.equals(settings.getString("dictionaryContentState",null));
+        if(changed)
             rebuild(c,enabled,own);
+        else if(expected&&path!=null&&!new File(path,DictionaryData.CONTEXT_ORIGIN).isFile()) {
+            /* A valid legacy snapshot can still speak when its metadata
+             * cannot be refreshed, e.g. because storage is unavailable. */
+            try {rebuild(c,enabled,own);} catch(Exception ignored) {}
+        }
     }
     private static void hashSource(MessageDigest hash,byte[] data) {
         hash.update(Integer.toString(data.length).getBytes(StandardCharsets.US_ASCII));
