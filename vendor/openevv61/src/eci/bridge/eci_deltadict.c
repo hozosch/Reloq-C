@@ -20,6 +20,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "delta.h"
+#include "reloq_packed_set.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
    and is the shape the language wrote it, so the store it names is four bytes
@@ -92,49 +93,6 @@ static int32_t extract(delta_state *d, int32_t l, int32_t r, uint8_t field,
     return 1;
 }
 
-/* Halve a block of sorted strings. The middle lands wherever it lands, so
-   back up to the start of that entry first; the same entry coming round
-   twice is what ends the search. */
-static int32_t bs(const uint8_t *store, int32_t count, const uint8_t *want)
-{
-    int32_t lo = 0;
-    int32_t hi = count - 1;
-    int32_t found = 0;
-    int32_t last = -1;
-
-    for (;;) {
-        int32_t mid = (hi + lo) >> 1;
-        int32_t r;
-
-        if (hi < lo)
-            break;
-
-        while (mid >= 0 && store[mid] != 0)
-            mid--;
-        mid++;
-
-        if (mid == last)
-            break;
-        last = mid;
-
-        r = scomp(want, store + mid);
-        if (r == BEFORE) {
-            hi = mid - 1;
-        } else if (r == SAME) {
-            found = 1;
-        } else if (r == AFTER) {
-            while (store[mid] != 0)
-                mid++;
-            lo = mid + 1;
-        }
-
-        if (found)
-            break;
-    }
-
-    return found;
-}
-
 /* The same over an index of offsets, which needs no backing up. What comes
    back is where the entry's value starts, just past its key. */
 int32_t bs2(const int16_t *index, const uint8_t *store, int32_t count,
@@ -189,7 +147,8 @@ int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
     if (!extract(d, from, to, (uint8_t)arg, buf, BUF_ROOM, E_WIDTH(set)))
         return 0;
 
-    return bs(E_STORE(set), E_WIDTH(set) * E_SETN(set), buf);
+    int32_t bytes = E_WIDTH(set) * E_SETN(set);
+    return bytes > 0 && reloq_packed_set_contains(E_STORE(set), (size_t)bytes, buf);
 }
 
 /* And what does the dictionary say about it? Nought for not found. */

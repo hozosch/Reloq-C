@@ -40,6 +40,24 @@ handling. Use platform-matched references: Linux x64 does not establish exact
 output or device responsiveness on Windows, Android or ARM. Add Windows and
 ARM comparisons before relying on them for those targets.
 
+## First shared block
+
+The sorted packed-string search used by the language rule sets now has a
+standalone C interface in `include/reloq_packed_set.h`; the remaining provider
+only adapts its existing records to that interface. The search allocates no
+memory and does not change the stored rules or acoustic parameters. Its input
+span follows the existing format: in a few sets the terminating zero for the
+last probed string lies beyond the nominal span, so the backing store must
+include that terminator.
+
+The C test checks ordinary, high-byte, duplicate and boundary cases against an
+independent linear search. A second test compares the compiled implementation
+against the 2.4.1 algorithm on every checked-in language set and related
+misses, including entries at those span boundaries. Both tests run in the
+native migration and package workflows. This replaces one shared lookup
+mechanism, not the generated linguistic rules or their source data; their
+existing provenance remains unchanged.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
