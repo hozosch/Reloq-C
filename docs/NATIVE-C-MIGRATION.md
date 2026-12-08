@@ -1,0 +1,67 @@
+# Native C migration while preserving accepted speech
+
+## Starting point
+
+ReLoq 2.4.1 is the initial behaviour and sound reference. The public ECI
+interface, the shared PCM renderer in `src/reloq_core.c` and
+`src/reloq_session.c`, and the platform adapters are already C. The release
+uses the native language provider without a runtime bytecode interpreter.
+It still contains a large amount of generated language-rule C and compatibility
+records in `vendor/openevv61`; native execution alone does not mean that these
+rules and data have all been independently rewritten. Their provenance is
+described in `vendor/openevv61/NOTICE`.
+
+The objective is to replace those remaining blocks incrementally with
+understandable, independently maintained C and data while preserving the
+accepted synthesis. Do not silently replace the established pronunciation,
+voice controls, timing or dictionary behaviour with newly guessed values.
+
+## Reference and checks
+
+`.github/workflows/native-migration-compat.yml` pins the published Linux x64
+2.4.1 package by SHA-256, extracts its actual core and bundled community
+dictionary, and compares a newly built candidate on the same host. It runs on
+`codex/native-migration-*` branches or by manual dispatch. The ordinary release
+workflow continues to fetch the current community dictionary for each build.
+
+`tools/compare_eci_builds.py` currently covers 15 language variants, seven
+sample rates, two voice configurations, selected German and English context
+cases, fragmented input and three pause modes. It checks full PCM hashes,
+sample counts and index positions without creating sound files. It also records
+the hashes of both libraries and freezes and records a supplied dictionary
+snapshot. A negative comparison against 2.4.0 detects the accepted German
+Orchester change. This is a finite corpus, not evidence that every possible
+utterance or setting is covered.
+
+Extend the reference suite for the particular block being changed. Compare
+phonemes and the provider's 62-control parameter spans and their timing where
+they are relevant, in addition to PCM, indices, cancellation and dictionary
+handling. Use platform-matched references: Linux x64 does not establish exact
+output or device responsiveness on Windows, Android or ARM. Add Windows and
+ARM comparisons before relying on them for those targets.
+
+## Incremental work
+
+1. Measure the current rule path, first PCM, cancellation, CPU, allocations
+   and binary size with representative short and long input. Separate host
+   measurements from NVDA and physical-device latency.
+2. Choose a small measured rule/data boundary. The shared input and syllable
+   readers in `vendor/openevv61/src/reloq61_input_counts.c` and
+   `reloq61_record_readers.c` are an example of an existing hand-written
+   boundary for German and US English; they still adapt older state layouts.
+   Their priority as a performance target needs profiling rather than a guess.
+3. Define typed inputs, outputs, ownership and cancellation for the chosen
+   block. Keep a narrow adapter to the remaining provider and replace one
+   complete behaviour at a time; retain the existing ECI API and renderer.
+4. Compare the old and new implementations with the fixed reference and
+   focused edge cases, including all relevant dictionaries, voices and
+   controls. Remove the old block only when its callers have migrated and the
+   checks pass. Preserve provenance of rules and data separately; changing C
+   syntax alone does not establish independent origin.
+5. Repeat for the other shared and language-specific blocks, then remove
+   obsolete record, frame and arena dependencies. Make performance claims only
+   for measured improvements and recheck responsiveness on target devices.
+
+If an intentional pronunciation or sound improvement is accepted later, update
+the reference deliberately and document that change. A migration failure is
+not a reason to silently replace the reference or accept a different sound.
