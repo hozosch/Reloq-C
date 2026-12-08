@@ -1,0 +1,26 @@
+name: Verify the native SAPI update offer
+on:
+  push:
+    branches: [codex/issue87-sapi-verify-20261208]
+permissions:
+  contents: read
+jobs:
+  sapi-update:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compile the real updater and exercise both choices
+        shell: pwsh
+        run: |
+          gcc --version
+          if ($LASTEXITCODE -ne 0) { throw 'Windows GCC is unavailable' }
+          New-Item -ItemType Directory -Force sapi-ui | Out-Null
+          gcc -std=c11 -Os -Wall -Wextra -Werror -Wno-misleading-indentation -DUNICODE -D_UNICODE -municode -mwindows -static-libgcc sapi/update_main.c sapi/update_data.c -luser32 -lgdi32 -lshell32 -lwinhttp -ladvapi32 -o sapi-ui/ReLoqUpdate.exe
+          if ($LASTEXITCODE -ne 0) { throw 'SAPI updater compilation failed' }
+          gcc -std=c11 -Os -Wall -Wextra -Werror -Wno-misleading-indentation -DUNICODE -D_UNICODE -DRELOQ_UPDATER_TEST -municode -mwindows -static-libgcc sapi/update_main.c sapi/update_data.c -luser32 -lgdi32 -lshell32 -lwinhttp -ladvapi32 -o sapi-ui/Test-Update.exe
+          if ($LASTEXITCODE -ne 0) { throw 'SAPI updater test compilation failed' }
+          python -B sapi/test_updater_dialog.py --directory sapi-ui
+          if ($LASTEXITCODE -ne 0) { throw 'SAPI update dialog failed' }

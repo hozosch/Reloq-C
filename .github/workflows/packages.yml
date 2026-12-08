@@ -321,6 +321,7 @@ jobs:
           javac -d /tmp/reloq-update-test android/java/org/reloq/tts/UpdateData.java android/test/UpdateDataTest.java
           java -cp /tmp/reloq-update-test org.reloq.tts.UpdateDataTest
           python3 android/test_auto_updates.py --java-home "$JAVA_HOME"
+          python3 android/test_update_client.py --java-home "$JAVA_HOME"
           python3 android/test_update_offer.py --java-home "$JAVA_HOME"
       - uses: android-actions/setup-android@v4
         with:

@@ -22,7 +22,9 @@ final class UpdateClient {
                 bytes.write(buffer,0,n);
             }
         }
-        JSONArray releases=new JSONArray(bytes.toString("UTF-8"));
+        return select(new JSONArray(bytes.toString("UTF-8")),installed,installedEpoch,BuildData.PACKAGE_ARCH);
+    }
+    static UpdateData.Package select(JSONArray releases,long installed,long installedEpoch,String arch) throws JSONException {
         ArrayList<UpdateData.Package> candidates=new ArrayList<>();
         for(int i=0;i<releases.length();++i) {
             JSONObject release=releases.getJSONObject(i);
@@ -34,7 +36,7 @@ final class UpdateClient {
                 JSONObject asset=assets.getJSONObject(a);
                 UpdateData.Package next=UpdateData.candidate(asset.optString("name"),
                     asset.optString("browser_download_url"),asset.optLong("size"),
-                    asset.optString("digest"),installed,installedEpoch,releaseEpoch,BuildData.PACKAGE_ARCH);
+                    asset.optString("digest"),installed,installedEpoch,releaseEpoch,arch);
                 if(next!=null)candidates.add(next.withNotes(UpdateData.releaseNotes(body)));
             }
         }
