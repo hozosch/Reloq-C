@@ -173,19 +173,22 @@ def main():
             own.write_bytes(b'MA\t' + value + b'\n')
             source = DictionarySource(str(own), 0x10000, 0)
             merged, _ = merge_sources(args.dictionary.resolve(), [source], root / 'cache')
-            engine, previous = open_engine(args.library), open_engine(args.previous)
+            engine, previous, reference = open_engine(args.library), open_engine(args.previous), open_engine(args.library)
             try:
                 engine.set_dictionary_path(merged); previous.set_dictionary_path(merged)
+                reference.set_dictionary_path(stripped)
                 for text in ('Boston, MA 02108', '"Boston, MA 02108"', '"Boston, MA"',
                              '„Boston, MA“', "'Boston, MA'", '«Boston, MA»',
                              'quote Boston, MA quote', 'MA card'):
                     assert render(engine, [text]) == render(previous, [text]), (value, text, 'personal override')
                     checks += 1
                 # The unrelated community CA entry still yields to an address.
-                assert engine._phonemes_for_probe('Sacramento, CA 95814') != previous._phonemes_for_probe('Sacramento, CA 95814')
+                # Compare with an independent dictionary without state keys;
+                # the previous release may already contain the same fix.
+                assert engine._phonemes_for_probe('Sacramento, CA 95814') == reference._phonemes_for_probe('Sacramento, CA 95814')
                 checks += 1
             finally:
-                engine.close(); previous.close()
+                engine.close(); previous.close(); reference.close()
 
         # Raw caller-supplied ECI dictionaries are personal, even if the
         # content happens to equal a community spelling.
