@@ -24,15 +24,8 @@ on:
 permissions:
   contents: read
 jobs:
-  native:
+  dictionaries:
     runs-on: ubuntu-24.04
-    env:
-      RELOQ_BUILD_EPOCH: ${{ inputs.build_epoch }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x64, x86]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,6 +41,39 @@ jobs:
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: python3 -c "import sys; sys.path.insert(0, 'addon'); from build_synth import refresh_community_dictionaries; refresh_community_dictionaries()"
+      - name: Verify the SAPI dictionary snapshot
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'nvda')
+          from _reloq_dictionaries import validate_snapshot
+          print('Community dictionary commit:', validate_snapshot('data/community')['commit'])
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sapi-dictionary-snapshot
+          path: data/community/
+          if-no-files-found: error
+          retention-days: 7
+  native:
+    needs: dictionaries
+    runs-on: ubuntu-24.04
+    env:
+      RELOQ_BUILD_EPOCH: ${{ inputs.build_epoch }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Use the same verified snapshot for both architectures
+        uses: actions/download-artifact@v8
+        with:
+          name: sapi-dictionary-snapshot
+          path: data/community
       - name: Install cross compiler
         timeout-minutes: 25
         run: |

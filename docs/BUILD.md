@@ -49,6 +49,8 @@ python3 addon/build_synth.py --dll eci/eci.dll
 
 Der Paketbau prüft das x64-PE-Format, übernimmt Treiber und Daten und fragt die aktuelle Master-Version von `eigencrow/ibmttsdictionaries` ab. Dafür wird Netzwerkzugriff benötigt. Das Paket landet unter `dist/`; Versionsangaben und Ausgabe-Pfad stehen in `addon/synth/manifest.ini` und `addon/build_synth.py` und müssen für eine neue Veröffentlichung gemeinsam aktualisiert werden.
 
+Der GitHub-Release-Workflow ruft für jeden Build den aktuellen Stand des Gemeinschaftswörterbuchs einmal ab und prüft die Dateien gegen den ermittelten Git-Commit. Alle Plattformpakete und die zugehörigen Prüfungen verwenden diesen gemeinsamen Stand; bei der Zusammenstellung wird die Übereinstimmung erneut kontrolliert. Der eigenständige SAPI-Build verwendet ebenfalls einen gemeinsamen aktuellen Stand für beide Architekturen. Ist der Abruf oder die Prüfung nicht erfolgreich, schlägt der Build fehl.
+
 Die Versionshinweise beschreiben jeweils die Änderungen seit der unmittelbar vorhergehenden Veröffentlichung. Unveränderte bekannte Einschränkungen und Umstiegshinweise können separat genannt werden.
 
 Der aktuelle Paketstand ist 2.4.1. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/2.4.1.md). Die Paketversion steht im Add-on-Manager; bei Release-Builds nennt `doc/source.json` außerdem den Quellstand. Der von der ECI-Schnittstelle gemeldete Versionswert muss nicht der Paketversion entsprechen.

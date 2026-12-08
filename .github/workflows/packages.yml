@@ -44,45 +44,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Reuse the tested 2.2.1 community dictionary snapshot
-        if: needs.version.outputs.value == '2.2.1'
-        uses: actions/download-artifact@v8
-        with:
-          name: dictionary-snapshot
-          run-id: 46436459275
-          github-token: ${{ github.token }}
-          path: data/community
-      - name: Reuse the community dictionary snapshot tested with 2.4.1
-        if: needs.version.outputs.value == '2.4.1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download v2.4.0 --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.4.0.nvda-addon' --dir baseline-dictionary
-          echo 'fedfaeeed4a36b6fbfbb7f296951d1f9084465d22b924e7e3eb4888b24c50fbd  baseline-dictionary/reloq-c-synth-x64-2.4.0.nvda-addon' | sha256sum --check
-          python3 - <<'PY'
-          from pathlib import Path
-          import sys,zipfile
-          sys.path.insert(0,'nvda')
-          from _reloq_dictionaries import FILES
-          target=Path('data/community');target.mkdir(parents=True,exist_ok=True)
-          with zipfile.ZipFile('baseline-dictionary/reloq-c-synth-x64-2.4.0.nvda-addon') as package:
-              for name in (*FILES,'manifest.json'):
-                  (target/name).write_bytes(package.read('synthDrivers/reloqC/communityDictionaries/'+name))
-          PY
       - name: Download and verify current community dictionaries
-        if: needs.version.outputs.value != '2.2.1' && needs.version.outputs.value != '2.4.1'
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 -c "import sys; sys.path.insert(0, 'addon'); from build_synth import refresh_community_dictionaries; refresh_community_dictionaries()"
-      - name: Verify the retained 2.2.1 dictionary snapshot
-        if: needs.version.outputs.value == '2.2.1'
-        run: |
-          python3 -c "import sys; sys.path.insert(0, 'nvda'); from _reloq_dictionaries import validate_snapshot; assert validate_snapshot('data/community')['commit'] == 'dd0e2c811fe90952c6e82ec5281d1f318fbe6640'"
-      - name: Verify the retained 2.4.1 dictionary snapshot
-        if: needs.version.outputs.value == '2.4.1'
-        run: |
-          python3 -c "import sys; sys.path.insert(0, 'nvda'); from _reloq_dictionaries import validate_snapshot; assert validate_snapshot('data/community')['commit'] == '4c8fcd904eaa810a1e57e4837b626262313c3d69'"
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import refresh_community_dictionaries, validate_snapshot
+          refresh_community_dictionaries()
+          print('Community dictionary commit:', validate_snapshot('data/community')['commit'])
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: dictionary-snapshot
