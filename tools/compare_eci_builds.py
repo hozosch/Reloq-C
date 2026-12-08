@@ -5,6 +5,7 @@ in one process after warming both engines; they are Linux host observations,
 not a Windows/Android device latency guarantee.
 """
 from pathlib import Path
+from types import SimpleNamespace
 import argparse
 import hashlib
 import json
@@ -35,11 +36,16 @@ TEXTS = {
     0x70000: 'A informação está disponível. Olá, São Paulo!',
     0x90000: 'Hyvää päivää! Ääni, yö ja käyttäjät.',
     0x60000: '你好，这是中文。Hello world, OK Ok ok g 503 4004.',
+    0x60001: '你好，這是中文。Hello world, OK Ok ok g 503 4004.',
     0x80000: 'こんにちは。Windowsとcomputerを使います。',
     0xa0000: '한국어로 읽습니다. chocolate jam watch Windows.',
     0x120000: 'Καλημέρα σας! clock shop Nevada why computer.',
     0x130000: 'Dotze libros y tretze casas. Chent y casa.',
 }
+
+# Taiwan remains a supported ECI dialect even though NVDA presents both
+# scripts through its single Chinese voice.
+COMPARISON_LANGUAGES = (*LANGUAGES.values(), SimpleNamespace(id=0x60001, locale='zh_TW'))
 
 # Additional accepted contextual cases, kept separate from the timing text.
 REGRESSION_TEXTS = {
@@ -99,7 +105,7 @@ def capture(engine, text):
 
 def worker(library, dictionary=None):
     speech = []
-    for language in LANGUAGES.values():
+    for language in COMPARISON_LANGUAGES:
         engine = DirectEciEngine(library, dialect=language.id, encoding='utf8',
                                  native_voice=True)
         try:
@@ -147,7 +153,7 @@ def worker(library, dictionary=None):
                 engine.set_parameter(PAUSE_MODE, original_pause)
             # Long sentences exercise the optional unpunctuated-phrase path,
             # including the language-specific token minimum selection.
-            phrase = re.sub(r'[.,!?。！？:;¡¿]', ' ', text).strip()
+            phrase = re.sub(r'[.,!?。！？:;¡¿，、；：]', ' ', text).strip()
             phrase = (phrase + ' ') * 12 + '.'
             original_prediction = engine.get_parameter(PHRASE_PREDICTION)
             try:
@@ -215,7 +221,7 @@ def main():
                    help='compare PCM and indices without CPU timing measurements')
     p.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     a = p.parse_args()
-    missing = [language.locale for language in LANGUAGES.values()
+    missing = [language.locale for language in COMPARISON_LANGUAGES
                if language.id not in TEXTS]
     if missing:
         p.error('no comparison text for: ' + ', '.join(missing))

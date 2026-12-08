@@ -20,6 +20,9 @@ LANGUAGES = (
     (0x70000, "A voz lê uma frase longa com muitas palavras"),
     (0x80000, "これは多くの言葉を含む長い文章です"),
     (0x90000, "Ääni lukee pitkän lauseen jossa on monta sanaa"),
+    (0x60000, "这个长句包含许多普通的中文词语"),
+    (0x60001, "這個長句包含許多普通的中文詞語"),
+    (0xa0000, "이것은 많은 단어를 포함하는 긴 문장입니다"),
 )
 
 

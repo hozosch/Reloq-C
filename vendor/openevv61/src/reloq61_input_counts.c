@@ -204,6 +204,54 @@ int32_t reloq61_input_minimum_spanish(void *state,int32_t mode,int32_t short_out
     return reloq_scalar_finish(d,0);
 }
 
+/* In the special CJK mode, Chinese uses a matched pair; Korean keeps its
+ * distinct short/long settings and thresholds. Unknown requests retain the
+ * caller's values. */
+static void east_asian_special(delta_state *d,int16_t requested,int16_t *first,
+    int16_t *last,const struct reloq61_input_layout *layout,
+    enum reloq61_east_asian_minimum kind)
+{
+    if(kind==RELOQ61_MINIMUM_CHINESE) {
+        if(requested==2||requested==3)*first=*last=7;
+        else if(requested==4)*first=*last=8;
+    } else {
+        if(requested==2){*first=short_at(d,layout->short_minimum);*last=short_at(d,layout->long_minimum);}
+        else if(requested==3){*first=3;*last=2;}
+        else if(requested==4){*first=4;*last=3;}
+    }
+}
+int32_t reloq61_input_minimum_east_asian_special(void *state,int32_t mode,
+    int32_t short_out,int32_t long_out,const struct reloq61_input_layout *layout,
+    enum reloq61_east_asian_minimum kind)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    delta_state *d=state;int16_t requested,first,last;
+    if(!read_short(d,mode,&requested)||!read_short(d,short_out,&first)||
+        !read_short(d,long_out,&last))return reloq_scalar_finish(d,94);
+    east_asian_special(d,requested,&first,&last,layout,kind);
+    put_field(short_out,first);put_field(long_out,last);
+    return reloq_scalar_finish(d,0);
+}
+int32_t reloq61_input_minimum_east_asian(void *state,int32_t mode,
+    int32_t short_out,int32_t long_out,const struct reloq61_input_layout *layout,
+    unsigned special_mode,enum reloq61_east_asian_minimum kind)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    delta_state *d=state;int16_t requested,first,last;
+    if(!read_short(d,mode,&requested)||!read_short(d,short_out,&first)||
+        !read_short(d,long_out,&last))return reloq_scalar_finish(d,94);
+    if(requested==1){first=1;last=0;}
+    else if(short_at(d,special_mode)==short_at(d,layout->ordinary_mode))
+        east_asian_special(d,requested,&first,&last,layout,kind);
+    else if(short_at(d,layout->minimum_mode)!=short_at(d,layout->ordinary_mode)) {
+        if(requested==2){first=short_at(d,layout->short_minimum);last=short_at(d,layout->long_minimum);}
+        else if(requested==3){first=4;last=5;}
+        else if(requested==4){first=6;last=6;}
+    }
+    put_field(short_out,first);put_field(long_out,last);
+    return reloq_scalar_finish(d,0);
+}
+
 /* Word records carry their ordinal in the first half-word. A missing record
  * has ordinal zero; the inclusive difference retains signed 16-bit wrapping. */
 static uint16_t word_ordinal(delta_state *d)

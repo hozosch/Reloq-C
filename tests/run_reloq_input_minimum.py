@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDER = ROOT / "vendor" / "openevv61"
 TAGS = ("dede61", "enus61", "engb61", "eses61", "esmx61", "fifi",
-        "frca61", "frfr61", "itit61", "jajp61", "ptbr")
+        "frca61", "frfr61", "itit61", "jajp61", "ptbr", "zhcn61", "kokr61")
 
 
 def main():

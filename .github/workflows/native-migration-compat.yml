@@ -68,6 +68,8 @@ jobs:
             --baseline reference/baseline.so --library eci/libreloq_eci.so \
             --dictionary reference/dictionary --speech-only --output reference/comparison.json
           python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_cjk_index_parity.py --library eci/libreloq_eci.so --reference reference/baseline.so
+          python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so --reference reference/baseline.so
       - uses: actions/upload-artifact@v7
         with:
           name: native-migration-comparison

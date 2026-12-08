@@ -24,7 +24,7 @@ dictionary, and compares a newly built candidate on the same host. It runs on
 `codex/native-migration-*` branches or by manual dispatch. The ordinary release
 workflow continues to fetch the current community dictionary for each build.
 
-`tools/compare_eci_builds.py` currently covers 15 language variants, seven
+`tools/compare_eci_builds.py` currently covers 16 ECI language variants, seven
 sample rates, two voice configurations, selected German and English context
 cases, fragmented input, three pause modes and long sentences with phrase
 prediction enabled. It checks full PCM hashes,
@@ -64,20 +64,23 @@ existing provenance remains unchanged.
 The token-minimum rule used during optional phrase prediction now shares its
 direct C implementation across British English, Finnish, Brazilian Portuguese,
 Italian, Japanese and both French variants as well as German and US English.
-Both Spanish variants use their own direct threshold policy. Nine generated
-rule bodies have been removed; the existing language settings, spelling and
-acoustic data are unchanged. Chinese and Korean have additional callbacks and
-retain their previous implementations.
+Both Spanish variants use their own direct threshold policy. Chinese and
+Korean retain their separate special-mode thresholds in direct C as well;
+the Taiwan entry continues to use the Chinese implementation. Thirteen
+generated rule bodies have been removed; the existing language settings,
+spelling and acoustic data are unchanged.
 
 Before removing those bodies, a temporary comparison build checked the old
 and new rule on 582 calls made during speech and 324 explicit combinations in
 initialized language states. This caught a signed Spanish boundary that was
-then corrected. `tests/run_reloq_input_minimum.py` exercises the actual
-adapters for every 16-bit requested value under both mode conditions. The
-generator regression checks that refreshing generated rules continues to use
-these authored bodies. The PCM comparison now also enables phrase prediction
-for long sentences, and a separate test checks interruption and exact recovery
-for the nine affected language variants.
+then corrected. Another 528 direct comparisons covered the Chinese and Korean
+outer and special rules in initialized Mandarin, Taiwan and Korean states.
+`tests/run_reloq_input_minimum.py` exercises the actual adapters for every
+16-bit requested value across their mode conditions. The generator regression
+checks that refreshing generated rules continues to use these authored bodies.
+The PCM comparison now also enables phrase prediction for long sentences,
+and a separate test checks interruption and exact recovery for the affected
+language variants.
 
 ## Incremental work
 

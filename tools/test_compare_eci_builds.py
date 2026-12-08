@@ -9,7 +9,9 @@ import compare_eci_builds as comparison
 
 class ComparisonInputs(unittest.TestCase):
     def test_every_supported_language_has_a_comparison_text(self):
-        self.assertEqual(set(comparison.LANGUAGES), set(comparison.TEXTS))
+        self.assertEqual({language.id for language in comparison.COMPARISON_LANGUAGES},
+                         set(comparison.TEXTS))
+        self.assertIn(0x60001, comparison.TEXTS)
         self.assertTrue(all(comparison.TEXTS.values()))
 
     def test_dictionary_is_copied_with_provenance_and_without_cache(self):

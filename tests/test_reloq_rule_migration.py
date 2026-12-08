@@ -13,14 +13,18 @@ scalar_rules = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scalar_rules)
 
 TAGS = ("engb61", "eses61", "esmx61", "fifi", "frca61", "frfr61",
-        "itit61", "jajp61", "ptbr")
+        "itit61", "jajp61", "ptbr", "zhcn61", "kokr61")
+CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
+    ("zhcn61", "set_chi_min_syll_vals"),
+    ("kokr61", "set_kor_min_token_vals"),
+]
 
 
 class AuthoredRuleBindings(unittest.TestCase):
     def test_minimum_rule_is_authored_and_generator_pass_is_idempotent(self):
-        for tag in TAGS:
-            with self.subTest(language=tag):
-                name = f"reloq_{tag}_set_min_token_vals"
+        for tag, rule in CASES:
+            with self.subTest(language=tag, rule=rule):
+                name = f"reloq_{tag}_{rule}"
                 self.assertIn(name, scalar_rules.authored_names(tag))
                 marker = f"/* {name} is implemented in input_rules_{tag}.c. */"
                 units = []
