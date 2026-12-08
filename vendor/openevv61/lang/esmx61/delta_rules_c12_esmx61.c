@@ -3025,63 +3025,7 @@ static int32_t evv_end_of_token(void *state, const int32_t *args, int nargs)
 }
 
 /* absval, from f61_22.obj */
-int32_t reloq_esmx61_absval(void *state, int32_t p0, int32_t p1, int32_t p2)
-{
-    const int32_t reloq_machine_ref=
-        EVV_AT(void *,p0)==state?p0:REG_REF(state);
-    const int reloq_landing_mark=evv_land_mark();
-    unsigned char *frame = evv_frame_push(236);
-    unsigned char *base = frame + 216;
-    unsigned char *param = base + 8;
-    int32_t arg[8];
-    int argn = 0;
-    int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
-
-    if (frame == 0)
-        return 0;
-
-    const int32_t reloq_workspace_ref = REG_REF(frame);
-
-    memset(frame, 0, 236);
-    memset(arg, 0, sizeof arg);
-    memcpy(base + 8, &p0, 4);
-    memcpy(base + 12, &p1, 4);
-    memcpy(base + 16, &p2, 4);
-
-    AT(int32_t, -4) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -4)) & (uint32_t)(0)));
-    ARG(0);
-    ARG(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 92));
-    { int32_t buf = (argn > 0) ? arg[argn - 1] : 0; int depth = argn;
-      r0 = EVV_LAND_SAVE((intptr_t)buf);
-      argn = depth; }
-    DROP(2);
-    if (r0 != 0) goto L238;
-    r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-216)), (uint8_t *)(base + (-36)), (uint8_t *)(base + (-48)), (uint8_t *)(base + (-60)), (void *)(base + (-124)));
-    if (r0 != 0) goto L238;
-    AT(int32_t, -8) = (-4);
-    r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-16)), EVV_AT(delta_loc *, (int32_t)PARAM(int32_t, 1)), (int16_t)((int32_t)AT(int32_t, -8)));
-    AT(int32_t, -8) = (-4);
-    r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-24)), EVV_AT(delta_loc *, (int32_t)PARAM(int32_t, 2)), (int16_t)((int32_t)AT(int32_t, -8)));
-    r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[318]));
-    r1 = ((int32_t)AT(int16_t, -14));
-    AT(int32_t, -8) = (r1);
-    AT(int32_t, -8) = ((int32_t)(0u - (uint32_t)((int32_t)AT(int32_t, -8))));
-    if (AT(int32_t, -8) >= 0) goto L204;
-    r1 = ((int32_t)AT(int16_t, -14));
-    AT(int32_t, -8) = (r1);
-L204:;
-    AT(int16_t, -22) = ((int32_t)AT(int16_t, -8));
-    r1 = ((int32_t)AT(int32_t, -8));
-    r7 = ((int32_t)PARAM(int32_t, 2));
-    (*(int16_t *)(REG_P(r7) + 2)) = (LOW(r1));
-    goto L257;
-L238:;
-    r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
-    RELOQ_RULE_RETURN(94);
-L257:;
-    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
-    RELOQ_RULE_RETURN(0);
-}
+/* reloq_esmx61_absval is implemented in math_rules_esmx61.c. */
 
 static int32_t evv_absval(void *state, const int32_t *args, int nargs)
 {

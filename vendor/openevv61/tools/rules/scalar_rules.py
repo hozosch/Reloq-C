@@ -17,6 +17,7 @@ def move(tag,units):
         if m[1]not in names:return m[0]
         module='segment_rules_'if m[1].endswith(('_addStreamArrayPtVal','_doAV','_doAF','_doFNP','_doFNZ','_apply_speed_anno','_insert_dur'))else \
             'input_rules_'if m[1].endswith(('_count_cumulative_chars','_count_chars','_count_sylls','_count_normalized_inp','_count_unnormalized_inp','_count_input','_single_chars_count_inp','_set_min_token_vals','_set_chi_min_syll_vals','_set_kor_min_token_vals','_num_words_in_range','_num_tokens_in_range','_space','_inside_orig_inp_token','_mark_uppercase'))else \
+            'math_rules_'if m[1].endswith('_absval')else \
             'acoustic_rules_'if m[1].endswith(('_addStreamArraySsVal','_add_filtered_val','_run_filters','_doF'))else \
             'spelling_rules_'if m[1].endswith(('_print_eng_SPR','_print_ger_SPR','_lang_specific_SPR'))else \
             'text_rules_'if m[1].endswith('_convert_to_lowercase')else \

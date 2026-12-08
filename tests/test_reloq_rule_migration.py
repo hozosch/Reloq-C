@@ -14,6 +14,7 @@ spec.loader.exec_module(scalar_rules)
 
 TAGS = ("engb61", "eses61", "esmx61", "fifi", "frca61", "frfr61",
         "itit61", "jajp61", "ptbr", "zhcn61", "kokr61")
+MATH_TAGS = ("dede61", "enus61", *TAGS)
 CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
     ("zhcn61", "set_chi_min_syll_vals"),
     ("kokr61", "set_kor_min_token_vals"),
@@ -27,6 +28,20 @@ class AuthoredRuleBindings(unittest.TestCase):
                 name = f"reloq_{tag}_{rule}"
                 self.assertIn(name, scalar_rules.authored_names(tag))
                 marker = f"/* {name} is implemented in input_rules_{tag}.c. */"
+                units = []
+                for path in (PROVIDER / "lang" / tag).glob(f"delta_rules_c??_{tag}.c"):
+                    text = path.read_text(encoding="utf-8")
+                    if marker in text:
+                        units.append((path, text))
+                self.assertEqual(len(units), 1)
+                self.assertEqual(scalar_rules.move(tag, units), units)
+
+    def test_absolute_value_rule_is_authored_and_generator_pass_is_idempotent(self):
+        for tag in MATH_TAGS:
+            with self.subTest(language=tag):
+                name = f"reloq_{tag}_absval"
+                self.assertIn(name, scalar_rules.authored_names(tag))
+                marker = f"/* {name} is implemented in math_rules_{tag}.c. */"
                 units = []
                 for path in (PROVIDER / "lang" / tag).glob(f"delta_rules_c??_{tag}.c"):
                     text = path.read_text(encoding="utf-8")

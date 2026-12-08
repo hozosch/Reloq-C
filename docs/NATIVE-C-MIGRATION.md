@@ -91,6 +91,21 @@ The PCM comparison now also enables phrase prediction for long sentences,
 and a separate test checks interruption and exact recovery for the affected
 language variants.
 
+## Shared 16-bit arithmetic
+
+Thirteen generated copies of the scalar absolute-value rule now use a shared
+direct C calculation. It preserves the rule's 16-bit result for -32768 and
+the order of input and output access, including aliased cells. The Taiwan
+locale keeps its existing Chinese entrypoint, and record-backed input still
+uses the provider's existing argument reader.
+
+Before removing the generated bodies, a temporary side-by-side build matched
+3,312 old and new calls made during speech in eight dialects. This included
+record-backed values. `tests/run_reloq_absval.py` separately covers every
+16-bit input through all 13 language adapters, with distinct and aliased
+output cells, argument conversions and error state. This is a local scalar
+replacement; it does not change the remaining language rules or source data.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

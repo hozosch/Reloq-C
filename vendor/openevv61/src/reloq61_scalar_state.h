@@ -19,6 +19,22 @@ static inline int32_t reloq_scalar_finish(void *state,int32_t status)
     return status;
 }
 
+/* Preserve the language rule's 16-bit result, including 0x8000 for the
+ * magnitude of -32768. Both parameters are read before the output cell is
+ * written, so aliased input and output work as they did in the old rule. */
+static inline int32_t reloq_scalar_absval(void *state,int32_t input,int32_t output)
+{
+    delta_loc in={0},out={0};
+    if(!reloq_scalar_begin(state))return 94;
+    if(!input||!output)return reloq_scalar_finish(state,94);
+    (void)get_parm(state,&in,EVV_AT(delta_loc *,input),DK_SHORT2);
+    (void)get_parm(state,&out,EVV_AT(delta_loc *,output),DK_SHORT2);
+    int32_t number=in.field;
+    uint16_t magnitude=(uint16_t)(number<0?-number:number);
+    memcpy(&EVV_AT(delta_loc *,output)->field,&magnitude,sizeof magnitude);
+    return reloq_scalar_finish(state,0);
+}
+
 struct reloq_default_voice {
     int16_t gender,pitch,speed,volume,head,inflection,roughness,breathiness;
 };
