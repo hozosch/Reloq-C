@@ -1,5 +1,9 @@
 # ReLoq C – user guide
 
+## Version 2.4.1
+
+Abbreviations are handled more according to their context. For example, “TX” is spelled in “TX card”, while state names are still expanded in addresses such as “Boston, MA”. “approx. 4” is expanded when the abbreviation dictionary is enabled. Quotation marks no longer prevent these rules from working. The German “Orchester” uses the same unstressed final er sound as “Fenster”.
+
 ## Version 2.4.0
 
 Dictionary loading is faster. Cardinal numbers can be spoken up to 19 digits in all supported languages when recognized as numbers. The German number-onset rule also applies in compounds such as “x64-Zweig”. ARM64 Linux and Linda packages are available alongside x64.

@@ -418,6 +418,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - uses: actions/download-artifact@v8
+        if: needs.version.outputs.value == '2.4.1'
+        with:
+          name: issue85-abbreviations-dev5-nvda
+          run-id: 47958315040
+          github-token: ${{ github.token }}
+          path: reference-dev5
+      - name: Verify 2.4.1 abbreviations and Orchester against tested versions
+        if: needs.version.outputs.value == '2.4.1'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.4.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.4.0.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.4.0 baseline download failed' }
+          python -c "import zipfile; files=[('candidate/reloq-c-synth-x64-2.4.1.nvda-addon','candidate-check'),('baseline/reloq-c-synth-x64-2.4.0.nvda-addon','baseline/unpacked'),('reference-dev5/reloq-c-synth-x64-2.4.1-dev5.nvda-addon','reference-dev5/unpacked')]; [(lambda z,d: (z.testzip() is None or (_ for _ in ()).throw(ValueError('corrupt package')), z.extractall(d)))(zipfile.ZipFile(p),d) for p,d in files]"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not unpack candidate or reference packages' }
+          $dll = (Get-Item candidate-check/synthDrivers/reloqC/eci.dll).FullName
+          $old = (Get-Item baseline/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dev5 = (Get-Item reference-dev5/unpacked/synthDrivers/reloqC/eci.dll).FullName
+          $dictionary = (Get-Item candidate-check/synthDrivers/reloqC/communityDictionaries).FullName
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B nvda/test_eci_german_orchester.py --library $dll --reference $dev5 --dictionary $dictionary
+          if ($LASTEXITCODE -ne 0) { throw 'German Orchester pronunciation regression' }
+          python -B nvda/test_eci_quoted_abbreviations.py --library $dll --previous $dev5
+          if ($LASTEXITCODE -ne 0) { throw 'Quoted abbreviation regression' }
+          python -B nvda/test_eci_context_abbreviations.py --library $dll --baseline $old --dictionary $dictionary
+          if ($LASTEXITCODE -ne 0) { throw 'Contextual abbreviation regression' }
+          python -B nvda/test_eci_community_addresses.py --library $dll --previous $dev5 --dictionary $dictionary
+          if ($LASTEXITCODE -ne 0) { throw 'Community address regression' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.4.0.nvda-addon --candidate candidate/reloq-c-synth-x64-2.4.1.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.4.0 upgrade identity regression' }
       - name: Verify 2.3.2 German onset and English stress
         if: needs.version.outputs.value == '2.3.2'
         shell: pwsh

@@ -4,6 +4,7 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
+**2.4.1** improves context-sensitive abbreviation reading, including quoted addresses, and corrects the German ending of “Orchester”.
 **2.4.0** speeds up dictionary loading, extends cardinal number reading, adds Android output and accessibility controls, and adds ARM64 Linux packages.
 **2.3.2** corrects English noun stress in phrases such as “unsaved project” and the German vowel onset in “eins von zwei”, while retaining the established s-to-f transition.
 **2.3.1** preserves internal pauses during continuous reading and language changes when shortening only at the text end, and adds dictionary updates for the Linux Speech Dispatcher module.
@@ -34,7 +35,7 @@ The [latest release](https://github.com/hozosch/Reloq-C/releases/latest) provide
 | Linux Speech Dispatcher | `-linux-x64-*.tar.gz` or `-linux-arm64-*.tar.gz` | x86-64 or ARM64, glibc 2.35+, Speech Dispatcher 0.11+ |
 | Linda on Linux | `-synth-linux-x64-*.nvda-addon` or `-synth-linux-arm64-*.nvda-addon` | x86-64 or ARM64, glibc 2.35+ and Linda |
 
-Release **2.4.0** updates existing Windows and Android installations. For Linux installation instructions, see the [Linux guide](linux/README.md). If you are upgrading directly from the published 1.1 NVDA or Android package, consult the [1.1.1 transition notes](docs/releases/1.1.1.md) for the one-time identity change. See the [2.4.0 release notes](docs/releases/2.4.0.md) for this update. Source archives are for developers and are not installable packages.
+Release **2.4.1** updates existing Windows and Android installations. For Linux installation instructions, see the [Linux guide](linux/README.md). If you are upgrading directly from the published 1.1 NVDA or Android package, consult the [1.1.1 transition notes](docs/releases/1.1.1.md) for the one-time identity change. See the [2.4.1 release notes](docs/releases/2.4.1.md) for this update. Source archives are for developers and are not installable packages.
 
 ## Current features
 

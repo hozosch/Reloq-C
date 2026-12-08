@@ -1,5 +1,9 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.4.1
+
+Abkürzungen werden stärker im Zusammenhang behandelt. Beispielsweise wird „TX“ in „TX card“ buchstabiert, während Namen von US-Bundesstaaten in Adressen wie „Boston, MA“ weiterhin ausgeschrieben werden. „approx. 4“ wird bei aktiviertem Abkürzungswörterbuch ausgeschrieben. Die Regeln greifen auch innerhalb von Anführungszeichen. Das unbetonte er am Ende von „Orchester“ klingt nun wie in „Fenster“.
+
 ## Version 2.4.0
 
 Das Wörterbuch lädt schneller. Große Zahlen können in allen unterstützten Sprachen bis zu 19 Stellen als Zahlwert gesprochen werden, wenn sie als Zahl erkannt werden. Die deutsche Zahlenregel greift auch in Zusammensetzungen wie „x64-Zweig“. Für Linux und Linda stehen zusätzlich ARM64-Pakete bereit.
