@@ -26,7 +26,8 @@ workflow continues to fetch the current community dictionary for each build.
 
 `tools/compare_eci_builds.py` currently covers 15 language variants, seven
 sample rates, two voice configurations, selected German and English context
-cases, fragmented input and three pause modes. It checks full PCM hashes,
+cases, fragmented input, three pause modes and long sentences with phrase
+prediction enabled. It checks full PCM hashes,
 sample counts and index positions without creating sound files. It also records
 the hashes of both libraries and freezes and records a supplied dictionary
 snapshot. A negative comparison against 2.4.0 detects the accepted German
@@ -57,6 +58,26 @@ misses, including entries at those span boundaries. Both tests run in the
 native migration and package workflows. This replaces one shared lookup
 mechanism, not the generated linguistic rules or their source data; their
 existing provenance remains unchanged.
+
+## Shared phrase preparation
+
+The token-minimum rule used during optional phrase prediction now shares its
+direct C implementation across British English, Finnish, Brazilian Portuguese,
+Italian, Japanese and both French variants as well as German and US English.
+Both Spanish variants use their own direct threshold policy. Nine generated
+rule bodies have been removed; the existing language settings, spelling and
+acoustic data are unchanged. Chinese and Korean have additional callbacks and
+retain their previous implementations.
+
+Before removing those bodies, a temporary comparison build checked the old
+and new rule on 582 calls made during speech and 324 explicit combinations in
+initialized language states. This caught a signed Spanish boundary that was
+then corrected. `tests/run_reloq_input_minimum.py` exercises the actual
+adapters for every 16-bit requested value under both mode conditions. The
+generator regression checks that refreshing generated rules continues to use
+these authored bodies. The PCM comparison now also enables phrase prediction
+for long sentences, and a separate test checks interruption and exact recovery
+for the nine affected language variants.
 
 ## Incremental work
 

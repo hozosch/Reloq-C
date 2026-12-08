@@ -186,6 +186,24 @@ int32_t reloq61_input_minimum(void *state,int32_t mode,int32_t short_out,
     return reloq_scalar_finish(d,0);
 }
 
+/* Spanish retains its own threshold policy: when the selected and ordinary
+ * modes agree, signed values above three select the fixed 3/4 pair. */
+int32_t reloq61_input_minimum_spanish(void *state,int32_t mode,int32_t short_out,
+    int32_t long_out,const struct reloq61_input_layout *layout)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    delta_state *d=state;int16_t requested,first,last;
+    if(!read_short(d,mode,&requested)||!read_short(d,short_out,&first)||
+        !read_short(d,long_out,&last))return reloq_scalar_finish(d,94);
+    if(requested==1){first=1;last=0;}
+    else if(short_at(d,layout->minimum_mode)==short_at(d,layout->ordinary_mode)) {
+        if(requested>3){first=3;last=4;}
+        else {first=short_at(d,layout->short_minimum);last=short_at(d,layout->long_minimum);}
+    }
+    put_field(short_out,first);put_field(long_out,last);
+    return reloq_scalar_finish(d,0);
+}
+
 /* Word records carry their ordinal in the first half-word. A missing record
  * has ordinal zero; the inclusive difference retains signed 16-bit wrapping. */
 static uint16_t word_ordinal(delta_state *d)

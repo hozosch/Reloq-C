@@ -8,6 +8,7 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import statistics
 import subprocess
@@ -18,7 +19,8 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'nvda'))
 from _reloq_eci_direct import (DirectEciEngine, EciIndex, NATIVE_SPEED,
-    SAMPLE_RATE, SAMPLE_RATES, GENDER, HEAD_SIZE, BREATHINESS, PAUSE_MODE)
+    SAMPLE_RATE, SAMPLE_RATES, GENDER, HEAD_SIZE, BREATHINESS, PAUSE_MODE,
+    PHRASE_PREDICTION)
 from _reloq_languages import LANGUAGES
 
 TEXTS = {
@@ -143,6 +145,26 @@ def worker(library, dictionary=None):
                             **result))
             finally:
                 engine.set_parameter(PAUSE_MODE, original_pause)
+            # Long sentences exercise the optional unpunctuated-phrase path,
+            # including the language-specific token minimum selection.
+            phrase = re.sub(r'[.,!?。！？:;¡¿]', ' ', text).strip()
+            phrase = (phrase + ' ') * 12 + '.'
+            original_prediction = engine.get_parameter(PHRASE_PREDICTION)
+            try:
+                engine.set_parameter(PHRASE_PREDICTION, 1)
+                for rate, gender, head, breath, speed in (
+                    (1, 0, 50, 0, 50), (1, 1, 29, 60, 98), (6, 0, 50, 0, 98)
+                ):
+                    for parameter, value in ((SAMPLE_RATE, rate), (GENDER, gender),
+                        (HEAD_SIZE, head), (BREATHINESS, breath), (NATIVE_SPEED, speed)):
+                        engine.set_parameter(parameter, value)
+                    result = capture(engine, phrase)
+                    speech.append(dict(language=language.locale, case='long_phrase',
+                        rate=rate, rate_hz=SAMPLE_RATES[rate], gender=gender,
+                        head=head, breath=breath, speed=speed, **result))
+            finally:
+                engine.set_parameter(PHRASE_PREDICTION, original_prediction)
+                engine.set_parameter(NATIVE_SPEED, 98)
         finally:
             engine.close()
     return dict(version=engine.native_version, bytes=library.stat().st_size,

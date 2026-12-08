@@ -1,0 +1,11 @@
+/* Direct token minimum selection for this language. */
+#include "reloq61_input_counts.h"
+static const struct reloq61_input_layout layout={
+    .minimum_mode=3378, .ordinary_mode=3370,
+    .short_minimum=1942, .long_minimum=1946
+};
+int32_t reloq_jajp61_set_min_token_vals(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{
+    (void)p0;
+    return reloq61_input_minimum(state,p1,p2,p3,&layout);
+}

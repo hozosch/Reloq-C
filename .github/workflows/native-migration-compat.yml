@@ -26,6 +26,8 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_packed_set.c -o /tmp/test-reloq-packed-set
           /tmp/test-reloq-packed-set
           python3 -B tests/test_reloq_packed_set_tables.py
+          python3 -B tests/run_reloq_input_minimum.py
+          python3 -B tests/test_reloq_rule_migration.py
       - name: Download the accepted 2.4.1 Linux reference
         run: |
           mkdir -p reference
@@ -65,6 +67,7 @@ jobs:
           python3 -B tools/compare_eci_builds.py \
             --baseline reference/baseline.so --library eci/libreloq_eci.so \
             --dictionary reference/dictionary --speech-only --output reference/comparison.json
+          python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so
       - uses: actions/upload-artifact@v7
         with:
           name: native-migration-comparison

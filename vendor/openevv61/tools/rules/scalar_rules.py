@@ -38,7 +38,8 @@ static int32_t evv_run_filters(void *state, const int32_t *args, int nargs)
     return converted
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[2]
-    for tag in ['enus61','dede61']:
+    for tag in ['enus61','dede61','engb61','eses61','esmx61','fifi',
+                'frca61','frfr61','itit61','jajp61','ptbr']:
         paths=sorted((root/'lang'/tag).glob('delta_rules_c??_*.c'))
         for name,text in move(tag,[(p,p.read_text())for p in paths]):
             if name.read_text()!=text:name.write_text(text)
