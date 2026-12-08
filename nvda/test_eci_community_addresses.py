@@ -73,7 +73,11 @@ def main():
                 for e in (engine, reference, previous): e.set_parameter(PAUSE_MODE, 0)
                 for text in ('MA', 'CA', 'IA', 'SD', 'the MA card', 'the CA card',
                              'MA near Boston', 'Please note, MA card please', 'TX', 'WI', 'GA'):
-                    assert render(engine, [text]) == render(previous, [text]), (tags, text, 'non-address')
+                    # The 2.4.0 release incorrectly expanded TX/WI/GA here.
+                    # Compare these with the same current engine using the
+                    # independent dictionary with state entries removed.
+                    expected = reference if text in ('TX', 'WI', 'GA') else previous
+                    assert render(engine, [text]) == render(expected, [text]), (tags, text, 'non-address')
                     checks += 1
                 engine.set_parameter(DICTIONARY, 1)
                 previous.set_parameter(DICTIONARY, 1)
@@ -168,19 +172,23 @@ def main():
 
         # Identical bytes can have different ownership. In particular a
         # personal entry matching the community spelling remains personal.
-        for value in (b'em ay', b'`[.1tEst]'):
+        for index, value in enumerate((b'em ay', b'`[.1tEst]')):
             own = root / 'personal.dic'
             own.write_bytes(b'MA\t' + value + b'\n')
             source = DictionarySource(str(own), 0x10000, 0)
             merged, _ = merge_sources(args.dictionary.resolve(), [source], root / 'cache')
-            engine, previous, reference = open_engine(args.library), open_engine(args.previous), open_engine(args.library)
+            own_reference = root / f'personal-reference-{index}'
+            shutil.copytree(stripped, own_reference)
+            with (own_reference / 'ENUmain.dic').open('ab') as output:
+                output.write(b'\nMA\t' + value + b'\n')
+            engine, personal, reference = (open_engine(args.library) for _ in range(3))
             try:
-                engine.set_dictionary_path(merged); previous.set_dictionary_path(merged)
+                engine.set_dictionary_path(merged); personal.set_dictionary_path(own_reference)
                 reference.set_dictionary_path(stripped)
                 for text in ('Boston, MA 02108', '"Boston, MA 02108"', '"Boston, MA"',
                              '„Boston, MA“', "'Boston, MA'", '«Boston, MA»',
                              'quote Boston, MA quote', 'MA card'):
-                    assert render(engine, [text]) == render(previous, [text]), (value, text, 'personal override')
+                    assert render(engine, [text]) == render(personal, [text]), (value, text, 'personal override')
                     checks += 1
                 # The unrelated community CA entry still yields to an address.
                 # Compare with an independent dictionary without state keys;
@@ -188,7 +196,7 @@ def main():
                 assert engine._phonemes_for_probe('Sacramento, CA 95814') == reference._phonemes_for_probe('Sacramento, CA 95814')
                 checks += 1
             finally:
-                engine.close(); previous.close(); reference.close()
+                engine.close(); personal.close(); reference.close()
 
         # Raw caller-supplied ECI dictionaries are personal, even if the
         # content happens to equal a community spelling.

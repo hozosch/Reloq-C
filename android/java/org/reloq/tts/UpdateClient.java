@@ -27,7 +27,7 @@ final class UpdateClient {
         for(int i=0;i<releases.length();++i) {
             JSONObject release=releases.getJSONObject(i);
             if(release.optBoolean("draft")||release.optBoolean("prerelease"))continue;
-            String body=release.optString("body","");
+            String body=release.isNull("body")?"":release.optString("body","");
             long releaseEpoch=UpdateData.buildEpoch(body);
             JSONArray assets=release.optJSONArray("assets");if(assets==null)continue;
             for(int a=0;a<assets.length();++a) {

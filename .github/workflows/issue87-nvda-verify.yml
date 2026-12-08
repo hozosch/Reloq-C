@@ -1,0 +1,51 @@
+name: Verify update offer in real NVDA
+on:
+  push:
+    branches: [codex/issue87-nvda-verify-20261208]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  nvda:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue85-orchester-dev6-nvda
+          run-id: 48075359246
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Build and verify the offline NVDA preview
+        shell: pwsh
+        run: |
+          python -B tools/build_issue87_preview.py --baseline baseline/reloq-c-synth-x64-2.4.1-dev6.nvda-addon --source-commit "$env:GITHUB_SHA" --output candidate/reloq-c-synth-x64-2.4.1-dev7-preview.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'Preview build failed' }
+          python -B nvda/test_updates.py
+          if ($LASTEXITCODE -ne 0) { throw 'Updater logic failed' }
+      - name: Verify the dialog and install flow in NVDA 2026.3.2
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda'
+          $p = Start-Process (Get-Item candidate/nvda_2026.3.2.exe).FullName -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          foreach ($mode in @('manual-yes','manual-cancel','manual-decline','automatic-no','automatic-decline')) {
+            $env:RELOQ_UPDATE_RESTART_MODE = $mode
+            python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-2.4.1-dev7-preview.nvda-addon --plugin tools/test_update_restart_real_plugin.py --work "update-$mode"
+            if ($LASTEXITCODE -ne 0) { throw "Actual NVDA update test failed: $mode" }
+          }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: issue87-direct-nvda-logs
+          path: update-*/nvda.log
+          if-no-files-found: ignore
+          retention-days: 7

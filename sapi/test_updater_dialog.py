@@ -69,8 +69,11 @@ user32.GetWindowTextLengthW.argtypes=[wintypes.HWND];user32.GetWindowTextLengthW
 user32.GetWindowTextW.argtypes=[wintypes.HWND,wintypes.LPWSTR,ctypes.c_int]
 user32.GetWindowLongW.argtypes=[wintypes.HWND,ctypes.c_int];user32.GetWindowLongW.restype=ctypes.c_long
 def text_of(handle):
-    buffer=ctypes.create_unicode_buffer(user32.GetWindowTextLengthW(handle)+1)
-    user32.GetWindowTextW(handle,buffer,len(buffer));return buffer.value
+    # GetWindowText does not retrieve another process's edit-control text.
+    length=user32.SendMessageW(handle,0x000E,0,0)  # WM_GETTEXTLENGTH
+    buffer=ctypes.create_unicode_buffer(length+1)
+    user32.SendMessageW(handle,0x000D,len(buffer),ctypes.addressof(buffer))  # WM_GETTEXT
+    return buffer.value
 
 for accept in (False,True):
     proc=subprocess.Popen([str(test_exe),'--test-offer'])
