@@ -59,6 +59,15 @@ native migration and package workflows. This replaces one shared lookup
 mechanism, not the generated linguistic rules or their source data; their
 existing provenance remains unchanged.
 
+The companion lookup for indexed language dictionaries is now also a
+standalone C function in `include/reloq_indexed_dict.h`. It retains the
+original lower-middle search, which matters for duplicate keys, and the
+original handling of unaligned signed offsets and empty keys. A regression
+test compares the returned value positions against 2.4.1 on every checked-in
+language action table, including existing duplicate keys. This concerns the
+language provider's own tables; release builds continue to fetch the latest
+community dictionary separately.
+
 ## Shared phrase preparation
 
 The token-minimum rule used during optional phrase prediction now shares its

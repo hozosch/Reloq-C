@@ -90,6 +90,9 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_packed_set.c -o /tmp/test-reloq-packed-set
           /tmp/test-reloq-packed-set
           python3 -B tests/test_reloq_packed_set_tables.py
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_indexed_dict.c -o /tmp/test-reloq-indexed-dict
+          /tmp/test-reloq-indexed-dict
+          python3 -B tests/test_reloq_indexed_dict_tables.py
           python3 -B tests/run_reloq_input_minimum.py
           python3 -B tests/test_reloq_rule_migration.py
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Ivendor/openevv61/src tests/test_reloq_pitch_declination.c -lm -o /tmp/test-pitch-declination

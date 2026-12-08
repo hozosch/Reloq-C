@@ -13,14 +13,14 @@
  * halving the index needs no backing up, and what comes back is a pointer
  * just past the key, which is where the value starts.
  *
- * Keys compare as unsigned, nul-terminated byte strings. Normalize the
- * library comparison's sign for the three-way search below.
+ * Keys compare as unsigned, nul-terminated byte strings.
  */
 
 #include <stdint.h>
 #include <string.h>
 #include "delta.h"
 #include "reloq_packed_set.h"
+#include "reloq_indexed_dict.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
    and is the shape the language wrote it, so the store it names is four bytes
@@ -35,21 +35,6 @@
 /* How much of a run this carries, and how much it says it will. */
 #define BUF_BYTES 0x108
 #define BUF_ROOM  0xfe
-
-#define BEFORE (-1)
-#define SAME   0
-#define AFTER  1
-
-/* A prefix sorts before the longer key; only complete keys match. */
-static int32_t scomp(const uint8_t *want, const uint8_t *at)
-{
-    if (*want != *at)
-        return *want < *at ? BEFORE : AFTER;
-    if (*want == 0)
-        return SAME;
-    int comparison = strcmp((const char *)want + 1, (const char *)at + 1);
-    return (comparison > 0) - (comparison < 0);
-}
 
 /* Pull the run between two nodes out flat, one field's worth at a time.
    Stops at the end of the spine, at the far node, or when the buffer holds
@@ -93,47 +78,6 @@ static int32_t extract(delta_state *d, int32_t l, int32_t r, uint8_t field,
     return 1;
 }
 
-/* The same over an index of offsets, which needs no backing up. What comes
-   back is where the entry's value starts, just past its key. */
-int32_t bs2(const int16_t *index, const uint8_t *store, int32_t count,
-            const uint8_t *want, const uint8_t **out)
-{
-    int32_t lo = 0;
-    int32_t hi = count - 1;
-    int32_t found = 0;
-
-    for (;;) {
-        int16_t off;
-        int32_t mid;
-        int32_t r;
-
-        if (hi < lo)
-            break;
-
-        mid = (hi + lo) >> 1;
-        memcpy(&off, (const char *)index + mid * 2, 2);
-
-        r = scomp(want, store + off);
-        if (r == BEFORE) {
-            hi = mid - 1;
-        } else if (r == SAME) {
-            *out = store + off;
-            do {
-                (*out)++;
-            } while (**out != 0);
-            (*out)++;
-            found = 1;
-        } else if (r == AFTER) {
-            lo = mid + 1;
-        }
-
-        if (found)
-            break;
-    }
-
-    return found;
-}
-
 /* Is the run between the two registers one of this set's entries? Only a
    field that compares as the narrowest kind is searched this way. */
 int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
@@ -156,7 +100,6 @@ const uint8_t *actdlookup(delta_state *d, int32_t l, int32_t r,
                           const void *entry)
 {
     uint8_t        buf[BUF_BYTES];
-    const uint8_t *value = 0;
 
     if (vstmtbl[E_STMT(entry)].fields->kind != -1)
         return 0;
@@ -164,10 +107,10 @@ const uint8_t *actdlookup(delta_state *d, int32_t l, int32_t r,
     if (!extract(d, l, r, E_STMT(entry), buf, BUF_ROOM, E_WIDTH(entry)))
         return 0;
 
-    if (!bs2((const int16_t *)E_STORE(entry),
-             E_STORE(entry) + E_ACTN(entry) * 2,
-             E_ACTN(entry), buf, &value))
+    int32_t count = E_ACTN(entry);
+    if (count <= 0)
         return 0;
-
-    return value;
+    const uint8_t *index = E_STORE(entry);
+    return reloq_indexed_dict_find(index, index + (size_t)count * 2,
+                                   (size_t)count, buf);
 }

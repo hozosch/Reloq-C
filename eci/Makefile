@@ -39,6 +39,7 @@ RULES61_SOURCES += ../include/reloq_voice_controls.h
 RULES61_SOURCES += ../include/reloq_inline_tags.h
 RULES61_SOURCES += ../include/reloq_state_names.h
 RULES61_SOURCES += ../include/reloq_packed_set.h
+RULES61_SOURCES += ../include/reloq_indexed_dict.h
 RULES61_SOURCES += ../src/reloq_orthography.c ../include/reloq_orthography.h
 RULES61_SOURCES += ../src/reloq_german_word_edges.c ../include/reloq_german_word_edges.h
 RULES61_SOURCES += ../vendor/openevv61/src/reloq61_german_alphabet.inc
