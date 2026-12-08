@@ -176,7 +176,8 @@ def main():
             engine, previous = open_engine(args.library), open_engine(args.previous)
             try:
                 engine.set_dictionary_path(merged); previous.set_dictionary_path(merged)
-                for text in ('Boston, MA 02108', '"Boston, MA 02108"',
+                for text in ('Boston, MA 02108', '"Boston, MA 02108"', '"Boston, MA"',
+                             '„Boston, MA“', "'Boston, MA'", '«Boston, MA»',
                              'quote Boston, MA quote', 'MA card'):
                     assert render(engine, [text]) == render(previous, [text]), (value, text, 'personal override')
                     checks += 1

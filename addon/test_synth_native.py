@@ -568,6 +568,35 @@ def main():
                              '"Boston, MA 02108"', '"Boston, MA"')
                 with_community = {(level, text): run([text], level=level)
                                   for level in (0, 100, 200) for text in addresses}
+                # NVDA sometimes removes the opening mark and preserves the
+                # closing one. Exercise its real processor, not just ECI input.
+                for locale in ('en_US', 'en_GB'):
+                    driver.language = locale
+                    for level in (0, 100, 200, 300):
+                        for opening, closing in (('"', '"'), ('„', '“'), ('“', '”'),
+                                                 ("'", "'"), ('‘', '’'), ('‚', '‘'), ('«', '»')):
+                            for source, target in (('Boston, MA', 'Boston, Massachusetts'),
+                                                   ('Sacramento, CA', 'Sacramento, California')):
+                                actual, expected = opening + source + closing, opening + target + closing
+                                processed = api.processText(locale, expected, level).rstrip()
+                                if closing in ("'", '‘', '’') and processed.endswith(closing):
+                                    # NVDA left a raw quote which the native
+                                    # parser would otherwise treat as a possessive.
+                                    expected = opening + target
+                                assert run([actual], level=level) == run([expected], level=level), (locale, level, actual, 'community quoted address')
+                                report['checks'] += 1
+                driver.language = 'en_US'
+                # Exercise the actual example block, including NVDA text
+                # fragments and an index at the state boundary.
+                prefix = 'Austin, TX 78701\nBoston, MA\n"Austin, TX 78701"\n'
+                for level in (0, 100, 200, 300):
+                    for actual, expected in (
+                        ([prefix + '„Boston, MA“'], [prefix + '„Boston, Massachusetts“']),
+                        (['„Boston, ', commands.IndexCommand(42), 'MA“'],
+                         ['„Boston, ', commands.IndexCommand(42), 'Massachusetts“']),
+                    ):
+                        assert run(actual, level=level) == run(expected, level=level), (level, actual, 'NVDA example block')
+                        report['checks'] += 1
                 ready, completed = threading.Event(), []
                 driver.configure_dictionaries([], False,
                     lambda error, details: (completed.append((error, details)), ready.set()))
@@ -589,8 +618,9 @@ def main():
                         lambda error, details: (completed.append((error, details)), ready.set()))
                     assert ready.wait(20) and completed and completed[0][0] is None, completed
                     assert run(['Boston, MA 02108']) != with_community[(0, 'Boston, MA 02108')]
+                    assert run(['"Boston, MA"']) != with_community[(0, '"Boston, MA"')]
                     assert run(['Sacramento, CA 95814']) == with_community[(0, 'Sacramento, CA 95814')]
-                    report['checks'] += 2
+                    report['checks'] += 3
                     ready, completed = threading.Event(), []
                     driver.configure_dictionaries([], False,
                         lambda error, details: (completed.append((error, details)), ready.set()))

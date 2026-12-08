@@ -64,6 +64,23 @@ def main():
                         actual = opening + source + closing
                         assert render(engine, [actual]) == render(old, [source]), (hex(dialect), tags, actual, 'address')
                         checks += 1
+                    for source, expected in (('Boston, MA', 'Boston, Massachusetts'),
+                                             ('Sacramento, CA', 'Sacramento, California'),
+                                             ('Sioux City, IA', 'Sioux City, Iowa')):
+                        # A closing single quote must not turn the expanded
+                        # state into a possessive in the native grammar.
+                        target_closing = '' if closing in ("'", '‘', '’') else closing
+                        actual, target = opening + source + closing, opening + expected + target_closing
+                        assert engine._phonemes_for_probe(actual) == engine._phonemes_for_probe(target), (hex(dialect), tags, actual, 'quoted state')
+                        assert render(engine, [actual]) == render(engine, [target]), (hex(dialect), tags, actual, 'quoted state')
+                        checks += 2
+                # NVDA can remove an opening apostrophe while preserving the
+                # closing one, so this must work without a paired opener.
+                for closing in ("'", '’', '»'):
+                    target_closing = '' if closing in ("'", '’') else closing
+                    source, target = 'Boston, MA' + closing, 'Boston, Massachusetts' + target_closing
+                    assert render(engine, [source]) == render(engine, [target]), (hex(dialect), tags, source, 'unpaired closing quote')
+                    checks += 1
                 # Neither enclosing punctuation nor intervening punctuation
                 # should erase the adjacent name, number or unit context.
                 for source, expected in (

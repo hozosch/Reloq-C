@@ -1108,6 +1108,22 @@ static size_t context_next(const unsigned char *a,size_t n,size_t at,int utf8)
     }
     return at;
 }
+/* NVDA can suppress an opening quote while leaving its closing counterpart.
+ * Detect the remaining boundary without requiring both marks to survive. */
+static size_t context_enclosure_after(const unsigned char *a,size_t n,size_t at,int utf8,
+    size_t *quote_at,uint32_t *quote)
+{
+    while(at<n) {
+        uint32_t cp=0;size_t next=wordseg_character(a,n,at,utf8,&cp);
+        if(next<=at)return 0;
+        if(cp==' '||cp=='\t'||cp=='\r'||cp=='\n'||cp==0xa0||cp==0x202f||cp==0x2009) {
+            at=next;continue;
+        }
+        if(!context_enclosure(cp))return 0;
+        *quote_at=at;*quote=cp;return next;
+    }
+    return 0;
+}
 static size_t context_previous(const unsigned char *a,size_t at,int utf8)
 {
     while(at) {
@@ -1455,7 +1471,13 @@ static int context_address_quote_input(unsigned char **text,size_t **source,size
                     (state+2==close||!context_ascii_word(a[state+2]))&&
                     (context_state(a+state,6,1)||(a[state]=='O'&&a[state+1]=='K')))state_end=state+2;
             if(!state_end)continue;
-            if(context_state_location(a,close,state,state_end,1,0))address=1;
+            if(context_state_location(a,close,state,state_end,1,0)) {
+                int bare=state_end==close&&state_end==state+2;
+                int own=bare&&context_protected_impl(a,map,n,state,state_end,marks,options,1,0,disabled,
+                    reloq61_dictionary_context_community(options.dictionary)&&
+                    !reloq61_dictionary_context_personal(options.dictionary,a[state],a[state+1]));
+                if(!bare||own)address=1;
+            }
         }
         if(!tagged&&address&&close>i+1&&!context_space(a[close-1])&&a[close-1]!=0xa0&&
            !context_protected(a,map,n,i,close+1,marks,options,1,0,disabled)) {
@@ -1588,17 +1610,30 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
                 i=after;continue;
             }
         }
-        /* When NVDA announces a closing quote as a word, the native grammar
-         * no longer sees a terminal address boundary. Preserve that boundary
-         * without removing the spoken symbol or overriding caller entries. */
+        /* A raw or spoken closing enclosure may be attached to a state code
+         * before the provider's address grammar runs. Preserve that boundary
+         * without removing the symbol or overriding personal entries. */
         if(english&&!disabled&&end-i==2&&a[i]>='A'&&a[i]<='Z'&&a[i+1]>='A'&&a[i+1]<='Z') {
             const char *name=reloq_state_name(a+i);
             size_t next=context_next(a,n,end,utf8);
-            if(name&&context_spoken_quote_end(a,n,i,next)>next&&
+            size_t quote_at=0;uint32_t quote=0;
+            size_t enclosure_end=context_enclosure_after(a,n,end,utf8,&quote_at,&quote);
+            if(name&&(context_spoken_quote_end(a,n,i,next)>next||enclosure_end)&&
                context_state_location(a,n,i,end,1,utf8)&&
-               !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)) {
-                if(context_replace(&b,a,map,&copied,i,end,(const unsigned char *)name,strlen(name)))goto fail;
-                i=end;continue;
+               !context_protected_impl(a,map,n,i,end,marks,options,english,utf8,disabled,
+                   reloq61_dictionary_context_community(options.dictionary)&&
+                   !reloq61_dictionary_context_personal(options.dictionary,a[i],a[i+1]))) {
+                /* An attached single closing quote is otherwise parsed as
+                 * a possessive on the expanded state name. At spoken-symbol
+                 * levels the host already supplies its name separately. */
+                size_t after=end;
+                if(quote_at==end&&(quote=='\''||quote==0x2018||quote==0x2019||
+                   quote==0x201a||quote==0x201b)&&
+                   !wordseg_mark_inside(marks,map[i],map[enclosure_end])&&
+                   (!options.protected_text||map[end]>=options.protected_length||
+                    !options.protected_text[map[end]]))after=enclosure_end;
+                if(context_replace(&b,a,map,&copied,i,after,(const unsigned char *)name,strlen(name)))goto fail;
+                i=after;continue;
             }
         }
         /* Word segmentation may have separated a formula's initial ASCII
