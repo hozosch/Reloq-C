@@ -56,7 +56,7 @@ def main():
             assert current._phonemes_for_probe(explicit) == previous._phonemes_for_probe(explicit)
             checks += 1
         current.set_parameter(PROCESS_TAGS, 1); previous.set_parameter(PROCESS_TAGS, 1)
-        for rate in (0, 3, 2, 6):
+        for rate in (0, 1, 3, 2, 4, 5, 6):
             for speed in (50, 90):
                 for e in (current, previous):
                     e.set_parameter(SAMPLE_RATE, rate); e.set_parameter(NATIVE_SPEED, speed)
@@ -65,6 +65,11 @@ def main():
                     original, _ = render(previous, [text, EciIndex(17)])
                     assert fixed and fixed != original and marks == [(17, len(fixed))], (rate, speed, text)
                     checks += 1
+                # The engine's existing explicit ER phoneme is an independent
+                # sound reference, including its timing and transitions.
+                assert render(current, ['Orchester', EciIndex(17)]) == \
+                       render(current, ['`[.0Or.1kE.0stR]', EciIndex(17)]), (rate, speed, 'native ER sound')
+                checks += 1
                 assert render(current, ['Fenster']) == render(previous, ['Fenster'])
                 checks += 1
         for e in (current, previous): e.set_parameter(SAMPLE_RATE, 3); e.set_parameter(NATIVE_SPEED, 50)
