@@ -154,4 +154,6 @@
     <string name="settings_export_done">Settings saved.</string>
     <string name="settings_import_done">Settings restored.</string>
     <string name="settings_file_error">Could not read or write the settings file.</string>
+    <string name="release_notes">Release notes</string>
+    <string name="no_release_notes">No release notes are available.</string>
 </resources>

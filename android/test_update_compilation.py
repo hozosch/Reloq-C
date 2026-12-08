@@ -18,7 +18,7 @@ def main():
     args = parser.parse_args()
     folder = ROOT / 'android/java/org/reloq/tts'
     sources = [folder / (name + '.java') for name in
-               ('UpdateData', 'UpdateClient', 'UpdateActivity', 'UpdateJob', 'UpdateScheduler')]
+               ('UpdateData', 'UpdateClient', 'UpdateActivity', 'UpdateOffer', 'UpdateJob', 'UpdateScheduler')]
     with tempfile.TemporaryDirectory(prefix='reloq-android-update-') as temp:
         root = Path(temp)
         generate(root / 'generated')

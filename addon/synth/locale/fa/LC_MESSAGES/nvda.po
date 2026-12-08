@@ -513,3 +513,9 @@ msgstr "زمان گذار فرکانس پایه به میلی‌ثانیه (۰ �
 
 msgid "Pitch decline (%)"
 msgstr "کاهش زیر و بمی صدا (%)"
+
+msgid "Release notes"
+msgstr "یادداشت‌های انتشار"
+
+msgid "No release notes are available."
+msgstr "یادداشت انتشاری موجود نیست."

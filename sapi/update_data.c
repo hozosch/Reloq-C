@@ -108,6 +108,73 @@ next:   at=line_end<used?line_end+1:used;
     }
     free(body);return found;
 }
+
+static unsigned hex_digit(unsigned char c)
+{return (unsigned)(isdigit(c)?c-'0':tolower(c)-'a'+10);}
+
+/* Decode the already validated JSON string, including escaped Unicode and
+ * surrogate pairs. The decoded text is at most as long as its JSON spelling. */
+static char *notes_text(const struct parser *p,int token)
+{
+    if(token<0||p->t[token].kind!='"')return NULL;
+    size_t begin=p->t[token].begin+1,end=p->t[token].end-1,used=0;
+    char *text=malloc(end-begin+1);if(!text)return NULL;
+    for(size_t i=begin;i<end;++i) {
+        unsigned value=(unsigned char)p->s[i];
+        if(value=='\\') {
+            value=(unsigned char)p->s[++i];
+            if(value=='n')value='\n';else if(value=='r')value='\r';
+            else if(value=='t')value='\t';else if(value=='b')value='\b';else if(value=='f')value='\f';
+            else if(value=='u') {
+                value=0;for(int k=0;k<4;++k)value=value*16+hex_digit((unsigned char)p->s[++i]);
+                if(value>=0xd800&&value<=0xdbff) {
+                    if(i+6>=end||p->s[i+1]!='\\'||p->s[i+2]!='u'){free(text);return NULL;}
+                    i+=2;unsigned low=0;for(int k=0;k<4;++k)low=low*16+hex_digit((unsigned char)p->s[++i]);
+                    if(low<0xdc00||low>0xdfff){free(text);return NULL;}
+                    value=0x10000+((value-0xd800)<<10)+(low-0xdc00);
+                } else if(value>=0xdc00&&value<=0xdfff){free(text);return NULL;}
+                if(value>=0x10000){text[used++]=(char)(0xf0|(value>>18));text[used++]=(char)(0x80|((value>>12)&63));
+                    text[used++]=(char)(0x80|((value>>6)&63));text[used++]=(char)(0x80|(value&63));continue;}
+                if(value>=0x800){text[used++]=(char)(0xe0|(value>>12));text[used++]=(char)(0x80|((value>>6)&63));
+                    text[used++]=(char)(0x80|(value&63));continue;}
+                if(value>=0x80){text[used++]=(char)(0xc0|(value>>6));text[used++]=(char)(0x80|(value&63));continue;}
+            }
+        }
+        if(value=='\r'){if(i+1<end&&p->s[i+1]=='\\'&&i+2<end&&p->s[i+2]=='n')i+=2;value='\n';}
+        if(value>=32||value=='\n'||value=='\t')text[used++]=(char)value;
+    }
+    text[used]=0;
+    /* HTML comments include the invisible ReLoq build marker. */
+    char *read=text,*write=text;int line_start=1;
+    while(*read) {
+        if(!strncmp(read,"<!--",4)){char *stop=strstr(read+4,"-->");if(stop){read=stop+3;continue;}}
+        if(line_start) {
+            char *heading=read;int spaces=0;
+            while((*heading==' '||*heading=='\t')&&spaces<3){++heading;++spaces;}
+            char *marks=heading;while(*heading=='#'&&heading-marks<6)++heading;
+            if(heading>marks&&(*heading==' '||*heading=='\t')) {
+                while(*heading==' '||*heading=='\t')++heading;read=heading;
+            }
+        }
+        *write++=*read;line_start=*read=='\n';++read;
+    }
+    *write=0;
+    while(write>text&&isspace((unsigned char)write[-1]))*--write=0;
+    char *start=text;while(*start&&isspace((unsigned char)*start))++start;
+    if(start!=text)memmove(text,start,strlen(start)+1);
+    return text;
+}
+
+static int append_notes(char *out,size_t cap,size_t *used,const char *text)
+{
+    size_t n=strlen(text),left=cap-*used-1;
+    if(n<=left){memcpy(out+*used,text,n+1);*used+=n;return 1;}
+    size_t take=left>4?left-4:0;
+    while(take&&((unsigned char)text[take]&0xc0)==0x80)--take;
+    memcpy(out+*used,text,take);*used+=take;
+    if(cap-*used>4){memcpy(out+*used,"\n...",4);*used+=4;}
+    out[*used]=0;return 0;
+}
 static int uint_field(const struct parser *p,int i,uint32_t *out)
 {
     if(i<0)return 0;size_t n=p->t[i].end-p->t[i].begin;if(!n||n>10)return 0;
@@ -123,35 +190,90 @@ static int trusted_url(const char *url,const char *name)
     if(p==tag||*p++!='/'||(p-tag==2&&tag[0]=='.')||(p-tag==3&&tag[0]=='.'&&tag[1]=='.'))return 0;
     return !strcmp(p,name);
 }
+static int parse_release(const struct parser *p,int root,const unsigned current[3],
+    uint64_t installed_epoch,int list,struct reloq_update *out,int *body_token)
+{
+    int draft=field(p,root,"draft"),pre=field(p,root,"prerelease"),assets=field(p,root,"assets");
+    if(draft<0||pre<0||assets<0||p->t[assets].kind!='[')return -1;
+    int draft_false=p->t[draft].end-p->t[draft].begin==5&&!memcmp(p->s+p->t[draft].begin,"false",5);
+    int pre_false=p->t[pre].end-p->t[pre].begin==5&&!memcmp(p->s+p->t[pre].begin,"false",5);
+    int draft_true=p->t[draft].end-p->t[draft].begin==4&&!memcmp(p->s+p->t[draft].begin,"true",4);
+    int pre_true=p->t[pre].end-p->t[pre].begin==4&&!memcmp(p->s+p->t[pre].begin,"true",4);
+    if(!draft_false||!pre_false)return list&&(draft_true||pre_true)?0:-1;
+    int body=field(p,root,"body");if(body==-2)return -1;
+    *body_token=body;uint64_t build_epoch=release_epoch(p,body);
+    int result=0;
+    for(int i=assets+1;i<p->t[assets].next;i=p->t[i].next){char name[96];
+        int f=field(p,i,"name");if(f==-2)return -1;if(!copy_string(p,f,name,sizeof name))continue;
+        const char *prefix="reloq-c-sapi5-";if(strncmp(name,prefix,strlen(prefix)))continue;
+        unsigned candidate[3];const char *finish;if(!version(name+strlen(prefix),candidate,&finish)||strcmp(finish,"-setup.exe"))continue;
+        if(!newer(candidate,current)&&!(same_version(candidate,current)&&installed_epoch&&build_epoch>installed_epoch))continue;
+        struct reloq_update next={0};char digest[72];int u=field(p,i,"browser_download_url"),s=field(p,i,"size"),d=field(p,i,"digest");
+        next.build_epoch=build_epoch;
+        if(!copy_string(p,u,next.url,sizeof next.url)||!trusted_url(next.url,name)||
+           !uint_field(p,s,&next.size)||!copy_string(p,d,digest,sizeof digest)||
+           strlen(digest)!=71||strncmp(digest,"sha256:",7))return -1;
+        for(int k=0;k<64;++k){unsigned char c=digest[k+7];if(!isxdigit(c))return -1;
+            next.sha256[k]=(char)tolower(c);}
+        memcpy(next.name,name,strlen(name)+1);
+        size_t n=(size_t)(finish-(name+strlen(prefix)));memcpy(next.version,name+strlen(prefix),n);next.version[n]=0;
+        if(result==0){*out=next;result=1;}else {unsigned best[3];const char *b;version(out->version,best,&b);
+            if(newer(candidate,best)||(same_version(candidate,best)&&build_epoch>out->build_epoch))*out=next;}
+    }
+    return result;
+}
+
+struct release_record {char version[48];unsigned number[3];uint64_t epoch;char *notes;};
+static int compare_records(const void *left,const void *right)
+{
+    const struct release_record *a=left,*b=right;
+    if(newer(a->number,b->number))return -1;if(newer(b->number,a->number))return 1;
+    return a->epoch>b->epoch?-1:a->epoch<b->epoch?1:0;
+}
+
 int reloq_update_parse_revision(const char *json,size_t length,const char *installed,
     uint64_t installed_epoch,struct reloq_update *out)
 {
     if(!json||!out||!installed||length>2*1024*1024)return -1;
     unsigned current[3];const char *end;if(!version(installed,current,&end)||*end)return -1;
     struct parser p={.s=json,.n=length,.cap=100000};p.t=calloc((size_t)p.cap,sizeof *p.t);if(!p.t)return -1;
-    int root=value(&p,0),result=-1;ws(&p);if(root<0||p.pos!=length||p.t[root].kind!='{')goto done;
-    int draft=field(&p,root,"draft"),pre=field(&p,root,"prerelease"),assets=field(&p,root,"assets");
-    if(draft<0||pre<0||assets<0||p.t[assets].kind!='['||p.t[draft].end-p.t[draft].begin!=5||
-       p.t[pre].end-p.t[pre].begin!=5||memcmp(json+p.t[draft].begin,"false",5)||memcmp(json+p.t[pre].begin,"false",5))goto done;
-    int body=field(&p,root,"body");if(body==-2)goto done;
-    uint64_t build_epoch=release_epoch(&p,body);
-    result=0;
-    for(int i=assets+1;i<p.t[assets].next;i=p.t[i].next){char name[96];
-        int f=field(&p,i,"name");if(f==-2){result=-1;break;}if(!copy_string(&p,f,name,sizeof name))continue;
-        const char *prefix="reloq-c-sapi5-";if(strncmp(name,prefix,strlen(prefix)))continue;
-        unsigned candidate[3];const char *finish;if(!version(name+strlen(prefix),candidate,&finish)||strcmp(finish,"-setup.exe"))continue;
-        if(!newer(candidate,current)&&!(same_version(candidate,current)&&installed_epoch&&build_epoch>installed_epoch))continue;
-        struct reloq_update next={0};char digest[72];int u=field(&p,i,"browser_download_url"),s=field(&p,i,"size"),d=field(&p,i,"digest");
-        next.build_epoch=build_epoch;
-        if(!copy_string(&p,u,next.url,sizeof next.url)||!trusted_url(next.url,name)||
-           !uint_field(&p,s,&next.size)||!copy_string(&p,d,digest,sizeof digest)||
-           strlen(digest)!=71||strncmp(digest,"sha256:",7)){result=-1;break;}
-        for(int k=0;k<64;++k){unsigned char c=digest[k+7];if(!isxdigit(c)){result=-1;break;}
-            next.sha256[k]=(char)tolower(c);}if(result<0)break;
-        memcpy(next.name,name,strlen(name)+1);
-        size_t n=(size_t)(finish-(name+strlen(prefix)));memcpy(next.version,name+strlen(prefix),n);next.version[n]=0;
-        if(result==0){*out=next;result=1;}else {unsigned best[3];const char *b;version(out->version,best,&b);if(newer(candidate,best))*out=next;}
+    int root=value(&p,0),result=-1;ws(&p);
+    if(root<0||p.pos!=length||(p.t[root].kind!='{'&&p.t[root].kind!='['))goto done;
+    int list=p.t[root].kind=='[',count=0;
+    for(int i=list?root+1:root;i<(list?p.t[root].next:root+1);i=list?p.t[i].next:root+1)++count;
+    struct release_record *records=calloc((size_t)(count?count:1),sizeof *records);
+    struct reloq_update *next=calloc(1,sizeof *next);if(!records||!next){free(records);free(next);goto done;}
+    int used=0;result=0;
+    for(int i=list?root+1:root;i<(list?p.t[root].next:root+1);i=list?p.t[i].next:root+1) {
+        int body=-1;memset(next,0,sizeof *next);
+        int found=parse_release(&p,i,current,installed_epoch,list,next,&body);
+        if(found<0){result=-1;break;}if(!found)continue;
+        struct release_record *record=records+used++;const char *finish;
+        memcpy(record->version,next->version,sizeof record->version);
+        version(record->version,record->number,&finish);record->epoch=next->build_epoch;
+        record->notes=notes_text(&p,body);
+        if(!result){*out=*next;result=1;}else {unsigned best[3];version(out->version,best,&finish);
+            if(newer(record->number,best)||(same_version(record->number,best)&&record->epoch>out->build_epoch))*out=*next;}
     }
+    if(result==1) {
+        qsort(records,(size_t)used,sizeof *records,compare_records);
+        int note_count=0;const char *previous=NULL;
+        for(int i=0;i<used;++i){struct release_record *r=records+i;
+            if(previous&&!strcmp(previous,r->version))continue;previous=r->version;
+            if(r->notes&&*r->notes)++note_count;}
+        size_t length_used=0;previous=NULL;out->release_notes[0]=0;
+        for(int i=0;i<used;++i){struct release_record *r=records+i;
+            if(previous&&!strcmp(previous,r->version))continue;previous=r->version;
+            if(!r->notes||!*r->notes)continue;
+            if(length_used&&!append_notes(out->release_notes,sizeof out->release_notes,&length_used,"\n\n"))break;
+            if(note_count!=1||strcmp(r->version,out->version)) {
+                if(!append_notes(out->release_notes,sizeof out->release_notes,&length_used,r->version)||
+                   !append_notes(out->release_notes,sizeof out->release_notes,&length_used,"\n"))break;
+            }
+            if(!append_notes(out->release_notes,sizeof out->release_notes,&length_used,r->notes))break;
+        }
+    }
+    for(int i=0;i<used;++i)free(records[i].notes);free(records);free(next);
 done:free(p.t);return result;
 }
 

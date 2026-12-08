@@ -55,3 +55,50 @@ finally:
             try:winreg.DeleteValue(key,'AutomaticUpdates')
             except FileNotFoundError:pass
         else:winreg.SetValueEx(key,'AutomaticUpdates',0,old_type,old)
+
+# Exercise the same native offer used by manual and automatic checks without
+# making a network request or launching an installer.
+test_exe=args.directory.resolve()/'Test-Update.exe';assert test_exe.is_file()
+class GuiThreadInfo(ctypes.Structure):
+    _fields_=[('cbSize',wintypes.DWORD),('flags',wintypes.DWORD),('hwndActive',wintypes.HWND),
+              ('hwndFocus',wintypes.HWND),('hwndCapture',wintypes.HWND),('hwndMenuOwner',wintypes.HWND),
+              ('hwndMoveSize',wintypes.HWND),('hwndCaret',wintypes.HWND),('rcCaret',wintypes.RECT)]
+user32.GetGUIThreadInfo.argtypes=[wintypes.DWORD,ctypes.POINTER(GuiThreadInfo)]
+user32.GetGUIThreadInfo.restype=wintypes.BOOL
+user32.GetWindowTextLengthW.argtypes=[wintypes.HWND];user32.GetWindowTextLengthW.restype=ctypes.c_int
+user32.GetWindowTextW.argtypes=[wintypes.HWND,wintypes.LPWSTR,ctypes.c_int]
+user32.GetWindowLongW.argtypes=[wintypes.HWND,ctypes.c_int];user32.GetWindowLongW.restype=ctypes.c_long
+def text_of(handle):
+    buffer=ctypes.create_unicode_buffer(user32.GetWindowTextLengthW(handle)+1)
+    user32.GetWindowTextW(handle,buffer,len(buffer));return buffer.value
+
+for accept in (False,True):
+    proc=subprocess.Popen([str(test_exe),'--test-offer'])
+    try:
+        end=time.monotonic()+15;window=None
+        while time.monotonic()<end and not window:
+            found=[]
+            @callback
+            def visit_offer(handle,unused):
+                pid=wintypes.DWORD();user32.GetWindowThreadProcessId(handle,ctypes.byref(pid))
+                if pid.value==proc.pid and user32.GetDlgItem(handle,400):found.append(handle)
+                return True
+            user32.EnumWindows(visit_offer,0)
+            if found:window=found[0]
+            elif proc.poll() is not None:raise AssertionError('Update offer exited early')
+            else:time.sleep(.05)
+        assert window,'Update offer did not open'
+        notes=user32.GetDlgItem(window,400);label=user32.GetDlgItem(window,401)
+        install=user32.GetDlgItem(window,1);cancel=user32.GetDlgItem(window,2)
+        assert notes and label and install and cancel
+        assert text_of(label) and text_of(install) and '99.0.0' in text_of(window)
+        assert 'First change.' in text_of(notes) and 'Second change.' in text_of(notes)
+        assert user32.GetWindowLongW(notes,-16)&0x800, 'Release notes must be read-only'
+        pid=wintypes.DWORD();thread=user32.GetWindowThreadProcessId(window,ctypes.byref(pid))
+        info=GuiThreadInfo();info.cbSize=ctypes.sizeof(info)
+        assert user32.GetGUIThreadInfo(thread,ctypes.byref(info)) and info.hwndFocus==install, 'Install button did not receive focus'
+        user32.PostMessageW(window,0x0111,1 if accept else 2,0)
+        assert proc.wait(timeout=10)==(0 if accept else 7)
+    finally:
+        if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
+print('SAPI update offer: notes, button focus, accept and postpone passed')

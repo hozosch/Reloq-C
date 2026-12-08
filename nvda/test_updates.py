@@ -90,6 +90,31 @@ class Updates(unittest.TestCase):
         self.assertIsNone(select(feed('1.0.2'), '1.1.0-rc1'))
         self.assertEqual(select(feed('1.1.0'), '1.1.0-rc1').version, '1.1.0')
 
+    def test_release_notes_cover_skipped_versions_and_hide_build_markers(self):
+        def release(number, body, **kwargs):
+            name = f'reloq-c-synth-x64-{number}.nvda-addon'
+            asset = {**self.asset, 'name': name, 'browser_download_url':
+                     f'https://github.com/hozosch/Reloq-C/releases/download/v{number}/{name}'}
+            return {'assets': [asset], 'body': body, **kwargs}
+        feed = [release('0.2.197', '# ReLoq C 0.2.197\r\n\r\nNewest fixes.\r\n<!-- ReLoq-C build:1700000600 -->'),
+                release('0.2.196', '# ReLoq C 0.2.196\n\nEarlier changes.'),
+                release('0.2.195', 'Already installed.'),
+                release('0.2.198', 'Not published.', draft=True)]
+        update = select(feed, '0.2.195')
+        self.assertEqual(update.version, '0.2.197')
+        self.assertIn('Newest fixes.', update.release_notes)
+        self.assertIn('Earlier changes.', update.release_notes)
+        self.assertNotIn('Already installed.', update.release_notes)
+        self.assertNotIn('Not published.', update.release_notes)
+        self.assertNotIn('ReLoq-C build:', update.release_notes)
+        self.assertLess(update.release_notes.index('Newest fixes.'), update.release_notes.index('Earlier changes.'))
+        self.assertEqual(select(feed, '0.2.196').release_notes, 'ReLoq C 0.2.197\n\nNewest fixes.')
+        self.assertEqual(select([release('0.2.197', None)], '0.2.196').release_notes, '')
+        self.assertEqual(select([release('0.2.197', '<!-- hidden -->')], '0.2.196').release_notes, '')
+        with tempfile.TemporaryDirectory() as folder:
+            path = download(update, folder, fetch=lambda *a, **kw: io.BytesIO(self.bytes))
+            self.assertEqual(path.read_bytes(), self.bytes)
+
     def test_metadata_rejects_wrong_source_or_missing_integrity(self):
         for values in [dict(digest=None), dict(digest='sha1:' + '0'*40), dict(size=0),
                        dict(size=130*1024*1024), dict(size=True),
@@ -245,7 +270,7 @@ class Updates(unittest.TestCase):
                 environment = dict(SettingsPanel=object, _=lambda s: s, weakref=weakref, tempfile=tempfile,
                     threading=types.SimpleNamespace(Thread=Thread), addonHandler=types.SimpleNamespace(AddonBundle=bundle),
                     wx=types.SimpleNamespace(CallAfter=lambda fn, *args: pending.append((fn, args))),
-                    ui=types.SimpleNamespace(message=lambda s: None))
+                    ui=types.SimpleNamespace(message=lambda s: None), show_update_dialog=lambda parent, update: False)
                 exec(compile(ast.Module(body=[panel_code], type_ignores=[]), str(source), 'exec'), environment)
                 panel = environment['EloquenceSettingsPanel']()
                 panel.package_update = None; panel.package_pending = False; panel.closing = False
@@ -283,7 +308,7 @@ class Updates(unittest.TestCase):
                 data=output.getvalue()
                 asset={**self.asset,'size':len(data),'digest':'sha256:'+hashlib.sha256(data).hexdigest()}
                 candidate=select([{'assets':[asset]}],'0.2.196')
-                installed=[];messages=[];paths=[];prompts=[];pending=[]
+                installed=[];messages=[];offers=[];paths=[];prompts=[];pending=[]
                 def transfer(update,folder):
                     path=download(update,folder,fetch=lambda *a,**kw:io.BytesIO(data+b'x' if corrupt else data))
                     paths.append(path);return path
@@ -314,7 +339,8 @@ class Updates(unittest.TestCase):
                 environment=dict(globalPluginHandler=types.SimpleNamespace(GlobalPlugin=object),_=lambda s:s,
                     wx=wx,gui=gui,config=types.SimpleNamespace(conf={'reloqCUpdates':{'automatic':enabled,'lastOffered':''}}),
                     threading=types.SimpleNamespace(Thread=Thread),tempfile=tempfile,
-                    addonHandler=types.SimpleNamespace(AddonBundle=bundle),ui=types.SimpleNamespace(message=lambda s:None))
+                    addonHandler=types.SimpleNamespace(AddonBundle=bundle),ui=types.SimpleNamespace(message=lambda s:None),
+                    show_update_dialog=lambda parent, update, **kw: offers.append((update,kw)) or consent)
                 modules={'synthDrivers':types.ModuleType('synthDrivers'),'synthDrivers.reloqC':adapter,
                          'gui':gui,'gui.addonGui':installer}
                 exec(compile(ast.Module(body=[code],type_ignores=[]),str(source),'exec'),environment)
@@ -328,8 +354,52 @@ class Updates(unittest.TestCase):
                 expected_prompt=consent and not wrong_identity and not corrupt and enabled and outcome in ('success','close_during_install')
                 self.assertEqual(len(prompts),int(expected_prompt))
                 self.assertTrue(all(not path.exists() for path in paths))
-                if enabled:self.assertEqual(sum('available.' in x for x in messages),1)
-                else:self.assertEqual(messages,[])
+                self.assertEqual(len(offers), int(enabled))
+                if enabled:
+                    self.assertIs(offers[0][0], candidate)
+                    self.assertTrue(offers[0][1]['background'])
+
+    def test_manual_update_dialog_accepts_or_defers_without_extra_click(self):
+        source = Path(__file__).resolve().parents[1] / 'addon/synth/globalPlugins/reloqCDictionaries/__init__.py'
+        tree = ast.parse(source.read_text())
+        panel_code = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'EloquenceSettingsPanel')
+        class Control:
+            def Enable(self, value): self.enabled = value
+            def SetLabel(self, value): self.label = value
+        class Thread:
+            def __init__(self, *, target, **kw): self.target = target
+            def start(self): self.target()
+        candidate = replace(select(self.feed, '0.2.196'), release_notes='A useful change.')
+        for answer, close_during_dialog in ((True, False), (False, False), (True, True)):
+            with self.subTest(answer=answer, close=close_during_dialog):
+                calls, pending, offers = [], [], []
+                def dialog(parent, update):
+                    offers.append(update)
+                    parent.closing = close_during_dialog
+                    return answer
+                def transfer(update, folder):
+                    calls.append(update)
+                    raise ValueError('test download')
+                adapter = types.ModuleType('synthDrivers.reloqC')
+                adapter._reloq_updates = types.SimpleNamespace(check=lambda v: candidate, download=transfer)
+                modules = {'synthDrivers': types.ModuleType('synthDrivers'), 'synthDrivers.reloqC': adapter}
+                environment = dict(SettingsPanel=object, _=lambda s: s, weakref=weakref, tempfile=tempfile,
+                    threading=types.SimpleNamespace(Thread=Thread), addonHandler=types.SimpleNamespace(),
+                    wx=types.SimpleNamespace(CallAfter=lambda fn, *args: pending.append((fn, args))),
+                    ui=types.SimpleNamespace(message=lambda s: None), show_update_dialog=dialog)
+                exec(compile(ast.Module(body=[panel_code], type_ignores=[]), str(source), 'exec'), environment)
+                panel = environment['EloquenceSettingsPanel']()
+                panel.package_update = None; panel.package_pending = False; panel.closing = False
+                panel.installed_name = 'reloqC'; panel.installed_version = '0.2.196'
+                panel.package_button = Control(); panel.package_status = Control()
+                with patch.dict(sys.modules, modules):
+                    panel.on_package_update(None)
+                    while pending:
+                        function, args = pending.pop(0)
+                        function(*args)
+                self.assertEqual(offers, [candidate])
+                self.assertEqual(len(calls), int(answer and not close_during_dialog))
+                self.assertEqual(panel.package_update, candidate)
 
 
 if __name__ == '__main__':

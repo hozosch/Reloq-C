@@ -73,7 +73,7 @@ static int check(struct reloq_update *update)
 {
     int result=-1;DWORD used=0;unsigned char *buffer=malloc(CHECK_LIMIT+1);HINTERNET s=session(),c=NULL,r=NULL;
     if(!buffer||!s)goto done;
-    r=request(s,L"https://api.github.com/repos/hozosch/Reloq-C/releases/latest",&c);if(!r)goto done;
+    r=request(s,L"https://api.github.com/repos/hozosch/Reloq-C/releases?per_page=30",&c);if(!r)goto done;
     for(;;){DWORD got=0;if(!WinHttpReadData(r,buffer+used,CHECK_LIMIT+1-used,&got))goto done;
         used+=got;if(used>CHECK_LIMIT)goto done;if(!got)break;}
     result=reloq_update_parse_revision((char *)buffer,used,RELOQ_APP_VERSION,RELOQ_BUILD_EPOCH,update);
@@ -104,6 +104,59 @@ static int verified_download(const struct reloq_update *update,WCHAR path[MAX_PA
     if(hash)CryptDestroyHash(hash);if(provider)CryptReleaseContext(provider,0);
     if(file!=INVALID_HANDLE_VALUE)CloseHandle(file);if(!ok)DeleteFileW(path);return ok;
 }
+
+enum {OFFER_NOTES=400, OFFER_LABEL=401};
+struct offer_data {const WCHAR *notes;WCHAR question[512],title[128];};
+static HWND button(HWND parent,const WCHAR *text,DWORD style,int id,int x,int y,int width);
+static INT_PTR CALLBACK offer_dialog(HWND window,UINT message,WPARAM wp,LPARAM lp)
+{
+    if(message==WM_INITDIALOG) {
+        const struct offer_data *offer=(const struct offer_data *)lp;
+        SetWindowTextW(window,offer->title);
+        RECT frame={0,0,600,390};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(window,GWL_STYLE),FALSE,0);
+        SetWindowPos(window,NULL,0,0,frame.right-frame.left,frame.bottom-frame.top,SWP_NOMOVE|SWP_NOZORDER);
+        HWND message_text=CreateWindowW(L"STATIC",offer->question,WS_CHILD|WS_VISIBLE,
+            12,12,570,40,window,NULL,GetModuleHandleW(NULL),NULL);
+        HWND label=CreateWindowW(L"STATIC",T(UPDATE_NOTES),WS_CHILD|WS_VISIBLE,
+            12,60,570,22,window,(HMENU)(INT_PTR)OFFER_LABEL,GetModuleHandleW(NULL),NULL);
+        HWND notes=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",offer->notes,
+            WS_CHILD|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL|ES_LEFT|ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL,
+            12,84,570,250,window,(HMENU)(INT_PTR)OFFER_NOTES,GetModuleHandleW(NULL),NULL);
+        SendMessageW(message_text,WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);
+        SendMessageW(label,WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);
+        SendMessageW(notes,WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);
+        HWND install=button(window,T(UPDATE_INSTALL),BS_DEFPUSHBUTTON,IDOK,195,348,260);
+        button(window,T(DICT_CANCEL),BS_PUSHBUTTON,IDCANCEL,465,348,116);
+        SetForegroundWindow(window);
+        SetFocus(install);return FALSE;
+    }
+    if(message==WM_CLOSE){EndDialog(window,IDCANCEL);return TRUE;}
+    if(message==WM_COMMAND&&(LOWORD(wp)==IDOK||LOWORD(wp)==IDCANCEL)) {
+        EndDialog(window,LOWORD(wp));return TRUE;
+    }
+    return FALSE;
+}
+static int show_update_offer(HINSTANCE instance,const struct reloq_update *update)
+{
+    WCHAR version[48];if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,update->version,-1,version,48))return IDCANCEL;
+    int count=update->release_notes[0]?MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,update->release_notes,-1,NULL,0):0;
+    WCHAR *raw=count>0?malloc((size_t)count*sizeof *raw):NULL,*converted=NULL;
+    if(raw&&MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,update->release_notes,-1,raw,count)) {
+        size_t lines=0;for(int i=0;i<count-1;++i)if(raw[i]=='\n'&&(i==0||raw[i-1]!='\r'))++lines;
+        converted=malloc(((size_t)count+lines)*sizeof *converted);
+        if(converted){size_t at=0;for(int i=0;i<count;++i){
+            if(raw[i]=='\n'&&(i==0||raw[i-1]!='\r'))converted[at++]='\r';converted[at++]=raw[i];}}
+    }
+    free(raw);
+    struct offer_data offer={.notes=converted?converted:T(UPDATE_NO_NOTES)};
+    swprintf(offer.title,128,L"%ls %ls",T(UPDATE_TITLE),version);
+    swprintf(offer.question,512,T(UPDATE_AVAILABLE),version);
+    struct {DLGTEMPLATE dialog;WORD menu,window_class;WCHAR title[32];} templ={
+        .dialog={.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER,.cx=320,.cy=210},
+        .title=L"ReLoq C updates"};
+    int answer=(int)DialogBoxIndirectParamW(instance,&templ.dialog,NULL,offer_dialog,(LPARAM)&offer);
+    free(converted);return answer;
+}
 /* Return 2 after launching an installer so the background process releases its executable. */
 static int check_once(BOOL interactive,char *offered,size_t offered_size)
 {
@@ -115,13 +168,11 @@ static int check_once(BOOL interactive,char *offered,size_t offered_size)
     else snprintf(identity,sizeof identity,"%s",update.version);
     if(!interactive&&offered&&strcmp(offered,identity)==0)return 0;
     if(offered&&strlen(identity)<offered_size)strcpy(offered,identity);
-    WCHAR version[48],offer[64],question[512];
-    if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,update.version,-1,version,48))return 0;
+    WCHAR offer[64];
     if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,identity,-1,offer,64))return 0;
     if(!interactive&&previously_offered(offer))return 0;
     if(!interactive)remember_offer(offer);
-    swprintf(question,512,T(UPDATE_AVAILABLE),version);
-    if(MessageBoxW(NULL,question,T(UPDATE_TITLE),MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND)!=IDYES)return 0;
+    if(show_update_offer(GetModuleHandleW(NULL),&update)!=IDOK)return 0;
     MessageBoxW(NULL,T(UPDATE_DOWNLOADING),T(UPDATE_TITLE),MB_OK|MB_ICONINFORMATION|MB_SETFOREGROUND);
     WCHAR path[MAX_PATH];
     if(!verified_download(&update,path)){MessageBoxW(NULL,T(UPDATE_FAILED),T(UPDATE_TITLE),MB_OK|MB_ICONERROR|MB_SETFOREGROUND);return 0;}
@@ -163,6 +214,11 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE previous,LPWSTR command,int sho
     (void)previous;(void)show;ui=sapi_ui_for_language(GetUserDefaultUILanguage());
 #ifdef RELOQ_UPDATER_TEST
     int argc=0;LPWSTR *argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+    if(argv&&argc==2&&!wcscmp(argv[1],L"--test-offer")) {
+        struct reloq_update test={0};strcpy(test.version,"99.0.0");
+        strcpy(test.release_notes,"First change.\nSecond change.");LocalFree(argv);
+        return show_update_offer(instance,&test)==IDOK?0:7;
+    }
     if(argv&&argc==5&&!wcscmp(argv[1],L"--test-download")) {
         struct reloq_update test={0};WCHAR *end=NULL;unsigned long size=wcstoul(argv[3],&end,10);
         int valid=end&&!*end&&size>0&&size<=RELOQ_UPDATE_LIMIT&&

@@ -193,6 +193,7 @@ jobs:
           gcc -std=gnu11 -O2 -fno-builtin-memcmp -ffunction-sections -fdata-sections -DEVV_ARENA=1 -DEVV_NO_BYTECODE -DRELOQ61_PARAMETERS_ONLY=1 -Ivendor/openevv61/include -Ivendor/openevv61/src -Ivendor/openevv61/src/delta -Ivendor/openevv61/src/port -Ivendor/openevv61/src/eci/util -Ivendor/openevv61/src/eci/sound -Ivendor/openevv61/src/eci/api -Ivendor/openevv61/src/eci/bridge -Ivendor/openevv61/src/eci/queue -Ivendor/openevv61/src/eci/synth -Iinclude tests/test_delta_comparison.c vendor/openevv61/src/delta/delta.c -Wl,--gc-sections,--wrap=memcmp -o /tmp/test-delta-comparison
           /tmp/test-delta-comparison
           python3 -B nvda/test_updates.py
+          python3 -B sapi/test_update_data.py
           python3 -B nvda/test_eci_dictionary_startup.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_greek_connected.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_greek_characters.py --library eci/libreloq_eci.so
@@ -311,6 +312,7 @@ jobs:
           javac -d /tmp/reloq-update-test android/java/org/reloq/tts/UpdateData.java android/test/UpdateDataTest.java
           java -cp /tmp/reloq-update-test org.reloq.tts.UpdateDataTest
           python3 android/test_auto_updates.py --java-home "$JAVA_HOME"
+          python3 android/test_update_offer.py --java-home "$JAVA_HOME"
       - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
@@ -661,6 +663,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA early startup probe failed' }
           python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin addon/test_nvda_real_dictionary_feedback_plugin.py --work dictionary-feedback-results
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA dictionary feedback probe failed' }
+          foreach ($mode in @('manual-yes','manual-cancel','manual-decline','automatic-no','automatic-decline')) {
+            $env:RELOQ_UPDATE_RESTART_MODE = $mode
+            python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin tools/test_update_restart_real_plugin.py --work "update-$mode-results"
+            if ($LASTEXITCODE -ne 0) { throw "Real NVDA update dialog probe failed: $mode" }
+          }
+          Remove-Item Env:RELOQ_UPDATE_RESTART_MODE
       - name: Verify continuous-reading pauses in real NVDA
         shell: pwsh
         env:

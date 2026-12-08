@@ -4,6 +4,10 @@
 
 Abbreviations are handled more according to their context. For example, “TX” is spelled in “TX card”, while state names are still expanded in addresses such as “Boston, MA”. “approx. 4” is expanded when the abbreviation dictionary is enabled. Quotation marks no longer prevent these rules from working. The German “Orchester” uses the same unstressed final er sound as “Fenster”.
 
+When an add-on update is found, NVDA and Linda show a dialog with release notes. The download and install button has initial focus; the notes can be read in a separate text field.
+
+SAPI5 and Android also show release notes with their update offers. On Android, select an update notification to open the offer and download the APK in the browser.
+
 ## Version 2.4.0
 
 Dictionary loading is faster. Cardinal numbers can be spoken up to 19 digits in all supported languages when recognized as numbers. The German number-onset rule also applies in compounds such as “x64-Zweig”. ARM64 Linux and Linda packages are available alongside x64.
@@ -200,7 +204,7 @@ Edits to selected Eloquence files and files in the dictionary folder are detecte
 
 The first utterance waits until the selected dictionaries have loaded completely. If no valid set is available at startup, an error dialog appears. Check the dictionary settings or temporarily choose another synthesizer.
 
-Under **Add-on updates**, choose **Check for add-on updates** to check published GitHub Releases. If a newer package is available, **Download and install update** checks the download and opens NVDA’s normal installation and confirmation flow. By default, checks also run automatically after NVDA starts and periodically thereafter. You can confirm the download and NVDA installation, or turn automatic checks off here. If no package has been published, the panel says so. **Update dictionaries now** remains independent of package updates.
+Under **Add-on updates**, choose **Check for add-on updates** to check published GitHub Releases. If a newer package is available, a dialog shows the available release notes and focuses **Download and install update**. Choose it to verify the download and open NVDA’s normal installation and confirmation flow, or cancel to postpone the update. By default, checks also run automatically after NVDA starts and periodically thereafter; the same dialog appears for an automatic offer. You can turn automatic checks off here. If no package has been published, the panel says so. **Update dictionaries now** remains independent of package updates.
 
 ## Reporting problems
 

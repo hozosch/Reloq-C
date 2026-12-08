@@ -153,4 +153,6 @@
     <string name="settings_file_error">Asetustiedostoa ei voitu lukea tai kirjoittaa.</string>
     <string name="number_digit_threshold">Lue numerot erikseen tästä määrästä alkaen</string>
     <string name="volume_gain_off">Pois</string>
+    <string name="release_notes">Julkaisutiedot</string>
+    <string name="no_release_notes">Julkaisutietoja ei ole saatavilla.</string>
 </resources>

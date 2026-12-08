@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 class Update(ctypes.Structure):
     _fields_ = [('version',ctypes.c_char*48),('name',ctypes.c_char*96),
                 ('url',ctypes.c_char*512),('sha256',ctypes.c_char*65),('size',ctypes.c_uint32),
-                ('build_epoch',ctypes.c_uint64)]
+                ('build_epoch',ctypes.c_uint64),('release_notes',ctypes.c_char*65536)]
 
 with tempfile.TemporaryDirectory(prefix='reloq-update-test-') as folder:
     libpath = Path(folder)/'update.so'
@@ -52,6 +52,29 @@ with tempfile.TemporaryDirectory(prefix='reloq-update-test-') as folder:
     assert call(data,installed='1.3.1',epoch=1700000002)[0]==0
     result,update=call(data,installed='1.3.1',epoch=1700000000)
     assert result==1 and update.build_epoch==1700000001
+    assert update.release_notes==b'Release notes'
+    releases=[{**feed(asset('1.4.0')),'body':'# ReLoq C 1.4.0\n\nNeu: Fenster 😊.\n'+marker},
+              {**feed(asset('1.3.2')),'body':'Earlier changes.'},
+              {**feed(asset('1.5.0')),'body':'Draft changes.','draft':True},
+              {**feed(asset('1.3.1')),'body':'Already installed.'}]
+    result,update=call(releases,installed='1.3.1')
+    assert result==1 and update.version==b'1.4.0'
+    notes=update.release_notes.decode('utf8')
+    assert 'Neu: Fenster 😊.' in notes and 'Earlier changes.' in notes
+    assert 'Draft changes.' not in notes and 'Already installed.' not in notes and 'ReLoq-C build:' not in notes
+    assert notes.index('Neu: Fenster') < notes.index('Earlier changes.')
+    assert call([{**feed(asset('1.4.0')),'body':None}],installed='1.3.1')[1].release_notes==b''
+    newer_revision={**feed(asset('1.4.0')),'body':'New revision.\n<!-- ReLoq-C build:1700000002 -->'}
+    old_revision={**feed(asset('1.4.0')),'body':'Old revision.\n<!-- ReLoq-C build:1700000001 -->'}
+    result,update=call([old_revision,newer_revision],installed='1.3.1')
+    assert result==1 and update.build_epoch==1700000002 and update.release_notes==b'New revision.'
+    result,update=call([{**feed(asset('1.4.0')),'body':'😊'*40000}],installed='1.3.1')
+    assert result==1 and update.release_notes.decode('utf8').endswith('\n...')
+    result,update=call([{**feed(asset('1.4.0')),'body':'\ud800'}],installed='1.3.1')
+    assert result==1 and update.release_notes==b''
+    assert call([{**feed(asset('1.4.0')),'prerelease':True}],installed='1.3.1')[0]==0
+    assert call([{**feed(asset('1.4.0')),'prerelease':None}],installed='1.3.1')[0]==-1
+    assert call([],installed='1.3.1')[0]==0
     assert call(data,installed='1.3.0',epoch=1700000002)[0]==1
     for change in ({'draft':True},{'prerelease':True},{'draft':None},{'assets':None}):
         data=feed(asset('1.3.1'));data.update(change);assert call(data)[0]==-1

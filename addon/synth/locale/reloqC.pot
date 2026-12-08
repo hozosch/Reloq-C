@@ -671,3 +671,9 @@ msgstr ""
 
 msgid "Pitch decline (%)"
 msgstr ""
+
+msgid "Release notes"
+msgstr ""
+
+msgid "No release notes are available."
+msgstr ""

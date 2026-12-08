@@ -153,4 +153,6 @@
     <string name="settings_file_error">설정 파일을 읽거나 쓸 수 없습니다.</string>
     <string name="number_digit_threshold">이 자릿수부터 숫자를 한 자리씩 읽기</string>
     <string name="volume_gain_off">끄기</string>
+    <string name="release_notes">릴리스 노트</string>
+    <string name="no_release_notes">릴리스 노트를 사용할 수 없습니다.</string>
 </resources>

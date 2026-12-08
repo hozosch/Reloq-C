@@ -4,7 +4,7 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
-**2.4.1** improves context-sensitive abbreviation reading, including quoted addresses, and corrects the German ending of “Orchester”.
+**2.4.1** improves context-sensitive abbreviation reading, corrects the German ending of “Orchester”, and shows release notes when updates are offered in NVDA, Linda, SAPI5 and Android.
 **2.4.0** speeds up dictionary loading, extends cardinal number reading, adds Android output and accessibility controls, and adds ARM64 Linux packages.
 **2.3.2** corrects English noun stress in phrases such as “unsaved project” and the German vowel onset in “eins von zwei”, while retaining the established s-to-f transition.
 **2.3.1** preserves internal pauses during continuous reading and language changes when shortening only at the text end, and adds dictionary updates for the Linux Speech Dispatcher module.

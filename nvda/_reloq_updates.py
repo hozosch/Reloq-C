@@ -1,5 +1,5 @@
 """Published package updates, independent of speech and dictionary workers."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 import hashlib
 import json
 from pathlib import Path
@@ -50,6 +50,8 @@ class Update:
     size: int
     sha256: str
     build_epoch: int = 0
+    # Display text does not affect the verified package identity.
+    release_notes: str = field(default='', compare=False)
 
     @property
     def identity(self):
@@ -78,6 +80,17 @@ def version(value):
     if not re.fullmatch(r"\d+\.\d+\.\d+", value):
         raise ValueError("Invalid package version")
     return tuple(map(int, value.split('.')))
+
+
+def release_notes(body):
+    """Present release text without GitHub's invisible build metadata."""
+    if not isinstance(body, str):
+        return ''
+    body = body.replace('\r\n', '\n').replace('\r', '\n')
+    body = re.sub(r'<!--.*?-->', '', body, flags=re.DOTALL)
+    body = re.sub(r'(?m)^[ \t]{0,3}#{1,6}[ \t]+', '', body)
+    body = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', body)
+    return body.strip()
 
 
 def select(releases, installed, installed_revision=0):
@@ -113,8 +126,24 @@ def select(releases, installed, installed_revision=0):
                 raise ValueError("Invalid package size")
             if not re.fullmatch(r'sha256:[0-9a-fA-F]{64}', digest):
                 raise ValueError("Invalid package SHA-256 checksum")
-            available.append(Update(match[1], name, url, size, digest[7:].lower(), revision))
-    return max(available, key=lambda update: (version(update.version), update.build_epoch), default=None)
+            available.append(Update(match[1], name, url, size, digest[7:].lower(), revision,
+                                    release_notes(release.get('body'))))
+    if not available:
+        return None
+    ordered = sorted(available, key=lambda update: (version(update.version), update.build_epoch), reverse=True)
+    # Include the intervening versions when an installation skips releases.
+    # For rebuilt releases, keep only the latest notes for each version.
+    seen, notes = set(), []
+    for update in ordered:
+        if update.version not in seen:
+            seen.add(update.version)
+            if update.release_notes:
+                notes.append((update.version, update.release_notes))
+    if len(notes) == 1 and notes[0][0] == ordered[0].version:
+        summary = notes[0][1]
+    else:
+        summary = '\n\n'.join(f'{number}\n{text}' for number, text in notes)
+    return replace(ordered[0], release_notes=summary)
 
 
 def _request(url):

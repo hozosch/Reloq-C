@@ -55,6 +55,49 @@ def show_dictionary_update(details, parent=None):
                    parent=parent if parent is not None else getattr(gui, "mainFrame", None))
 
 
+class UpdateAvailableDialog(wx.Dialog):
+    """Offer an update with keyboard-accessible, selectable release notes."""
+    def __init__(self, parent, update):
+        super().__init__(parent, title=_("Version %s is available.") % update.version,
+                         style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        layout = wx.BoxSizer(wx.VERTICAL)
+        label = wx.StaticText(self, label=_("Release notes"))
+        layout.Add(label, 0, wx.ALL, 8)
+        self.notes = wx.TextCtrl(self, value=getattr(update, 'release_notes', '') or
+                                 _("No release notes are available."),
+                                 size=(600, 250), style=wx.TE_MULTILINE | wx.TE_READONLY)
+        self.notes.SetName(label.GetLabelText())
+        layout.Add(self.notes, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        buttons = wx.BoxSizer(wx.HORIZONTAL)
+        self.install_button = wx.Button(self, id=wx.ID_OK, label=_("Download and install update"))
+        self.install_button.SetDefault()
+        buttons.Add(self.install_button, 0, wx.RIGHT, 8)
+        buttons.Add(wx.Button(self, id=wx.ID_CANCEL), 0)
+        layout.Add(buttons, 0, wx.ALIGN_RIGHT | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self.SetSizerAndFit(layout)
+        self.Bind(wx.EVT_INIT_DIALOG, self.on_init)
+
+    def on_init(self, event):
+        wx.CallAfter(self.install_button.SetFocus)
+        event.Skip()
+
+
+def show_update_dialog(parent, update, *, background=False):
+    # NVDA must bring background dialogs to the foreground before showing them.
+    frame = getattr(gui, 'mainFrame', None) if background else None
+    if frame is not None:
+        frame.prePopup()
+    dialog = None
+    try:
+        dialog = UpdateAvailableDialog(parent, update)
+        return dialog.ShowModal() == wx.ID_OK
+    finally:
+        if dialog is not None:
+            dialog.Destroy()
+        if frame is not None:
+            frame.postPopup()
+
+
 class EqualizerFiltersDialog(wx.Dialog):
     """Edit one of five live-preview filters with ordinary labelled controls."""
     def __init__(self, parent, synth):
@@ -332,6 +375,10 @@ class EloquenceSettingsPanel(SettingsPanel):
                     panel.package_update = update
                     panel.package_button.SetLabel(_("Download and install update"))
                     message = _("Version %s is available.") % update.version
+                    panel.package_status.SetLabel(message)
+                    if show_update_dialog(panel, update) and not panel.closing:
+                        panel.on_package_update(None)
+                    return
                 else:
                     message = _("No newer published add-on package is available.")
                 if not panel.closing:
@@ -853,10 +900,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return
         self._offered.add(update.identity)
         settings['lastOffered'] = update.identity
-        result = gui.messageBox(
-            _("ReLoq C version %s is available. Download and install it?") % update.version,
-            _("Add-on updates"), wx.YES_NO | wx.ICON_QUESTION, parent=gui.mainFrame)
-        if result != wx.YES or self._closed:
+        if not show_update_dialog(gui.mainFrame, update, background=True) or self._closed:
             return
         ui.message(_("Downloading update…"))
         def work():

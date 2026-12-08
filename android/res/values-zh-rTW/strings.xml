@@ -153,4 +153,6 @@
     <string name="settings_file_error">無法讀取或寫入設定檔案。</string>
     <string name="number_digit_threshold">從此位數開始逐位朗讀</string>
     <string name="volume_gain_off">關閉</string>
+    <string name="release_notes">發行說明</string>
+    <string name="no_release_notes">沒有可用的發行說明。</string>
 </resources>

@@ -153,4 +153,6 @@
     <string name="settings_file_error">Não foi possível ler ou gravar o arquivo de configurações.</string>
     <string name="number_digit_threshold">Ler dígitos separadamente a partir desta quantidade</string>
     <string name="volume_gain_off">Desativado</string>
+    <string name="release_notes">Notas de lançamento</string>
+    <string name="no_release_notes">Não há notas de lançamento disponíveis.</string>
 </resources>

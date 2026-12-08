@@ -153,4 +153,6 @@
     <string name="settings_export_done">Einstellungen gespeichert.</string>
     <string name="settings_import_done">Einstellungen wiederhergestellt.</string>
     <string name="settings_file_error">Die Einstellungsdatei konnte nicht gelesen oder geschrieben werden.</string>
+    <string name="release_notes">Änderungsverlauf</string>
+    <string name="no_release_notes">Für diese Version sind keine Versionshinweise verfügbar.</string>
 </resources>

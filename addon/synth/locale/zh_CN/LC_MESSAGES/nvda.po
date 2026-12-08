@@ -513,3 +513,9 @@ msgstr "基频过渡时间（毫秒，0–500，0为关闭）："
 
 msgid "Pitch decline (%)"
 msgstr "音调下降 (%)"
+
+msgid "Release notes"
+msgstr "发行说明"
+
+msgid "No release notes are available."
+msgstr "没有可用的发行说明。"

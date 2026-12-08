@@ -513,3 +513,9 @@ msgstr "Tiempo de transición de F0 en milisegundos (0–500, 0 desactivado):"
 
 msgid "Pitch decline (%)"
 msgstr "Descenso del tono (%)"
+
+msgid "Release notes"
+msgstr "Notas de la versión"
+
+msgid "No release notes are available."
+msgstr "No hay notas de la versión disponibles."

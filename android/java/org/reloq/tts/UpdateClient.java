@@ -2,6 +2,7 @@ package org.reloq.tts;
 
 import java.io.*;
 import java.net.*;
+import java.util.*;
 import org.json.*;
 
 /** Shared bounded network check for the foreground and background updater. */
@@ -21,21 +22,22 @@ final class UpdateClient {
                 bytes.write(buffer,0,n);
             }
         }
-        JSONArray releases=new JSONArray(bytes.toString("UTF-8"));UpdateData.Package best=null;
+        JSONArray releases=new JSONArray(bytes.toString("UTF-8"));
+        ArrayList<UpdateData.Package> candidates=new ArrayList<>();
         for(int i=0;i<releases.length();++i) {
             JSONObject release=releases.getJSONObject(i);
             if(release.optBoolean("draft")||release.optBoolean("prerelease"))continue;
-            long releaseEpoch=UpdateData.buildEpoch(release.optString("body",""));
+            String body=release.optString("body","");
+            long releaseEpoch=UpdateData.buildEpoch(body);
             JSONArray assets=release.optJSONArray("assets");if(assets==null)continue;
             for(int a=0;a<assets.length();++a) {
                 JSONObject asset=assets.getJSONObject(a);
                 UpdateData.Package next=UpdateData.candidate(asset.optString("name"),
                     asset.optString("browser_download_url"),asset.optLong("size"),
                     asset.optString("digest"),installed,installedEpoch,releaseEpoch,BuildData.PACKAGE_ARCH);
-                if(next!=null&&(best==null||next.code>best.code||
-                    (next.code==best.code&&next.buildEpoch>best.buildEpoch)))best=next;
+                if(next!=null)candidates.add(next.withNotes(UpdateData.releaseNotes(body)));
             }
         }
-        return best;
+        return UpdateData.select(candidates);
     }
 }

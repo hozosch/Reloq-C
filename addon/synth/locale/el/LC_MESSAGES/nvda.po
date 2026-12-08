@@ -513,3 +513,9 @@ msgstr "Χρόνος μετάβασης F0 σε χιλιοστά του δευτ
 
 msgid "Pitch decline (%)"
 msgstr "Πτώση ύψους φωνής (%)"
+
+msgid "Release notes"
+msgstr "Σημειώσεις έκδοσης"
+
+msgid "No release notes are available."
+msgstr "Δεν υπάρχουν διαθέσιμες σημειώσεις έκδοσης."

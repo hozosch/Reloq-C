@@ -513,3 +513,9 @@ msgstr "F0-siirtymän aika millisekunteina (0–500, 0 pois):"
 
 msgid "Pitch decline (%)"
 msgstr "Sävelkorkeuden lasku (%)"
+
+msgid "Release notes"
+msgstr "Julkaisutiedot"
+
+msgid "No release notes are available."
+msgstr "Julkaisutietoja ei ole saatavilla."

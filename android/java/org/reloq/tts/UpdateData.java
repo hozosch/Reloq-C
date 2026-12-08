@@ -1,6 +1,7 @@
 package org.reloq.tts;
 
 import java.net.URI;
+import java.util.*;
 import java.util.regex.*;
 
 /** Public release metadata validation; no package installer or speech-worker state. */
@@ -11,11 +12,40 @@ final class UpdateData {
     private static final Pattern BUILD=Pattern.compile("(?m)^<!-- ReLoq-C build:([1-9]\\d{0,11}) -->$");
     private static final long MAX_EPOCH=253402300799L;
     static final class Package {
-        final String name,version,url,sha256;
+        final String name,version,url,sha256,releaseNotes;
         final long code,size,buildEpoch;
         Package(String n,String v,String u,String h,long c,long s) {this(n,v,u,h,c,s,0);}
-        Package(String n,String v,String u,String h,long c,long s,long epoch) {name=n;version=v;url=u;sha256=h;code=c;size=s;buildEpoch=epoch;}
+        Package(String n,String v,String u,String h,long c,long s,long epoch) {this(n,v,u,h,c,s,epoch,"");}
+        Package(String n,String v,String u,String h,long c,long s,long epoch,String notes) {
+            name=n;version=v;url=u;sha256=h;code=c;size=s;buildEpoch=epoch;releaseNotes=notes;
+        }
+        Package withNotes(String notes) {return new Package(name,version,url,sha256,code,size,buildEpoch,notes);}
         String identity() {return buildEpoch>0?version+"@"+buildEpoch:version;}
+    }
+    static String releaseNotes(String body) {
+        if(body==null)return "";
+        return body.replace("\r\n","\n").replace('\r','\n')
+            .replaceAll("(?s)<!--.*?-->","")
+            .replaceAll("(?m)^[ \\t]{0,3}#{1,6}[ \\t]+","")
+            .replaceAll("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]","").trim();
+    }
+    static Package select(List<Package> available) {
+        TreeMap<Long,Package> candidates=new TreeMap<>(Collections.reverseOrder());
+        for(Package next:available) {
+            Package previous=candidates.get(next.code);
+            if(previous==null||next.buildEpoch>previous.buildEpoch)candidates.put(next.code,next);
+        }
+        if(candidates.isEmpty())return null;
+        Package best=candidates.firstEntry().getValue();
+        ArrayList<Package> notes=new ArrayList<>();
+        for(Package candidate:candidates.values())if(!candidate.releaseNotes.isEmpty())notes.add(candidate);
+        if(notes.size()==1&&notes.get(0).code==best.code)return best.withNotes(notes.get(0).releaseNotes);
+        StringBuilder text=new StringBuilder();
+        for(Package candidate:notes) {
+            if(text.length()>0)text.append("\n\n");
+            text.append(candidate.version).append('\n').append(candidate.releaseNotes);
+        }
+        return best.withNotes(text.toString());
     }
     static long buildEpoch(String body) {
         if(body==null)return 0;

@@ -513,3 +513,9 @@ msgstr "F0 전환 시간(밀리초, 0–500, 0은 끔):"
 
 msgid "Pitch decline (%)"
 msgstr "음높이 하강 (%)"
+
+msgid "Release notes"
+msgstr "릴리스 노트"
+
+msgid "No release notes are available."
+msgstr "릴리스 노트를 사용할 수 없습니다."

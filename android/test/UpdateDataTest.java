@@ -38,6 +38,19 @@ public final class UpdateDataTest {
         require(UpdateData.candidate(official,officialUrl,18000000,digest,1000000)==null);
         String marker="<!-- ReLoq-C build:1700000001 -->";
         require(UpdateData.buildEpoch("notes\n\n"+marker+"\n")==1700000001L);
+        require(UpdateData.releaseNotes("# ReLoq C 1.0.0\r\n\r\nÄnderungen\r\n"+marker)
+            .equals("ReLoq C 1.0.0\n\nÄnderungen"));
+        require(UpdateData.releaseNotes(null).isEmpty());
+        require(UpdateData.releaseNotes("<!-- hidden -->").isEmpty());
+        UpdateData.Package first=new UpdateData.Package("n","1.0.1","u","h",1000001,1,1,"Previous fix");
+        UpdateData.Package second=new UpdateData.Package("n","1.0.2","u","h",1000002,1,2,"Latest fix");
+        UpdateData.Package olderRevision=new UpdateData.Package("n","1.0.2","u","h",1000002,1,1,"Old revision");
+        UpdateData.Package combined=UpdateData.select(java.util.Arrays.asList(first,olderRevision,second));
+        require(combined.version.equals("1.0.2")&&combined.releaseNotes.contains("Latest fix")&&
+            combined.releaseNotes.contains("Previous fix")&&!combined.releaseNotes.contains("Old revision"));
+        require(combined.releaseNotes.indexOf("Latest fix")<combined.releaseNotes.indexOf("Previous fix"));
+        require(UpdateData.select(java.util.Collections.singletonList(second)).releaseNotes.equals("Latest fix"));
+        require(UpdateData.select(java.util.Collections.emptyList())==null);
         for(String invalid:new String[]{"", "prefix "+marker, marker+" suffix", "before\\n"+marker,
                 marker+"\n"+marker,"<!-- ReLoq-C build:253402300800 -->"})
             require(UpdateData.buildEpoch(invalid)==0);

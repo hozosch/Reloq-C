@@ -1,0 +1,195 @@
+name: Verify update dialogs and listening candidates
+on:
+  push:
+    branches: [codex/issue87-update-dialogs-20261208]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 47876370490
+          github-token: ${{ github.token }}
+          path: data/community
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue85-orchester-dev6-nvda
+          run-id: 48075359246
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Install Windows compiler and translations
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+      - name: Verify update data and translations
+        run: |
+          python3 -B nvda/test_updates.py
+          python3 -B sapi/test_update_data.py
+          python3 -B sapi/generate_ui.py --check
+          python3 -B addon/test_release_translations.py
+      - name: Build the tested NVDA engine with the new updater
+        run: |
+          export RELOQ_BUILD_EPOCH=$(date +%s)
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys, zipfile
+          manifest=Path('addon/synth/manifest.ini')
+          text=manifest.read_text(encoding='utf8')
+          assert 'version = "2.4.1"' in text
+          manifest.write_text(text.replace('version = "2.4.1"', 'version = "2.4.1-dev7"'), encoding='utf8')
+          addon=Path('baseline/reloq-c-synth-x64-2.4.1-dev6.nvda-addon')
+          with zipfile.ZipFile(addon) as archive:
+              assert archive.testzip() is None
+              core=Path('eci/eci.dll')
+              core.write_bytes(archive.read('synthDrivers/reloqC/eci.dll'))
+          sys.path.insert(0,'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          build(DEFAULT_OUTPUT,core,refresh_dictionaries=False)
+          with zipfile.ZipFile(DEFAULT_OUTPUT,'a',compression=zipfile.ZIP_DEFLATED) as candidate:
+              name='globalPlugins/reloqUpdateOfferPreview.py'
+              assert name not in candidate.namelist()
+              candidate.writestr(name,Path('tools/reloq_update_offer_preview.py').read_bytes())
+          PY
+      - name: Build the native SAPI update dialogs
+        run: |
+          make -C sapi -j2 BUILD=build/issue87 CC=x86_64-w64-mingw32-gcc-posix VERSION=2.4.1 build/issue87/ReLoqUpdate.exe build/issue87/Test-Update.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue87-nvda-dev7
+          path: dist/reloq-c-synth-x64-2.4.1-dev7.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue87-sapi-ui
+          path: sapi/build/issue87/*.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  windows-integration:
+    needs: windows-package
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue87-nvda-dev7
+          path: candidate
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue87-sapi-ui
+          path: sapi-ui
+      - name: Verify Windows update dialogs and package
+        shell: pwsh
+        run: |
+          python -B nvda/test_updates.py
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA updater tests failed' }
+          python -B sapi/test_updater_dialog.py --directory sapi-ui
+          if ($LASTEXITCODE -ne 0) { throw 'SAPI update dialog test failed' }
+          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.4.1-dev7.nvda-addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate extraction failed' }
+          $env:PYTHONPATH = 'addon;nvda'
+          python -B addon/test_synth_native.py --library candidate/synthDrivers/reloqC/eci.dll --addon candidate/reloq-c-synth-x64-2.4.1-dev7.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA native integration failed' }
+      - name: Verify the actual NVDA update dialog and focus
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda'
+          $p = Start-Process (Get-Item candidate/nvda_2026.3.2.exe).FullName -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          foreach ($mode in @('manual-yes','manual-cancel','manual-decline','automatic-no','automatic-decline')) {
+            $env:RELOQ_UPDATE_RESTART_MODE = $mode
+            python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-2.4.1-dev7.nvda-addon --plugin tools/test_update_restart_real_plugin.py --work "update-$mode"
+            if ($LASTEXITCODE -ne 0) { throw "Actual NVDA update test failed: $mode" }
+          }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: issue87-nvda-logs
+          path: update-*/nvda.log
+          if-no-files-found: ignore
+          retention-days: 7
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 47876370490
+          github-token: ${{ github.token }}
+          path: data/community
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Verify Android update behavior
+        run: |
+          python3 android/test_translations.py
+          python3 android/test_auto_updates.py --java-home "$JAVA_HOME"
+          python3 android/test_update_offer.py --java-home "$JAVA_HOME"
+          javac -d /tmp/reloq-update-test android/java/org/reloq/tts/UpdateData.java android/test/UpdateDataTest.java
+          java -cp /tmp/reloq-update-test org.reloq.tts.UpdateDataTest
+          sdkmanager 'ndk;30.0.16248370' 'platforms;android-35' 'build-tools;35.0.1'
+          python3 android/test_update_compilation.py --java-home "$JAVA_HOME" --android-jar "$ANDROID_HOME/platforms/android-35/android.jar"
+      - name: Build an Android candidate that updates 2.4.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.4.0 --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-android-arm64-2.4.0.apk' --dir baseline
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/AndroidManifest.xml');text=p.read_text(encoding='utf8')
+          assert 'android:versionCode="12040001" android:versionName="2.4.1"' in text
+          p.write_text(text.replace('android:versionCode="12040001" android:versionName="2.4.1"',
+              'android:versionCode="12040000" android:versionName="2.4.1-dev7"'),encoding='utf8')
+          activity=Path('android/java/org/reloq/tts/UpdateActivity.java')
+          source=activity.read_text(encoding='utf8')
+          anchor='        UpdateScheduler.schedule(this);\n        if(getIntent().getBooleanExtra("autoCheck",false))work();'
+          assert source.count(anchor)==1
+          preview='''        Button preview=new Button(this);preview.setText("Update-Dialog testen / Test update dialog");
+          column.addView(preview);preview.setOnClickListener(v -> {
+              UpdateData.Package sample=new UpdateData.Package("test","2.4.2","","",1,1,0,
+                  "Beispiel für den Änderungsverlauf:\\n\\n- Verbesserte Aussprache.\\n- Ein Update-Dialog mit Download-Knopf.\\n\\nDies ist nur ein lokaler Test.");
+              updateDialog=UpdateOffer.show(this,sample,() -> Toast.makeText(this,
+                  "Test: kein Download / no download",Toast.LENGTH_LONG).show());
+          });
+          '''
+          activity.write_text(source.replace(anchor,preview+anchor),encoding='utf8')
+          PY
+          python3 android/test_versioning.py
+          RELOQ_BUILD_EPOCH=$(date +%s) python3 android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi arm64-v8a --verified-dictionaries --replace-from baseline/reloq-c-android-arm64-2.4.0.apk --jobs 2
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue87-android-arm64-dev7
+          path: dist/reloq-c-android-arm64-2.4.1-dev7.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

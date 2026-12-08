@@ -111,6 +111,8 @@ jobs:
       - name: Check standard ECI dictionary switching and performance
         shell: pwsh
         run: |
+          python sapi/test_updater_dialog.py --directory test-x64
+          if ($LASTEXITCODE -ne 0) { throw 'SAPI update dialog regression test failed' }
           python sapi/test_dialog_order.py --directory test-x64
           if ($LASTEXITCODE -ne 0) { throw 'SAPI settings tab order regression test failed' }
           python nvda/test_eci_dictionary_cache.py --library test-x64/eci.dll

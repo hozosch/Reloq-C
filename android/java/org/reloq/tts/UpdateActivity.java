@@ -1,6 +1,7 @@
 package org.reloq.tts;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.*;
 import android.net.Uri;
@@ -15,6 +16,7 @@ public final class UpdateActivity extends Activity {
     private long installed;
     private volatile boolean closed;
     private Thread worker;
+    private AlertDialog updateDialog;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -58,9 +60,13 @@ public final class UpdateActivity extends Activity {
                     if(closed)return;available=found;action.setEnabled(true);
                     action.setText(found==null?R.string.check_updates:R.string.download_update);
                     status.setText(found==null?getString(R.string.no_published_update):getString(R.string.version_available,found.version));
+                    if(found!=null)showUpdate(found);
                 });
             } catch(Exception e) {runOnUiThread(() -> {if(!closed){action.setEnabled(true);status.setText(getString(R.string.update_failed,e.getMessage()));}});}
         },"ReLoq package update");worker.start();
+    }
+    private void showUpdate(UpdateData.Package update) {
+        updateDialog=UpdateOffer.show(this,update,this::openDownload);
     }
     private void openDownload() {
         try {
@@ -69,5 +75,6 @@ public final class UpdateActivity extends Activity {
             status.setText(R.string.browser_update);
         } catch(Exception e) {status.setText(getString(R.string.update_failed,e.getMessage()));}
     }
-    @Override public void onDestroy() {closed=true;if(worker!=null)worker.interrupt();super.onDestroy();}
+    @Override public void onDestroy() {closed=true;if(worker!=null)worker.interrupt();
+        if(updateDialog!=null)updateDialog.dismiss();super.onDestroy();}
 }

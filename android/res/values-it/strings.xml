@@ -153,4 +153,6 @@
     <string name="settings_file_error">Impossibile leggere o scrivere il file delle impostazioni.</string>
     <string name="number_digit_threshold">Leggi le cifre separatamente da questa lunghezza</string>
     <string name="volume_gain_off">Disattivato</string>
+    <string name="release_notes">Note di rilascio</string>
+    <string name="no_release_notes">Nessuna nota di rilascio disponibile.</string>
 </resources>

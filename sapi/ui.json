@@ -116,7 +116,10 @@
     "DICT_FORMAT_NVDA",
     "DICT_VOICE",
     "DICT_ALL_VOICES",
-    "REDUCED_PITCH_DECLINATION"
+    "REDUCED_PITCH_DECLINATION",
+    "UPDATE_NOTES",
+    "UPDATE_NO_NOTES",
+    "UPDATE_INSTALL"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -235,7 +238,10 @@
     "NVDA speech dictionary",
     "Apply to &voice:",
     "All voices",
-    "Pitch decline (%)"
+    "Pitch decline (%)",
+    "Release notes",
+    "No release notes are available.",
+    "Download and install update"
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -354,7 +360,10 @@
     "NVDA-Sprachwörterbuch",
     "Für &Stimme:",
     "Alle Stimmen",
-    "Tonhöhenabsenkung (%)"
+    "Tonhöhenabsenkung (%)",
+    "Änderungsverlauf",
+    "Für diese Version sind keine Versionshinweise verfügbar.",
+    "Update herunterladen und installieren"
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -473,7 +482,10 @@
     "Diccionario de voz NVDA",
     "Aplicar a la &voz:",
     "Todas las voces",
-    "Descenso del tono (%)"
+    "Descenso del tono (%)",
+    "Notas de la versión",
+    "No hay notas de la versión disponibles.",
+    "Descargar e instalar la actualización"
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -592,7 +604,10 @@
     "Dictionnaire vocal NVDA",
     "Appliquer à la &voix :",
     "Toutes les voix",
-    "Baisse de la hauteur (%)"
+    "Baisse de la hauteur (%)",
+    "Notes de version",
+    "Aucune note de version disponible.",
+    "Télécharger et installer la mise à jour"
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -711,7 +726,10 @@
     "Dizionario vocale NVDA",
     "Applica alla &voce:",
     "Tutte le voci",
-    "Diminuzione del tono (%)"
+    "Diminuzione del tono (%)",
+    "Note di rilascio",
+    "Nessuna nota di rilascio disponibile.",
+    "Scarica e installa aggiornamento"
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -830,7 +848,10 @@
     "Dicionário de voz NVDA",
     "Aplicar à &voz:",
     "Todas as vozes",
-    "Queda do tom (%)"
+    "Queda do tom (%)",
+    "Notas de lançamento",
+    "Não há notas de lançamento disponíveis.",
+    "Baixar e instalar atualização"
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -949,7 +970,10 @@
     "NVDA-puhesanasto",
     "Käytä &äänessä:",
     "Kaikki äänet",
-    "Sävelkorkeuden lasku (%)"
+    "Sävelkorkeuden lasku (%)",
+    "Julkaisutiedot",
+    "Julkaisutietoja ei ole saatavilla.",
+    "Lataa ja asenna päivitys"
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1068,7 +1092,10 @@
     "Λεξικό ομιλίας NVDA",
     "Εφαρμογή στη &φωνή:",
     "Όλες οι φωνές",
-    "Πτώση ύψους φωνής (%)"
+    "Πτώση ύψους φωνής (%)",
+    "Σημειώσεις έκδοσης",
+    "Δεν υπάρχουν διαθέσιμες σημειώσεις έκδοσης.",
+    "Λήψη και εγκατάσταση ενημέρωσης"
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1187,7 +1214,10 @@
     "NVDA音声辞書",
     "適用する音声(&V):",
     "すべての音声",
-    "ピッチの下降 (%)"
+    "ピッチの下降 (%)",
+    "リリースノート",
+    "リリースノートはありません。",
+    "更新をダウンロードしてインストール"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1306,7 +1336,10 @@
     "NVDA 음성 사전",
     "적용할 음성(&V):",
     "모든 음성",
-    "음높이 하강 (%)"
+    "음높이 하강 (%)",
+    "릴리스 노트",
+    "릴리스 노트를 사용할 수 없습니다.",
+    "업데이트 다운로드 및 설치"
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1425,7 +1458,10 @@
     "NVDA 语音词典",
     "应用到语音(&V)：",
     "所有语音",
-    "音调下降 (%)"
+    "音调下降 (%)",
+    "发行说明",
+    "没有可用的发行说明。",
+    "下载并安装更新"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1544,6 +1580,9 @@
     "NVDA 語音字典",
     "套用至語音(&V)：",
     "所有語音",
-    "音調下降 (%)"
+    "音調下降 (%)",
+    "發行說明",
+    "沒有可用的發行說明。",
+    "下載並安裝更新"
   ]
 }

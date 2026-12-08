@@ -59,7 +59,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 if name == 'manifest.ini':
                     old = data.decode('utf8')
                     new, count = re.subn(r'(?m)^version[ \t]*=[ \t]*"[^"]+"[ \t]*(?=\r?$)',
-                                         'version = "2.1.4-dev26"', old)
+                                         'version = "99.0.0"', old)
                     assert count == 1
                     data = new.encode('utf8')
                 out.writestr(name, data)
@@ -68,6 +68,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def run(self):
         try:
             import addonHandler
+            import api
             import config
             import core
             import gui
@@ -77,13 +78,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
             self.addonHandler = addonHandler
             self.core, self.gui, self.addonGui = core, gui, addonGui
+            self.api, self.reloq_plugin = api, reloqCDictionaries
             self.updates = _reloq_updates
             self.original_check, self.original_download = _reloq_updates.check, _reloq_updates.download
             self.original_restart = core.restart
             core.restart = lambda *args, **kwargs: setattr(self, 'restart_calls', self.restart_calls + 1)
             if MODE != 'helper-manual-yes':
                 self.fixture = self._make_bundle()
-                self.candidate = types.SimpleNamespace(version='2.1.4-dev26', identity='2.1.4-dev26')
+                self.candidate = types.SimpleNamespace(version='99.0.0', identity='99.0.0',
+                                                       release_notes='First change.\nSecond change.')
                 _reloq_updates.check = lambda installed: self.candidate
                 def download(update, directory):
                     assert update is self.candidate
@@ -98,6 +101,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self.install_started = False
             self.check_started = False
             self.auto_offer_answered = False
+            self.notes_focus_requested = False
             self.finish_scheduled = False
             self.pending_install = Path(__file__).resolve().parents[2] / 'reloqC.pendingInstall'
             assert not self.pending_install.exists()
@@ -112,7 +116,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 self.panel.package_pending = False
                 self.panel.closing = False
                 self.panel.installed_name = 'reloqC'
-                self.panel.installed_version = '2.1.4-dev25'
+                self.panel.installed_version = '2.4.1'
                 self.panel.package_button = _Control()
                 self.panel.package_status = _Control()
                 self.frame.Show()
@@ -126,7 +130,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                            if isinstance(plugin, reloqUpdateRestartProbe.GlobalPlugin)]
                 assert len(matches) == 1, 'Offline update helper did not load'
                 matches[0]._prepare(None)
-            elif MODE == 'automatic-no':
+            elif MODE in ('automatic-no', 'automatic-decline'):
                 config.conf['reloqCUpdates']['automatic'] = True
                 config.conf['reloqCUpdates']['lastOffered'] = ''
                 self.plugin = reloqCDictionaries.GlobalPlugin.__new__(reloqCDictionaries.GlobalPlugin)
@@ -153,7 +157,36 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 if key in self.seen_dialogs:
                     continue
                 title = window.GetTitle()
-                if isinstance(window, self.addonGui.ConfirmAddonInstallDialog):
+                if isinstance(window, self.reloq_plugin.UpdateAvailableDialog):
+                    current = wx.Window.FindFocus()
+                    current_nvda = self.api.getFocusObject()
+                    if not self.notes_focus_requested:
+                        if not current or current.GetHandle() != window.install_button.GetHandle():
+                            continue
+                        if not current_nvda or current_nvda.name != window.install_button.GetLabel():
+                            continue
+                        assert window.notes.GetWindowStyleFlag() & wx.TE_READONLY
+                        assert window.notes.GetName() == 'Release notes'
+                        expected = 'No release notes are available.' if MODE == 'helper-manual-yes' else 'First change.\nSecond change.'
+                        assert window.notes.GetValue() == expected
+                        self.events.append('update-button-focused')
+                        self.notes_focus_requested = True
+                        window.notes.SetFocus()
+                        continue
+                    if not current or current.GetHandle() != window.notes.GetHandle():
+                        continue
+                    if not current_nvda or current_nvda.name != 'Release notes':
+                        continue
+                    self.events.append('release-notes-focused')
+                    self.seen_dialogs.add(key)
+                    self.auto_offer_answered = True
+                    self.install_started = True
+                    decline = MODE in ('manual-decline', 'automatic-decline')
+                    window.EndModal(wx.ID_CANCEL if decline else wx.ID_OK)
+                    if decline and not self.finish_scheduled:
+                        self.finish_scheduled = True
+                        wx.CallLater(500, self.finish)
+                elif isinstance(window, self.addonGui.ConfirmAddonInstallDialog):
                     self.seen_dialogs.add(key)
                     self.events.append('install-confirmation')
                     window.EndModal(wx.NO if MODE == 'manual-cancel' else wx.YES)
@@ -176,11 +209,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     self.seen_dialogs.add(key)
                     self.events.append('offline-helper')
                     window.EndModal(wx.ID_OK)
-                elif MODE == 'automatic-no' and title == 'Add-on updates' and not self.auto_offer_answered:
-                    self.seen_dialogs.add(key)
-                    self.auto_offer_answered = True
-                    self.events.append('automatic-offer')
-                    window.EndModal(wx.ID_YES)
                 elif title == 'Add-on updates':
                     raise AssertionError('Unexpected update error dialog')
 
@@ -193,11 +221,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                         self.events.append('actual-settings')
                         self.panel.on_package_update(None)
                         break
-            if (MODE.startswith('manual') or MODE == 'helper-manual-yes') and not self.install_started:
-                if (hasattr(self, 'panel') and self.panel.package_update is not None and
-                        not self.panel.package_pending):
-                    self.install_started = True
-                    self.panel.on_package_update(None)
             if (MODE == 'manual-cancel' and self.install_started and
                     'install-confirmation' in self.events and not self.panel.package_pending and
                     not self.finish_scheduled):
@@ -210,9 +233,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def finish(self):
         try:
-            if MODE == 'manual-cancel':
+            assert 'update-button-focused' in self.events and 'release-notes-focused' in self.events, self.events
+            if MODE in ('manual-cancel', 'manual-decline', 'automatic-decline'):
                 assert self.restart_seen == 0 and self.restart_calls == 0
                 assert not self.pending_install.exists()
+                if MODE != 'manual-cancel':
+                    assert not self.downloads, 'A declined update was downloaded'
             else:
                 assert self.restart_seen == 1, self.events
                 assert self.restart_calls == (1 if MODE in ('manual-yes', 'helper-manual-yes') else 0), self.events

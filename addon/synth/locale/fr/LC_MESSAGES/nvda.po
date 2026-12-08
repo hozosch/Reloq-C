@@ -513,3 +513,9 @@ msgstr "Durée de transition F0 en millisecondes (0–500, 0 désactivé) :"
 
 msgid "Pitch decline (%)"
 msgstr "Baisse de la hauteur (%)"
+
+msgid "Release notes"
+msgstr "Notes de version"
+
+msgid "No release notes are available."
+msgstr "Aucune note de version disponible."

@@ -4,6 +4,10 @@
 
 Abkürzungen werden stärker im Zusammenhang behandelt. Beispielsweise wird „TX“ in „TX card“ buchstabiert, während Namen von US-Bundesstaaten in Adressen wie „Boston, MA“ weiterhin ausgeschrieben werden. „approx. 4“ wird bei aktiviertem Abkürzungswörterbuch ausgeschrieben. Die Regeln greifen auch innerhalb von Anführungszeichen. Das unbetonte er am Ende von „Orchester“ klingt nun wie in „Fenster“.
 
+Wenn ein Add-on-Update gefunden wird, zeigen NVDA und Linda einen Dialog mit dem Änderungsverlauf. Der Fokus liegt zunächst auf dem Knopf zum Herunterladen und Installieren; der Änderungsverlauf kann in einem eigenen Textfeld gelesen werden.
+
+Auch SAPI5 und Android zeigen bei Updateangeboten den Änderungsverlauf. Auf Android öffnet ein ausgewählter Updatehinweis den Dialog; die APK wird im Browser heruntergeladen.
+
 ## Version 2.4.0
 
 Das Wörterbuch lädt schneller. Große Zahlen können in allen unterstützten Sprachen bis zu 19 Stellen als Zahlwert gesprochen werden, wenn sie als Zahl erkannt werden. Die deutsche Zahlenregel greift auch in Zusammensetzungen wie „x64-Zweig“. Für Linux und Linda stehen zusätzlich ARM64-Pakete bereit.
@@ -200,7 +204,7 @@ Die Dateien verwenden das native Dic-Format: Windows-1252, ein Eintrag pro Zeile
 
 Die erste Sprachausgabe wartet, bis die ausgewählten Wörterbücher vollständig geladen sind. Wenn beim Start kein gültiger Stand verfügbar ist, erscheint eine Fehlermeldung. Prüfe dann die Wörterbucheinstellungen oder wähle vorübergehend eine andere Sprachausgabe.
 
-Unter **Add-on-Updates** prüft **Nach Add-on-Updates suchen** die veröffentlichten GitHub-Releases. Ist ein neueres Paket verfügbar, prüft **Update herunterladen und installieren** den Download und öffnet NVDAs normalen Installations- und Bestätigungsdialog. Standardmäßig wird zusätzlich beim NVDA-Start und danach regelmäßig automatisch geprüft. Bei einer neuen Version kannst du den Download und NVDAs Installationsdialog bestätigen. Die automatische Suche lässt sich hier ausschalten. Wenn noch kein Paket veröffentlicht wurde, zeigt der Bereich dies an. **Wörterbücher jetzt aktualisieren** bleibt davon unabhängig.
+Unter **Add-on-Updates** prüft **Nach Add-on-Updates suchen** die veröffentlichten GitHub-Releases. Ist ein neueres Paket verfügbar, zeigt ein Dialog die verfügbaren Versionshinweise und setzt den Fokus auf **Update herunterladen und installieren**. Damit wird der Download geprüft und NVDAs normaler Installations- und Bestätigungsdialog geöffnet. Mit Abbrechen verschiebst du das Update. Standardmäßig wird zusätzlich beim NVDA-Start und danach regelmäßig automatisch geprüft; bei einem automatischen Angebot erscheint derselbe Dialog. Die automatische Suche lässt sich hier ausschalten. Wenn noch kein Paket veröffentlicht wurde, zeigt der Bereich dies an. **Wörterbücher jetzt aktualisieren** bleibt davon unabhängig.
 
 ## Fehler melden
 

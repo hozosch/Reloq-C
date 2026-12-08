@@ -649,3 +649,9 @@ msgstr "F0-Gleitzeit in Millisekunden (0–500, 0 aus):"
 
 msgid "Pitch decline (%)"
 msgstr "Tonhöhenabsenkung (%)"
+
+msgid "Release notes"
+msgstr "Änderungsverlauf"
+
+msgid "No release notes are available."
+msgstr "Für diese Version sind keine Versionshinweise verfügbar."

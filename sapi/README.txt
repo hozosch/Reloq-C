@@ -201,5 +201,7 @@ Program updates
 ---------------
 Open the voice settings and choose “Program updates…” to enable or disable
 automatic checks or check immediately. A separate background process checks
-at login and daily thereafter. With your confirmation, it downloads the newer
-installer, verifies its published SHA-256 and starts the normal setup.
+at login and daily thereafter. An available update opens a dialog with release
+notes and focus on “Download and install update”. With your confirmation, it
+downloads the newer installer, verifies its published SHA-256 and starts the
+normal setup.
