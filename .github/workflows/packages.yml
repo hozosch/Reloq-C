@@ -52,8 +52,16 @@ jobs:
           run-id: 46436459275
           github-token: ${{ github.token }}
           path: data/community
+      - name: Reuse the community dictionary snapshot tested with 2.4.1
+        if: needs.version.outputs.value == '2.4.1'
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          run-id: 47876370490
+          github-token: ${{ github.token }}
+          path: data/community
       - name: Download and verify current community dictionaries
-        if: needs.version.outputs.value != '2.2.1'
+        if: needs.version.outputs.value != '2.2.1' && needs.version.outputs.value != '2.4.1'
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -62,6 +70,10 @@ jobs:
         if: needs.version.outputs.value == '2.2.1'
         run: |
           python3 -c "import sys; sys.path.insert(0, 'nvda'); from _reloq_dictionaries import validate_snapshot; assert validate_snapshot('data/community')['commit'] == 'dd0e2c811fe90952c6e82ec5281d1f318fbe6640'"
+      - name: Verify the retained 2.4.1 dictionary snapshot
+        if: needs.version.outputs.value == '2.4.1'
+        run: |
+          python3 -c "import sys; sys.path.insert(0, 'nvda'); from _reloq_dictionaries import validate_snapshot; assert validate_snapshot('data/community')['commit'] == '4c8fcd904eaa810a1e57e4837b626262313c3d69'"
       - uses: actions/upload-artifact@v7
         with:
           name: dictionary-snapshot
