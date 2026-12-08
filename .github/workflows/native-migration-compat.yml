@@ -1,0 +1,68 @@
+name: Preserve accepted speech during native migration
+on:
+  push:
+    branches: ['codex/native-migration-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 45
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
+            ca-certificates curl git gcc make binutils python3
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify the comparison inputs
+        run: python3 -B tools/test_compare_eci_builds.py
+      - name: Download the accepted 2.4.1 Linux reference
+        run: |
+          mkdir -p reference
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 \
+            https://github.com/hozosch/Reloq-C/releases/download/v2.4.1/reloq-c-linux-x64-2.4.1.tar.gz \
+            --output reference/release.tar.gz
+          echo '82348148a4293cb3b23ecf9521cdae02e4c9cf5ee561b87ec2361634fb3a8b8a  reference/release.tar.gz' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys, tarfile
+          sys.path.insert(0, 'nvda')
+          from _reloq_dictionaries import FILES, validate_snapshot
+          from _reloq_dictionary_manager import _mark_verified_community
+          root = Path('reference')
+          dictionary = root / 'dictionary'
+          dictionary.mkdir()
+          prefix = 'reloq-c-linux-x64-2.4.1/'
+          with tarfile.open(root / 'release.tar.gz', 'r:gz') as archive:
+              def extract(name, destination):
+                  member = archive.extractfile(prefix + name)
+                  if member is None:
+                      raise ValueError(f'missing reference file: {name}')
+                  destination.write_bytes(member.read())
+              extract('libreloq_eci.so', root / 'baseline.so')
+              for name in FILES:
+                  source = 'licenses/Dictionaries-CC0.txt' if name == 'LICENSE.md' else 'dictionaries/' + name
+                  extract(source, dictionary / name)
+              extract('reloq-dictionaries-bundled.json', dictionary / 'manifest.json')
+          manifest = validate_snapshot(dictionary)
+          assert manifest['commit'] == '4c8fcd904eaa810a1e57e4837b626262313c3d69'
+          _mark_verified_community(dictionary)
+          PY
+      - name: Build the candidate native engine
+        run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - name: Compare PCM and indices against the accepted build
+        run: |
+          python3 -B tools/compare_eci_builds.py \
+            --baseline reference/baseline.so --library eci/libreloq_eci.so \
+            --dictionary reference/dictionary --speech-only --output reference/comparison.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-migration-comparison
+          path: reference/comparison.json
+          if-no-files-found: error
+          retention-days: 30

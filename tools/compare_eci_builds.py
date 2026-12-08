@@ -8,15 +8,17 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'nvda'))
 from _reloq_eci_direct import (DirectEciEngine, EciIndex, NATIVE_SPEED,
-    SAMPLE_RATE, SAMPLE_RATES, GENDER, HEAD_SIZE, BREATHINESS)
+    SAMPLE_RATE, SAMPLE_RATES, GENDER, HEAD_SIZE, BREATHINESS, PAUSE_MODE)
 from _reloq_languages import LANGUAGES
 
 TEXTS = {
@@ -34,10 +36,45 @@ TEXTS = {
     0x80000: 'こんにちは。Windowsとcomputerを使います。',
     0xa0000: '한국어로 읽습니다. chocolate jam watch Windows.',
     0x120000: 'Καλημέρα σας! clock shop Nevada why computer.',
+    0x130000: 'Dotze libros y tretze casas. Chent y casa.',
+}
+
+# Additional accepted contextual cases, kept separate from the timing text.
+REGRESSION_TEXTS = {
+    0x40000: 'Das Orchester spielt. „Fenster“ und Orchestermusik. Erster Satz. Zweiter Satz.',
+    0x10000: '"Boston, MA" and approx. 4. The TX card connects to WI-FI. 5 in. of rain.',
+    0x10001: '"Boston, MA" and approx. 4. The TX card connects to WI-FI. 5 in. of rain.',
 }
 
 
-def capture(engine, text):
+def file_hash(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def dictionary_files(directory):
+    # Native dictionary data and provenance markers are top-level files.
+    # Do not copy mutable caches below this directory into the comparison.
+    return {path.name: file_hash(path) for path in sorted(directory.iterdir())
+            if path.is_file()}
+
+
+def freeze_dictionary(source, destination):
+    before = dictionary_files(source)
+    if not any(name.lower().endswith('.dic') for name in before):
+        raise ValueError('dictionary directory contains no .dic files')
+    destination.mkdir()
+    for name in before:
+        shutil.copyfile(source / name, destination / name)
+    if dictionary_files(destination) != before or dictionary_files(source) != before:
+        raise ValueError('dictionary changed while the comparison snapshot was made')
+    return before
+
+
+def capture_parts(engine, parts, expected_indices):
     digest = hashlib.sha256()
     samples = 0
     marks = []
@@ -45,42 +82,82 @@ def capture(engine, text):
         nonlocal samples
         digest.update(data)
         samples += len(data) // 2
-    assert engine.speak([text, EciIndex(7)], pcm,
+    assert engine.speak(parts, pcm,
                         lambda n: marks.append((n, samples)))
-    assert samples and marks == [(7, samples)]
+    assert samples and [index for index, _ in marks] == expected_indices
+    assert marks[-1][1] == samples
+    assert all(0 <= before[1] <= after[1] <= samples
+               for before, after in zip(marks, marks[1:]))
     return {'samples': samples, 'pcm_sha256': digest.hexdigest(), 'indices': marks}
 
 
-def worker(library):
+def capture(engine, text):
+    return capture_parts(engine, [text, EciIndex(7)], [7])
+
+
+def worker(library, dictionary=None):
     speech = []
     for language in LANGUAGES.values():
         engine = DirectEciEngine(library, dialect=language.id, encoding='utf8',
                                  native_voice=True)
         try:
+            if dictionary is not None:
+                engine.set_dictionary_path(dictionary)
             engine.set_parameter(NATIVE_SPEED, 98)
+            texts = [('standard', TEXTS[language.id])]
+            if language.id in REGRESSION_TEXTS:
+                texts.append(('context', REGRESSION_TEXTS[language.id]))
+            for case, text in texts:
+                for rate in SAMPLE_RATES:
+                    engine.set_parameter(SAMPLE_RATE, rate)
+                    for gender, head, breath in ((0, 50, 0), (1, 29, 60)):
+                        for parameter, value in ((GENDER, gender), (HEAD_SIZE, head),
+                                                 (BREATHINESS, breath)):
+                            engine.set_parameter(parameter, value)
+                        result = capture(engine, text)
+                        speech.append(dict(language=language.locale, case=case, rate=rate,
+                            rate_hz=SAMPLE_RATES[rate], gender=gender, head=head,
+                            breath=breath, **result))
             text = TEXTS[language.id]
-            for rate in SAMPLE_RATES:
+            cut = len(text) // 2
+            for rate in (1, 6):
                 engine.set_parameter(SAMPLE_RATE, rate)
                 for gender, head, breath in ((0, 50, 0), (1, 29, 60)):
                     for parameter, value in ((GENDER, gender), (HEAD_SIZE, head),
                                              (BREATHINESS, breath)):
                         engine.set_parameter(parameter, value)
-                    result = capture(engine, text)
-                    speech.append(dict(language=language.locale, rate=rate,
-                        gender=gender, head=head, breath=breath, **result))
+                    result = capture_parts(engine, [text[:cut], EciIndex(17),
+                        text[cut:], EciIndex(18)], [17, 18])
+                    speech.append(dict(language=language.locale, case='fragmented',
+                        rate=rate, rate_hz=SAMPLE_RATES[rate], gender=gender,
+                        head=head, breath=breath, **result))
+            original_pause = engine.get_parameter(PAUSE_MODE)
+            try:
+                for rate in (1, 6):
+                    engine.set_parameter(SAMPLE_RATE, rate)
+                    for pause_mode in (0, 1, 2):
+                        engine.set_parameter(PAUSE_MODE, pause_mode)
+                        result = capture(engine, REGRESSION_TEXTS.get(language.id, text))
+                        speech.append(dict(language=language.locale, case='pause',
+                            rate=rate, rate_hz=SAMPLE_RATES[rate], pause_mode=pause_mode,
+                            **result))
+            finally:
+                engine.set_parameter(PAUSE_MODE, original_pause)
         finally:
             engine.close()
     return dict(version=engine.native_version, bytes=library.stat().st_size,
-                speech=speech)
+                sha256=file_hash(library), speech=speech)
 
 
-def paired_timings(baseline, library):
+def paired_timings(baseline, library, dictionary=None):
     timings = [[], []]
     for language in LANGUAGES.values():
         engines = [DirectEciEngine(path, dialect=language.id, encoding='utf8',
             native_voice=True) for path in (baseline, library)]
         try:
             for engine in engines:
+                if dictionary is not None:
+                    engine.set_dictionary_path(dictionary)
                 engine.set_parameter(NATIVE_SPEED, 98)
             for rate in (1, 6):
                 text = TEXTS[language.id]
@@ -109,28 +186,55 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--library', type=Path, default=ROOT / 'eci/libreloq_eci.so')
     p.add_argument('--baseline', type=Path, required=True)
+    p.add_argument('--dictionary', type=Path,
+                   help='use the same native dictionary directory for both builds')
     p.add_argument('--output', type=Path)
+    p.add_argument('--speech-only', action='store_true',
+                   help='compare PCM and indices without CPU timing measurements')
     p.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     a = p.parse_args()
+    missing = [language.locale for language in LANGUAGES.values()
+               if language.id not in TEXTS]
+    if missing:
+        p.error('no comparison text for: ' + ', '.join(missing))
+    if a.dictionary is not None and not a.dictionary.is_dir():
+        p.error('dictionary directory does not exist')
     if a.worker:
-        print(json.dumps(worker(a.library.resolve())))
+        print(json.dumps(worker(a.library.resolve(),
+                                a.dictionary.resolve() if a.dictionary else None)))
         return
-    builds = []
-    for library in (a.baseline, a.library):
-        r = subprocess.run([sys.executable, str(Path(__file__).resolve()),
-            '--worker', '--baseline', str(a.baseline.resolve()),
-            '--library', str(library.resolve())], check=True, capture_output=True,
-            text=True, timeout=180)
-        builds.append(json.loads(r.stdout))
-    assert builds[0]['speech'] == builds[1]['speech'], 'PCM/index regression'
-    for build, timings in zip(builds, paired_timings(a.baseline.resolve(), a.library.resolve())):
-        build['timings'] = timings
+    with tempfile.TemporaryDirectory(prefix='reloq-compare-') as temporary:
+        source = a.dictionary.resolve() if a.dictionary else None
+        dictionary = Path(temporary) / 'dictionary' if source else None
+        dictionary_hashes = freeze_dictionary(source, dictionary) if source else None
+        builds = []
+        for library in (a.baseline, a.library):
+            command = [sys.executable, str(Path(__file__).resolve()),
+                '--worker', '--baseline', str(a.baseline.resolve()),
+                '--library', str(library.resolve())]
+            if dictionary:
+                command += ['--dictionary', str(dictionary)]
+            r = subprocess.run(command, check=True, capture_output=True,
+                text=True, timeout=180)
+            builds.append(json.loads(r.stdout))
+        before_speech, after_speech = (build['speech'] for build in builds)
+        assert len(before_speech) == len(after_speech), 'PCM/index case count changed'
+        for before, after in zip(before_speech, after_speech):
+            if before != after:
+                raise AssertionError(f'PCM/index regression: reference={before}, candidate={after}')
+        if not a.speech_only:
+            for build, timings in zip(builds, paired_timings(a.baseline.resolve(), a.library.resolve(), dictionary)):
+                build['timings'] = timings
+        if dictionary and dictionary_files(dictionary) != dictionary_hashes:
+            raise ValueError('comparison dictionary changed during synthesis')
     report = dict(method=__doc__.strip(), no_audio_files=True,
-                  identical_pcm_cases=len(builds[0]['speech']), builds=builds)
+                  dictionary={'path': str(source), 'files': dictionary_hashes} if source else None,
+                  identical_pcm_cases=len(before_speech), timings_included=not a.speech_only,
+                  builds=builds)
     if a.output:
         a.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     print(json.dumps({k: v for k, v in report.items() if k != 'builds'}, indent=2))
-    for before, after in zip(builds[0]['timings'], builds[1]['timings']):
+    for before, after in zip(builds[0].get('timings', ()), builds[1].get('timings', ())):
         print(before['language'], before['rate'],
               round(before['median_cpu_ms'], 3), round(after['median_cpu_ms'], 3))
 

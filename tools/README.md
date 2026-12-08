@@ -1,5 +1,31 @@
 # Developer tools
 
+## Comparing speech across C changes
+
+`compare_eci_builds.py` compares full PCM and source-index positions for all
+15 language variants, seven rates and two voice configurations. The corpus
+also includes German orchestral speech, English abbreviation/address cases,
+fragmented input with indices and the three pause modes.
+It runs each build in a separate process, records the library hashes and
+measures paired host CPU times without creating audio files. Pass the same
+platform's accepted release library as `--baseline` and the modified build as
+`--library`; optional `--dictionary` copies the top-level dictionary files and
+provenance markers into one immutable comparison snapshot, recording hashes.
+For example:
+
+```sh
+python3 tools/compare_eci_builds.py --baseline /path/to/2.4.1.so \
+  --library eci/libreloq_eci.so --dictionary /path/to/dictionary \
+  --output /tmp/reloq-comparison.json
+```
+
+These are exact comparisons for a finite set of cases on the current host;
+they do not establish parity for every input or audible device latency.
+The `native-migration-compat.yml` workflow runs this comparison on migration
+branches against the verified Linux x64 2.4.1 release and its own dictionary
+snapshot. A later intentional pronunciation change needs an explicitly
+updated reference; ordinary release packaging still fetches current dictionaries.
+
 ## German prose coverage benchmark
 
 `german_prose_coverage.py` measures the actual C text frontend and direct
