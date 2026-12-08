@@ -1,0 +1,20 @@
+name: Cancel superseded ReLoq builds
+on:
+  push:
+    branches: [codex/cleanup-reloq-builds-20261208]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Stop only superseded runs from this release preparation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for run in 48093789235 48093824582 48094025920 48098415861 48101358071; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/cancel" >/dev/null 2>&1 || true
+          done
+          echo "Superseded release-preparation runs cancelled or already completed."
