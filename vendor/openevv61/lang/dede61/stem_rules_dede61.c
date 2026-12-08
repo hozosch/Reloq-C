@@ -233,6 +233,63 @@ static int word_has_user_entry(delta_state *d,int32_t word_begin,size_t length)
     reloq61_dictionary_resolver_release(resolver);
     return found;
 }
+
+/* A user-provided pronunciation of the root remains authoritative even
+ * when that root is part of a larger compound. */
+static int orchester_has_user_root(void)
+{
+    static const unsigned char *const keys[]={(const unsigned char *)"orchester",(const unsigned char *)"Orchester"};
+    const struct reloq_lexicon *overlay=reloq61_dictionary_overlay_current();
+    const struct reloq_lexicon_resolver *resolver=reloq61_dictionary_resolver();
+    int found=0;
+    for(size_t i=0;i<sizeof keys/sizeof *keys&&!found;++i) {
+        const struct reloq_lexicon_override *entry=NULL;
+        if(overlay&&reloq_lexicon_find_override(overlay,keys[i],9,&entry)==1)found=1;
+        if(!found&&resolver&&resolver->find&&resolver->find(resolver->context,keys[i],9))found=1;
+    }
+    reloq61_dictionary_resolver_release(resolver);
+    return found;
+}
+
+/* The native reading of the Orchester root has a full e plus consonantal r
+ * in its unstressed -er. Use the same reduced vowel as Fenster. Match the
+ * actual phone sequence and leave caller dictionaries and SPR input intact. */
+static void repair_orchester_ending(delta_state *d,int32_t begin,int32_t end,
+    const unsigned char *spelling,int phonetic)
+{
+    if(phonetic||!strstr((const char *)spelling,"orchester"))return;
+    size_t length=strlen((const char *)spelling);
+    if(word_has_user_entry(d,begin,length)||orchester_has_user_root())return;
+    struct reloq61_spr_phone p[128];size_t count=0;int32_t at=begin;
+    while(at&&at!=end&&count<128&&reloq61_spr_phone_at(d,at,&p[count])) {
+        if(p[count].after==at)break;
+        at=p[count++].after;
+    }
+    if(at!=end)return;
+    int stress=-1;
+    for(size_t i=0;i+3<count;++i) {
+        int next_stress=syllable_stress(d,p+i);
+        if(next_stress>=0)stress=next_stress;
+        unsigned vowel=reloq61_spr_feature(d,p+i+2,0),liquid=reloq61_spr_feature(d,p+i+3,0);
+        if(i<4||stress!=0||reloq61_spr_feature(d,p+i-4,0)!=38||
+           reloq61_spr_feature(d,p+i-3,0)!=25||
+           (reloq61_spr_feature(d,p+i-2,0)!=5&&reloq61_spr_feature(d,p+i-2,0)!=13)||
+           reloq61_spr_feature(d,p+i-1,0)!=31||reloq61_spr_feature(d,p+i,0)!=9||
+           reloq61_spr_feature(d,p+i+1,0)!=3||(vowel!=30&&vowel!=31)||
+           (liquid!=15&&liquid!=25)||begins_syllable(d,p+i+3))continue;
+        /* Replace both segments by one vowel spanning their full source
+         * range. Deleting the final segment alone can remove the word-end
+         * boundary; preserve it in the new native statement instead. */
+        unsigned char record[20],name=25;
+        static const unsigned char vocalic[]={1,0,0,0,0,3,3,2,2,2,2};
+        vinitflds(d,2,record,&name);
+        for(unsigned field=1;field<=11;++field)
+            *(unsigned char *)delta_record_field(&vstmtbl[2],field,record)=vocalic[field-1];
+        delta_operand replacement={.ptr=record,.kind=2};
+        if(!vins_tok(d,2,left_of(p+i+2),p[i+3].after,&replacement))return;
+        return;
+    }
+}
 static void repair_samt(delta_state *d,int32_t begin,int32_t end,
     const unsigned char *spelling,int phonetic)
 {
@@ -629,6 +686,7 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
     word_spelling(d,repair_begin,spelling,&initial);
     repair_konzentrier(d,repair_begin,repair_end,spelling);
     repair_samt(d,repair_begin,repair_end,spelling,phonetic);
+    repair_orchester_ending(d,repair_begin,repair_end,spelling,phonetic);
     repair_touch(d,repair_begin,repair_end,spelling,phonetic);
     repair_oeffentlich(d,repair_begin,repair_end,spelling,phonetic);
     repair_eighty_onset(d,repair_begin,repair_end);
