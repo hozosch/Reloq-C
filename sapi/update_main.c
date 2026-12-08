@@ -163,13 +163,13 @@ static int check_once(BOOL interactive,char *offered,size_t offered_size)
     struct reloq_update update={0};int found=check(&update);
     if(found<0){if(interactive)MessageBoxW(NULL,T(UPDATE_FAILED),T(UPDATE_TITLE),MB_OK|MB_ICONERROR|MB_SETFOREGROUND);return 0;}
     if(!found){if(interactive)MessageBoxW(NULL,T(UPDATE_NONE),T(UPDATE_TITLE),MB_OK|MB_ICONINFORMATION|MB_SETFOREGROUND);return 0;}
-    char identity[64];
+    char identity[80];
     if(update.build_epoch)snprintf(identity,sizeof identity,"%s@%llu",update.version,(unsigned long long)update.build_epoch);
     else snprintf(identity,sizeof identity,"%s",update.version);
     if(!interactive&&offered&&strcmp(offered,identity)==0)return 0;
     if(offered&&strlen(identity)<offered_size)strcpy(offered,identity);
-    WCHAR offer[64];
-    if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,identity,-1,offer,64))return 0;
+    WCHAR offer[80];
+    if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,identity,-1,offer,80))return 0;
     if(!interactive&&previously_offered(offer))return 0;
     if(!interactive)remember_offer(offer);
     if(show_update_offer(GetModuleHandleW(NULL),&update)!=IDOK)return 0;
