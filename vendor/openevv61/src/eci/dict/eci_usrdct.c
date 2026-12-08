@@ -144,6 +144,12 @@ int reloq61_dictionary_context_community(void *set)
 {
     DictionarySet *s=set;return s&&s->community_context;
 }
+int reloq61_dictionary_context_personal(void *set,unsigned char first,unsigned char second)
+{
+    DictionarySet *s=set;
+    if(!s||first<'A'||first>'Z'||second<'A'||second>'Z')return 0;
+    return s->personal_context[(first-'A')*26+(second-'A')]!=0;
+}
 
 static void dictionary_note_origin(DictionarySet *s,int32_t at,int protect_rhotic)
 {

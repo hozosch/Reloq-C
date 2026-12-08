@@ -27,6 +27,7 @@
 
 extern const char *ECICALL es_engsynDictLookup(void *,int,const char *);
 extern int reloq61_dictionary_context_community(void *);
+extern int reloq61_dictionary_context_personal(void *,unsigned char,unsigned char);
 
 static int dash_space(uint32_t c)
 {return c==' '||c=='\t'||c=='\r'||c=='\n'||c==0xa0;}
@@ -1197,16 +1198,17 @@ static int context_sentence_end(const unsigned char *a,size_t n,size_t begin,siz
     }
     return p==n||context_upper_at(a,n,p,utf8);
 }
-static int context_protected(const unsigned char *a,const size_t *map,size_t n,
+static int context_protected_impl(const unsigned char *a,const size_t *map,size_t n,
     size_t begin,size_t end,const struct wordseg_marks *marks,struct reloq_wordseg_options options,
-    int english,int utf8,int disabled)
+    int english,int utf8,int disabled,int ignore_exact_dictionary)
 {
     if(wordseg_mark_inside(marks,map[begin],map[end]))return 1;
     if(options.protected_text) {
         size_t last=map[end];if(last>options.protected_length)last=options.protected_length;
         for(size_t j=map[begin];j<last;++j)if(options.protected_text[j])return 1;
     }
-    if(wordseg_dictionary(options.dictionary,a+begin,end-begin,english,utf8,disabled))return 1;
+    if(!ignore_exact_dictionary&&
+       wordseg_dictionary(options.dictionary,a+begin,end-begin,english,utf8,disabled))return 1;
     if(end<n&&a[end]=='.'&&
        wordseg_dictionary(options.dictionary,a+begin,end-begin+1,english,utf8,disabled))return 1;
     /* A URL, mail address or file path is an identifier, not prose. */
@@ -1218,6 +1220,12 @@ static int context_protected(const unsigned char *a,const size_t *map,size_t n,
         if(a[i]=='.'&&i+1<right&&context_ascii_word(a[i+1]))return 1;
     }
     return 0;
+}
+static int context_protected(const unsigned char *a,const size_t *map,size_t n,
+    size_t begin,size_t end,const struct wordseg_marks *marks,struct reloq_wordseg_options options,
+    int english,int utf8,int disabled)
+{
+    return context_protected_impl(a,map,n,begin,end,marks,options,english,utf8,disabled,0);
 }
 
 /* A Root entry describes the pronunciation of an ordinary word, not its
@@ -1602,7 +1610,9 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
            (english||family==6||family==10||family==18)&&
            !(i&&a[i-1]=='-')&&!(end<n&&(a[end]=='-'||a[end]=='\''))&&
            context_state(a+i,family,chinese_native||chinese_number)&&!context_state_location(a,n,i,end,english,utf8)&&
-           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled)) {
+           !context_protected_impl(a,map,n,i,end,marks,options,english,utf8,disabled,
+               english&&reloq61_dictionary_context_community(options.dictionary)&&
+               !reloq61_dictionary_context_personal(options.dictionary,a[i],a[i+1]))) {
             unsigned char replacement[32];size_t used=0;
             if(english||(family==6&&(chinese_native||chinese_number))) {
                 /* In English, spelling mode keeps I and A as letter names

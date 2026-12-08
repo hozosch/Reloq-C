@@ -1,11 +1,12 @@
 """Community dictionary provenance and native US address/ZIP handling."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
 from _reloq_dictionary_manager import DictionarySource, merge_sources, _mark_verified_community
-from _reloq_dictionaries import validate_snapshot
+from _reloq_dictionaries import _blob, validate_snapshot
 from _reloq_eci_direct import (DICTIONARY, PAUSE_MODE, PROCESS_TAGS,
                                DirectEciEngine, EciIndex, EciText)
 from test_eci_german_clock_native import render
@@ -113,6 +114,57 @@ def main():
             checks += 1
         finally:
             engine.close(); reference.close(); previous.close()
+
+        # A future community snapshot might contain an entry that expands a
+        # state code even outside an address. The contextual abbreviation
+        # rule must still spell it, while explicit personal entries win.
+        conflict = root / 'conflicting-community'
+        shutil.copytree(args.dictionary, conflict)
+        manifest_path = conflict / 'manifest.json'
+        manifest = json.loads(manifest_path.read_text(encoding='utf8'))
+        for name in ('ENUmain.dic', 'ENUabbr.dic'):
+            path = conflict / name
+            data = b''.join(line for line in path.read_bytes().splitlines(keepends=True)
+                            if line.partition(b'\t')[0] not in (b'TX', b'GA', b'SD'))
+            if name == 'ENUmain.dic':
+                data += b'\nTX\tTexas\nGA\tGeorgia\nSD\tSouth Dakota\n'
+            path.write_bytes(data)
+            manifest['files'][name] = {'size': len(data), 'sha': _blob(data)}
+        manifest_path.write_text(json.dumps(manifest), encoding='utf8')
+        validate_snapshot(conflict)
+        _mark_verified_community(conflict)
+        engine, reference, previous = (open_engine(p) for p in (args.library, args.library, args.previous))
+        try:
+            engine.set_dictionary_path(conflict); reference.set_dictionary_path(stripped)
+            previous.set_dictionary_path(conflict)
+            for tags in (0, 1):
+                for e in (engine, reference, previous): e.set_parameter(PROCESS_TAGS, tags)
+                for text in ('TX', 'GA', 'SD', 'the TX card', 'the GA card', 'the SD card',
+                             '"TX"', '„GA“', 'TX, Austin, TX 78701, TX'):
+                    assert engine._phonemes_for_probe(text) == reference._phonemes_for_probe(text), (tags, text, 'community must not override spelling')
+                    assert render(engine, [text]) == render(reference, [text]), (tags, text, 'community must not override spelling')
+                    checks += 2
+                for e in (engine, previous): e.set_parameter(DICTIONARY, 1)
+                for text in ('TX', 'the TX card', 'Austin, TX 78701'):
+                    assert render(engine, [text]) == render(previous, [text]), (tags, text, 'abbreviation dictionary off')
+                    checks += 1
+                for e in (engine, previous): e.set_parameter(DICTIONARY, 0)
+        finally:
+            engine.close(); reference.close(); previous.close()
+
+        for value in (b'Texas', b'`[.1tEst]'):
+            own = root / 'personal-state.dic'
+            own.write_bytes(b'TX\t' + value + b'\n')
+            source = DictionarySource(str(own), 0x10000, 0)
+            merged, _ = merge_sources(conflict, [source], root / 'cache')
+            engine, previous = open_engine(args.library), open_engine(args.previous)
+            try:
+                engine.set_dictionary_path(merged); previous.set_dictionary_path(merged)
+                for text in ('TX', 'the TX card', '"TX"', 'Austin, TX 78701'):
+                    assert render(engine, [text]) == render(previous, [text]), (value, text, 'personal state override')
+                    checks += 1
+            finally:
+                engine.close(); previous.close()
 
         # Identical bytes can have different ownership. In particular a
         # personal entry matching the community spelling remains personal.
