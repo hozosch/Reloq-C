@@ -102,6 +102,7 @@ jobs:
           python3 -B tests/run_reloq_lowercase.py
           python3 -B tests/run_reloq_language_init.py
           python3 -B tests/test_reloq_rule_migration.py
+          python3 -B tests/run_reloq_japanese_encoding.py
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Ivendor/openevv61/src tests/test_reloq_pitch_declination.c -lm -o /tmp/test-pitch-declination
           /tmp/test-pitch-declination
           make -C eci -j2 libreloq_eci.so test_reloq_native_rules test_reloq_wpm_native test_wpm_arithmetic test_eci_stream_time test_reloq_text_peaks test_reloq_presence test_reloq_hearing_profiles test_reloq_classic_noise test_provider_licence_start test_low_arena_concurrent test_win32_task_start PROVIDER_LTO=-flto=2
@@ -335,6 +336,7 @@ jobs:
           test "${#previous_apk[@]}" -eq 1
           python3 android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi '${{ matrix.abi }}' --verified-dictionaries --replace-from "${previous_apk[0]}" --jobs 2
           python3 -B tests/check_legacy_xml_absent.py eci/libreloq_android.so
+          python3 -B tests/check_legacy_japanese_encoding_absent.py eci/libreloq_android.so
       - uses: actions/upload-artifact@v7
         with:
           name: android-apk-${{ matrix.tag }}

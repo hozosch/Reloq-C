@@ -98,20 +98,6 @@ extern const int32_t jajp_s_anAccentPositionOfEng2Roman_n;
 extern const uint8_t *const jajp_s_nEng2Roman;
 extern const int32_t jajp_s_nEng2Roman_n;
 
-/* unicodeconvt.obj */
-extern const uint8_t *const jajp_USERINDEXSTR;
-extern const int32_t jajp_USERINDEXSTR_n;
-extern const uint8_t *const jajp_m_pAITable;
-extern const int32_t jajp_m_pAITable_n;
-extern const uint8_t *const jajp_m_pRTable;
-extern const int32_t jajp_m_pRTable_n;
-extern const uint8_t *const jajp_m_pKanaTable;
-extern const int32_t jajp_m_pKanaTable_n;
-extern const uint8_t *const jajp_m_pLeadByteTable1;
-extern const int32_t jajp_m_pLeadByteTable1_n;
-extern const uint8_t *const jajp_m_pLeadByteTable2;
-extern const int32_t jajp_m_pLeadByteTable2_n;
-
 /* jpnutil.obj */
 extern const uint8_t *const jajp_k_gyo;
 extern const int32_t jajp_k_gyo_n;

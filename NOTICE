@@ -14,7 +14,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Third-party files and separately licensed data retain their own notices and
 licenses. This project notice does not replace them. In particular:
-- vendor/openevv61: MIT; preserve its LICENSE and NOTICE.
+- vendor/openevv61: OpenEVV-authored code is offered under MIT; its NOTICE
+  separately identifies original-derived code and data that this grant does
+  not license. Preserve its LICENSE and NOTICE.
 - data/community: CC0 1.0; see LICENSE.md and manifest.json.
 - Unicode data: the Unicode license retained with the source data.
 - SCOWL data: its retained copyright and permission notice.
@@ -32,6 +34,12 @@ The GPL text is also available at https://www.gnu.org/licenses/gpl-3.0.html.
 
 This notice covers ReLoq C; it grants no rights to proprietary Eloquence,
 IBM, Apple or other third-party software, data or trademarks.
+
+Japanese character encoding
+The JIS X 0208 to Unicode mapping in data/unicode/JIS0208.TXT is Unicode,
+Inc.'s mapping, version 2.0, used under the Unicode License v3. Its source,
+snapshot hash and build generator are identified in data/unicode/README.md;
+the Unicode copyright and permission notice accompanies the packages.
 
 
 CMU Pronouncing Dictionary (CMUdict)

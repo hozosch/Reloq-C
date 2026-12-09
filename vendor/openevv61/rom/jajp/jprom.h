@@ -178,7 +178,7 @@ extern const char USERINDEXSTR[];
 
 /* ---- UnicodeConverter ------------------------------------------------ */
 
-/* Shift-JIS to UCS-2 and back, over the tables above. It keeps one buffer of
+/* Shift-JIS to UCS-2 and back, using the Unicode-derived mapping. It keeps one buffer of
    each kind and grows it when a longer string arrives, which is why the
    answers are pointers into the converter rather than the caller's. */
 typedef struct UnicodeConverter {

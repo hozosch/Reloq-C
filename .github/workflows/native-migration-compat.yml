@@ -49,6 +49,7 @@ jobs:
           python3 -B tests/run_reloq_lowercase.py
           python3 -B tests/run_reloq_language_init.py
           python3 -B tests/test_reloq_rule_migration.py
+          python3 -B tests/run_reloq_japanese_encoding.py
       - name: Download the accepted 2.4.1 Linux reference
         env:
           RELOQ_REFERENCE_ARCH: ${{ matrix.arch }}
@@ -88,6 +89,8 @@ jobs:
         run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
       - name: Check that the unused XML scanner is excluded
         run: python3 -B tests/check_legacy_xml_absent.py eci/libreloq_eci.so --archive vendor/openevv61/build/release/libreloq61.a
+      - name: Check that the legacy Japanese encoding table is excluded
+        run: python3 -B tests/check_legacy_japanese_encoding_absent.py eci/libreloq_eci.so
       - name: Compare PCM and indices against the accepted build
         run: |
           python3 -B tools/compare_eci_builds.py \

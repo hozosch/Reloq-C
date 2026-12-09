@@ -74,6 +74,28 @@ old sources are still in the repository for the full build, and the language
 rules and Japanese dictionary data require separate work. This change does not
 establish that a complete package or source tree is freely redistributable.
 
+## Replacing the Japanese character-encoding table
+
+The former `unicodeconvt_tables` block (129,160 bytes) was copied from an
+IBM object and was present byte-for-byte in the published 2.4.1 Windows and
+Android ARM64 cores. It is separate from the Japanese dictionary and reading
+rules. The normal Japanese converter now uses compact JIS X 0208 mappings
+generated from the Unicode Consortium's published data. The verified source,
+license, compatibility aliases and generation process are documented in
+`data/unicode/README.md`.
+
+Reference digests check all 65,535 non-NUL UCS-2 values in both backslash
+modes, all 15,360 accepted lead/trail-byte combinations and all 64 kana-byte
+entries against the previous observable mapping. A converter test also checks
+buffer reuse, mixed input and invalid or incomplete byte sequences; incomplete
+final sequences now stop at the input terminator. The PCM and index comparison
+includes additional Japanese texts on both Linux architectures. The binary
+check tests for the exact old block, with old builds as positive controls;
+it does not rule out transformed copies or other original-derived material.
+
+The Japanese dictionary, reading tables and other original-derived code and
+data remain; this change by itself does not resolve issue 81.
+
 ## First shared block
 
 The sorted packed-string search used by the language rule sets now has a

@@ -61,6 +61,19 @@ NUMERIC_TEXTS = (
     '12:45 03/04/2026 3.14 -7 +8 50% 123-456, A1 B2.',
 )
 
+# Exercise the active Japanese Unicode-to-Shift-JIS path with kanji, kana,
+# Latin, punctuation, full/half-width forms and legacy compatibility aliases.
+JAPANESE_ENCODING_TEXTS = (
+    '今日は日本語の文章を読みます。明日もお願いします。',
+    'ひらがな、カタカナ、漢字を混ぜて読みます。',
+    '半角ｶﾀｶﾅと全角カタカナを一緒に読みます。',
+    'WindowsとNVDAでcomputerを使います。',
+    '価格は１００円、1234円です。１２時３０分。',
+    '記号「括弧」、（句読点）。疑問？感嘆！',
+    '文字 A\\B と ¥ と 〜 と − と － です。',
+    '東京都、大阪府、京都駅、富士山、令和。',
+)
+
 
 def file_hash(path):
     digest = hashlib.sha256()
@@ -164,6 +177,20 @@ def worker(library, dictionary=None):
             finally:
                 for parameter, value in old_voice:
                     engine.set_parameter(parameter, value)
+            if language.id == 0x80000:
+                try:
+                    for parameter, value in ((GENDER, 0), (HEAD_SIZE, 50), (BREATHINESS, 0)):
+                        engine.set_parameter(parameter, value)
+                    for rate in (1, 6):
+                        engine.set_parameter(SAMPLE_RATE, rate)
+                        for number, japanese_text in enumerate(JAPANESE_ENCODING_TEXTS):
+                            result = capture(engine, japanese_text)
+                            speech.append(dict(language=language.locale,
+                                case=f'japanese_encoding_{number}', rate=rate,
+                                rate_hz=SAMPLE_RATES[rate], **result))
+                finally:
+                    for parameter, value in old_voice:
+                        engine.set_parameter(parameter, value)
             original_pause = engine.get_parameter(PAUSE_MODE)
             try:
                 for rate in (1, 6):

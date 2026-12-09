@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Lift the romanizer's own tables out of the two objects that are all table.
+"""Lift the romanizer's remaining tables from the original objects.
 
 What this is. Beside the static dictionary that tools/rom/dictionary.py takes, the
-Japanese romanizer carries three objects that are mostly table: dictman.obj,
+Japanese romanizer carries several objects that are mostly table: dictman.obj,
 sixty thousand bytes of hash tables, penalty tables, number and reading tables
 and the two substitution tables that turn English into romaji and romaji into
-kana; unicodeconvt.obj, a hundred and twenty-nine thousand bytes of Shift-JIS
-and Unicode conversion tables; and jpnutil.obj, whose two thousand bytes are
+kana; and jpnutil.obj, whose two thousand bytes are
 one row of kana to a name and the romaji each kana in it is spelled with.
+The Shift-JIS mapping is generated separately from the Unicode-published
+JIS0208 source by tools/generate_japanese_encoding.py; do not lift the old
+unicodeconvt.obj tables back into this file.
 
-Neither has a single relocation inside its data, so both are bytes and nothing
-about their format has to be understood here. What is transcribed separately is
+The first blocks have no relocations inside their data, so they are bytes and
+nothing about their format has to be understood here. What is transcribed separately is
 the code that reads them, which reads them exactly as the original does.
 
 Each object comes out as one block of bytes with a pointer into it per table,
-which is how the original had it. That matters rather than being tidiness: the
-converter accepts lead bytes past the end of the table it looks them up in, and
-a packed record can run on past the end of its own table, so a table laid out
-on its own would answer with something the original never saw. A table's length
-is the distance to the next one and includes whatever padding sat between.
+which is how the original had it. A packed record can run on past the end of
+its own table, so a table laid out on its own could answer differently. A
+table's length is the distance to the next one and includes padding.
 
 Two of dictman's names are counts rather than arrays -- s_nEng2Roman and
 s_nRoman2Kana -- and come out as the two-byte arrays that hold them.
@@ -44,10 +44,6 @@ OBJECTS = [
      "DictMan's tables: the dictionary hashes, the penalty and phrase\n"
      " * vectors, the number and reading tables, and the substitution tables\n"
      " * that make romaji out of English and kana out of romaji."),
-    ("unicodeconvt.obj", ".rdata",
-     "UnicodeConverter's tables: Shift-JIS to Unicode and back, the two\n"
-     " * lead-byte tables that say which bytes begin a two-byte character,\n"
-     " * and the kana and AI tables beside them."),
     ("jpnutil.obj", ".data",
      "JpnUtil's tables: one row of kana to a name, and the romaji each of\n"
      " * the five in that row is spelled with. These are what turn a kana\n"
