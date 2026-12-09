@@ -23,6 +23,45 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
+    def test_case_and_initialization_rules_stay_bound_to_shared_c(self):
+        common = ("set_voice_param_constants", "set_f0_wind_and_base",
+                  "increment_output_file_number", "init_syll_acoustic_vars",
+                  "init_current_word_ptrs", "init_symbolic_vars")
+        for tag in TAGS:
+            rules = {rule: "scalar" for rule in common}
+            rules["convert_to_lowercase"] = "text"
+            if tag not in ("frca61", "frfr61"):
+                rules["set_syll_stream_word_ptrs"] = "scalar"
+            if tag not in ("fifi", "itit61"):
+                rules["reset_token_vars"] = "token"
+            authored = scalar_rules.authored_names(tag)
+            for rule, module in rules.items():
+                with self.subTest(language=tag, rule=rule):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, authored)
+                    marker = f"/* {name} is implemented in {module}_rules_{tag}.c. */"
+                    units = []
+                    for path in (PROVIDER / "lang" / tag).glob(f"delta_rules_c??_{tag}.c"):
+                        text = path.read_text(encoding="utf-8")
+                        if marker in text:
+                            units.append((path, text))
+                    self.assertEqual(len(units), 1)
+                    self.assertEqual(scalar_rules.move(tag, units), units)
+
+        # These languages have additional behavior in the legacy bodies.
+        for tag, rule in (("frca61", "set_syll_stream_word_ptrs"),
+                          ("frfr61", "set_syll_stream_word_ptrs"),
+                          ("fifi", "reset_token_vars"),
+                          ("itit61", "reset_token_vars")):
+            with self.subTest(language=tag, preserved=rule):
+                name = f"reloq_{tag}_{rule}"
+                self.assertNotIn(name, scalar_rules.authored_names(tag))
+                definitions = sum(bool(re.search(
+                    r'^int32_t ' + name + r'\(void \*state,',
+                    path.read_text(encoding="utf-8"), re.M))
+                    for path in (PROVIDER / "lang" / tag).glob(f"delta_rules_c??_{tag}.c"))
+                self.assertEqual(definitions, 1)
+
     def test_input_rules_are_authored_and_generator_pass_is_idempotent(self):
         for tag in TAGS:
             authored = scalar_rules.authored_names(tag)

@@ -809,61 +809,7 @@ static int32_t evv_do_h_amps(void *state, const int32_t *args, int nargs)
 }
 
 /* init_symbolic_vars, from f61_03.obj */
-int32_t reloq_kokr61_init_symbolic_vars(void *state, int32_t p0)
-{
-    /* Closed scalar block: no rule frame, landing, fence or record stack. */
-    if(reloq61_scalar_ready(state)) {
-        int32_t r0=0,r1=0,r2=0,r3=0,r4=0,r5=0,r6=0,r7=0;
-        ((delta_state *)state)->unknown_3c=0;
-        STATE(int16_t, s344) = ((int32_t)(uint16_t)((uint32_t)((int32_t)STATE(int16_t, s344)) & (uint32_t)(0)));
-        STATE(int32_t, w81) = ((int32_t)STATE(int32_t, w38));
-        STATE(int32_t, w83) = ((int32_t)STATE(int32_t, w38));
-        goto C_L145;
-    C_L145:;
-        return reloq61_scalar_done(state,0);
-    }
-
-    const int32_t reloq_machine_ref=
-        EVV_AT(void *,p0)==state?p0:REG_REF(state);
-    const int reloq_landing_mark=evv_land_mark();
-    unsigned char *frame = evv_frame_push(208);
-    unsigned char *base = frame + 196;
-    unsigned char *param = base + 8;
-    int32_t arg[8];
-    int argn = 0;
-    int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
-
-    if (frame == 0)
-        return 0;
-
-    const int32_t reloq_workspace_ref = REG_REF(frame);
-
-    memset(frame, 0, 208);
-    memset(arg, 0, sizeof arg);
-    memcpy(base + 8, &p0, 4);
-
-    AT(int32_t, -4) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -4)) & (uint32_t)(0)));
-    ARG(0);
-    ARG(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 92));
-    { int32_t buf = (argn > 0) ? arg[argn - 1] : 0; int depth = argn;
-      r0 = EVV_LAND_SAVE((intptr_t)buf);
-      argn = depth; }
-    DROP(2);
-    if (r0 != 0) goto L126;
-    r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-196)), (uint8_t *)(base + (-16)), (uint8_t *)(base + (-28)), (uint8_t *)(base + (-40)), (void *)(base + (-104)));
-    if (r0 != 0) goto L126;
-    r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[13]));
-    STATE(int16_t, s344) = ((int32_t)(uint16_t)((uint32_t)((int32_t)STATE(int16_t, s344)) & (uint32_t)(0)));
-    STATE(int32_t, w81) = ((int32_t)STATE(int32_t, w38));
-    STATE(int32_t, w83) = ((int32_t)STATE(int32_t, w38));
-    goto L145;
-L126:;
-    r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
-    RELOQ_RULE_RETURN(94);
-L145:;
-    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
-    RELOQ_RULE_RETURN(0);
-}
+/* reloq_kokr61_init_symbolic_vars is implemented in scalar_rules_kokr61.c. */
 
 static int32_t evv_init_symbolic_vars(void *state, const int32_t *args, int nargs)
 {

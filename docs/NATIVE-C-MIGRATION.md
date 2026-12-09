@@ -129,6 +129,34 @@ complete and incomplete input, the search's success and failure branches,
 error state, and restoration of the caller's read cursor. The rule-generator
 check keeps these authored bindings intact when generated sources are refreshed.
 
+## Shared language setup and case normalization
+
+Eleven additional language modules now use shared direct C for case
+normalization and the corresponding voice defaults, pitch window, file
+number, acoustic variables, symbolic state and word pointers. The common
+syllable-stream pointer rule is shared by nine modules and the common token
+reset by nine. Together these replace 95 generated rule bodies. The adapter
+offsets describe the existing language records; the 80 default voice values and
+the character mappings retain the existing data and provenance.
+
+Ten of the additional languages use the same 57 uppercase-to-lowercase pairs
+as German and US English. Finnish uses a distinct input alphabet and has its
+own equivalent mapping. French syllable-stream setup, and Finnish and Italian
+token reset, have extra behavior and remain in their existing rules until they
+are migrated separately. Chinese retains its extra symbolic pointer and French
+its mode-dependent one. Brazilian Portuguese uses its own pitch field layout.
+Taiwan continues to use the Chinese entrypoints.
+
+Before removing the bodies, a temporary side-by-side build compared 98,155
+old and new calls across all 95 entrypoints using real initialized language
+states, including representative speech and explicitly invoked less common
+rules. `tests/run_reloq_lowercase.py` checks all 256 input identifiers,
+normalization flags and span boundaries using the real adapters.
+`tests/run_reloq_language_init.py` covers each 16-bit file number, voice
+defaults, pitch fields, mode branches and token reset combinations. The
+generator binding test preserves both the migrated rules and the identified
+language-specific exceptions.
+
 ## Shared word and single-character ranges
 
 Eleven additional language modules now use the shared single-character input

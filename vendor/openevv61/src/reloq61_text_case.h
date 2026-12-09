@@ -4,6 +4,19 @@
 #include "reloq61_scalar_state.h"
 #include "reloq61_text_case.inc"
 
+/* Finnish assigns six vowel and twenty consonant identifiers differently.
+ * The remaining admitted pairs use the common input alphabet. */
+static inline unsigned char reloq61_lowercase_code(unsigned char name,unsigned language)
+{
+    if(language==2) {
+        if(name==6||name==32)return name;
+        if(name>=7&&name<=12)return (unsigned char)(name-6);
+        if(name>=33&&name<=52)return (unsigned char)(name-20);
+        language=0;
+    }
+    return input_lowercase[language][name];
+}
+
 static inline int32_t reloq61_text_lowercase(void *state,int32_t first,int32_t last,unsigned language)
 {
     if(!reloq_scalar_begin(state))return 94;
@@ -24,7 +37,7 @@ static inline int32_t reloq61_text_lowercase(void *state,int32_t first,int32_t l
         if(*(unsigned char *)delta_record_field(&vstmtbl[1], 3, fields)==1&&
            *(unsigned char *)delta_record_field(&vstmtbl[1], 1, fields)==2) {
             unsigned name=*(unsigned char *)delta_record_field(&vstmtbl[1], 0, fields);
-            unsigned char lower=input_lowercase[language][name];
+            unsigned char lower=reloq61_lowercase_code((unsigned char)name,language);
             if(lower!=name) {
                 vstmtbl[1].put[0](fields,&lower);
                 EVV_AT(delta_owner *,d->owner)->changed=1;

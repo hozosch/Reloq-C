@@ -859,63 +859,7 @@ static int32_t evv_init_tm_vars(void *state, const int32_t *args, int nargs)
 }
 
 /* init_current_word_ptrs, from f61_03.obj */
-int32_t reloq_ptbr_init_current_word_ptrs(void *state, int32_t p0)
-{
-    /* Closed scalar block: no rule frame, landing, fence or record stack. */
-    if(reloq61_scalar_ready(state)) {
-        int32_t r0=0,r1=0,r2=0,r3=0,r4=0,r5=0,r6=0,r7=0;
-        ((delta_state *)state)->unknown_3c=0;
-        STATE(int32_t, w44) = ((int32_t)STATE(int32_t, w79));
-        STATE(int32_t, w45) = ((int32_t)STATE(int32_t, w79));
-        STATE(int32_t, w64) = ((int32_t)STATE(int32_t, w79));
-        STATE(int32_t, w65) = ((int32_t)STATE(int32_t, w79));
-        goto C_L153;
-    C_L153:;
-        return reloq61_scalar_done(state,0);
-    }
-
-    const int32_t reloq_machine_ref=
-        EVV_AT(void *,p0)==state?p0:REG_REF(state);
-    const int reloq_landing_mark=evv_land_mark();
-    unsigned char *frame = evv_frame_push(208);
-    unsigned char *base = frame + 196;
-    unsigned char *param = base + 8;
-    int32_t arg[8];
-    int argn = 0;
-    int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
-
-    if (frame == 0)
-        return 0;
-
-    const int32_t reloq_workspace_ref = REG_REF(frame);
-
-    memset(frame, 0, 208);
-    memset(arg, 0, sizeof arg);
-    memcpy(base + 8, &p0, 4);
-
-    AT(int32_t, -4) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -4)) & (uint32_t)(0)));
-    ARG(0);
-    ARG(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 92));
-    { int32_t buf = (argn > 0) ? arg[argn - 1] : 0; int depth = argn;
-      r0 = EVV_LAND_SAVE((intptr_t)buf);
-      argn = depth; }
-    DROP(2);
-    if (r0 != 0) goto L134;
-    r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-196)), (uint8_t *)(base + (-16)), (uint8_t *)(base + (-28)), (uint8_t *)(base + (-40)), (void *)(base + (-104)));
-    if (r0 != 0) goto L134;
-    r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[13]));
-    STATE(int32_t, w44) = ((int32_t)STATE(int32_t, w79));
-    STATE(int32_t, w45) = ((int32_t)STATE(int32_t, w79));
-    STATE(int32_t, w64) = ((int32_t)STATE(int32_t, w79));
-    STATE(int32_t, w65) = ((int32_t)STATE(int32_t, w79));
-    goto L153;
-L134:;
-    r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
-    RELOQ_RULE_RETURN(94);
-L153:;
-    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
-    RELOQ_RULE_RETURN(0);
-}
+/* reloq_ptbr_init_current_word_ptrs is implemented in scalar_rules_ptbr.c. */
 
 static int32_t evv_init_current_word_ptrs(void *state, const int32_t *args, int nargs)
 {
@@ -1256,73 +1200,7 @@ static int32_t evv_set_word_default_acoustic_vals(void *state, const int32_t *ar
 }
 
 /* set_f0_wind_and_base, from f61_08.obj */
-int32_t reloq_ptbr_set_f0_wind_and_base(void *state, int32_t p0)
-{
-    /* Closed scalar block: no rule frame, landing, fence or record stack. */
-    if(reloq61_scalar_ready(state)) {
-        int32_t local_12=0;
-        int32_t local_8=0;
-        int32_t r0=0,r1=0,r2=0,r3=0,r4=0,r5=0,r6=0,r7=0;
-        ((delta_state *)state)->unknown_3c=0;
-{
-            /* Original range = inflection * baseline / 100;
-             * keep only the final fixed-point targets in int32. */
-            const int32_t pitch_base = STATE_D(int32_t, c14, 28);
-            const int32_t pitch_range = delta_muldiv(STATE_D(int16_t, c14, 36), pitch_base, 100, 1);
-            STATE(int32_t, f43) = pitch_range;
-            STATE(int32_t, f42) = pitch_base + delta_muldiv(pitch_range, -9, 10, 1);
-        }
-        goto C_L261;
-    C_L261:;
-        return reloq61_scalar_done(state,0);
-    }
-
-    const int32_t reloq_machine_ref=
-        EVV_AT(void *,p0)==state?p0:REG_REF(state);
-    const int reloq_landing_mark=evv_land_mark();
-    unsigned char *frame = evv_frame_push(216);
-    unsigned char *base = frame + 204;
-    unsigned char *param = base + 8;
-    int32_t arg[8];
-    int argn = 0;
-    int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
-
-    if (frame == 0)
-        return 0;
-
-    const int32_t reloq_workspace_ref = REG_REF(frame);
-
-    memset(frame, 0, 216);
-    memset(arg, 0, sizeof arg);
-    memcpy(base + 8, &p0, 4);
-
-    AT(int32_t, -4) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -4)) & (uint32_t)(0)));
-    ARG(0);
-    ARG(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 92));
-    { int32_t buf = (argn > 0) ? arg[argn - 1] : 0; int depth = argn;
-      r0 = EVV_LAND_SAVE((intptr_t)buf);
-      argn = depth; }
-    DROP(2);
-    if (r0 != 0) goto L242;
-    r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-204)), (uint8_t *)(base + (-24)), (uint8_t *)(base + (-36)), (uint8_t *)(base + (-48)), (void *)(base + (-112)));
-    if (r0 != 0) goto L242;
-    r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[30]));
-{
-        /* Original range = inflection * baseline / 100;
-         * keep only the final fixed-point targets in int32. */
-        const int32_t pitch_base = STATE_D(int32_t, c14, 28);
-        const int32_t pitch_range = delta_muldiv(STATE_D(int16_t, c14, 36), pitch_base, 100, 1);
-        STATE(int32_t, f43) = pitch_range;
-        STATE(int32_t, f42) = pitch_base + delta_muldiv(pitch_range, -9, 10, 1);
-    }
-    goto L261;
-L242:;
-    r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
-    RELOQ_RULE_RETURN(94);
-L261:;
-    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
-    RELOQ_RULE_RETURN(0);
-}
+/* reloq_ptbr_set_f0_wind_and_base is implemented in scalar_rules_ptbr.c. */
 
 static int32_t evv_set_f0_wind_and_base(void *state, const int32_t *args, int nargs)
 {
