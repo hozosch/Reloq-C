@@ -32,3 +32,9 @@ int32_t reloq_zhcn61_count_unnormalized_inp(void *state,int32_t p0,int32_t p1,in
 {(void)p0;return reloq61_input_unnormalized(state,p1,p2,&layout);}
 int32_t reloq_zhcn61_count_input(void *state,int32_t p0,int32_t p1)
 {(void)p0;return reloq61_input_total(state,p1,&layout);}
+
+/* Word and single-character ranges share the direct record reader. */
+int32_t reloq_zhcn61_single_chars_count_inp(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
+{(void)p0;return reloq61_input_single(state,p1,p2,p3,p4,&layout);}
+int32_t reloq_zhcn61_num_words_in_range(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{(void)p0;return reloq61_input_words_for_field(state,p1,p2,p3,4);}

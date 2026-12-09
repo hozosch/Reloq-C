@@ -267,43 +267,55 @@ int32_t reloq61_input_minimum_east_asian(void *state,int32_t mode,
     return reloq_scalar_finish(d,0);
 }
 
-/* Word records carry their ordinal in the first half-word. A missing record
- * has ordinal zero; the inclusive difference retains signed 16-bit wrapping. */
+/* Word records carry their ordinal in the first half-word. Follow the same
+ * backwards links as savetok, but read only the ordinal: word records vary in
+ * length between languages, and copying the complete record is unnecessary. */
 static uint16_t word_ordinal(delta_state *d)
 {
-    struct {delta_loc cell;unsigned char rest[12];} word={{4,-1,0},{0}};
+    const delta_vars *v=EVV_AT(delta_vars *,d->vars);
+    int32_t at=vgetsc(d,1,0,v->scan_ptr,v->scan_field);
+    for(size_t steps=0;at && (*EVV_AT(const int32_t *,at)&2);++steps) {
+        if(steps>=200000)forceErrorBacktrack(d);
+        at=vgetsc(d,1,0,at,v->scan_field);
+    }
     uint16_t ordinal=0;
-    if(!savetok(d,&word.cell))memcpy(&ordinal,&word.cell.value,2);
+    if(at)memcpy(&ordinal,TFLDS(EVV_AT(void *,at)),sizeof ordinal);
     return ordinal;
 }
-static int16_t words_between(delta_state *d,int32_t from,int32_t to)
+static int16_t words_between(delta_state *d,int32_t from,int32_t to,unsigned field)
 {
     struct read_cursor saved=cursor_begin(d);
     uint16_t first=0,last=0;
     cursor_at(d,from);
-    if(!setscan_r(d,4)&&!advance_tok(d))first=word_ordinal(d);
+    if(!setscan_r(d,(uint8_t)field)&&!advance_tok(d))first=word_ordinal(d);
     cursor_at(d,to);
-    if(!setscan_l(d,4))last=word_ordinal(d);
+    if(!setscan_l(d,(uint8_t)field))last=word_ordinal(d);
     cursor_end(d,&saved);
     int16_t count=(int16_t)(uint16_t)(last-first+1u);
     return count>0?count:0;
 }
 static int32_t word_args(void *state,int32_t from,int32_t to,int32_t out,
-    const struct reloq61_input_layout *layout)
+    const struct reloq61_input_layout *layout,unsigned field)
 {
     if(!reloq_scalar_begin(state))return 94;
     delta_state *d=state;int16_t result;
     if(!from||!to||!position(from)||!position(to)||!read_short(d,out,&result))
         return reloq_scalar_finish(d,94);
     if(!layout||short_at(d,layout->token_count_mode)!=short_at(d,layout->ordinary_mode))
-        result=words_between(d,position(from),position(to));
+        result=words_between(d,position(from),position(to),field);
     put_field(out,result);return reloq_scalar_finish(d,0);
 }
 int32_t reloq61_input_words(void *state,int32_t from,int32_t to,int32_t out)
-{return word_args(state,from,to,out,0);}
+{return word_args(state,from,to,out,0,4);}
 int32_t reloq61_input_tokens(void *state,int32_t from,int32_t to,int32_t out,
     const struct reloq61_input_layout *layout)
-{return word_args(state,from,to,out,layout);}
+{return word_args(state,from,to,out,layout,4);}
+int32_t reloq61_input_words_for_field(void *state,int32_t from,int32_t to,int32_t out,
+    unsigned field)
+{return word_args(state,from,to,out,0,field);}
+int32_t reloq61_input_tokens_for_field(void *state,int32_t from,int32_t to,int32_t out,
+    const struct reloq61_input_layout *layout,unsigned field)
+{return word_args(state,from,to,out,layout,field);}
 
 int32_t reloq61_input_space(void *state,int32_t from,int32_t out)
 {

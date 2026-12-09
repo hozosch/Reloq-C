@@ -129,6 +129,32 @@ complete and incomplete input, the search's success and failure branches,
 error state, and restoration of the caller's read cursor. The rule-generator
 check keeps these authored bindings intact when generated sources are refreshed.
 
+## Shared word and single-character ranges
+
+Eleven additional language modules now use the shared single-character input
+and word-range readers. Ten also use the shared token-range rule, removing 32
+generated bodies in total. Spanish and Brazilian Portuguese use word stream
+2; the other supported language records use stream 4. The reader follows the
+existing record links and reads only the 16-bit word ordinal instead of copying
+a complete record, whose size varies between languages. The inclusive count,
+16-bit wrap, output aliases and caller cursor are preserved. Taiwan continues
+to use the Chinese entrypoints.
+
+The Chinese token-range rule is deliberately retained: its equal-mode branch
+counts syllables, while the other languages use a different mode condition and
+word counts. A temporary direct comparison exposed this distinction on an
+initialized Chinese state, so it must not be replaced by the generic rule.
+The focused test checks that this syllable rule remains bound until it is
+migrated separately.
+
+Temporary side-by-side builds compared 6,361 calls across all 32 replaced
+entrypoints, including natural speech and explicit boundary and mode cases.
+`tests/run_reloq_word_ranges.py` tests the real adapters on modeled record
+paths, including the two word-stream layouts, missing records, signed wrapping,
+mode selection, output aliases and restored cursors. The migration test also
+checks the actual record descriptors and keeps the generated bindings stable.
+These changes retain the old record data and do not alter its provenance.
+
 ## Shared 16-bit arithmetic
 
 Thirteen generated copies of the scalar absolute-value rule now use a shared

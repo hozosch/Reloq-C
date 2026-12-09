@@ -28,6 +28,8 @@ int32_t reloq61_input_minimum_east_asian_special(void *,int32_t,int32_t,int32_t,
     const struct reloq61_input_layout *,enum reloq61_east_asian_minimum);
 int32_t reloq61_input_words(void *,int32_t,int32_t,int32_t);
 int32_t reloq61_input_tokens(void *,int32_t,int32_t,int32_t,const struct reloq61_input_layout *);
+int32_t reloq61_input_words_for_field(void *,int32_t,int32_t,int32_t,unsigned);
+int32_t reloq61_input_tokens_for_field(void *,int32_t,int32_t,int32_t,const struct reloq61_input_layout *,unsigned);
 int32_t reloq61_input_space(void *,int32_t,int32_t);
 int32_t reloq61_input_inside(void *,int32_t);
 int32_t reloq61_input_uppercase(void *,int32_t,int32_t);

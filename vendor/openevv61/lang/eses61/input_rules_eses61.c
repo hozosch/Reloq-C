@@ -1,6 +1,7 @@
 /* Direct token minimum selection for this language. */
 #include "reloq61_input_counts.h"
 static const struct reloq61_input_layout layout={
+    .token_count_mode=3386,
     .normalized_end=1252, .counted_through=1260,
     .input_count=1200, .normalized_count=1212,
     .minimum_mode=3370, .ordinary_mode=3362,
@@ -27,3 +28,11 @@ int32_t reloq_eses61_count_unnormalized_inp(void *state,int32_t p0,int32_t p1,in
 {(void)p0;return reloq61_input_unnormalized(state,p1,p2,&layout);}
 int32_t reloq_eses61_count_input(void *state,int32_t p0,int32_t p1)
 {(void)p0;return reloq61_input_total(state,p1,&layout);}
+
+/* Word and single-character ranges share the direct record reader. */
+int32_t reloq_eses61_single_chars_count_inp(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
+{(void)p0;return reloq61_input_single(state,p1,p2,p3,p4,&layout);}
+int32_t reloq_eses61_num_words_in_range(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{(void)p0;return reloq61_input_words_for_field(state,p1,p2,p3,2);}
+int32_t reloq_eses61_num_tokens_in_range(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{(void)p0;return reloq61_input_tokens_for_field(state,p1,p2,p3,&layout,2);}

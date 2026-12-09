@@ -43,6 +43,7 @@ jobs:
           python3 -B tests/run_reloq_input_minimum.py
           python3 -B tests/run_reloq_input_projection.py
           python3 -B tests/run_reloq_input_accounting.py
+          python3 -B tests/run_reloq_word_ranges.py
           python3 -B tests/run_reloq_absval.py
           python3 -B tests/test_reloq_rule_migration.py
       - name: Download the accepted 2.4.1 Linux reference
