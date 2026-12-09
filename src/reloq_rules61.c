@@ -1280,8 +1280,8 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
     b->bytes=NULL;b->map=NULL;return 0;
 }
 
-/* Prefer the independent Latin-word dictionary in Japanese. Known English
- * words use the US analysis mapped to kana. Other words that look like
+/* Prefer the independent Latin-word dictionaries in Japanese. Known English
+ * words without a reading use the US analysis mapped to kana. Other words that look like
  * Japanese romaji use that reading, and other words use the US analyzer.
  * Unknown uppercase initialisms use independently supplied letter names;
  * failures use the independent romaji fallback. Explicit spelling,
@@ -1348,6 +1348,8 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
         for(size_t j=0;j<count;++j)if(word[j]<'A'||word[j]>'Z')uppercase=0;
         int status=reloq_japanese_latin_lookup(word,count,reading,reading_capacity,&written);
         int known_us=reloq_japanese_us_word(word,count);
+        if(status==0&&known_us)
+            status=reloq_japanese_loanword_lookup(word,count,reading,reading_capacity,&written);
         if(status==0&&!known_us&&reloq_japanese_is_romaji(word,count))
             status=reloq_japanese_romaji(word,count,reading,reading_capacity,&written);
         if(status==0&&!known_us&&uppercase)

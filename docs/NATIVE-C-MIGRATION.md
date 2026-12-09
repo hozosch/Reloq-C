@@ -98,7 +98,7 @@ data remain; this change by itself does not resolve issue 81.
 
 ## Japanese processing of Latin words: provenance and candidate study
 
-The follow-up `japanese-us-kana` experiment keeps the independently sourced
+The earlier `japanese-us-kana` experiment keeps the independently sourced
 Japanese custom readings first. For other alphabetic words found in the
 attributed CMUdict spelling index, it calls the existing US word analyzer and
 maps its phones to approximate Japanese kana before the Japanese sentence
@@ -111,7 +111,7 @@ reliably identify the language of every name or new word. The current Japanese
 analyser approximates the `wi` glide with separate kana because its existing
 small-kana handling omits that onset.
 
-The experiment is not a comprehensive new Japanese dictionary: conventional
+Neither experiment is a comprehensive new Japanese dictionary: conventional
 loanwords can differ from a regular US-to-kana approximation, and lexical
 pitch accents (including the `sushi` example in
 `docs/japanese-latin-accent-diagnostics.md`) are not solved. Unmigrated
@@ -194,6 +194,38 @@ original-derived data remain to be replaced or resolved. This experiment does
 not complete issue 81. Changed pronunciations require a listening test before
 merging, and source/provenance and sentence-level pitch need independent
 review.
+
+## Japanese Latin compatibility reading experiment
+
+The next experiment preserves the independently sourced nvdajp custom
+readings as first priority and adds a separately sourced, deterministic set of
+7,593 English-to-katakana readings before the US-to-kana fallback. The source
+is the Apache-2.0 NEologd seed, filtered to English keys in the pinned
+CMUdict; unambiguous reading selection, source hashes and upstream notices are
+documented in `data/japanese_latin_neologd/README.md`. The previous ReLoq word
+bank is not used to generate or select the replacement. Its behavior may be
+observed separately as a compatibility reference.
+
+In an exploratory paired sample of 322 legacy-bank keys present in CMUdict
+and NEologd but absent from the higher-priority custom list, the preceding
+experiment matched the old isolated-word phoneme sequence in 84 cases and
+the NEologd reading in 150; after ignoring the symbolic accent markers, the
+figures were 129 and 247 respectively. These selected words are not a
+representative frequency sample, the direct kana test did not use this final
+runtime integration, and the stripped-marker comparison does not measure
+actual F0. More matching does not by itself establish correct Japanese or
+identical audio. `tools/compare_japanese_latin_compatibility.py` provides an
+independent CMUdict-sampled comparison of complete baseline, previous and
+candidate ECI cores, including sentences with の and を.
+
+This remains a listening experiment: the independent source contains some
+names and context-specific uses; a single listed reading does not always
+mean a single possible meaning. The current analyzer can still differ in
+pitch, mora grouping and particles, and its small-kana workaround is an
+approximation. Unknown words still use the prior fallback, whose US and
+Japanese providers remain partly original-derived. The other Japanese
+grammar, pronunciation, synthesis and prosody data also remain. None of
+these steps alone completes issue 81.
 
 ## First shared block
 

@@ -31,7 +31,7 @@ def main():
                 for other in ('windows', 'WINDOWS'):
                     assert render(engine, [other + suffix])[0] == audio, (rate, text, other)
                     checks += 1
-                for other in ('Ｗｉｎｄｏｗｓ', 'ウインドーズ'):
+                for other in ('Ｗｉｎｄｏｗｓ', 'ウインドウズ'):
                     # The existing ECI path adds more trailing silence to an
                     # ASCII-only utterance. Compare its spoken phones, and the
                     # complete audio when a Japanese suffix follows.
@@ -41,7 +41,8 @@ def main():
                         assert render(engine, [other + suffix])[0] == audio, (rate, text, other)
                     checks += 1
             for word, reading in (('computer', 'コンピューター'), ('Google', 'グーグル'),
-                                  ('zoom', 'ズーム')):
+                                  ('zoom', 'ズーム'), ('GitHub', 'ギットハブ'),
+                                  ('Linux', 'リナックス')):
                 assert render(engine, [word + 'の話です。'])[0] == \
                        render(engine, [reading + 'の話です。'])[0], (rate, word)
                 checks += 1

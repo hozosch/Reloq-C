@@ -1,7 +1,7 @@
 name: Japanese Latin reading experiment
 on:
   push:
-    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209']
+    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +29,10 @@ jobs:
             https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict \
             --output /tmp/reloq-cmudict.dict
           python3 -B tools/generate_japanese_us_words.py /tmp/reloq-cmudict.dict --check
+          curl --fail --location --retry 3 --silent --show-error \
+            https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz \
+            --output /tmp/reloq-neologd.csv.xz
+          python3 -B tools/generate_japanese_loanwords.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict --check
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_us_kana.c src/reloq_japanese_english.c src/reloq_english_spr.c -o /tmp/test-japanese-us-kana
           /tmp/test-japanese-us-kana
       - name: Fetch and verify the shared dictionaries

@@ -46,6 +46,24 @@ int main(void)
     CHECK(reloq_japanese_spell_latin((const unsigned char *)"W",1,spelled,5,&spelled_n)==-1);
     CHECK(!spelled_n);
 
+    /* A separate unambiguous English loanword list sits behind the custom
+       dictionary; it does not change direct romaji conversion. */
+    unsigned char loan[128];size_t loan_n=0;
+    const char *variants[]={"Windows", "windows", "WINDOWS"};
+    for(size_t i=0;i<3;++i) {
+        CHECK(reloq_japanese_loanword_lookup((const unsigned char *)variants[i],
+              strlen(variants[i]),loan,sizeof loan,&loan_n)==1);
+        CHECK(loan_n==strlen("ウインドウズ") && !strcmp((char *)loan,"ウインドウズ"));
+    }
+    CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"github",6,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"ギットハブ"));
+    CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"browser",7,
+          loan,sizeof loan,&loan_n)==0 && !loan_n); /* ambiguous */
+    CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"abc1",4,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"windows",7,
+          loan,5,&loan_n)==-1 && !loan_n);
+
     unsigned char output[12];size_t written=999;
     CHECK(reloq_japanese_romaji((const unsigned char *)"abc1",4,output,sizeof output,&written)==0);
     CHECK(written==0);

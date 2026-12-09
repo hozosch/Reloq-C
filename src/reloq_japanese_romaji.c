@@ -4,6 +4,7 @@
 
 struct romaji_entry { const char *key; const char *kana; };
 #include "reloq_japanese_romaji_data.inc"
+#include "reloq_japanese_loanwords.inc"
 
 static int vowel(unsigned char c)
 { return c=='a'||c=='i'||c=='u'||c=='e'||c=='o'; }
@@ -34,16 +35,16 @@ static int word_compare(const unsigned char *word,size_t length,const char *key)
     return i==length?(key[i]?-1:0):1;
 }
 
-static const char *find_word(const unsigned char *word,size_t length)
+static const char *find_word(const unsigned char *word,size_t length,
+                             const struct romaji_entry *entries,size_t count)
 {
-    size_t lo=0,hi=sizeof latin_word_entries/sizeof *latin_word_entries;
+    size_t lo=0,hi=count;
     while(lo<hi) {
         size_t mid=lo+(hi-lo)/2;
-        int cmp=word_compare(word,length,latin_word_entries[mid].key);
+        int cmp=word_compare(word,length,entries[mid].key);
         if(cmp>0)lo=mid+1;else hi=mid;
     }
-    return lo<sizeof latin_word_entries/sizeof *latin_word_entries &&
-        !word_compare(word,length,latin_word_entries[lo].key) ? latin_word_entries[lo].kana : NULL;
+    return lo<count && !word_compare(word,length,entries[lo].key) ? entries[lo].kana : NULL;
 }
 
 static const char *bare_consonant(unsigned char c)
@@ -131,8 +132,9 @@ int reloq_japanese_spell_latin(const unsigned char *word,size_t length,
     *written=used;return 1;
 }
 
-int reloq_japanese_latin_lookup(const unsigned char *word,size_t length,
-                                unsigned char *out,size_t capacity,size_t *written)
+static int lookup_word(const unsigned char *word,size_t length,
+                       unsigned char *out,size_t capacity,size_t *written,
+                       const struct romaji_entry *entries,size_t count)
 {
     size_t used=0;
     if(written)*written=0;
@@ -142,11 +144,25 @@ int reloq_japanese_latin_lookup(const unsigned char *word,size_t length,
         unsigned char c=lower(word[i]);
         if(c<'a'||c>'z')return 0;
     }
-    const char *known=find_word(word,length);
+    const char *known=find_word(word,length,entries,count);
     if(!known)return 0;
     out[0]=0;
     if(append(out,capacity,&used,known))return -1;
     *written=used;return 1;
+}
+
+int reloq_japanese_latin_lookup(const unsigned char *word,size_t length,
+                                unsigned char *out,size_t capacity,size_t *written)
+{
+    return lookup_word(word,length,out,capacity,written,latin_word_entries,
+                       sizeof latin_word_entries/sizeof *latin_word_entries);
+}
+
+int reloq_japanese_loanword_lookup(const unsigned char *word,size_t length,
+                                   unsigned char *out,size_t capacity,size_t *written)
+{
+    return lookup_word(word,length,out,capacity,written,loanword_entries,
+                       sizeof loanword_entries/sizeof *loanword_entries);
 }
 
 int reloq_japanese_romaji(const unsigned char *word,size_t length,
