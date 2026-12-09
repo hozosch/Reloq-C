@@ -34,5 +34,7 @@ int reloq_jp_lexicon_find(const ReloqJapaneseLexicon *dict, const char *key,
 int reloq_jp_lexicon_row(const ReloqJapaneseLexicon *dict,
                          ReloqJapaneseLexiconRange range, uint32_t position,
                          ReloqJapaneseLexiconRow *row);
+/* Longest UTF-8 surface key, for bounding prefix searches. */
+size_t reloq_jp_lexicon_max_key_bytes(const ReloqJapaneseLexicon *dict);
 
 #endif

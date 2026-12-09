@@ -122,11 +122,56 @@ undefined-behavior sanitizers locally. On the development host, validating the
 full index took approximately 0.16 seconds; this is not a measurement on the
 user's device or a measurement of speech startup.
 
-This is a dictionary substrate, not Japanese sentence analysis: the connection
-matrix, word segmentation, ambiguous-reading selection, particle behavior,
-accent phrasing, English handling, user dictionaries and integration with the
-accepted synthesis remain to be designed and tested. Source compatibility
+The dictionary itself does not produce Japanese speech. Source compatibility
 does not imply matching OpenEVV's pronunciation.
+
+## Independent sentence-analysis prototype
+
+`experiments/independent_japanese_analyzer.c` combines this lexical index with
+independently compiled data from the same NAIST-JDIC snapshot: a 1,377 by
+1,377 connection-cost matrix and the `char.def` and `unk.def` character and
+unknown-word definitions. `independent_japanese_lattice.c` independently
+searches for the least-cost complete path, rather than deciding each word in
+isolation. It keeps the selected dictionary record, including the source's
+pronunciation, pitch-accent and connection fields. The UTF-8 input is checked
+and token positions refer to the unchanged source bytes, including whitespace.
+Unknown tokens retain their original spelling and case and have no generated
+pronunciation. In particular, this does not yet pronounce Latin text, choose
+accent phrases or control the synthesizer. Nothing in this prototype is linked
+to the active Japanese frontend.
+
+The matrix generator checks the pinned source SHA-256
+`b8ff0c65c1024680ebf81b820d789435c64b039d077666e67b34093f041eb36a`.
+The separate generated matrix is 3,792,318 bytes and its 1,896,129 costs
+were compared byte-for-byte with a separately compiled MeCab matrix. All
+63,487 tested valid BMP character classifications and 40 unknown-word records
+were also checked against the separate reference data. Character values above
+the BMP use the source's default category. The workflow retains attribution
+for both the source data and the separately built MeCab comparison tool;
+MeCab is not a ReLoq dependency.
+
+For 551 fixed and seeded generated Japanese/Latin input sentences, the
+experimental analyzer selected exactly the same surface spans, dictionary
+features, word costs and complete path costs as the separate MeCab executable
+built using the same pinned NAIST sources. These tests include `Windows`,
+`windows`, `Window`, `window`, `NVDA`, `he`, the particles `の` and `を`,
+whitespace, long unknown Latin sequences and supplementary Unicode. An
+additional 5,000 random small candidate graphs were compared with exhaustive
+path search, and 4,000 generated text inputs passed the native analyzer under
+address/undefined-behavior sanitizers locally. Passing these tests verifies
+selected analysis behavior, not pronunciation, OpenEVV equivalence, or the
+correctness of every sentence. MeCab is used solely as an evaluation oracle,
+not as an input to generate the independent data.
+
+The prototype currently caps text at 8,192 bytes and candidates at one million.
+These are research safeguards, not proposed production API limits. Its 41 MB
+uncompressed lexicon and separate matrix, startup validation, ambiguous paths,
+user-dictionary priority and device-level latency need production design and
+measurement. Japanese pitch-accent phrasing and mapping readings into the
+existing speech engine, independent Latin pronunciation and acronyms, number
+reading, ECI indices and mixed-language timing remain to be implemented and
+checked against the accepted build before any switch. The source's reading for
+`を` is a dictionary label, not a claim about the sound produced by ReLoq.
 
 ## Order of the substantive replacement
 

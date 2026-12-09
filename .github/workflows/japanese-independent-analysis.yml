@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   source-and-oracle:
+    name: Source and separate oracle (Linux x64)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -19,7 +20,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends mecab mecab-utils
       - name: Fetch and verify the matching NAIST dictionary inputs
         run: |
-          mkdir -p build/analysis-source build/oracle/dict build/oracle/lib
+          mkdir -p build/analysis-source build/oracle/dict build/oracle/lib build/compiled
           base='https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic'
           for name in naist-jdic.csv matrix.def char.def unk.def COPYING; do
             curl --fail --location --retry 3 --silent --show-error "$base/$name" --output "build/analysis-source/$name"
@@ -52,14 +53,115 @@ jobs:
           lib="$(ldd /usr/bin/mecab | awk '/libmecab\.so/{print $3; exit}')"
           test -f "$lib"
           cp --dereference "$lib" build/oracle/lib/libmecab.so.2
+          cp data/japanese_independent/MECAB-COPYING build/oracle/MECAB-COPYING
+          for file in /usr/share/doc/mecab/copyright /usr/share/doc/libmecab2/copyright; do
+            if test -f "$file"; then cp "$file" "build/oracle/$(basename "$(dirname "$file")")-copyright"; fi
+          done
           printf '私は日本語を話します。\n' | LD_LIBRARY_PATH="$PWD/build/oracle/lib" build/oracle/mecab -r /dev/null -d "$PWD/build/oracle/dict"
-          rm build/analysis-source/naist-jdic.csv
+      - name: Generate the independent data and verify the source rows
+        run: |
+          python3 -B tools/generate_independent_japanese_lexicon.py build/analysis-source/naist-jdic.csv build/compiled/lexicon.bin
+          python3 -B tools/generate_independent_japanese_matrix.py build/analysis-source/matrix.def build/compiled/matrix.bin
+          python3 -B tools/generate_independent_japanese_unknown.py build/analysis-source/char.def build/analysis-source/unk.def --check
+          python3 -B tests/test_independent_japanese_lexicon.py --source build/analysis-source/naist-jdic.csv --compiled build/compiled/lexicon.bin --all-rows
+      - name: Compare lattice, character classes, costs and sentence paths
+        run: |
+          python3 -B tests/test_independent_japanese_lattice.py
+          python3 -B tests/test_independent_japanese_matrix.py --compiled build/compiled/matrix.bin --oracle-matrix build/oracle/dict/matrix.bin
+          python3 -B tests/test_independent_japanese_unknown.py --oracle-char build/oracle/dict/char.bin --unk-def build/analysis-source/unk.def
+          python3 -B tests/test_independent_japanese_analyzer.py --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin --oracle-dir "$PWD/build/oracle/dict" --oracle-exe "$PWD/build/oracle/mecab" --oracle-lib "$PWD/build/oracle/lib"
+      - name: Check C workspace handling with sanitizers
+        run: |
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iexperiments tests/test_independent_japanese_lattice_c.c experiments/independent_japanese_lattice.c -o build/test-lattice
+          ASAN_OPTIONS=detect_leaks=0 build/test-lattice
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iexperiments tests/test_independent_japanese_analyzer_c.c experiments/independent_japanese_{lexicon,lattice,matrix,unknown,analyzer}.c -o build/test-analyzer
+          ASAN_OPTIONS=detect_leaks=0 build/test-analyzer build/compiled/lexicon.bin build/compiled/matrix.bin
+      - name: Remove the full input CSV from the short-lived artifact
+        run: rm build/analysis-source/naist-jdic.csv
       - uses: actions/upload-artifact@v7
         with:
           name: independent-japanese-analysis-source-and-oracle
           path: |
             build/analysis-source/
             build/oracle/
+            build/compiled/
           if-no-files-found: error
           compression-level: 6
           retention-days: 7
+  linux-arm64:
+    name: Independent reader and analysis (Linux ARM64)
+    needs: source-and-oracle
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: independent-japanese-analysis-source-and-oracle
+          path: build
+      - name: Run native ARM64 checks
+        run: |
+          python3 -B tests/test_independent_japanese_lattice.py
+          python3 -B tests/test_independent_japanese_matrix.py --compiled build/compiled/matrix.bin --oracle-matrix build/oracle/dict/matrix.bin
+          python3 -B tests/test_independent_japanese_unknown.py --oracle-char build/oracle/dict/char.bin --unk-def build/analysis-source/unk.def
+          python3 -B tests/test_independent_japanese_analyzer.py --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iexperiments tests/test_independent_japanese_analyzer_c.c experiments/independent_japanese_{lexicon,lattice,matrix,unknown,analyzer}.c -o build/test-analyzer
+          build/test-analyzer build/compiled/lexicon.bin build/compiled/matrix.bin
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install the cross-compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Compile the separate research analyzer for Windows
+        run: |
+          mkdir -p build
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc experiments/independent_japanese_{lexicon,lattice,matrix,unknown,analyzer}.c -Wl,--export-all-symbols -o build/independent-japanese-analyzer.dll
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iexperiments tests/test_independent_japanese_analyzer_c.c experiments/independent_japanese_{lexicon,lattice,matrix,unknown,analyzer}.c -o build/test-independent-japanese-analyzer.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: independent-japanese-analysis-windows-tests
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    name: Independent reader and analysis (Windows x64)
+    needs: [source-and-oracle, windows-build]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: independent-japanese-analysis-source-and-oracle
+          path: build
+      - uses: actions/download-artifact@v8
+        with:
+          name: independent-japanese-analysis-windows-tests
+          path: build
+      - name: Test the independent analyzer on Windows
+        shell: pwsh
+        run: |
+          python -B tests/test_independent_japanese_lattice.py --library build/independent-japanese-analyzer.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Lattice test failed' }
+          python -B tests/test_independent_japanese_matrix.py --library build/independent-japanese-analyzer.dll --compiled build/compiled/matrix.bin --oracle-matrix build/oracle/dict/matrix.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Matrix test failed' }
+          python -B tests/test_independent_japanese_unknown.py --library build/independent-japanese-analyzer.dll --oracle-char build/oracle/dict/char.bin --unk-def build/analysis-source/unk.def
+          if ($LASTEXITCODE -ne 0) { throw 'Unknown-word test failed' }
+          python -B tests/test_independent_japanese_analyzer.py --library build/independent-japanese-analyzer.dll --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Mixed-text analyzer test failed' }
+          & build/test-independent-japanese-analyzer.exe build/compiled/lexicon.bin build/compiled/matrix.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Analyzer memory and coverage checks failed' }

@@ -121,3 +121,16 @@ int reloq_jp_lexicon_row(const ReloqJapaneseLexicon *d,
     }
     return 1;
 }
+
+size_t reloq_jp_lexicon_max_key_bytes(const ReloqJapaneseLexicon *d)
+{
+    size_t maximum = 0;
+    if (!d || !d->bytes) return 0;
+    for (uint32_t i = 0; i < d->keys; ++i) {
+        const uint8_t *item = d->bytes + d->index_offset + (size_t)i * INDEX_SIZE;
+        size_t length = 0;
+        if (!pool_string(d, read32(item), &length)) return 0;
+        if (length > maximum) maximum = length;
+    }
+    return maximum;
+}

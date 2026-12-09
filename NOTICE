@@ -455,9 +455,13 @@ Apache License 2.0, applicable to the NEologd subset:
 Japanese independent reading and lexical experiments (NAIST-JDIC)
 The proper-name pronunciation subset is derived from the Open JTalk
 NAIST dictionary; see data/japanese_latin_neologd/README.md.
-The optional independent Japanese lexical-index experiment uses the same
-source snapshot, retains its dictionary fields and is not included in the
-normal speech engine; see docs/JAPANESE-ISSUE81-PLAN.md.
+The optional independent Japanese lexical-analysis experiment uses the same
+source snapshot, retains its dictionary fields and compiles the corresponding
+connection matrix, character classes and unknown-word records. It is not
+included in the normal speech engine; see docs/JAPANESE-ISSUE81-PLAN.md.
+Its unknown-word grouping was compared with the separately built MeCab
+reference and its public source; the associated upstream notices are in
+data/japanese_independent/MECAB-COPYING. MeCab is not linked into ReLoq.
 The upstream notice follows unchanged:
 
 Copyright (c) 2009, Nara Institute of Science and Technology, Japan.
