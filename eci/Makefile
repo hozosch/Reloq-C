@@ -68,6 +68,7 @@ libreloq_eci.so test_reloq_eci $(WINDOWS_OUTPUT): Makefile
 SOURCE := $(filter-out ../src/reloq_host.c ../src/reloq_voice_filter.c ../src/reloq_orthography.c ../src/reloq_german_word_edges.c ../src/reloq_english%.c,$(wildcard ../src/*.c))
 SOURCE += ../src/reloq_english_spr.c
 HEADERS := $(wildcard ../src/reloq_english*.inc ../src/reloq_english*.h) ../src/reloq_unicode_data.inc
+HEADERS += ../src/reloq_japanese_romaji_data.inc
 HEADERS += ../src/reloq_character_data.inc
 HEADERS += ../src/reloq_german_inline_controls.inc ../src/reloq_german_roots85.inc
 HEADERS += $(wildcard ../include/*.h) ../src/reloq_german_lexical_quantity.inc

@@ -1590,142 +1590,6 @@ int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
     return written;
 }
 
-/* Every word of the English dictionary that the romaji in `roman' spells.
- *
- * The mark argument is what says the word ran up to a character of the kind
- * the walk above stops on, and it makes the entry carry a part of speech of
- * its own rather than the record's. */
-int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
-                             int16_t at, int16_t want, int32_t mark)
-{
-    int32_t  incontext;
-    int16_t  written = 0;
-    int16_t  ti = 0;
-    uint16_t key;
-    int16_t  i = 0;
-    int16_t  found = 0;
-    int16_t  block = 0;
-    int16_t  end;
-    int16_t  b;
-    uint16_t here = 0;
-
-    if (slot >= DS_ENTRY_N)
-        return 0;
-    incontext = DS_INCONTEXT(d);
-
-    key = ju_MakeUshort((const char *)roman);
-    do {
-        here = ju_MakeUshort((const char *)dm_GetEDictHashAt((uint16_t)(i * 2)));
-        if (!found && here >= key) {
-            block = i > 0 ? (int16_t)((uint16_t)i + (uint16_t)i - 1) : 0;
-            found = 1;
-        }
-        i++;
-    } while (key >= here && i * 2 < 0x78);
-    /* IBM tests for 0x78 here as well, and the loop above cannot reach it:
-       its own bound is i twice that. Left as it is. */
-    if (i == 0x78)
-        block = (int16_t)(i - 1);
-    end = (int16_t)(i * 2);
-
-    for (b = block; b < end; b++) {
-        const uint8_t *p = jajp_s_apszEng[(uint16_t)b];
-
-        while (p != NULL && p[UH_LEN] != 0) {
-            int16_t        ti2 = ti;
-            const uint8_t *q = p + UH_TEXT;
-            uint16_t       recKey = ju_MakeUshort((const char *)q);
-            int16_t        n;
-
-            key = ju_MakeUshort((const char *)&roman[ti2 * 2]);
-            if (key != recKey) {
-                if (key <= recKey)
-                    return written;
-                p += p[UH_LEN];
-                continue;
-            }
-
-            for (n = 0;;) {
-                if (key != recKey || n >= p[UH_CHARS])
-                    break;
-                n++;
-                if (n >= p[UH_CHARS])
-                    break;
-                q += 2;
-                recKey = ju_MakeUshort((const char *)q);
-                ti2++;
-                key = ju_MakeUshort((const char *)&roman[ti2 * 2]);
-            }
-
-            if (n != p[UH_CHARS]) {
-                if (key <= recKey)
-                    return written;
-                p += p[UH_LEN];
-                continue;
-            }
-
-            if (n == want
-                && (!incontext || DS_CONTEXT(d)[SN_CHARS] == p[UH_CHARS])
-                && ds_WriteUserData(d, p, slot, at) == 1) {
-                if (mark)
-                    DE_B(DS_ENTRY_AT(d, slot), DE_POS) = 0xe;
-                written++;
-                slot++;
-            }
-            p += p[UH_LEN];
-        }
-    }
-    return written;
-}
-
-/* The run of full-width letters starting here, as one English word.
- *
- * It lowercases as it goes and stops at a capital following a small letter,
- * which is how a name written as one run comes apart into its words. Two
- * hashes are appended, which is what the dictionary's own records end with. */
-int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at)
-{
-    uint8_t *in = DS_INPUT(d);
-    uint8_t  roman[64];
-    int32_t  mark = 0;
-    uint8_t  upper = 1;
-    uint8_t  stop = 0;
-    int16_t  i = at;
-    int16_t  n = 0;
-
-    for (; i < IC_COUNT_AT(in) && !stop && n != 0x11; i++, n++) {
-        uint8_t c;
-
-        if (IC_KIND_AT(in, i) != KIND_LATIN
-            && IC_KIND_AT(in, i) != KIND_ENGWORD
-            && !ju_DbCmp(IC_CHAR(in, i), ENG_ROMAN_MARK))
-            break;
-
-        ju_DbCpy((char *)&roman[n * 2], IC_CHAR(in, i));
-        c = (uint8_t)((int8_t)IC_CHAR(in, i)[1] - 0x60);
-        if (c > 0x19) {
-            upper = 0;
-        } else if (!upper) {
-            stop = 1;
-            n--;
-        } else {
-            roman[n * 2 + 1] = (uint8_t)(roman[n * 2 + 1] + 0x21);
-            upper = 1;
-        }
-
-        if (IC_KIND_AT(in, i) == KIND_ENGWORD) {
-            n++;
-            mark = 1;
-            break;
-        }
-    }
-
-    roman[n * 2] = '#';
-    roman[n * 2 + 1] = '#';
-    roman[n * 2 + 2] = 0;
-    return ds_LookupEngWordDict(d, roman, slot, at, n, mark);
-}
-
 /* Every single-kanji reading for the character here.
  *
  * The same trie the compound dictionary uses, keyed by one character at a
@@ -3584,7 +3448,7 @@ static void copyEntry(void *d, int16_t slot, int32_t from, int32_t to)
  * one character at a time and, at each place a parse mark says a word may
  * begin, asks every dictionary there is: the caller's own taught words, the
  * built-in one loaded from a file, the function words, the single kanji, the
- * ordinary words, and the English rules. What comes back is a run of candidate
+ * ordinary words and fallback readings. What comes back is a run of candidate
  * entries beginning at the slot the last character finished on, and JPath
  * afterwards picks a way through them.
  *
@@ -3711,10 +3575,6 @@ int16_t ds_Do(void *d)
                                                         at));
             if(kind!=KIND_LATIN&&kind!=KIND_ENGWORD)
                 n=(int16_t)(n+japanese_word_candidates(d,(int16_t)(slot+n),at));
-            if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
-                n = (int16_t)(n
-                              + ds_LookupEngWordDictFromText(d,
-                                                    (int16_t)(slot + n), at));
 
             /* In mode one, keep only what the caller asked for. */
             if (DS_L(d, DS_USERDICT_MODE) == 1) {

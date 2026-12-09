@@ -1,0 +1,54 @@
+BSD 3-Clause License
+
+Copyright (c) 2010-2026, Takuya Nishimoto
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---
+
+This repository's own scripts (make_jdic.py and the *_dic_maker.py family,
+nvdajp-*.csv custom entries) are licensed as above.
+
+It also contains, under src/nvdajp-jtalk-dic/naist-jdic-source/:
+- naist-jdic.csv and the mecab dictionary definition files (char.def,
+  feature.def, left-id.def, matrix.def, pos-id.def, rewrite.def,
+  right-id.def, unk.def, dicrc): Copyright (c) 2009, Nara Institute of
+  Science and Technology, Japan. See COPYING in that directory
+  (modified BSD).
+
+It also contains, under src/mecab-src/ (vendored from the Open JTalk
+project's fork of MeCab, used to build the mecab-dict-index tool that
+compiles the dictionary above):
+- Copyright (c) 2001-2008, Taku Kudo; Copyright (c) 2004-2008, Nippon
+  Telegraph and Telephone Corporation (MeCab core; BSD/LGPL/GPL
+  tri-license, this repository uses the BSD terms). See src/mecab-src/COPYING.
+- Additional Open JTalk-specific modifications: Copyright (c) 2008-2011
+  Nagoya Institute of Technology, Department of Computer Science
+  (same license terms; see file headers under src/mecab-src/src/).
+
+All of the above are compatible with this repository's BSD 3-Clause
+license.

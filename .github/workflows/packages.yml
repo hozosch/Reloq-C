@@ -103,6 +103,9 @@ jobs:
           python3 -B tests/run_reloq_language_init.py
           python3 -B tests/test_reloq_rule_migration.py
           python3 -B tests/run_reloq_japanese_encoding.py
+          python3 -B tools/generate_japanese_romaji.py --check
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_romaji.c src/reloq_japanese_romaji.c -o /tmp/test-japanese-romaji
+          /tmp/test-japanese-romaji
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Ivendor/openevv61/src tests/test_reloq_pitch_declination.c -lm -o /tmp/test-pitch-declination
           /tmp/test-pitch-declination
           make -C eci -j2 libreloq_eci.so test_reloq_native_rules test_reloq_wpm_native test_wpm_arithmetic test_eci_stream_time test_reloq_text_peaks test_reloq_presence test_reloq_hearing_profiles test_reloq_classic_noise test_provider_licence_start test_low_arena_concurrent test_win32_task_start PROVIDER_LTO=-flto=2
@@ -111,6 +114,7 @@ jobs:
           ./eci/test_reloq_native_rules
           ./eci/test_reloq_wpm_native
           python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_japanese_latin.py --library eci/libreloq_eci.so
           ./eci/test_wpm_arithmetic
           ./eci/test_eci_stream_time
           ./eci/test_reloq_text_peaks

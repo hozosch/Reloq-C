@@ -50,6 +50,9 @@ jobs:
           python3 -B tests/run_reloq_language_init.py
           python3 -B tests/test_reloq_rule_migration.py
           python3 -B tests/run_reloq_japanese_encoding.py
+          python3 -B tools/generate_japanese_romaji.py --check
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_romaji.c src/reloq_japanese_romaji.c -o /tmp/test-japanese-romaji
+          /tmp/test-japanese-romaji
       - name: Download the accepted 2.4.1 Linux reference
         env:
           RELOQ_REFERENCE_ARCH: ${{ matrix.arch }}
@@ -95,10 +98,13 @@ jobs:
         run: |
           python3 -B tools/compare_eci_builds.py \
             --baseline reference/baseline.so --library eci/libreloq_eci.so \
-            --dictionary reference/dictionary --speech-only --output reference/comparison.json
+            --dictionary reference/dictionary --speech-only --allow-japanese-latin-change --output reference/comparison.json
+          python3 -B tests/check_legacy_japanese_latin_absent.py reference/baseline.so --expect-present
+          python3 -B tests/check_legacy_japanese_latin_absent.py eci/libreloq_eci.so
           python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so
-          python3 -B nvda/test_eci_cjk_index_parity.py --library eci/libreloq_eci.so --reference reference/baseline.so
-          python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so --reference reference/baseline.so
+          python3 -B nvda/test_eci_cjk_index_parity.py --library eci/libreloq_eci.so --reference reference/baseline.so --allow-japanese-latin-change
+          python3 -B nvda/test_eci_declination_cjk.py --library eci/libreloq_eci.so --reference reference/baseline.so --allow-japanese-latin-change
+          python3 -B nvda/test_eci_japanese_latin.py --library eci/libreloq_eci.so --reference reference/baseline.so
       - uses: actions/upload-artifact@v7
         with:
           name: native-migration-comparison-${{ matrix.arch }}

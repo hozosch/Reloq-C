@@ -1,0 +1,17 @@
+#ifndef RELOQ_JAPANESE_ROMAJI_H
+#define RELOQ_JAPANESE_ROMAJI_H
+#include <stddef.h>
+
+/* Look up an independently sourced Latin-word reading. Returns 1 on success,
+ * 0 for an unknown/invalid word, and -1 for a short buffer. */
+int reloq_japanese_latin_lookup(const unsigned char *word, size_t length,
+                                unsigned char *output, size_t capacity,
+                                size_t *written);
+
+/* Convert one ASCII-letter word to UTF-8 katakana with a romaji fallback.
+ * Returns 1 on success, 0 for an invalid word, and -1 for a short buffer.
+ * The output buffer receives a terminating NUL. */
+int reloq_japanese_romaji(const unsigned char *word, size_t length,
+                          unsigned char *output, size_t capacity,
+                          size_t *written);
+#endif

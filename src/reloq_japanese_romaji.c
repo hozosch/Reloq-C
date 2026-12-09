@@ -1,0 +1,155 @@
+/* Word-level Japanese romaji experiment; no original-derived Latin tables. */
+#include "reloq_japanese_romaji.h"
+#include <string.h>
+
+struct romaji_entry { const char *key; const char *kana; };
+#include "reloq_japanese_romaji_data.inc"
+
+static int vowel(unsigned char c)
+{ return c=='a'||c=='i'||c=='u'||c=='e'||c=='o'; }
+
+static unsigned char lower(unsigned char c)
+{ return c>='A'&&c<='Z' ? (unsigned char)(c-'A'+'a') : c; }
+
+static const char *find(const char *key)
+{
+    size_t lo=0, hi=sizeof romaji_entries/sizeof *romaji_entries;
+    while(lo<hi) {
+        size_t mid=lo+(hi-lo)/2;
+        int cmp=strcmp(romaji_entries[mid].key,key);
+        if(cmp<0)lo=mid+1;else hi=mid;
+    }
+    return lo<sizeof romaji_entries/sizeof *romaji_entries &&
+        !strcmp(romaji_entries[lo].key,key) ? romaji_entries[lo].kana : NULL;
+}
+
+static int word_compare(const unsigned char *word,size_t length,const char *key)
+{
+    size_t i=0;
+    while(i<length&&key[i]) {
+        unsigned char a=lower(word[i]),b=(unsigned char)key[i];
+        if(a!=b)return a<b?-1:1;
+        ++i;
+    }
+    return i==length?(key[i]?-1:0):1;
+}
+
+static const char *find_word(const unsigned char *word,size_t length)
+{
+    size_t lo=0,hi=sizeof latin_word_entries/sizeof *latin_word_entries;
+    while(lo<hi) {
+        size_t mid=lo+(hi-lo)/2;
+        int cmp=word_compare(word,length,latin_word_entries[mid].key);
+        if(cmp>0)lo=mid+1;else hi=mid;
+    }
+    return lo<sizeof latin_word_entries/sizeof *latin_word_entries &&
+        !word_compare(word,length,latin_word_entries[lo].key) ? latin_word_entries[lo].kana : NULL;
+}
+
+static const char *bare_consonant(unsigned char c)
+{
+    switch(c) {
+    case 'b':return "ブ"; case 'c':return "ク"; case 'd':return "ド";
+    case 'f':return "フ"; case 'g':return "グ"; case 'h':return "ハ";
+    case 'j':return "ジ"; case 'k':return "ク"; case 'l':return "ル";
+    case 'm':return "ム"; case 'n':return "ヌ"; case 'p':return "プ";
+    case 'q':return "ク"; case 'r':return "ル"; case 's':return "ス";
+    case 't':return "ト"; case 'v':return "ヴ"; case 'w':return "ウ";
+    case 'x':return "クス"; case 'y':return "イ"; case 'z':return "ズ";
+    default:return NULL;
+    }
+}
+
+static const char *foreign_syllable(unsigned char c,unsigned char next)
+{
+    /* Common Latin letters outside the ordinary romaji consonant rows. */
+    if(c=='v') {
+        switch(next) {
+        case 'a':return "ヴァ";case 'i':return "ヴィ";case 'u':return "ヴ";
+        case 'e':return "ヴェ";case 'o':return "ヴォ";
+        }
+    }
+    if(c=='c') {
+        switch(next) {
+        case 'a':return "カ";case 'i':return "シ";case 'u':return "ク";
+        case 'e':return "セ";case 'o':return "コ";
+        }
+    }
+    if(c=='w'&&next=='e')return "ウェ";
+    return NULL;
+}
+
+static int append(unsigned char *out,size_t capacity,size_t *used,const char *s)
+{
+    size_t n=strlen(s);
+    if(n>=capacity-*used)return -1;
+    memcpy(out+*used,s,n);*used+=n;out[*used]=0;return 0;
+}
+
+int reloq_japanese_latin_lookup(const unsigned char *word,size_t length,
+                                unsigned char *out,size_t capacity,size_t *written)
+{
+    size_t used=0;
+    if(written)*written=0;
+    if(!word||!length||!out||!written)return 0;
+    if(!capacity)return -1;
+    for(size_t i=0;i<length;++i) {
+        unsigned char c=lower(word[i]);
+        if(c<'a'||c>'z')return 0;
+    }
+    const char *known=find_word(word,length);
+    if(!known)return 0;
+    out[0]=0;
+    if(append(out,capacity,&used,known))return -1;
+    *written=used;return 1;
+}
+
+int reloq_japanese_romaji(const unsigned char *word,size_t length,
+                          unsigned char *out,size_t capacity,size_t *written)
+{
+    size_t used=0,at=0;
+    if(written)*written=0;
+    if(!word||!length||!out||!written)return 0;
+    if(!capacity)return -1;
+    for(size_t i=0;i<length;++i) {
+        unsigned char c=lower(word[i]);
+        if(c<'a'||c>'z')return 0;
+    }
+    out[0]=0;
+    int lookup=reloq_japanese_latin_lookup(word,length,out,capacity,written);
+    if(lookup)return lookup;
+    while(at<length) {
+        unsigned char c=lower(word[at]);
+        unsigned char next=at+1<length?lower(word[at+1]):0;
+        unsigned char after=at+2<length?lower(word[at+2]):0;
+        const char *kana=NULL; size_t take=0;
+        if(c=='n' && next=='n' && (vowel(after)||after=='y')) {
+            kana="ン";take=1;
+        } else if(c=='n' && (!next||(!vowel(next)&&next!='y'&&next!='n'))) {
+            kana=at?"ン":"ヌ";take=1;
+        } else if(c==next && c!='n' && !vowel(c)) {
+            kana="ッ";take=1;
+        } else {
+            /* Longest independent romaji syllable, allowing English l to
+             * use the Japanese r row when followed by a vowel. */
+            size_t most=length-at<4?length-at:4;
+            for(size_t n=most;n>0;--n) {
+                char key[5];
+                for(size_t i=0;i<n;++i)key[i]=(char)lower(word[at+i]);
+                key[n]=0;
+                if(key[0]=='l'&&n>1)key[0]='r';
+                kana=find(key);
+                if(kana){take=n;break;}
+            }
+            if(!kana && vowel(next)) {
+                kana=foreign_syllable(c,next);
+                if(kana)take=2;
+            }
+        }
+        if(!kana){kana=bare_consonant(c);take=1;}
+        if(!kana)return 0;
+        if(append(out,capacity,&used,kana))return -1;
+        at+=take;
+    }
+    *written=used;return 1;
+}

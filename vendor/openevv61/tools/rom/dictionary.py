@@ -163,8 +163,7 @@ def emit(data, table, out, tag):
         f.write("/* The Japanese romanizer's static dictionary.\n"
                 " *\n"
                 " * Kanji and their readings, single-kanji forms,"
-                " normalisations, an English\n"
-                " * table and the substitution tables that make romaji."
+                " and normalisations."
                 " Packed records, lifted\n"
                 " * byte for byte out of IBM's objects by tools/rom/dictionary.py"
                 " rather than retyped:\n"
@@ -216,6 +215,10 @@ def main(argv):
     table = arrays(os.path.join(where, "jpnsdict.obj"))
     if not table:
         raise SystemExit("rom/dictionary: Initialize said nothing")
+    # The Latin word bank has been replaced by ReLoq's independent romaji
+    # path. Do not copy the original English dictionary back on regeneration.
+    data = {name: blob for name, blob in data.items() if not name.startswith("s_szEng")}
+    table.pop("s_apszEng", None)
 
     missing = sorted({n for slots in table.values() for n in slots.values()}
                      - set(data))

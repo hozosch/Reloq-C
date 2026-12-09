@@ -1,0 +1,85 @@
+name: Japanese Latin reading experiment
+on:
+  push:
+    branches: ['codex/native-migration-japanese-latin-20261209']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install compiler and translation tools
+        run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+      - name: Check attributed reading data
+        run: |
+          python3 -B tools/generate_japanese_romaji.py --check
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_romaji.c src/reloq_japanese_romaji.c -o /tmp/test-japanese-romaji
+          /tmp/test-japanese-romaji
+      - name: Fetch and verify the shared dictionaries
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import refresh_community_dictionaries, validate_snapshot
+          refresh_community_dictionaries()
+          print('Dictionary commit:', validate_snapshot('data/community')['commit'])
+          PY
+      - name: Build and verify Windows x64 core
+        run: |
+          make -C eci -j2 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+          python3 -B tests/check_legacy_xml_absent.py eci/eci.dll --archive vendor/openevv61/build/windows-release/libreloq61.a
+          python3 -B tests/check_legacy_japanese_encoding_absent.py eci/eci.dll
+          python3 -B tests/check_legacy_japanese_latin_absent.py eci/eci.dll
+      - name: Build the NVDA test package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
+          PY
+          for language in en de; do
+            PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.4.1.nvda-addon"))' "$language"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-latin-nvda-test
+          path: |
+            eci/eci.dll
+            dist/reloq-c-synth-x64-2.4.1.nvda-addon
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-latin-nvda-test
+          path: candidate
+      - name: Check Windows ECI word, spelling and source-index behavior
+        shell: pwsh
+        run: |
+          python -B nvda/test_eci_japanese_latin.py --library candidate/eci/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin test failed' }
+          python -B nvda/test_eci_cjk_index_parity.py --library candidate/eci/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'CJK source-index test failed' }

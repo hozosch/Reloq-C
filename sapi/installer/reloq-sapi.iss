@@ -94,6 +94,7 @@ Source: "{#Payload}\common\dictionaries\*"; DestDir: "{app}\dictionaries"; Flags
 Source: "{#Payload}\common\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#Payload}\common\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\common\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\common\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Inno-Setup-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [InstallDelete]

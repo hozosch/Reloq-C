@@ -30,7 +30,7 @@ def stage(build, packages):
             for name in ('eci.dll', 'ReLoqSapi.dll', 'ReLoqSettings.exe', 'ReLoqUpdate.exe', 'Test-SAPI.exe'):
                 (target / name).write_bytes(archive.read(name))
             shared = {n: archive.read(n) for n in archive.namelist()
-                      if n.startswith(('dictionaries/', 'licenses/')) or n in ('LICENSE', 'README.txt')}
+                      if n.startswith(('dictionaries/', 'licenses/')) or n in ('LICENSE', 'NOTICE', 'README.txt')}
             if common is None:
                 common = shared
             else:

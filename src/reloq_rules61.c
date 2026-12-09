@@ -9,6 +9,7 @@
 #include "reloq_inline_tags.h"
 #include "reloq_english_currency.h"
 #include "reloq_character.h"
+#include "reloq_japanese_romaji.h"
 #include "reloq_cp1252.h"
 #include "reloq_utf8.h"
 #include "reloq_voice_controls.h"
@@ -1278,6 +1279,76 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
     b->bytes=NULL;b->map=NULL;return 0;
 }
 
+/* Prefer the independent Latin-word dictionary in Japanese. Very long
+ * unknown words use the romaji fallback; other unknowns keep the current
+ * provider rules while that path is migrated separately. Explicit spelling,
+ * protected replacements, in-word pitch controls and identifiers retain
+ * their existing treatment. Index marks map through the replacement. */
+static int japanese_latin_input(unsigned char **text,size_t **source,size_t *length,
+    int language,const struct wordseg_marks *marks)
+{
+    if(language!=0x80000)return 0;
+    const unsigned char *a=*text;const size_t *map=*source,n=*length;
+    struct reloq_wordseg_options options=reloq_wordseg_current();
+    struct wordseg_marks pitch_only={0};
+    if(marks){pitch_only.pitches=marks->pitches;pitch_only.pitch_count=marks->pitch_count;}
+    struct german_shared_buffer b={0};size_t copied=0;int spelling=0;
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
+            i+=tag.length;continue;
+        }
+        uint32_t cp=0;size_t end=wordseg_character(a,n,i,1,&cp);
+        unsigned char base=0;
+        if(end<=i)goto fail;
+        if((cp>='a'&&cp<='z')||(cp>='A'&&cp<='Z'))base=(unsigned char)cp;
+        else if(cp>=0xff21&&cp<=0xff3a)base=(unsigned char)('A'+cp-0xff21);
+        else if(cp>=0xff41&&cp<=0xff5a)base=(unsigned char)('a'+cp-0xff41);
+        else if(reloq_character_latin_base(cp,&base)!=1)base=0;
+        if(!base){i=end;continue;}
+        size_t count=1;
+        while(end<n) {
+            uint32_t next=0;size_t after=wordseg_character(a,n,end,1,&next);
+            if(after<=end)goto fail;
+            unsigned char ignored=0;
+            if(!((next>='a'&&next<='z')||(next>='A'&&next<='Z')||
+                 (next>=0xff21&&next<=0xff3a)||(next>=0xff41&&next<=0xff5a)||
+                 reloq_character_latin_base(next,&ignored)==1))break;
+            ++count;end=after;
+        }
+        if(spelling||count==1||context_protected(a,map,n,i,end,&pitch_only,options,0,1,0)) {
+            i=end;continue;
+        }
+        if(count>(SIZE_MAX-1)/12)goto fail;
+        unsigned char *word=malloc(count),*reading=malloc(count*12+1);
+        if(!word||!reading){free(word);free(reading);goto fail;}
+        size_t at=i,k=0;
+        while(at<end) {
+            cp=0;size_t after=wordseg_character(a,n,at,1,&cp);base=0;
+            if((cp>='a'&&cp<='z')||(cp>='A'&&cp<='Z'))base=(unsigned char)cp;
+            else if(cp>=0xff21&&cp<=0xff3a)base=(unsigned char)('A'+cp-0xff21);
+            else if(cp>=0xff41&&cp<=0xff5a)base=(unsigned char)('a'+cp-0xff41);
+            else if(reloq_character_latin_base(cp,&base)!=1)base=0;
+            if(!base||k>=count){free(word);free(reading);goto fail;}
+            word[k++]=base;at=after;
+        }
+        size_t written=0;
+        int status=reloq_japanese_latin_lookup(word,count,reading,count*12+1,&written);
+        if(status==0&&count>17)
+            status=reloq_japanese_romaji(word,count,reading,count*12+1,&written);
+        free(word);
+        if(status==0){free(reading);i=end;continue;}
+        if(status!=1){free(reading);goto fail;}
+        int failed=context_replace(&b,a,map,&copied,i,end,reading,written);
+        free(reading);if(failed)goto fail;
+        i=end;
+    }
+    if(context_finish(&b,text,source,length,copied))goto fail;
+    return 0;
+fail:free(b.bytes);free(b.map);return -1;
+}
+
 /* Formulas made solely from one-letter element symbols and numeric counts
  * are spelled as elements and counts, not as ordinary uppercase words.
  * Restrict this to actual formulas, so ordinary model names remain native. */
@@ -2157,7 +2228,8 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
     int trusted_tags=0;
     if(context_before_wordseg(&input,&map,&n,language,&wordseg_marks)||
        wordseg_input(&input,&map,&n,language,&wordseg_marks)||
-       context_abbreviations_input(&input,&map,&n,language,&wordseg_marks,&trusted_tags)) {
+       context_abbreviations_input(&input,&map,&n,language,&wordseg_marks,&trusted_tags)||
+       japanese_latin_input(&input,&map,&n,language,&wordseg_marks)) {
         free(input);free(map);return -2;
     }
     if(trusted_tags)tags=1;
@@ -3039,6 +3111,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     if(context_before_wordseg(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(wordseg_input(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(context_abbreviations_input(&a,&map,&n,language,&wordseg_marks,&trusted_tags))goto memory;
+    if(japanese_latin_input(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(trusted_tags)tags=1;
     if(large_number_input(&a,&map,&n,language,tags))goto memory;
     if(family==1)reloq_english_currency_case(a,n,tags);

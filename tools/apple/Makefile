@@ -85,6 +85,8 @@ xcframework:
 	    -library $(OUT)/ios-sim/libreloq.a -headers $(OUT)/ios-sim/Headers \
 	    -library $(OUT)/macos/libreloq.a -headers $(OUT)/macos/Headers \
 	    -output $(OUT)/ReLoq.xcframework
+	cp $(ROOT)/LICENSE $(OUT)/ReLoq.xcframework/LICENSE.txt
+	cp $(ROOT)/NOTICE $(OUT)/ReLoq.xcframework/NOTICE.txt
 
 clean:
 	rm -rf $(OUT)

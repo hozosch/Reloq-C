@@ -98,10 +98,10 @@ data remain; this change by itself does not resolve issue 81.
 
 ## Japanese processing of Latin words: provenance and candidate study
 
-Japanese speech still processes Latin words using the romanizer's English word
+In the `4d3c479` baseline, Japanese speech processes Latin words using the romanizer's English word
 bank, English-to-romaji and romaji-to-kana substitution tables, letter names,
 and the code that searches and applies them. The 105 1,000-byte English word
-blocks in `rom_dict_jajp.c` are retained from the OpenEVV Japanese romanizer;
+blocks in `rom_dict_jajp.c` were retained from the OpenEVV Japanese romanizer;
 its dictionary lifting script describes the records as taken from original
 objects. All 105 blocks were found byte-for-byte in the 2.4.1 Android ARM64
 core, the `4d3c479` Windows x64 candidate and the corresponding Linux x64
@@ -133,21 +133,27 @@ reading into the existing Japanese ECI engine produced the same phoneme string
 for 54 cases. This is only an exploratory comparison: it does not apply the
 candidate's accent metadata, compare sentences or implement a replacement.
 It shows why simple text substitution is not yet a compatibility solution.
-Run the optional study with `python3 tools/audit_japanese_latin.py
---candidate-csv PATH --library eci/libreloq_eci.so`; the source snapshots and
-the reference core must be obtained separately. Reference observations are
+Run the optional study with `tools/audit_japanese_latin.py`, passing the pinned
+candidate CSV, the previous `rom_dict_jajp.c` with `--legacy-source`, and a
+reference ECI core. These source snapshots must be obtained separately. Reference observations are
 used to evaluate a candidate, not as the source for its replacement data.
 
-For the replacement, the user's requirement is to speak Latin words as words,
-including names that are absent from the dictionary; Japanese-style romaji or
-katakana pronunciations are acceptable. An independently authored fallback is
-therefore needed alongside the dictionary. Explicit character navigation and
-spelling requests still need their own character readings. The existing
-Japanese engine sometimes spells ordinary Latin input: in a phoneme probe,
-`NVDA` produced the same output as `n v d a`. A replacement should not
-preserve that as the default treatment of a word. Evaluate familiar words,
+For the replacement, the user's requirement is to speak ordinary Latin words
+as words, rather than spelling all Latin text; Japanese-style romaji or
+katakana pronunciations are acceptable. Initialisms such as `NVDA` may be
+spelled, and explicit character navigation and spelling requests still need
+their own character readings. An independently authored fallback will be
+needed alongside the dictionary. Evaluate familiar words,
 new words and long names in isolation and within Japanese sentences, together
 with source indices, responsiveness, user dictionaries and cancellation.
+
+In the experimental Latin-word branch, the old English word bank is removed
+and a separately attributed BSD-licensed Japanese custom dictionary supplies
+readings for a subset of Latin words. Ordinary unknown words still pass through
+the existing OpenEVV substitution rules; unusually long unknown words use the
+independent romaji fallback. Those old rules and other original-derived data
+remain to be replaced or resolved, so this experiment does not complete issue
+81. The changed Latin pronunciations require a listening test before merging.
 
 ## First shared block
 

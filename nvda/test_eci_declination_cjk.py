@@ -33,6 +33,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--reference', type=Path, help='previous core at its native 100% setting')
+    parser.add_argument('--allow-japanese-latin-change', action='store_true')
     args = parser.parse_args()
     checks = 0
     for language, texts in TEXTS.items():
@@ -50,7 +51,9 @@ def main():
                         current.set_parameter(PITCH_DECLINATION, 100)
                         native = render(current, parts)
                         assert native[0] and native[1], (hex(language), text)
-                        if previous:
+                        changed_japanese_latin = (args.allow_japanese_latin_change and
+                            language == 0x80000 and any('a' <= c.lower() <= 'z' for c in text))
+                        if previous and not changed_japanese_latin:
                             previous.set_parameter(PITCH_DECLINATION, 100)
                             assert native == render(previous, parts), (hex(language), rate, gender, 'reference')
                         for value in (0, 1, 4, 20, 50, 99):

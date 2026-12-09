@@ -28,6 +28,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library',type=Path,required=True)
     parser.add_argument('--reference',type=Path,help='Optional core before the index fix')
+    parser.add_argument('--allow-japanese-latin-change',action='store_true')
     args=parser.parse_args();checks=0
     for language,texts in CASES.items():
         e=DirectEciEngine(args.library.resolve(),dialect=language,encoding='utf8',native_voice=True)
@@ -45,10 +46,12 @@ def main():
                     assert [value for value,_ in events]==list(range(100,101+len(text)))
                     assert events[0][1]==0 and all(0<=where<=len(audio) for _,where in events)
                     assert all(events[i][1]<=events[i+1][1] for i in range(len(events)-1))
-                    if previous:
+                    changed_japanese_latin=(args.allow_japanese_latin_change and
+                        language==0x80000 and any('a'<=c.lower()<='z' for c in text))
+                    if previous and not changed_japanese_latin:
                         assert plain==render(previous,[text])[0],(hex(language),rate,pause,text,'plain speech changed')
                     checks+=1
-                if previous:
+                if previous and not (args.allow_japanese_latin_change and language==0x80000):
                     # Explicit changes in pitch still use their existing acoustic boundary.
                     parts=['Windows ',EciPitch(80),'11 ',EciPitch(65),'test.']
                     assert render(e,parts)==render(previous,parts),(hex(language),rate,pause,'pitch')

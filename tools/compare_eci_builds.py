@@ -133,6 +133,10 @@ def worker(library, dictionary=None):
                 engine.set_dictionary_path(dictionary)
             engine.set_parameter(NATIVE_SPEED, 98)
             texts = [('standard', TEXTS[language.id])]
+            if language.id == 0x80000:
+                # The mixed Latin text may change during Japanese migration;
+                # keep a pure-Japanese comparison at all rates and voices.
+                texts.append(('pure_japanese', JAPANESE_ENCODING_TEXTS[0]))
             if language.id in REGRESSION_TEXTS:
                 texts.append(('context', REGRESSION_TEXTS[language.id]))
             for case, text in texts:
@@ -271,6 +275,8 @@ def main():
     p.add_argument('--output', type=Path)
     p.add_argument('--speech-only', action='store_true',
                    help='compare PCM and indices without CPU timing measurements')
+    p.add_argument('--allow-japanese-latin-change', action='store_true',
+                   help='report expected changes in the Japanese mixed-Latin cases')
     p.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     a = p.parse_args()
     missing = [language.locale for language in COMPARISON_LANGUAGES
@@ -299,8 +305,24 @@ def main():
             builds.append(json.loads(r.stdout))
         before_speech, after_speech = (build['speech'] for build in builds)
         assert len(before_speech) == len(after_speech), 'PCM/index case count changed'
+        expected_changes = []
         for before, after in zip(before_speech, after_speech):
             if before != after:
+                latin_cases = {'standard', 'fragmented', 'pause', 'long_phrase',
+                               'japanese_encoding_3'}
+                metadata = {k: v for k, v in before.items()
+                            if k not in ('samples', 'pcm_sha256', 'indices')}
+                after_metadata = {k: v for k, v in after.items()
+                                  if k not in ('samples', 'pcm_sha256', 'indices')}
+                if (a.allow_japanese_latin_change and metadata == after_metadata and
+                    before['language'] == 'ja_JP' and before['case'] in latin_cases):
+                    # Pronunciation and timing may change, but source markers
+                    # must still be delivered in the same order and quantity.
+                    if ([x[0] for x in before['indices']] !=
+                        [x[0] for x in after['indices']]):
+                        raise AssertionError(f'Japanese source markers changed: {metadata}')
+                    expected_changes.append(metadata)
+                    continue
                 raise AssertionError(f'PCM/index regression: reference={before}, candidate={after}')
         if not a.speech_only:
             for build, timings in zip(builds, paired_timings(a.baseline.resolve(), a.library.resolve(), dictionary)):
@@ -309,7 +331,9 @@ def main():
             raise ValueError('comparison dictionary changed during synthesis')
     report = dict(method=__doc__.strip(), no_audio_files=True,
                   dictionary={'path': str(source), 'files': dictionary_hashes} if source else None,
-                  identical_pcm_cases=len(before_speech), timings_included=not a.speech_only,
+                  identical_pcm_cases=len(before_speech)-len(expected_changes),
+                  changed_japanese_latin_cases=expected_changes,
+                  timings_included=not a.speech_only,
                   builds=builds)
     if a.output:
         a.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')

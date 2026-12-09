@@ -1,0 +1,45 @@
+#include "reloq_japanese_romaji.h"
+#include <stdio.h>
+#include <string.h>
+
+#define CHECK(x) do { if(!(x)) { \
+    fprintf(stderr,"Japanese romaji check failed at %s:%d\n",__FILE__,__LINE__); \
+    return 1; \
+} } while(0)
+
+static int word(const char *input,const char *expected)
+{
+    unsigned char output[512];size_t written=0;
+    return reloq_japanese_romaji((const unsigned char *)input,strlen(input),
+        output,sizeof output,&written)==1 && written==strlen(expected) &&
+        !memcmp(output,expected,written+1);
+}
+
+int main(void)
+{
+    CHECK(word("konnichiwa","コンニチワ"));
+    CHECK(word("SUSHI","スシ"));
+    CHECK(word("nihongo","ニホンゴ"));
+    CHECK(word("tokyo","トウキョウ"));
+    CHECK(word("kanji","カンジ"));
+    CHECK(word("shinjuku","シンジュク"));
+    CHECK(word("ryokou","リョコウ"));
+    CHECK(word("Windows","ウィンドウス"));
+    CHECK(word("hello","ヘッロ"));
+    CHECK(word("NVDA","エヌブイディーエー"));
+    CHECK(word("qzx","クズクス"));
+    CHECK(word("Microsoft","マイクロソフト"));
+    CHECK(word("DropBox","ドロップボックス"));
+
+    unsigned char output[12];size_t written=999;
+    CHECK(reloq_japanese_romaji((const unsigned char *)"abc1",4,output,sizeof output,&written)==0);
+    CHECK(written==0);
+    CHECK(reloq_japanese_romaji((const unsigned char *)"kana",4,output,6,&written)==-1);
+    CHECK(written==0);
+    CHECK(reloq_japanese_romaji((const unsigned char *)"kana",4,output,7,&written)==1);
+    CHECK(written==6 && !strcmp((const char *)output,"カナ"));
+    CHECK(reloq_japanese_romaji(NULL,4,output,sizeof output,&written)==0);
+    CHECK(reloq_japanese_romaji((const unsigned char *)"a",1,NULL,0,&written)==0);
+    puts("Japanese romaji: whole words, unknown words, case and bounds passed");
+    return 0;
+}

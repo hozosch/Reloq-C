@@ -16,7 +16,6 @@ import sys
 import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = ROOT / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
 NVDAJP_CSV_SHA256 = 'a682925ce564934495c125a9d9de0901cf9afa8e10985dace889e3322cbc942b'
 ARRAY = re.compile(r'static const uint8_t jajp_s_szEng(\d+)\[(\d+)\] = \{(.*?)\};', re.S)
 
@@ -25,8 +24,8 @@ def normalized(text):
     return unicodedata.normalize('NFKC', text).casefold()
 
 
-def legacy_words():
-    entries = ARRAY.findall(LEGACY.read_text(encoding='utf-8'))
+def legacy_words(source):
+    entries = ARRAY.findall(source.read_text(encoding='utf-8'))
     if sorted(int(name) for name, _, _ in entries) != list(range(105)):
         raise ValueError('Legacy Latin word-bank layout is different')
     keys, skipped, records = set(), 0, 0
@@ -70,12 +69,14 @@ def candidate_words(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate-csv', type=Path, required=True)
+    parser.add_argument('--legacy-source', type=Path, required=True,
+                        help='previous romanizer dictionary source, used only for evaluation')
     parser.add_argument('--library', type=Path, help='optional current Linux ECI library')
     parser.add_argument('--samples', type=int, default=200)
     args = parser.parse_args()
     if args.samples < 0:
         parser.error('--samples must be nonnegative')
-    legacy, records, skipped = legacy_words()
+    legacy, records, skipped = legacy_words(args.legacy_source)
     candidate = candidate_words(args.candidate_csv)
     shared = sorted(legacy.intersection(candidate))
     print(f'Legacy: {records} records; {len(legacy)} unique alphabetic words; '
