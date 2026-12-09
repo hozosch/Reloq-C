@@ -19,10 +19,11 @@ voice controls, timing or dictionary behaviour with newly guessed values.
 ## Reference and checks
 
 `.github/workflows/native-migration-compat.yml` pins the published Linux x64
-2.4.1 package by SHA-256, extracts its actual core and bundled community
-dictionary, and compares a newly built candidate on the same host. It runs on
-`codex/native-migration-*` branches or by manual dispatch. The ordinary release
-workflow continues to fetch the current community dictionary for each build.
+and ARM64 2.4.1 packages by SHA-256, extracts each actual core and its bundled
+community dictionary, and compares a newly built candidate on the matching
+architecture. It runs on `codex/native-migration-*` branches or by manual
+dispatch. The ordinary release workflow continues to fetch the current
+community dictionary for each build.
 
 `tools/compare_eci_builds.py` currently covers 16 ECI language variants, seven
 sample rates, two voice configurations, selected German and English context
@@ -37,9 +38,10 @@ utterance or setting is covered.
 Extend the reference suite for the particular block being changed. Compare
 phonemes and the provider's 62-control parameter spans and their timing where
 they are relevant, in addition to PCM, indices, cancellation and dictionary
-handling. Use platform-matched references: Linux x64 does not establish exact
-output or device responsiveness on Windows, Android or ARM. Add Windows and
-ARM comparisons before relying on them for those targets.
+handling. Use platform-matched references: the Linux x64 and ARM64 comparisons
+do not establish exact output on Windows or Android, or responsiveness on a
+particular device. Add Windows comparisons before relying on them for that
+platform, and measure latency on the target device where it matters.
 
 ## First shared block
 
