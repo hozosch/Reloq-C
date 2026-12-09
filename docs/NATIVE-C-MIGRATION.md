@@ -138,6 +138,17 @@ Run the optional study with `python3 tools/audit_japanese_latin.py
 the reference core must be obtained separately. Reference observations are
 used to evaluate a candidate, not as the source for its replacement data.
 
+For the replacement, the user's requirement is to speak Latin words as words,
+including names that are absent from the dictionary; Japanese-style romaji or
+katakana pronunciations are acceptable. An independently authored fallback is
+therefore needed alongside the dictionary. Explicit character navigation and
+spelling requests still need their own character readings. The existing
+Japanese engine sometimes spells ordinary Latin input: in a phoneme probe,
+`NVDA` produced the same output as `n v d a`. A replacement should not
+preserve that as the default treatment of a word. Evaluate familiar words,
+new words and long names in isolation and within Japanese sentences, together
+with source indices, responsiveness, user dictionaries and cancellation.
+
 ## First shared block
 
 The sorted packed-string search used by the language rule sets now has a
