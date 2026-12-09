@@ -1,0 +1,46 @@
+name: Compare Japanese particles on Windows
+on:
+  push:
+    branches: ['codex/japanese-particle-diagnostics-20261209']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Fetch previously heard Windows core
+        uses: actions/download-artifact@v8
+        with:
+          name: sapi-native-x64
+          run-id: 48318896899
+          github-token: ${{ github.token }}
+          path: reference-artifact
+      - name: Fetch Latin-word experiment
+        uses: actions/download-artifact@v8
+        with:
+          name: japanese-latin-nvda-test
+          run-id: 48327879316
+          github-token: ${{ github.token }}
+          path: candidate-artifact
+      - name: Compare original and experimental Windows cores
+        shell: pwsh
+        run: |
+          python -c "from pathlib import Path; import zipfile; p,=Path('reference-artifact').glob('*-payload.zip'); z=zipfile.ZipFile(p); Path('reference.dll').write_bytes(z.read('eci.dll'))"
+          if ($LASTEXITCODE -ne 0) { throw 'Reference core extraction failed' }
+          python -B tests/compare_japanese_particles.py --baseline reference.dll --candidate candidate-artifact/eci/eci.dll --report particle-report.json
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese comparison failed' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-particle-report
+          path: particle-report.json
+          if-no-files-found: error
+          retention-days: 7
