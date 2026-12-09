@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   compare:
+    name: Compare accepted speech (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
