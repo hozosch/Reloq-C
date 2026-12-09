@@ -1,7 +1,7 @@
 name: Japanese Latin reading experiment
 on:
   push:
-    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209']
+    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,9 @@ jobs:
           python3 -B tools/generate_japanese_romaji.py --check
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_romaji.c src/reloq_japanese_romaji.c -o /tmp/test-japanese-romaji
           /tmp/test-japanese-romaji
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iexperiments tests/test_japanese_latin_accent.c experiments/japanese_latin_accent.c -o /tmp/test-japanese-accent-transport
+          /tmp/test-japanese-accent-transport
+          python3 -B tests/test_japanese_stress_projection.py
           curl --fail --location --retry 3 --silent --show-error \
             https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict \
             --output /tmp/reloq-cmudict.dict
@@ -32,7 +35,10 @@ jobs:
           curl --fail --location --retry 3 --silent --show-error \
             https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz \
             --output /tmp/reloq-neologd.csv.xz
-          python3 -B tools/generate_japanese_loanwords.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict --check
+          curl --fail --location --retry 3 --silent --show-error \
+            https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv \
+            --output /tmp/reloq-naist.csv
+          python3 -B tools/generate_japanese_loanwords.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict /tmp/reloq-naist.csv --check
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_us_kana.c src/reloq_japanese_english.c src/reloq_english_spr.c -o /tmp/test-japanese-us-kana
           /tmp/test-japanese-us-kana
       - name: Fetch and verify the shared dictionaries

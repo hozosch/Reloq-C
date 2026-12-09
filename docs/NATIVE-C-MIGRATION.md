@@ -227,6 +227,86 @@ Japanese providers remain partly original-derived. The other Japanese
 grammar, pronunciation, synthesis and prosody data also remain. None of
 these steps alone completes issue 81.
 
+## OpenEVV behavior as the Japanese Latin reference
+
+The requested goal is the previous OpenEVV pronunciation behavior in general,
+including unfamiliar words, mixed sentences, word boundaries and prosody. A
+list of alternative conventional Japanese readings is not a sufficient
+replacement. Independently authored or properly licensed rules and data are
+required; the original tables are not inputs to a replacement generator.
+
+For a reference check, the Japanese OpenEVV probe from `Mudb0y/openevv` at
+revision `7ffd7549e985a46ac1dcb0264c95b9111cbde304` was built separately in
+bytecode mode and fed Shift-JIS input. Its phoneme groups were compared with
+the released 2.4.1 Linux core over 68 English, romaji, synthetic and case
+examples, alone and before each of の and を. The two matched in 67 of 68
+cases for each context. One difference was capitalized `Windows`: OpenEVV
+used a long o, while 2.4.1 used o followed by u. This small, selected study
+supports 2.4.1 as a practical baseline for further evaluation; it does not
+establish that the systems or their audio are always equivalent. In response
+to the user's preference, all three cases of this word now use the OpenEVV
+capitalized variant. A source-based proper-name reconciliation in the
+generator implements this without a word-specific runtime rule; see
+`data/japanese_latin_neologd/README.md`.
+
+`tools/compare_japanese_openevv.py` compares separately supplied ReLoq 2.4.1,
+a candidate core and, optionally, that separately built OpenEVV probe. Its
+synthetic Latin inputs come from a fixed syllable generator and are excluded
+from the pinned CMUdict and nvdajp custom word list. They are test stimuli,
+not extracted legacy entries. Reports distinguish full symbolic phoneme-group
+equality from equality without stress markers and cover both Japanese
+particles. They do not establish native-speaker correctness or actual F0.
+
+`experiments/japanese_latin_accent.c` is a separately written, bounded
+single-group marker transport. It is not connected to production and does not
+predict an accent. In a separate simulation, independent romaji readings were
+passed through the existing Japanese analyzer, then the transport placed a
+primary marker on the first generated syllable before reinserting the group
+into a sentence. On 1,200 synthetic CV strings absent from the independent
+CMUdict and custom list, this combined reading-and-marker simulation matched
+2.4.1 phoneme groups in 542 cases, compared with 14 for the previous candidate,
+both alone and in the two tested Japanese contexts. Fifteen examples selected
+after matching the phonemes also had identical PCM. These artificial strings
+are not representative of normal language; changing the reading and the
+marker together does not prove which caused an individual improvement.
+Importantly, the existing Japanese analyzer used by the simulation remains
+partly original-derived. The simulation does not establish a safe general
+accent predictor, independent Japanese frontend, source-index behavior or
+dictionary precedence, and it has not been enabled in the add-on.
+
+`tools/audit_japanese_accent_transport.py` reproduces this experiment using
+separately built shared libraries for the independent romaji converter and
+the marker transport. `tools/audit_japanese_stress_projection.py` is another
+offline experiment: it aligns CMUdict English stressed vowels with the
+candidate's Japanese vowel-bearing phoneme groups and places the marker using
+the experimental transport. On 1,200 seeded CMUdict words, 327 were evaluable
+with the same phonemes when accent markers were removed. The current candidate
+matched 2.4.1 on 118 of those; the projection matched 221, but it changed 52
+previously matching examples to nonmatches. A guard that left already marked
+candidate groups alone matched 178, improving 67 and worsening 7 of the 327.
+This is a selected diagnostic subgroup, not a population-wide accuracy claim;
+the other 873 words could not be assessed by this comparison. Neither variant
+is enabled: pronunciation differences, real sentence context, subjective
+speech and the legal status of the rest of the Japanese pipeline remain.
+
+For example, after building the candidate core and obtaining the pinned
+CMUdict separately, a Linux researcher can build the two experiment helpers
+and reproduce the studies with:
+
+```
+cc -std=c11 -O2 -fPIC -shared -Iinclude src/reloq_japanese_romaji.c -o /tmp/jp-romaji.so
+cc -std=c11 -O2 -fPIC -shared -Iexperiments experiments/japanese_latin_accent.c -o /tmp/jp-accent.so
+python3 tools/compare_japanese_openevv.py --baseline /path/to/2.4.1.so --candidate eci/libreloq_eci.so --cmudict /path/to/cmudict.dict --openevv-probe /path/to/probe-jajp
+python3 tools/audit_japanese_accent_transport.py --baseline /path/to/2.4.1.so --candidate eci/libreloq_eci.so --cmudict /path/to/cmudict.dict --romaji-library /tmp/jp-romaji.so --accent-library /tmp/jp-accent.so
+python3 tools/audit_japanese_stress_projection.py --baseline /path/to/2.4.1.so --candidate eci/libreloq_eci.so --cmudict /path/to/cmudict.dict --accent-library /tmp/jp-accent.so
+```
+
+Remaining work includes general English-shaped unknown words, real-word and
+held-out comparisons, source indices, user dictionaries,
+explicit spelling, inline controls, cancellation, latency and acoustic
+contours around the particle. Do not select or generate pronunciation data
+from the old reference outputs.
+
 ## First shared block
 
 The sorted packed-string search used by the language rule sets now has a

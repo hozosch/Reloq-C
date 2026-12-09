@@ -53,12 +53,16 @@ int main(void)
     for(size_t i=0;i<3;++i) {
         CHECK(reloq_japanese_loanword_lookup((const unsigned char *)variants[i],
               strlen(variants[i]),loan,sizeof loan,&loan_n)==1);
-        CHECK(loan_n==strlen("ウインドウズ") && !strcmp((char *)loan,"ウインドウズ"));
+        CHECK(loan_n==strlen("ウインドーズ") && !strcmp((char *)loan,"ウインドーズ"));
     }
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"github",6,
           loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"ギットハブ"));
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"browser",7,
           loan,sizeof loan,&loan_n)==0 && !loan_n); /* ambiguous */
+    CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"low",3,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"ロウ"));
+    CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"software",8,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"ソフトウエア"));
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"abc1",4,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"windows",7,
