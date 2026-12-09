@@ -173,6 +173,27 @@ int reloq_japanese_canonical_family_lookup(const unsigned char *word,size_t leng
                        sizeof canonical_family_entries/sizeof *canonical_family_entries);
 }
 
+int reloq_japanese_simple_latin_cv(const unsigned char *word,size_t length,
+                                   unsigned char *out,size_t capacity,size_t *written)
+{
+    if(written)*written=0;
+    if(!word||!out||!written||length<4||length>8||(length&1))return 0;
+    /* A leading "no" can be a weak Japanese function word; leave it to the
+     * existing sentence path until that interaction has been migrated. */
+    if(word[0]=='n'&&word[1]=='o')return 0;
+    for(size_t i=0;i<length;i+=2)
+        if(!word[i]||!word[i+1]||!strchr("bkmnpr",word[i])||
+           !strchr("aio",word[i+1]))return 0;
+    const size_t need=3+2*length;
+    if(capacity<=need)return -1;
+    size_t used=0;out[used++]='`';out[used++]='[';
+    for(size_t i=0;i<length;i+=2) {
+        out[used++]='.';out[used++]=i?'0':'1';
+        out[used++]=word[i];out[used++]=word[i+1];
+    }
+    out[used++]=']';out[used]=0;*written=used;return 1;
+}
+
 int reloq_japanese_romaji(const unsigned char *word,size_t length,
                           unsigned char *out,size_t capacity,size_t *written)
 {

@@ -93,9 +93,21 @@ def main():
                             assert render(engine, [prefix + form + suffix])[0] == \
                                    render(fallback, [prefix + 'Windows' + suffix])[0]
                         checks += 1
+            for word in ('kanakana', 'momoka', 'karakara', 'pikarina', 'bababa'):
+                units = [word[i:i + 2] for i in range(0, len(word), 2)]
+                group = '`[' + ''.join('.' + str(int(i == 0)) + unit
+                                       for i, unit in enumerate(units)) + ']'
+                for prefix, suffix in (('', ''), ('', 'の音'), ('これは', 'を使います。')):
+                    text = prefix + word + suffix
+                    annotated = prefix + group + ('.' if not suffix else '') + suffix
+                    assert groups(engine, text) == groups(engine, annotated), text
+                    assert render(engine, [text])[0] == render(engine, [annotated])[0], text
+                    if fallback:
+                        assert render(engine, [text])[0] == render(fallback, [text])[0], text
+                    checks += 1
             for text in ('windows', 'window', 'これはWindowsの音です。',
                          'Windowを開き、windowsを使います。',
-                         'NVDAとscreenreaderの話です。'):
+                         'NVDAとscreenreaderの話です。', 'これはkanakanaの音です。'):
                 parts = [EciIndex(100)]
                 for i, character in enumerate(text):
                     parts.extend((character, EciIndex(101 + i)))
@@ -119,7 +131,8 @@ def main():
         checks += 3
 
         if fallback:
-            for text in ('hello', 'screenreader', 'NVDA', 'nvda', 'computer',
+            for text in ('hello', 'screenreader', 'NVDA', 'nvda', 'computer', 'banana',
+                         'nomaka', 'KARAKARA',
                          'ありがとう', '私の本を読みます。'):
                 assert groups(engine, text) == groups(fallback, text), text
                 assert render(engine, [text])[0] == render(fallback, [text])[0], text
@@ -131,7 +144,7 @@ def main():
         try:
             plain.set_parameter(PROCESS_TAGS, 0)
             plain.set_parameter(SAMPLE_RATE, 6)
-            for text in ('Windows', 'window', 'windowsの音'):
+            for text in ('Windows', 'window', 'windowsの音', 'kanakanaの音'):
                 assert render(plain, [text])[0] == render(engine, [text])[0], text
                 checks += 1
         finally:
@@ -142,7 +155,7 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             (folder / 'JPNmain.dic').write_text(
-                'windows\tbanana\nfoo\twindows\n', encoding='ascii')
+                'windows\tbanana\nfoo\twindows\nkanakana\tbanana\n', encoding='ascii')
             plain = open_engine(args.library)
             try:
                 plain.set_parameter(PROCESS_TAGS, 1)
@@ -155,7 +168,9 @@ def main():
                     assert groups(engine, 'foo' + suffix) == groups(plain, 'windows' + suffix)
                     assert render(engine, ['foo' + suffix])[0] == \
                            render(plain, ['windows' + suffix])[0]
-                    checks += 2
+                    assert render(engine, ['kanakana' + suffix])[0] == \
+                           render(plain, ['banana' + suffix])[0]
+                    checks += 3
             finally:
                 plain.close()
     finally:

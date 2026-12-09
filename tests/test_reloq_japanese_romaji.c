@@ -64,6 +64,20 @@ int main(void)
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_canonical_family_lookup((const unsigned char *)"windows",7,
           loan,5,&loan_n)==-1 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kanakana",8,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0na.0ka.0na]"));
+    CHECK(loan_n==strlen((char *)loan));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"nomaka",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"KAMAKA",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kamuka",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kanakana",8,
+          loan,8,&loan_n)==-1 && !loan_n);
+    const unsigned char embedded_nul[]={'b','a',0,'a'};
+    CHECK(reloq_japanese_simple_latin_cv(embedded_nul,sizeof embedded_nul,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"github",6,
           loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"ギットハブ"));
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"browser",7,

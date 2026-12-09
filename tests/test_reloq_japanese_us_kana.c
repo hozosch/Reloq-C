@@ -19,6 +19,8 @@ int main(void)
 {
     CHECK(reloq_japanese_us_word((const unsigned char *)"windows",7));
     CHECK(reloq_japanese_us_word((const unsigned char *)"WINDOWS",7));
+    CHECK(reloq_japanese_us_word((const unsigned char *)"banana",6));
+    CHECK(!reloq_japanese_us_word((const unsigned char *)"kanakana",8));
     CHECK(!reloq_japanese_us_word((const unsigned char *)"nihongo",7));
     CHECK(!reloq_japanese_us_word((const unsigned char *)"nvdaz",5));
     CHECK(!reloq_japanese_us_word((const unsigned char *)"wind0ws",7));

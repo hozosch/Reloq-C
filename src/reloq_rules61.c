@@ -1280,12 +1280,12 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
     b->bytes=NULL;b->map=NULL;return 0;
 }
 
-/* Apply only independently sourced canonical name families with a verified
- * stem/inflection relationship. The previous all-word kana layer changed the
- * reference pronunciation and is not suitable as a general replacement.
- * Other Latin words temporarily use the existing Japanese fallback; its
- * original-derived rule data still needs independent replacement. Explicit
- * spelling, dictionary replacements, controls and identifiers stay intact. */
+/* Apply independently sourced canonical name families and a deliberately
+ * narrow regular lower-case CV fallback for unknown ASCII words. The previous
+ * all-word kana layer changed the reference pronunciation and is not suitable
+ * as a general replacement. Other Latin words temporarily use the existing
+ * Japanese fallback, whose original-derived rule data still needs independent
+ * replacement. Spelling, dictionaries, controls and identifiers stay intact. */
 static int japanese_latin_input(unsigned char **text,size_t **source,size_t *length,
     int language,const struct wordseg_marks *marks,int terminal_fragment)
 {
@@ -1338,6 +1338,15 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
         }
         size_t written=0;
         int status=reloq_japanese_canonical_family_lookup(word,count,reading,reading_capacity,&written);
+        if(status==0&&end-i==count) {
+            status=reloq_japanese_simple_latin_cv(word,count,reading,reading_capacity,&written);
+            if(status==1) {
+                unsigned char known[256];size_t known_n=0;
+                if(reloq_japanese_us_word(word,count)||
+                   reloq_japanese_latin_lookup(word,count,known,sizeof known,&known_n)!=0)
+                    status=0;
+            }
+        }
         free(word);
         if(status==0){free(reading);i=end;continue;}
         if(status!=1){free(reading);goto fail;}

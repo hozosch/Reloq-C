@@ -70,6 +70,7 @@ SOURCE += ../src/reloq_english_spr.c
 HEADERS := $(wildcard ../src/reloq_english*.inc ../src/reloq_english*.h) ../src/reloq_unicode_data.inc
 HEADERS += ../src/reloq_japanese_romaji_data.inc
 HEADERS += ../src/reloq_japanese_canonical_families.inc
+HEADERS += ../src/reloq_japanese_loanwords.inc ../src/reloq_japanese_us_words.inc
 HEADERS += ../src/reloq_character_data.inc
 HEADERS += ../src/reloq_german_inline_controls.inc ../src/reloq_german_roots85.inc
 HEADERS += $(wildcard ../include/*.h) ../src/reloq_german_lexical_quantity.inc

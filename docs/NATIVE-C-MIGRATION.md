@@ -333,6 +333,26 @@ reference output is a generator input. The current inputs produce two forms,
 This is a narrow source-derived bridge, not a general independent English
 frontend or a claim that natural Japanese pitch accent has been validated.
 
+A separate independently written CV rule handles only unknown lower-case ASCII
+words of two to four simple syllables using consonants `bkmnpr` and vowels
+`aio`. It leaves an initial `no`, known CMUdict or custom words, mixed case,
+explicit spelling, protected caller dictionaries and unsupported forms on
+their existing paths. The implementation emits conventional syllables with an
+initial marker. It does not import the old English substitution tables or
+word bank. This deliberately small grammar is not a general English G2P.
+
+In an offline simulation, all 206 eligible two-syllable and 5,456 eligible
+three-syllable strings, plus 10,000 seeded four-syllable strings, had the same
+isolated symbolic groups as the separately supplied ReLoq 2.4.1 baseline.
+For 127 independently chosen examples, the groups also matched a separately
+built OpenEVV probe in isolation and in each of two mixed contexts. On 37
+selected strings, injecting the independent annotation yielded identical PCM
+to 2.4.1 in three contexts and at three rates (333 comparisons). These are
+restricted artificial samples; they do not prove behavior for all names,
+other letters, case patterns, prosody, hardware, or native Japanese speakers.
+`tools/audit_japanese_independent_cv.py` reproduces the comparisons against a
+candidate build and separately supplied references.
+
 The annotation is inserted after ordinary input sanitization. When the word
 ends the input exactly, the bridge adds the same final punctuation that
 ordinary text would receive. Trailing whitespace remains unchanged; elsewhere
