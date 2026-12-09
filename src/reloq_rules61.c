@@ -1280,10 +1280,11 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
     b->bytes=NULL;b->map=NULL;return 0;
 }
 
-/* Prefer the independent Latin-word dictionary in Japanese. Other known
- * English words use the US analysis mapped to kana. Very long unknown words
- * use the romaji fallback; remaining unknowns keep the current provider
- * rules while that path is migrated separately. Explicit spelling,
+/* Prefer the independent Latin-word dictionary in Japanese. Known English
+ * words use the US analysis mapped to kana. Other words that look like
+ * Japanese romaji use that reading, and other words use the US analyzer.
+ * Unknown uppercase initialisms use independently supplied letter names;
+ * failures use the independent romaji fallback. Explicit spelling,
  * protected replacements, in-word pitch controls and identifiers retain
  * their existing treatment. Index marks map through the replacement. */
 static int japanese_latin_input(unsigned char **text,size_t **source,size_t *length,
@@ -1295,7 +1296,7 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
     struct japanese_us_cache_entry {
         unsigned char word[64],kana[256];size_t word_n,kana_n;
     } cache[16];
-    memset(cache,0,sizeof cache);
+    memset(cache,0,sizeof cache);size_t cache_next=0;
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
     struct reloq_wordseg_options options=reloq_wordseg_current();
     struct wordseg_marks pitch_only={0};
@@ -1328,8 +1329,9 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
         if(spelling||count==1||context_protected(a,map,n,i,end,&pitch_only,options,0,1,0)) {
             i=end;continue;
         }
-        if(count>(SIZE_MAX-1)/12)goto fail;
-        unsigned char *word=malloc(count),*reading=malloc(count*12+1);
+        if(count>(SIZE_MAX-1)/21)goto fail;
+        size_t reading_capacity=count*21+1;
+        unsigned char *word=malloc(count),*reading=malloc(reading_capacity);
         if(!word||!reading){free(word);free(reading);goto fail;}
         size_t at=i,k=0;
         while(at<end) {
@@ -1342,13 +1344,21 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
             word[k++]=base;at=after;
         }
         size_t written=0;
-        int status=reloq_japanese_latin_lookup(word,count,reading,count*12+1,&written);
-        if(status==0&&reloq_japanese_us_word(word,count)) {
-            unsigned hash=2166136261u;
-            for(size_t j=0;j<count;++j)hash=(hash^word[j])*16777619u;
-            struct japanese_us_cache_entry *cached=&cache[hash%16];
-            if(count<=sizeof cached->word&&cached->word_n==count&&
-               !memcmp(cached->word,word,count)) {
+        int uppercase=1;
+        for(size_t j=0;j<count;++j)if(word[j]<'A'||word[j]>'Z')uppercase=0;
+        int status=reloq_japanese_latin_lookup(word,count,reading,reading_capacity,&written);
+        int known_us=reloq_japanese_us_word(word,count);
+        if(status==0&&!known_us&&reloq_japanese_is_romaji(word,count))
+            status=reloq_japanese_romaji(word,count,reading,reading_capacity,&written);
+        if(status==0&&!known_us&&uppercase)
+            status=reloq_japanese_spell_latin(word,count,reading,reading_capacity,&written);
+        if(status==0) {
+            struct japanese_us_cache_entry *cached=NULL;
+            if(count<=sizeof cache[0].word)for(size_t j=0;j<16;++j)
+                if(cache[j].word_n==count&&!memcmp(cache[j].word,word,count)) {
+                    cached=&cache[j];break;
+                }
+            if(cached) {
                 written=cached->kana_n;memcpy(reading,cached->kana,written+1);status=1;
             } else {
                 unsigned char spr[2048];size_t spr_n=0;
@@ -1357,10 +1367,11 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
                 reloq61_worker_scope(previous_worker);
                 if(analyzed==1) {
                     int converted=reloq_japanese_us_kana(word,count,spr,spr_n,
-                                                         reading,count*12+1,&written);
+                                                         reading,reading_capacity,&written);
                     if(converted==1) {
                         status=1;
-                        if(count<=sizeof cached->word&&written<sizeof cached->kana) {
+                        if(count<=sizeof cache[0].word&&written<sizeof cache[0].kana) {
+                            cached=&cache[cache_next++%16];
                             memcpy(cached->word,word,count);cached->word_n=count;
                             memcpy(cached->kana,reading,written+1);cached->kana_n=written;
                         }
@@ -1368,13 +1379,84 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
                 }
             }
         }
-        if(status==0&&count>17)
-            status=reloq_japanese_romaji(word,count,reading,count*12+1,&written);
+        if(status==0&&uppercase)
+            status=reloq_japanese_spell_latin(word,count,reading,reading_capacity,&written);
+        if(status==0)
+            status=reloq_japanese_romaji(word,count,reading,reading_capacity,&written);
         free(word);
         if(status==0){free(reading);i=end;continue;}
         if(status!=1){free(reading);goto fail;}
         int failed=context_replace(&b,a,map,&copied,i,end,reading,written);
         free(reading);if(failed)goto fail;
+        i=end;
+    }
+    if(context_finish(&b,text,source,length,copied))goto fail;
+    return 0;
+fail:free(b.bytes);free(b.map);return -1;
+}
+
+/* Apply an exact Japanese main-dictionary entry before converting Latin
+ * input. The legacy Japanese romanizer does not apply the generic ECI
+ * dictionary after it has consumed these letters. This conservative first
+ * step handles ASCII keys and plain ASCII replacements only; other volumes,
+ * encodings and control-bearing values retain the previous provider path.
+ * Expand the replacement exactly once, with dictionary lookup suspended, so
+ * aliases do not recursively rewrite one another. */
+static int japanese_latin_main_dictionary(unsigned char **text,size_t **source,size_t *length,
+    int language,const struct wordseg_marks *marks)
+{
+    if(language!=0x80000)return 0;
+    struct reloq_wordseg_options options=reloq_wordseg_current();
+    if(!options.dictionary)return 0;
+    struct wordseg_marks pitch_only={0};
+    if(marks){pitch_only.pitches=marks->pitches;pitch_only.pitch_count=marks->pitch_count;}
+    const unsigned char *a=*text;const size_t *map=*source,n=*length;
+    struct german_shared_buffer b={0};size_t copied=0;int spelling=0;
+    for(size_t i=0;i<n;) {
+        struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
+        if(tag.length) {
+            if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
+            i+=tag.length;continue;
+        }
+        uint32_t cp=0;size_t end=wordseg_character(a,n,i,1,&cp);
+        if(end<=i)goto fail;
+        unsigned char base=0;
+        int ascii=(cp>='a'&&cp<='z')||(cp>='A'&&cp<='Z');
+        int latin=ascii||(cp>=0xff21&&cp<=0xff3a)||(cp>=0xff41&&cp<=0xff5a)||
+            reloq_character_latin_base(cp,&base)==1;
+        if(!latin){i=end;continue;}
+        while(end<n) {
+            uint32_t next=0;size_t after=wordseg_character(a,n,end,1,&next);
+            if(after<=end)goto fail;
+            int next_ascii=(next>='a'&&next<='z')||(next>='A'&&next<='Z');
+            if(!(next_ascii||(next>=0xff21&&next<=0xff3a)||(next>=0xff41&&next<=0xff5a)||
+                 reloq_character_latin_base(next,&base)==1))break;
+            ascii&=next_ascii;end=after;
+        }
+        size_t len=end-i;
+        if(!ascii||spelling||len>128||context_protected_impl(a,map,n,i,end,&pitch_only,options,0,1,0,1)) {
+            i=end;continue;
+        }
+        char key[129];memcpy(key,a+i,len);key[len]=0;
+        const char *value=es_engsynDictLookup(options.dictionary,0,key);
+        if(!value){i=end;continue;}
+        size_t val_n=strlen(value);int plain=val_n<=8192;
+        for(size_t j=0;j<val_n&&plain;++j)
+            if((unsigned char)value[j]<32||(unsigned char)value[j]>=127||value[j]=='`')plain=0;
+        if(!plain){i=end;continue;}
+        unsigned char *replacement=malloc(val_n+1);
+        size_t *replacement_map=malloc((val_n+1)*sizeof *replacement_map);
+        if(!replacement||!replacement_map){free(replacement);free(replacement_map);goto fail;}
+        memcpy(replacement,value,val_n+1);
+        for(size_t j=0;j<=val_n;++j)replacement_map[j]=j;
+        struct reloq_wordseg_options standalone=options;
+        standalone.dictionary=NULL;standalone.protected_text=NULL;standalone.protected_length=0;
+        struct reloq_wordseg_options previous=reloq_wordseg_scope(standalone);
+        int status=japanese_latin_input(&replacement,&replacement_map,&val_n,language,NULL);
+        reloq_wordseg_scope(previous);free(replacement_map);
+        if(status){free(replacement);goto fail;}
+        int failed=context_replace(&b,a,map,&copied,i,end,replacement,val_n);
+        free(replacement);if(failed)goto fail;
         i=end;
     }
     if(context_finish(&b,text,source,length,copied))goto fail;
@@ -2262,6 +2344,7 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
     if(context_before_wordseg(&input,&map,&n,language,&wordseg_marks)||
        wordseg_input(&input,&map,&n,language,&wordseg_marks)||
        context_abbreviations_input(&input,&map,&n,language,&wordseg_marks,&trusted_tags)||
+       japanese_latin_main_dictionary(&input,&map,&n,language,&wordseg_marks)||
        japanese_latin_input(&input,&map,&n,language,&wordseg_marks)) {
         free(input);free(map);return -2;
     }
@@ -3144,6 +3227,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     if(context_before_wordseg(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(wordseg_input(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(context_abbreviations_input(&a,&map,&n,language,&wordseg_marks,&trusted_tags))goto memory;
+    if(japanese_latin_main_dictionary(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(japanese_latin_input(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(trusted_tags)tags=1;
     if(large_number_input(&a,&map,&n,language,tags))goto memory;

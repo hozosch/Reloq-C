@@ -65,16 +65,18 @@ def main():
             assert audio and [m[0] for m in marks] == [1, 2, 3]
             checks += 1
 
-        # A configured exact user entry must retain the previous provider
-        # path instead of being silently replaced by the new reading.
-        if reference:
-            with tempfile.TemporaryDirectory() as temporary:
-                folder = Path(temporary)
-                (folder / 'JPNmain.dic').write_text('sushi\tbanana\n', encoding='ascii')
-                for item in (engine, reference):
-                    item.set_dictionary_path(folder)
-                assert engine._phonemes_for_probe('sushi') == reference._phonemes_for_probe('sushi')
+        # A configured exact main entry must actually replace the source,
+        # not merely keep it out of the automatic Latin conversion.
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            (folder / 'JPNmain.dic').write_text('sushi\tbanana\n', encoding='ascii')
+            plain = open_engine(args.library)
+            try:
+                engine.set_dictionary_path(folder)
+                assert engine._phonemes_for_probe('sushi') == plain._phonemes_for_probe('banana')
                 checks += 1
+            finally:
+                plain.close()
     finally:
         engine.close()
         if reference:

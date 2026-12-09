@@ -86,6 +86,51 @@ static int append(unsigned char *out,size_t capacity,size_t *used,const char *s)
     memcpy(out+*used,s,n);*used+=n;out[*used]=0;return 0;
 }
 
+int reloq_japanese_is_romaji(const unsigned char *word,size_t length)
+{
+    if(!word||length<2)return 0;
+    for(size_t i=0;i<length;++i) {
+        unsigned char c=lower(word[i]);
+        if(c<'a'||c>'z'||c=='l'||c=='q'||c=='v'||c=='x')return 0;
+    }
+    for(size_t at=0;at<length;) {
+        unsigned char c=lower(word[at]);
+        unsigned char next=at+1<length?lower(word[at+1]):0;
+        unsigned char after=at+2<length?lower(word[at+2]):0;
+        if(c=='n'&&next=='n'&&(vowel(after)||after=='y')){++at;continue;}
+        if(c=='n'&&(!next||(!vowel(next)&&next!='y'&&next!='n'))){++at;continue;}
+        size_t most=length-at<4?length-at:4,found=0;
+        for(size_t n=most;n>0;--n) {
+            char key[5];
+            for(size_t i=0;i<n;++i)key[i]=(char)lower(word[at+i]);
+            key[n]=0;
+            if(find(key)){found=n;break;}
+        }
+        if(!found)return 0;
+        at+=found;
+    }
+    return 1;
+}
+
+int reloq_japanese_spell_latin(const unsigned char *word,size_t length,
+                               unsigned char *out,size_t capacity,size_t *written)
+{
+    static const char *const letters[]={
+        "エー","ビー","シー","ディー","イー","エフ","ジー","エイチ","アイ",
+        "ジェイ","ケー","エル","エム","エヌ","オー","ピー","キュー","アール",
+        "エス","ティー","ユー","ブイ","ダブリュー","エックス","ワイ","ゼット"
+    };
+    size_t used=0;
+    if(written)*written=0;
+    if(!word||!length||!out||!written)return 0;
+    if(!capacity)return -1;
+    for(size_t i=0;i<length;++i)if(word[i]<'A'||word[i]>'Z')return 0;
+    out[0]=0;
+    for(size_t i=0;i<length;++i)
+        if(append(out,capacity,&used,letters[word[i]-'A']))return -1;
+    *written=used;return 1;
+}
+
 int reloq_japanese_latin_lookup(const unsigned char *word,size_t length,
                                 unsigned char *out,size_t capacity,size_t *written)
 {

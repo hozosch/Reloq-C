@@ -1,7 +1,7 @@
 name: Japanese Latin reading experiment
 on:
   push:
-    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209']
+    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209']
   workflow_dispatch:
 permissions:
   contents: read

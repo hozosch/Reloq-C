@@ -109,8 +109,10 @@ int reloq_japanese_us_kana(const unsigned char *word,size_t length,
         unsigned char c=phones[i].phone;
         if(c=='?' ) {++i;continue;}
         if(c=='G') {if(append(out,capacity,&used,"ン")){status=-1;break;}++i;last_short=0;continue;}
-        if((c=='n'||c=='m')&&(phones[i].syllabic||i+1==count||
-            (!vowel(phones[i+1].phone)&&phones[i+1].phone!='y'))) {
+        /* In Japanese loanword spellings a final /m/ normally retains ム,
+         * whereas /n/ and a nasal before another consonant can use ン. */
+        if((c=='n'||c=='m')&&(phones[i].syllabic||(c=='n'&&i+1==count)||
+            (i+1<count&&!vowel(phones[i+1].phone)&&phones[i+1].phone!='y'))) {
             if(append(out,capacity,&used,"ン")){status=-1;break;}++i;last_short=0;continue;
         }
         if(c=='F') {

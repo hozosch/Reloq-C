@@ -31,6 +31,21 @@ int main(void)
     CHECK(word("Microsoft","マイクロソフト"));
     CHECK(word("DropBox","ドロップボックス"));
 
+    for(size_t i=0;i<5;++i) {
+        const char *const romaji[]={"konnichiwa","arigatou","nihongo","niwatori","KAWAII"};
+        CHECK(reloq_japanese_is_romaji((const unsigned char *)romaji[i],strlen(romaji[i])));
+    }
+    for(size_t i=0;i<6;++i) {
+        const char *const other[]={"screenreader","nvdajp","fretzblab","GPT","abc1",""};
+        CHECK(!reloq_japanese_is_romaji((const unsigned char *)other[i],strlen(other[i])));
+    }
+    unsigned char spelled[128];size_t spelled_n=0;
+    CHECK(reloq_japanese_spell_latin((const unsigned char *)"GPT",3,spelled,sizeof spelled,&spelled_n)==1);
+    CHECK(!strcmp((const char *)spelled,"ジーピーティー"));
+    CHECK(reloq_japanese_spell_latin((const unsigned char *)"GPt",3,spelled,sizeof spelled,&spelled_n)==0);
+    CHECK(reloq_japanese_spell_latin((const unsigned char *)"W",1,spelled,5,&spelled_n)==-1);
+    CHECK(!spelled_n);
+
     unsigned char output[12];size_t written=999;
     CHECK(reloq_japanese_romaji((const unsigned char *)"abc1",4,output,sizeof output,&written)==0);
     CHECK(written==0);

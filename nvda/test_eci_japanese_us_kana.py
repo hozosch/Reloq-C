@@ -40,15 +40,28 @@ def main():
                     if suffix:
                         assert render(engine, [other + suffix])[0] == audio, (rate, text, other)
                     checks += 1
-            for word, reading in (('computer', 'コンピューター'), ('Google', 'グーグル')):
+            for word, reading in (('computer', 'コンピューター'), ('Google', 'グーグル'),
+                                  ('zoom', 'ズーム')):
                 assert render(engine, [word + 'の話です。'])[0] == \
                        render(engine, [reading + 'の話です。'])[0], (rate, word)
                 checks += 1
+            # Unknown English-like names no longer fall into the old Japanese
+            # English rules; plausible romaji retains a Japanese reading.
+            for word, reading in (('screenreader', 'スクリーンリーダー'),
+                                  ('niwatori', 'ニワトリ'),
+                                  ('arigatou', 'アリガトウ'),
+                                  ('konnichiwa', 'コンニチワ'),
+                                  ('GPT', 'ジーピーティー')):
+                for suffix in ('の話です。', 'を使います。'):
+                    assert render(engine, [word + suffix])[0] == \
+                           render(engine, [reading + suffix])[0], (rate, word, suffix)
+                    checks += 1
             assert render(engine, ['これはWindowsとWindowsのテストです。'])[0] == \
                    render(engine, ['これはwindowsとWINDOWSのテストです。'])[0]
             checks += 1
             for text in ('windows', 'これはWindowsのテストです。',
-                         'computerを使います。', 'NVDAを使う。'):
+                         'computerを使います。', 'NVDAを使う。',
+                         'screenreaderとniwatoriの話です。', 'GPTを使います。'):
                 parts = [EciIndex(100)]
                 for i, character in enumerate(text):
                     parts.extend((character, EciIndex(101 + i)))
@@ -66,18 +79,45 @@ def main():
             assert engine._phonemes_for_probe(word) != engine._phonemes_for_probe(
                 '`ts2 ' + word + ' `ts0'), (word, 'ordinary word was spelled')
             checks += 1
+        assert engine._phonemes_for_probe('nVDAのテストです。') == \
+               engine._phonemes_for_probe('NVDAのテストです。')
+        checks += 1
         if reference:
-            for word in ('sushi', 'DropBox', 'NVDA', 'nihongo', 'konnichiwa',
+            for word in ('sushi', 'DropBox', 'NVDA',
                          '`ts2 windows `ts0', '`ts2 NVDA `ts0', '私の本を読みます。'):
                 assert engine._phonemes_for_probe(word) == reference._phonemes_for_probe(word), word
                 checks += 1
             with tempfile.TemporaryDirectory() as directory:
                 folder = Path(directory)
-                (folder / 'JPNmain.dic').write_text('windows\tbanana\n', encoding='ascii')
-                for item in (engine, reference):
-                    item.set_dictionary_path(folder)
-                assert engine._phonemes_for_probe('windows') == reference._phonemes_for_probe('windows')
-                checks += 1
+                (folder / 'JPNmain.dic').write_text(
+                    'sushi\tbanana\nwindows\tbanana\nscreenreader\tbanana\n'
+                    'niwatori\tbanana\nCycleA\tCycleB\nCycleB\tCycleA\n', encoding='ascii')
+                plain = open_engine(args.library)
+                try:
+                    plain.set_parameter(PROCESS_TAGS, 1)
+                    engine.set_dictionary_path(folder)
+                    for rate in (1, 3, 6):
+                        for item in (engine, plain):item.set_parameter(SAMPLE_RATE, rate)
+                        for word in ('sushi', 'windows', 'screenreader', 'niwatori'):
+                            for suffix in ('', 'の話です。', 'を使います。'):
+                                assert engine._phonemes_for_probe(word + suffix) == \
+                                       plain._phonemes_for_probe('banana' + suffix), (rate, word, suffix)
+                                assert render(engine, [word + suffix])[0] == \
+                                       render(plain, ['banana' + suffix])[0], (rate, word, suffix)
+                                checks += 1
+                        assert render(engine, ['CycleAの話です。'])[0] == \
+                               render(plain, ['CycleBの話です。'])[0], (rate, 'recursive alias')
+                        assert engine._phonemes_for_probe('`ts2 sushi `ts0') == \
+                               plain._phonemes_for_probe('`ts2 sushi `ts0'), (rate, 'spelling')
+                        parts = ['これは', EciIndex(1), 'su', EciIndex(2), 'shi',
+                                 EciIndex(3), 'の話です。', EciIndex(4)]
+                        audio, marks = render(engine, parts)
+                        assert audio == render(engine, ['これはsushiの話です。'])[0]
+                        assert [i for i, _ in marks] == [1, 2, 3, 4]
+                        assert all(marks[i][1] <= marks[i+1][1] for i in range(len(marks)-1))
+                        checks += 3
+                finally:
+                    plain.close()
     finally:
         engine.close()
         if reference:

@@ -24,6 +24,7 @@ int main(void)
     CHECK(!reloq_japanese_us_word((const unsigned char *)"wind0ws",7));
     CHECK(convert("windows","`[.1wIn.2doz]","ウインドーズ"));
     CHECK(convert("computer","`[.0kxm.1pyu.0FR]","コンピューター"));
+    CHECK(convert("zoom","`[.1zum]","ズーム"));
     CHECK(convert("google","`[.1gu.0gxl]","グーグル"));
     CHECK(convert("test","`[.1tEst]","テスト"));
     CHECK(convert("apple","`[.1A.0pxl]","アップル"));

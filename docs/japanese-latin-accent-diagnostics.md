@@ -69,3 +69,42 @@ The listener has not provided the exact sentences that prompted the report, so
 their particular observation remains unverified.
 
 The repeatable baseline comparison is `tests/compare_japanese_particles.py`.
+
+## Independent reference and remaining limitations
+
+For this investigation, the Open JTalk frontend at
+`r9y9/open_jtalk` revision `462fc38e7520aa89e4d32b2611749208528c901e`
+was run with the NAIST dictionary from `nishimotz/libkuraji-jtalk-dic`
+revision `1381f9d4bd58886b306922793b194974751253db`. The source dictionary
+`naist-jdic.csv` had SHA-256
+`f4099670820566b3dedda08f0b0d70897bf886d5b7596688ceb2c7f70f423794`.
+This reference was used only for analysis, not copied into the product.
+
+* `ウィンドウズのテストです。`: Open JTalk reports the word reading
+  ウィンドウズ with `2/5` and joins の to that accent phrase. Another
+  dictionary cited in [Wiktionary](https://ja.wiktionary.org/wiki/Windows)
+  reports a Tokyo pronunciation with accent 1 and the reading ウィンドーズ.
+  The discrepancy means neither entry alone proves the one universal reading.
+* The US-kana experiment renders `Windowsの` and `windowsの` identically,
+  but its current fallback ウインドーズ reports `.0u.0iN.1dO.0zu.0no`.
+  This places its symbolic accent marker later than the old test and does not
+  establish the waveform's exact F0 without measuring it. The separate ウイ
+  also makes a different mora sequence than ウィ. The user's perception of a
+  break could involve this handling, but its exact cause is not established.
+* In `NVDAのテストです。`, the current custom reading and subsequent parser
+  report `.0e.0nu.0bu.0i.1dI.0E.0no`. Open JTalk without its custom dictionary
+  treats the spelled-out katakana as an unknown `0/8` item; that observation is
+  not an authoritative accent for the acronym. The supplied custom entry says
+  `0/9`, which does not agree with its own apparent mora count. An independent
+  native-speaker or accent-dictionary reference is still needed before an
+  accent is assigned to this acronym.
+
+The current conversion does not propagate validated accent and word-boundary
+metadata into Japanese sentence analysis. A future frontend must do so while
+honoring user entries and source indices, then verify both independent
+reference analyses and actual pitch trajectories around の and を. The
+Open JTalk frontend and NAIST dictionary are permissively licensed candidates,
+but their own dependencies, resource size and suitability for a native C,
+cross-platform ReLoq frontend still require review. Replacing only the Latin
+conversion does not replace the original-derived Japanese word, grammar,
+reading and prosody data, or the partly original-derived US analyzer.

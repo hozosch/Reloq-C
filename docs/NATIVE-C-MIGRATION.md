@@ -102,18 +102,34 @@ The follow-up `japanese-us-kana` experiment keeps the independently sourced
 Japanese custom readings first. For other alphabetic words found in the
 attributed CMUdict spelling index, it calls the existing US word analyzer and
 maps its phones to approximate Japanese kana before the Japanese sentence
-analysis. The US analyzer's normal acronym spelling is not forced into one
-word. Unknown spellings and protected user-dictionary entries retain their
-prior path. The current Japanese analyser approximates the `wi` glide with
-separate kana because its existing small-kana handling omits that onset.
+analysis. A further experiment uses independent romaji conversion for unknown
+words whose entire spelling fits Japanese syllables, and tries the US analyzer
+for other unknown words. Unrecognized uppercase initialisms use independently
+written Japanese letter names; where US analysis fails, the independent
+romaji converter supplies a last-resort reading. A spelling heuristic cannot
+reliably identify the language of every name or new word. The current Japanese
+analyser approximates the `wi` glide with separate kana because its existing
+small-kana handling omits that onset.
 
 The experiment is not a comprehensive new Japanese dictionary: conventional
 loanwords can differ from a regular US-to-kana approximation, and lexical
 pitch accents (including the `sushi` example in
 `docs/japanese-latin-accent-diagnostics.md`) are not solved. Unmigrated
-Japanese lookup data and the older fallback rules for unmatched input also
-remain. Per-utterance repeated words may reuse a reading, with no pronunciation
-cache retained across requests or before user-dictionary protection.
+Japanese lookup data and the older fallback rules remain in the binary for
+explicit spelling, protected input and other paths. The US analyzer is also
+partly original-derived. Per-utterance repeated words may reuse a reading, with
+no pronunciation cache retained across requests or before user-dictionary
+protection.
+
+A direct comparison found that an exact ASCII entry in `JPNmain.dic`, such as
+`sushi\tbanana`, previously protected the word from the new conversion but did
+not actually speak the replacement, including in the older reference core.
+The experiment now expands an exact ASCII main entry with a plain ASCII value
+once before Latin conversion. Tests compare it to the actual spoken replacement
+and include spelling, mixed sentences, indices and a cyclic pair of aliases.
+Non-ASCII dictionary values, control-bearing entries, other volumes, and
+non-Latin keys are not solved by this change; retaining the old path is not a
+claim that those entries already work.
 
 In the `4d3c479` baseline, Japanese speech processes Latin words using the romanizer's English word
 bank, English-to-romaji and romaji-to-kana substitution tables, letter names,
@@ -166,11 +182,12 @@ with source indices, responsiveness, user dictionaries and cancellation.
 
 In the experimental Latin-word branch, the old English word bank is removed
 and a separately attributed BSD-licensed Japanese custom dictionary supplies
-readings for a subset of Latin words. Ordinary unknown words still pass through
-the existing OpenEVV substitution rules; unusually long unknown words use the
-independent romaji fallback. Those old rules and other original-derived data
-remain to be replaced or resolved, so this experiment does not complete issue
-81. The changed Latin pronunciations require a listening test before merging.
+readings for a subset of Latin words. The new ordinary-word fallback reduces
+reliance on the old Japanese Latin rules, but those rules and other
+original-derived data remain to be replaced or resolved. This experiment does
+not complete issue 81. Changed pronunciations require a listening test before
+merging, and source/provenance and sentence-level pitch need independent
+review.
 
 ## First shared block
 
