@@ -32,6 +32,7 @@ int main(void)
     CHECK(convert("keyboard","`[.1ki.2bcrd]","キーボード"));
     CHECK(convert("special","`[.1spE.0Sxl]","スペシャル"));
     CHECK(convert("television","`[.1tEl.0X.2vI.0Zxn]","テレビジョン"));
+    CHECK(convert("technology","`[.2tEk.1nal.0x.0Ji]","テクノロジー"));
     unsigned char output[4];size_t written=100;
     CHECK(reloq_japanese_us_kana((const unsigned char *)"windows",7,
         (const unsigned char *)"`[.1wIn.2doz]",13,output,sizeof output,&written)==-1);

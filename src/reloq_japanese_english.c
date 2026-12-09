@@ -123,7 +123,7 @@ int reloq_japanese_us_kana(const unsigned char *word,size_t length,
         }
         if(i>=count||!vowel(phones[i].phone)) {
             if(!row){status=0;break;}
-            if(last_short&&(c=='p'||c=='t'||c=='k'||c=='C'||c=='S'))
+            if(last_short&&i==count&&(c=='p'||c=='t'||c=='k'||c=='C'||c=='S'))
                 if(append(out,capacity,&used,"ッ")){status=-1;break;}
             if(append(out,capacity,&used,row->alone)){status=-1;break;}
             last_short=0;continue;
