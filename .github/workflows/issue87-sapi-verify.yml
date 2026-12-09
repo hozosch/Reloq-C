@@ -1,7 +1,7 @@
 name: Verify the native SAPI update offer
 on:
   push:
-    branches: [codex/issue87-sapi-verify-20261208]
+    branches: [codex/issue87-sapi-verify-20261208, codex/sapi-update-test-wait-20261209]
 permissions:
   contents: read
 jobs:
