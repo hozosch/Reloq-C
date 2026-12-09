@@ -17,6 +17,7 @@ with winreg.CreateKey(winreg.HKEY_CURRENT_USER,key_path) as key:
 
 user32=ctypes.WinDLL('user32',use_last_error=True)
 user32.GetDlgItem.argtypes=[wintypes.HWND,ctypes.c_int];user32.GetDlgItem.restype=wintypes.HWND
+user32.IsWindowVisible.argtypes=[wintypes.HWND];user32.IsWindowVisible.restype=wintypes.BOOL
 user32.GetWindowThreadProcessId.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.DWORD)]
 user32.SendMessageW.argtypes=[wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM]
 user32.SendMessageW.restype=wintypes.LPARAM
@@ -30,7 +31,9 @@ try:
         @callback
         def visit(handle,unused):
             pid=wintypes.DWORD();user32.GetWindowThreadProcessId(handle,ctypes.byref(pid))
-            if pid.value==proc.pid and user32.GetDlgItem(handle,300):found.append(handle)
+            # The dialog creates its controls one at a time in WM_INITDIALOG.
+            # Wait until it is visible before inspecting the complete UI.
+            if pid.value==proc.pid and user32.IsWindowVisible(handle) and user32.GetDlgItem(handle,300):found.append(handle)
             return True
         user32.EnumWindows(visit,0)
         if found:window=found[0]
@@ -84,7 +87,7 @@ for accept in (False,True):
             @callback
             def visit_offer(handle,unused):
                 pid=wintypes.DWORD();user32.GetWindowThreadProcessId(handle,ctypes.byref(pid))
-                if pid.value==proc.pid and user32.GetDlgItem(handle,400):found.append(handle)
+                if pid.value==proc.pid and user32.IsWindowVisible(handle) and user32.GetDlgItem(handle,400):found.append(handle)
                 return True
             user32.EnumWindows(visit_offer,0)
             if found:window=found[0]
