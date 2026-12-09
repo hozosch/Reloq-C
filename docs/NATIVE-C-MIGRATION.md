@@ -197,6 +197,9 @@ review.
 
 ## Japanese Latin compatibility reading experiment
 
+This section records the earlier all-word kana experiment. It is not the
+active path in the later reference-compatible bridge described below.
+
 The next experiment preserves the independently sourced nvdajp custom
 readings as first priority and adds a separately sourced, deterministic set of
 7,593 English-to-katakana readings before the US-to-kana fallback. The source
@@ -306,6 +309,62 @@ held-out comparisons, source indices, user dictionaries,
 explicit spelling, inline controls, cancellation, latency and acoustic
 contours around the particle. Do not select or generate pronunciation data
 from the old reference outputs.
+
+## Interim reference-compatible Japanese Latin bridge
+
+The requested target is OpenEVV's general Latin pronunciation, including its
+particular accent and spelling behavior. The previous all-word kana layer
+altered many accepted readings, so it is no longer applied to all Latin words.
+Uncovered words temporarily pass to the existing Japanese fallback. Its
+English-to-romaji and romaji-to-kana rules still contain original-derived
+data. The old 105-block Latin word bank has not been restored, so even this
+fallback does not reproduce every earlier dictionary entry. Neither this
+bridge nor an absence of those blocks completes issue 81.
+
+The source-pinned `tools/generate_japanese_canonical_families.py` generates a
+small independently sourced family layer. It requires a unique proper-name
+reading in the NAIST-JDIC input, a unique compatible NEologd reading that
+differs only by long-o notation, and a CMUdict stem/inflected pronunciation
+pair with the same English phonemes before terminal S/Z. Basic Japanese mora
+mapping and CMUdict stress alignment produce the internal annotated reading.
+Unsupported or ambiguous mappings are omitted. No legacy dictionary or
+reference output is a generator input. The current inputs produce two forms,
+`window` and `windows`, which share the same stem and stress in all cases.
+This is a narrow source-derived bridge, not a general independent English
+frontend or a claim that natural Japanese pitch accent has been validated.
+
+The annotation is inserted after ordinary input sanitization. When the word
+ends the input exactly, the bridge adds the same final punctuation that
+ordinary text would receive. Trailing whitespace remains unchanged; elsewhere
+it leaves the surrounding text to Japanese sentence
+analysis. Explicit spelling and protected caller-dictionary entries retain
+priority. The ASCII main-dictionary alias path expands replacements once and
+tracks whether the alias really ends the containing utterance. Public ECI
+tests cover case, mixed-script contexts, spelling, dictionary precedence,
+source indices, tags and output at several rates. The separately supplied
+OpenEVV probe in `tools/compare_japanese_reference_contexts.py` checks a
+selection of mixed sentences plus the user's requested case and stem change.
+Symbolic equality alone does not establish exact audio or universal parity.
+
+In one independently written selection of 29 mixed Japanese/Latin sentences,
+the bridge matched the separately built OpenEVV phoneme groups in 19 cases;
+the prior all-word kana experiment matched 9, and ReLoq 2.4.1 matched 28.
+For 36 Window/Windows case, prefix and particle contexts the bridge matched the
+requested target groups; the prior experiment matched 18. These examples are
+hand-picked, not representative, and a mismatch can also reflect Japanese
+phrase analysis. They show that the broad compatibility goal remains open.
+
+Before this bridge, a diagnostic build that bypassed the all-word layer but
+kept the no-bank native fallback matched ReLoq 2.4.1 in 780 of 800 seeded
+CMUdict words, compared with 79 of 800 for the prior all-word candidate. On
+800 sampled keys covered by the latter's independent loanword list the counts
+were 713 and 159. Each count is a selected phoneme-group comparison, repeated
+with the tested の and を contexts, not a natural-frequency estimate or proof
+that 2.4.1 equals OpenEVV in general. Ten of 31 hand-picked highlights still
+diverged in that fallback, including familiar words. The independently
+implemented general replacement, those remaining readings, full sentence
+prosody and independent provenance for the rest of the Japanese/US providers
+remain open.
 
 ## First shared block
 

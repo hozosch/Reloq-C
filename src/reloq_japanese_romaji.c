@@ -5,6 +5,7 @@
 struct romaji_entry { const char *key; const char *kana; };
 #include "reloq_japanese_romaji_data.inc"
 #include "reloq_japanese_loanwords.inc"
+#include "reloq_japanese_canonical_families.inc"
 
 static int vowel(unsigned char c)
 { return c=='a'||c=='i'||c=='u'||c=='e'||c=='o'; }
@@ -163,6 +164,13 @@ int reloq_japanese_loanword_lookup(const unsigned char *word,size_t length,
 {
     return lookup_word(word,length,out,capacity,written,loanword_entries,
                        sizeof loanword_entries/sizeof *loanword_entries);
+}
+
+int reloq_japanese_canonical_family_lookup(const unsigned char *word,size_t length,
+                                            unsigned char *out,size_t capacity,size_t *written)
+{
+    return lookup_word(word,length,out,capacity,written,canonical_family_entries,
+                       sizeof canonical_family_entries/sizeof *canonical_family_entries);
 }
 
 int reloq_japanese_romaji(const unsigned char *word,size_t length,

@@ -2,7 +2,7 @@ name: Build Apple native ECI library
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/release*', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209']
+    branches: ['codex/release*', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209', 'codex/native-migration-japanese-reference-compatible-20261209']
 permissions:
   contents: read
 concurrency:

@@ -1,7 +1,7 @@
 name: Japanese Latin reading experiment
 on:
   push:
-    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209']
+    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209', 'codex/native-migration-japanese-reference-compatible-20261209']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +39,8 @@ jobs:
             https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv \
             --output /tmp/reloq-naist.csv
           python3 -B tools/generate_japanese_loanwords.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict /tmp/reloq-naist.csv --check
+          python3 -B tools/generate_japanese_canonical_families.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict /tmp/reloq-naist.csv --check
+          python3 -B tests/test_japanese_canonical_families.py
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_us_kana.c src/reloq_japanese_english.c src/reloq_english_spr.c -o /tmp/test-japanese-us-kana
           /tmp/test-japanese-us-kana
       - name: Fetch and verify the shared dictionaries
@@ -97,7 +99,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: japanese-latin-nvda-test
-          run-id: 48327879316
+          run-id: 48389865282
           github-token: ${{ github.token }}
           path: reference
       - name: Check Windows ECI word, spelling and source-index behavior
@@ -105,8 +107,8 @@ jobs:
         run: |
           python -B nvda/test_eci_japanese_latin.py --library candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin test failed' }
-          python -B nvda/test_eci_japanese_us_kana.py --library candidate/eci/eci.dll --reference reference/eci/eci.dll
-          if ($LASTEXITCODE -ne 0) { throw 'Japanese US-to-kana test failed' }
+          python -B nvda/test_eci_japanese_reference_compatibility.py --library candidate/eci/eci.dll --previous reference/eci/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese reference compatibility test failed' }
           python -B tests/compare_japanese_particles.py --baseline reference/eci/eci.dll --candidate candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese particle comparison failed' }
           python -B nvda/test_eci_cjk_index_parity.py --library candidate/eci/eci.dll

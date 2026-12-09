@@ -1,5 +1,10 @@
 # Experimental English loanword readings
 
+The all-word runtime layer described below is an earlier experiment and is
+not active in the subsequent reference-compatible bridge. Its source-pinned
+data still supports the narrowly selected, independently generated
+name/stem families documented near the end of this file.
+
 `src/reloq_japanese_loanwords.inc` is a generated selection from the
 `seed/mecab-user-dict-seed.20200910.csv.xz` file in
 <https://github.com/neologd/mecab-ipadic-neologd>, revision
@@ -61,3 +66,24 @@ through the existing fallbacks. Identical spellings can have different
 meanings even if this source happens to contain only one reading. Sentence
 context, prosody, unfamiliar terms, capitalization and dictionary priority
 must be tested before release.
+
+## Canonical name/stem families
+
+`tools/generate_japanese_canonical_families.py` uses the same three pinned
+files. It admits a unique proper-name reading when the independent NEologd and
+NAIST pronunciations agree apart from o-plus-u versus long o, and when a
+CMUdict stem and terminal S/Z form have the same underlying English phones.
+A separately written basic mora mapping and CMUdict stress alignment generate
+the internal annotated forms. The reference synthesizer and its output are
+not inputs. Unsupported kana, pronunciation ambiguity and inconsistent
+inflections are rejected. The current sources produce two forms:
+`window` and `windows`.
+
+```
+python3 tools/generate_japanese_canonical_families.py /path/to/seed.csv.xz /path/to/cmudict.dict /path/to/naist-jdic.csv
+python3 tools/generate_japanese_canonical_families.py /path/to/seed.csv.xz /path/to/cmudict.dict /path/to/naist-jdic.csv --check
+```
+
+The rest of the Latin frontend currently uses the prior Japanese fallback,
+which contains original-derived data and has not been independently replaced.
+The source-based family rule is not a general OpenEVV-equivalent frontend.

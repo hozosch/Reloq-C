@@ -23,14 +23,15 @@ def main():
     reference = open_engine(args.reference) if args.reference else None
     checks = 0
     try:
-        # A known Latin spelling is a word reading, including full-width
-        # letters and runs directly adjoining Japanese text. NVDA may spell.
-        for text, reading in (('sushi', 'スシ'), ('ＳＵＳＨＩ', 'スシ'),
-                              ('DropBox', 'ドロップボックス'),
-                              ('NVDA', 'エヌブイディーエー'),
-                              ('これはsushiです。', 'これはスシです。')):
-            assert engine._phonemes_for_probe(text) == engine._phonemes_for_probe(reading), text
-            checks += 1
+        # A source-supported name family keeps the same phonemes in all
+        # cases, including full-width letters and adjacent Japanese text.
+        for suffix in ('', 'の話です。', 'を使います。'):
+            for other in ('windows', 'WINDOWS', 'Ｗｉｎｄｏｗｓ'):
+                assert engine._phonemes_for_probe('Windows' + suffix) == \
+                       engine._phonemes_for_probe(other + suffix), other
+                checks += 1
+        assert engine._phonemes_for_probe('Window') == engine._phonemes_for_probe('window')
+        checks += 1
         engine.set_parameter(PROCESS_TAGS, 1)
         if reference:
             reference.set_parameter(PROCESS_TAGS, 1)
