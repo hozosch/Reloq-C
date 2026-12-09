@@ -334,6 +334,7 @@ jobs:
           previous_apk=(previous/*.apk)
           test "${#previous_apk[@]}" -eq 1
           python3 android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi '${{ matrix.abi }}' --verified-dictionaries --replace-from "${previous_apk[0]}" --jobs 2
+          python3 -B tests/check_legacy_xml_absent.py eci/libreloq_android.so
       - uses: actions/upload-artifact@v7
         with:
           name: android-apk-${{ matrix.tag }}

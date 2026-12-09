@@ -43,6 +43,37 @@ do not establish exact output on Windows or Android, or responsiveness on a
 particular device. Add Windows comparisons before relying on them for that
 platform, and measure latency on the target device where it matters.
 
+## Excluding the legacy XML scanner from normal packages
+
+The provider contains an older SSML filter whose scanner actions were
+transcribed from IBM's implementation and whose eight scanner tables are
+identified as copied from IBM objects in `vendor/openevv61/NOTICE`. An exact
+byte comparison found all eight tables in the published 2.4.1 x64 Windows
+NVDA DLL and the later DLL built from commit `73acca7`. The same check did
+not find those tables in the published 2.4.1 Android ARM64 APK or in the
+Linux x64 and ARM64 cores and Android ARM64 and x86_64 cores built from
+`73acca7`. Both published packages were checked against their release SHA-256
+digests. The complete 61,254-byte Japanese `dictman_tables` is still present
+in the published Android APK; it is unrelated to these XML tables. These
+findings concern those specific binaries, not every release or item.
+
+The ReLoq ECI API does not expose the legacy filter-registration API, and
+the provider's automatic filter-loading function is empty. The NVDA driver
+submits text and speech commands through ReLoq's interface; the SAPI adapter
+handles the speech fragments provided by Windows. The standard
+`PARAMETERS_ONLY=1` provider now omits the unused standalone filter, parser,
+scanner and table source files and does not initialize its private scanner
+mutex. The full provider build still includes them.
+
+`tests/check_legacy_xml_absent.py` checks the eight exact table sequences in
+the linked library and checks that all four omitted objects are absent from
+the provider archive. Its positive control is the earlier Windows DLL; the
+absence of those sequences alone cannot rule out every possible derived item.
+The Windows builds also retain their ABI, SAPI, NVDA and audio checks. The
+old sources are still in the repository for the full build, and the language
+rules and Japanese dictionary data require separate work. This change does not
+establish that a complete package or source tree is freely redistributable.
+
 ## First shared block
 
 The sorted packed-string search used by the language rule sets now has a

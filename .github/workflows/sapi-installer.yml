@@ -101,6 +101,14 @@ jobs:
           set -euo pipefail
           if [ '${{ matrix.arch }}' = x64 ]; then prefix=x86_64; else prefix=i686; fi
           make -C eci -j2 windows-${{ matrix.arch }} PROVIDER_LTO=-flto=2 WINDOWS_CC=$prefix-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=$prefix-w64-mingw32-objdump
+          if [ '${{ matrix.arch }}' = x64 ]; then
+            core=eci/eci.dll
+            provider=vendor/openevv61/build/windows-release/libreloq61.a
+          else
+            core=eci/eci-x86.dll
+            provider=vendor/openevv61/build/windows-x86-release/libreloq61.a
+          fi
+          python3 -B tests/check_legacy_xml_absent.py "$core" --archive "$provider"
           python3 sapi/build.py --arch ${{ matrix.arch }} --cc $prefix-w64-mingw32-gcc-posix --objdump $prefix-w64-mingw32-objdump
       - uses: actions/upload-artifact@v7
         with:

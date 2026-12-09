@@ -21,6 +21,11 @@ ifeq ($(PARAMETERS_ONLY),1)
 # schedules parameters; a second oscillator/filter engine and file tap are
 # neither a fallback nor a release dependency.
 SOURCES := $(filter-out src/klatt/klatt_rates.c src/klatt/klatt_state.c src/klatt/klatt_synth.c src/klatt/klatt_tables.c src/klatt/klatt_wide.c src/port/evv_klatttap.c,$(SOURCES))
+# The standalone 6.1 SSML filter is not registered by the ReLoq ECI API.
+# SAPI supplies parsed speech fragments and NVDA submits text/commands. Keep
+# this separate from their handling, and do not compile the unused scanner's
+# original-derived state tables into the parameters-only provider.
+SOURCES := $(filter-out src/eci/ssml/eci_ssmlfilter.c src/eci/ssml/eci_parserxml.c src/eci/ssml/eci_xmltok.c src/eci/ssml/eci_xmltok_tables.c,$(SOURCES))
 endif
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(SOURCES))
 OBJECTS += $(BUILD)/reloq_voice_filter.o

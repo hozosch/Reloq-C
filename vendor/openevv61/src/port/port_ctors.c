@@ -11,6 +11,8 @@
  * empty, and the mutexes guarding the filter list, the SSML lexer, the
  * synthesis thread and the engine's own first-time flag are never
  * constructed -- so the first worker thread reaches a null format and dies.
+ * A parameters-only build omits the unused standalone SSML filter and its
+ * lexer mutex; the remaining initializers are unchanged.
  */
 
 #include <stdint.h>
@@ -27,8 +29,10 @@ extern int32_t initializeSoundFormats(void);
 
 extern int32_t fm_protectFilterLoad[]
     MANGLED("?m_protectFilterLoad@FilterManager@@0VMutex@@A");
+#ifndef RELOQ61_PARAMETERS_ONLY
 extern int32_t ssml_lexerMutex[]
     MANGLED("?lexerMutex@SSMLFilter@@1VMutex@@A");
+#endif
 extern uint8_t st_protectInitialization[]
     MANGLED("?m_protectInitialization@SynthThread@@0VMutex@@A");
 
@@ -43,7 +47,9 @@ void evvRunStaticInitialisers(void)
 {
     initializeSoundFormats();
     sy_mutexCtor(fm_protectFilterLoad, MUTEX_PLAIN);
+#ifndef RELOQ61_PARAMETERS_ONLY
     sy_mutexCtor(ssml_lexerMutex, MUTEX_PLAIN);
+#endif
     sy_mutexCtor(st_protectInitialization, MUTEX_PLAIN);
     sy_mutexCtor(protectFirstTime, MUTEX_PLAIN);
     isv_ctor(initializeStandardVoices);
