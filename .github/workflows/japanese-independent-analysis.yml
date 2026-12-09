@@ -1,0 +1,65 @@
+name: Independent Japanese analysis experiment
+on:
+  push:
+    branches: ['codex/japanese-analysis-viterbi-20261209']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install the separate MeCab comparison tool
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends mecab mecab-utils
+      - name: Fetch and verify the matching NAIST dictionary inputs
+        run: |
+          mkdir -p build/analysis-source build/oracle/dict build/oracle/lib
+          base='https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic'
+          for name in naist-jdic.csv matrix.def char.def unk.def COPYING; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$name" --output "build/analysis-source/$name"
+          done
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          base = Path('build/analysis-source')
+          expected = {'matrix.def': 'b38576204816c3bc8f8be85762eb139a8ecc6677',
+                      'char.def': '585cf4378c48011bef845d2f20dce03349e30827',
+                      'unk.def': 'e2dbf227334c7055ff4a38c6a987fc8d5657a0cf',
+                      'COPYING': '05d9789fde8883f09b0b9a814a53e6000346e964'}
+          for name, want in expected.items():
+              data = (base / name).read_bytes()
+              blob = hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+              if blob != want:
+                  raise ValueError(f'Unexpected source blob: {name}')
+              print(name, 'sha256', hashlib.sha256(data).hexdigest())
+          with (base / 'naist-jdic.csv').open('rb') as f:
+              assert hashlib.file_digest(f, 'sha256').hexdigest() == 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e'
+          PY
+          printf 'cost-factor = 800\nbos-feature = BOS/EOS,*,*,*,*,*,*,*,*,*\nconfig-charset = UTF-8\n' > build/analysis-source/dicrc
+      - name: Build a separate MeCab oracle for evaluation
+        run: |
+          indexer="$(dpkg -L mecab-utils | awk '/\/mecab-dict-index$/ {print; exit}')"
+          test -x "$indexer"
+          "$indexer" -d build/analysis-source -o build/oracle/dict -f utf-8 -t utf-8
+          cp build/analysis-source/dicrc build/oracle/dict/dicrc
+          cp /usr/bin/mecab build/oracle/mecab
+          lib="$(ldd /usr/bin/mecab | awk '/libmecab\.so/{print $3; exit}')"
+          test -f "$lib"
+          cp --dereference "$lib" build/oracle/lib/libmecab.so.2
+          printf '私は日本語を話します。\n' | LD_LIBRARY_PATH="$PWD/build/oracle/lib" build/oracle/mecab -r /dev/null -d "$PWD/build/oracle/dict"
+          rm build/analysis-source/naist-jdic.csv
+      - uses: actions/upload-artifact@v7
+        with:
+          name: independent-japanese-analysis-source-and-oracle
+          path: |
+            build/analysis-source/
+            build/oracle/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 7
