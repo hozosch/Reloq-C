@@ -131,6 +131,12 @@ Non-ASCII dictionary values, control-bearing entries, other volumes, and
 non-Latin keys are not solved by this change; retaining the old path is not a
 claim that those entries already work.
 
+When Japanese uses the US worker for a phonetic approximation, that private
+worker no longer loads `ENU` user or community dictionaries: an English entry
+for `windows` otherwise changed the Japanese voice's output. Japanese main
+entries are still handled on the Japanese side. This scoping is limited to
+the Japanese worker; other multilingual paths retain their existing behavior.
+
 In the `4d3c479` baseline, Japanese speech processes Latin words using the romanizer's English word
 bank, English-to-romaji and romaji-to-kana substitution tables, letter names,
 and the code that searches and applies them. The 105 1,000-byte English word

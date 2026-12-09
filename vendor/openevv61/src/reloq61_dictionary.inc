@@ -295,11 +295,16 @@ int reloq61_worker_dictionary(void *context,const char *path)
     if(!path)return 0;
     size_t n=strlen(path);if(!n||n>=8192||!dictionary_directory(path))return -1;
     w->dictionary_path=malloc(n+1);if(!w->dictionary_path)return -1;memcpy(w->dictionary_path,path,n+1);
-    if(w->english) {
+    /* Japanese uses the US worker only to obtain a neutral phonetic
+     * approximation for its own Latin words. A user's ENU dictionary must
+     * not override those words in a Japanese voice; Japanese entries are
+     * handled by the Japanese request itself. Other multilingual paths keep
+     * their existing shared dictionary behavior. */
+    if(w->english&&w->language!=0x80000) {
         w->english->dictionary_path=malloc(n+1);if(!w->english->dictionary_path)return -1;
         memcpy(w->english->dictionary_path,path,n+1);
     }
-    if(w->english&&dictionary_prepare(w->english))return -1;
+    if(w->english&&w->language!=0x80000&&dictionary_prepare(w->english))return -1;
     return dictionary_prepare(w);
 }
 /* Configure immutable explicit volumes on a fresh worker. */

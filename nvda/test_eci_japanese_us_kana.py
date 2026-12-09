@@ -89,6 +89,27 @@ def main():
                 checks += 1
             with tempfile.TemporaryDirectory() as directory:
                 folder = Path(directory)
+                # The Japanese voice's US analysis must not import unrelated
+                # English user or community dictionary pronunciations.
+                (folder / 'ENUmain.dic').write_text(
+                    'windows\t`[.1tEst]\nscreenreader\t`[.1tEst]\n', encoding='ascii')
+                plain = open_engine(args.library)
+                try:
+                    engine.set_dictionary_path(folder)
+                    for word in ('windows', 'screenreader'):
+                        assert engine._phonemes_for_probe(word) == plain._phonemes_for_probe(word), word
+                        checks += 1
+                finally:
+                    plain.close()
+                english = DirectEciEngine(args.library.resolve(), dialect=0x10000,
+                                          encoding='utf8', native_voice=True)
+                try:
+                    english.set_dictionary_path(folder)
+                    assert 'tEst' in english._phonemes_for_probe('windows')
+                    checks += 1
+                finally:
+                    english.close()
+                engine.set_dictionary_path(None)
                 (folder / 'JPNmain.dic').write_text(
                     'sushi\tbanana\nwindows\tbanana\nscreenreader\tbanana\n'
                     'niwatori\tbanana\nCycleA\tCycleB\nCycleB\tCycleA\n', encoding='ascii')
