@@ -23,6 +23,52 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
+    def test_digit_rules_stay_bound_and_use_the_expected_character_layout(self):
+        defaults5 = (0, 0, 0, 0, 1)
+        defaults6 = (0, 0, 0, 0, 0, 1)
+        spanish = (0, 0, 0, 1, 0, 1)
+        italian = (0, 0, 0, 1, 0, 0, 1)
+        layouts = {
+            "dede61": defaults5, "enus61": defaults5, "engb61": defaults5,
+            "eses61": spanish, "esmx61": spanish, "fifi": defaults5,
+            "frca61": defaults6, "frfr61": defaults6, "itit61": italian,
+            "jajp61": defaults6, "ptbr": defaults6, "zhcn61": defaults5,
+            "kokr61": defaults6,
+        }
+        for tag in MATH_TAGS:
+            with self.subTest(language=tag):
+                authored = scalar_rules.authored_names(tag)
+                for rule in ("token_to_number", "token_to_digit"):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, authored)
+                    marker = f"/* {name} is implemented in digit_rules_{tag}.c. */"
+                    units = []
+                    for path in (PROVIDER / "lang" / tag).glob(f"delta_rules_c??_{tag}.c"):
+                        source = path.read_text(encoding="utf-8")
+                        if marker in source:
+                            units.append((path, source))
+                    self.assertEqual(len(units), 1)
+                    self.assertEqual(scalar_rules.move(tag, units), units)
+
+                link = (PROVIDER / "lang" / tag / f"delta_link_{tag}.c").read_text(encoding="utf-8")
+                names = dict(re.findall(r'static const char (s\d+)\[\] = "([^"\\]*)";', link))
+                symbols = re.search(r'static const char \*const v1_0\[\] = \{([^}]+)\}', link)
+                self.assertIsNotNone(symbols)
+                ids = re.findall(r'\bs\d+\b', symbols.group(1))
+                self.assertEqual([names[key] for key in ids[53:63]], list("0123456789"))
+                raw_default = re.search(r'static const uint8_t d1\[\] = \{([^}]+)\}', link)
+                self.assertIsNotNone(raw_default)
+                self.assertEqual(tuple(int(x) for x in re.findall(r'\d+', raw_default.group(1))), layouts[tag])
+                offsets = re.search(r'static const uint16_t fo1\[\] = \{([^}]+)\}', link)
+                self.assertIsNotNone(offsets)
+                self.assertEqual(int(re.findall(r'\d+', offsets.group(1))[0]), len(layouts[tag]) - 2)
+                field = re.search(r'static const delta_fielddesc f1\[\] = \{\s*\{\s*s\d+,\s*s\d+,\s*v1_0,\s*0,\s*\d+,\s*(-?\d+)', link)
+                self.assertIsNotNone(field)
+                self.assertEqual(int(field.group(1)), -1)
+                entry = re.search(r'\{\s*s\d+,\s*f1,\s*fo1,\s*pt1,\s*n1,\s*d1,\s*0,\s*0,\s*\d+,\s*(\d+),\s*(\d+),\s*(\d+),', link)
+                self.assertIsNotNone(entry)
+                self.assertEqual(tuple(map(int, entry.groups())), (len(layouts[tag]), 0, 0))
+
     def test_case_and_initialization_rules_stay_bound_to_shared_c(self):
         common = ("set_voice_param_constants", "set_f0_wind_and_base",
                   "increment_output_file_number", "init_syll_acoustic_vars",

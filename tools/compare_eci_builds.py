@@ -54,6 +54,13 @@ REGRESSION_TEXTS = {
     0x10001: '"Boston, MA" and approx. 4. The TX card connects to WI-FI. 5 in. of rain.',
 }
 
+# Shared digit recognition is exercised across every language, including
+# leading zeros, signs, separators, mixed tokens and fragmented input.
+NUMERIC_TEXTS = (
+    '0 1 2 3 4 5 6 7 8 9. 01 007 19 20 99 100 101 1000 2026.',
+    '12:45 03/04/2026 3.14 -7 +8 50% 123-456, A1 B2.',
+)
+
 
 def file_hash(path):
     digest = hashlib.sha256()
@@ -139,6 +146,24 @@ def worker(library, dictionary=None):
                     speech.append(dict(language=language.locale, case='fragmented',
                         rate=rate, rate_hz=SAMPLE_RATES[rate], gender=gender,
                         head=head, breath=breath, **result))
+            old_voice = [(parameter, engine.get_parameter(parameter))
+                         for parameter in (GENDER, HEAD_SIZE, BREATHINESS)]
+            try:
+                for parameter, value in ((GENDER, 0), (HEAD_SIZE, 50), (BREATHINESS, 0)):
+                    engine.set_parameter(parameter, value)
+                for rate in (1, 6):
+                    engine.set_parameter(SAMPLE_RATE, rate)
+                    for number, number_text in enumerate(NUMERIC_TEXTS):
+                        result = capture(engine, number_text)
+                        speech.append(dict(language=language.locale, case=f'digits_{number}',
+                            rate=rate, rate_hz=SAMPLE_RATES[rate], **result))
+                result = capture_parts(engine, ['012', EciIndex(27),
+                    '345. 6789', EciIndex(28)], [27, 28])
+                speech.append(dict(language=language.locale, case='digits_fragmented',
+                    rate=6, rate_hz=SAMPLE_RATES[6], **result))
+            finally:
+                for parameter, value in old_voice:
+                    engine.set_parameter(parameter, value)
             original_pause = engine.get_parameter(PAUSE_MODE)
             try:
                 for rate in (1, 6):

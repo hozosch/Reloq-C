@@ -129,6 +129,29 @@ complete and incomplete input, the search's success and failure branches,
 error state, and restoration of the caller's read cursor. The rule-generator
 check keeps these authored bindings intact when generated sources are refreshed.
 
+## Shared digit input
+
+All thirteen language modules now use shared direct C to convert a character
+record or the first input character at a token position into a decimal digit.
+This removes 26 generated rule bodies. Taiwan keeps the Chinese entrypoints;
+Greek and Aragonese retain their existing Spanish-backed paths. The input
+alphabet, character records and their provenance remain unchanged.
+
+The record conversion compares all fields, preserving the existing five-,
+six- and seven-byte layouts and the historical partial copy in the Italian
+rule. The stream conversion skips synchronization nodes and inspects a single
+character and restores the caller's scan and fence state. Both retain the
+order of argument conversion and output writes when cells alias.
+
+A temporary side-by-side build compared 32,204 old and new calls in initialized
+language states and real speech across 16 ECI variants. It included every
+declared input code, modified character features, empty stream positions,
+aliased cells and multiple output kinds. `tests/run_reloq_digit_input.py`
+checks the real adapters on all 256 byte codes, modeled stream boundaries,
+record features, caller state and aliases. The generator test validates the
+language record layouts, digit mappings and authored bindings. The fixed 2.4.1
+comparison also covers numbers, separators and fragmented numeric input.
+
 ## Shared language setup and case normalization
 
 Eleven additional language modules now use shared direct C for case
