@@ -1,10 +1,10 @@
 # Issue 86: SSML tag skipping
 
 The issue requests an option to skip SSML or XML-like tags before dictionary
-processing, similar to Code Factory. The official [Code Factory Android Play
-listing](https://play.google.com/store/apps/details?id=com.codefactoryglobal.eloquencetts)
-confirms that its Android app has a skip-SSML-tags option enabled by default.
-It does not specify the parsing order, how tag content is treated, how broken
+processing, similar to Code Factory. An earlier release note on the official
+[Code Factory Android Play listing](https://play.google.com/store/apps/details?id=com.codefactoryglobal.eloquencetts)
+described a skip-SSML-tags option enabled by default; the listing can change
+as new versions are released. It did not specify the parsing order, how tag content is treated, how broken
 markup is handled, or whether ordinary HTML tags are included. No more detailed
 official description of this particular option was located. Do not equate
 every angle-bracket expression with an SSML tag, and do not infer Windows
