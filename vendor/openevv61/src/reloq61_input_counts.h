@@ -1,4 +1,4 @@
-/* Character positions and syllable counts shared by the two frontends. */
+/* Character, syllable and input counts shared by the language frontends. */
 #ifndef RELOQ61_INPUT_COUNTS_H
 #define RELOQ61_INPUT_COUNTS_H
 #include <stdint.h>

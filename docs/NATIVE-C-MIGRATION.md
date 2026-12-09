@@ -113,6 +113,22 @@ projections, 16-bit overflow, conversion, error state and cursor preservation.
 These readers still use the existing record format and do not replace the
 language data or establish a different provenance for it.
 
+## Shared input accounting
+
+Eleven additional language modules now use the same direct C input accounting
+already used by German and US English. The adapters supply their existing
+language-specific state offsets; the Taiwan locale retains the Chinese
+entrypoints. This removes another 33 generated rule bodies for normalized,
+unnormalized and total input counts without replacing their record data.
+
+A temporary side-by-side build compared more than 78,000 calls across all 33
+entrypoints during speech, including controlled signed 16-bit boundary values.
+The focused accounting test uses the real adapters with modeled record and
+search outcomes. It covers character ranges, absent projections, integer wrap,
+complete and incomplete input, the search's success and failure branches,
+error state, and restoration of the caller's read cursor. The rule-generator
+check keeps these authored bindings intact when generated sources are refreshed.
+
 ## Shared 16-bit arithmetic
 
 Thirteen generated copies of the scalar absolute-value rule now use a shared

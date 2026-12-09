@@ -22,10 +22,11 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
-    def test_projection_rules_are_authored_and_generator_pass_is_idempotent(self):
+    def test_input_rules_are_authored_and_generator_pass_is_idempotent(self):
         for tag in TAGS:
             authored = scalar_rules.authored_names(tag)
-            for rule in ("count_chars", "count_cumulative_chars", "count_sylls"):
+            for rule in ("count_chars", "count_cumulative_chars", "count_sylls",
+                         "count_normalized_inp", "count_unnormalized_inp", "count_input"):
                 with self.subTest(language=tag, rule=rule):
                     name = f"reloq_{tag}_{rule}"
                     self.assertIn(name, authored)
