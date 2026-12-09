@@ -1,0 +1,84 @@
+name: Independent Japanese lexicon experiment
+on:
+  push:
+    branches: ['codex/japanese-lexicon-prototype-20261209']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: Verify source and reader (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned NAIST-JDIC source
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv \
+            --output /tmp/naist-jdic.csv
+      - name: Generate the index and verify every source row
+        run: |
+          python3 -B tools/generate_independent_japanese_lexicon.py /tmp/naist-jdic.csv /tmp/naist-lexicon.bin
+          python3 -B tests/test_independent_japanese_lexicon.py --source /tmp/naist-jdic.csv --compiled /tmp/naist-lexicon.bin --all-rows
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iexperiments tests/test_independent_japanese_lexicon_c.c experiments/independent_japanese_lexicon.c -o /tmp/test-independent-japanese-lexicon
+          /tmp/test-independent-japanese-lexicon
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install cross-compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Compile the research reader and memory checks
+        run: |
+          mkdir -p build
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc experiments/independent_japanese_lexicon.c -Wl,--export-all-symbols -o build/independent-japanese-lexicon.dll
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iexperiments tests/test_independent_japanese_lexicon_c.c experiments/independent_japanese_lexicon.c -o build/test-independent-japanese-lexicon.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: independent-japanese-lexicon-windows-tests
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    needs: windows-build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: independent-japanese-lexicon-windows-tests
+          path: build
+      - name: Verify every source row on Windows
+        shell: pwsh
+        run: |
+          curl.exe --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv --output naist-jdic.csv
+          if ($LASTEXITCODE -ne 0) { throw 'NAIST-JDIC download failed' }
+          python -B tools/generate_independent_japanese_lexicon.py naist-jdic.csv naist-lexicon.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Dictionary generation failed' }
+          python -B tests/test_independent_japanese_lexicon.py --library build/independent-japanese-lexicon.dll --source naist-jdic.csv --compiled naist-lexicon.bin --all-rows
+          if ($LASTEXITCODE -ne 0) { throw 'Dictionary source comparison failed' }
+          & build/test-independent-japanese-lexicon.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Dictionary memory checks failed' }

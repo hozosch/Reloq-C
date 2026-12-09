@@ -94,6 +94,40 @@ for provenance and lookup simulation; it never emits old entries and is not a
 generator input for production. The old snapshot remains subject to its own
 provenance and distribution terms.
 
+## Independent Japanese lexicon prototype
+
+`tools/generate_independent_japanese_lexicon.py` compiles the pinned
+NAIST-JDIC CSV without looking at the old Japanese dictionary or any speech
+output. All 486,757 rows and all 14 fields after the surface spelling are
+retained, including pronunciation, accent, part of speech, inflection and
+connection identifiers. Competing entries are not collapsed to one reading.
+The generated experimental index contains 400,185 exact UTF-8 surface keys;
+60,970 have multiple source rows, with up to 18 rows for a surface.
+
+`experiments/independent_japanese_lexicon.c` is a portable, immutable C reader
+for that index. It checks lengths, offsets, key order and record strings before
+lookup; the caller owns the buffer. It does not normalize or select a reading,
+and it is not linked into the normal speech engine. The file embeds the input
+snapshot's digest as provenance metadata; that metadata alone is not an
+authentication mechanism for arbitrary files. The reproducible local build is
+41,408,873 bytes uncompressed, or approximately 5.2 MiB with xz -6. These
+figures are for the prototype, not the eventual package or memory budget.
+
+`tests/test_independent_japanese_lexicon.py` checks deterministic generation,
+multiple candidates, exact lookup and corrupt files. It also checked that all
+486,757 rows of the pinned source can be retrieved intact from the compiled
+index. `tests/test_independent_japanese_lexicon_c.c` exercises truncated and
+single-byte-corrupted buffers; the standalone check passed under address and
+undefined-behavior sanitizers locally. On the development host, validating the
+full index took approximately 0.16 seconds; this is not a measurement on the
+user's device or a measurement of speech startup.
+
+This is a dictionary substrate, not Japanese sentence analysis: the connection
+matrix, word segmentation, ambiguous-reading selection, particle behavior,
+accent phrasing, English handling, user dictionaries and integration with the
+accepted synthesis remain to be designed and tested. Source compatibility
+does not imply matching OpenEVV's pronunciation.
+
 ## Order of the substantive replacement
 
 1. Keep the accepted `dev82` reference, user-dictionary priority and the
