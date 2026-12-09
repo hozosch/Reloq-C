@@ -1,7 +1,7 @@
 name: Japanese Latin reading experiment
 on:
   push:
-    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209', 'codex/native-migration-japanese-reference-compatible-20261209']
+    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209', 'codex/native-migration-japanese-independent-20261209', 'codex/native-migration-japanese-compatible-20261209', 'codex/native-migration-japanese-reference-20261209', 'codex/native-migration-japanese-reference-compatible-20261209', 'codex/native-migration-japanese-he-20261209']
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,6 +40,7 @@ jobs:
             --output /tmp/reloq-naist.csv
           python3 -B tools/generate_japanese_loanwords.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict /tmp/reloq-naist.csv --check
           python3 -B tools/generate_japanese_canonical_families.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict /tmp/reloq-naist.csv --check
+          python3 -B tools/check_japanese_independent_he.py /tmp/reloq-neologd.csv.xz /tmp/reloq-cmudict.dict
           python3 -B tests/test_japanese_canonical_families.py
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_us_kana.c src/reloq_japanese_english.c src/reloq_english_spr.c -o /tmp/test-japanese-us-kana
           /tmp/test-japanese-us-kana
@@ -109,6 +110,13 @@ jobs:
           run-id: 48395807097
           github-token: ${{ github.token }}
           path: fallback
+      - name: Fetch the previous reference-compatible test core
+        uses: actions/download-artifact@v8
+        with:
+          name: japanese-latin-nvda-test
+          run-id: 48397539479
+          github-token: ${{ github.token }}
+          path: previous-test
       - name: Check Windows ECI word, spelling and source-index behavior
         shell: pwsh
         run: |
@@ -116,6 +124,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin test failed' }
           python -B nvda/test_eci_japanese_reference_compatibility.py --library candidate/eci/eci.dll --previous reference/eci/eci.dll --fallback fallback/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese reference compatibility test failed' }
+          python -B nvda/test_eci_japanese_he.py --library candidate/eci/eci.dll --baseline previous-test/eci/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese he test failed' }
           python -B tests/compare_japanese_particles.py --baseline reference/eci/eci.dll --candidate candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese particle comparison failed' }
           python -B nvda/test_eci_cjk_index_parity.py --library candidate/eci/eci.dll

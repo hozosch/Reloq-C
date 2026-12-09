@@ -184,6 +184,54 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     return NULL;
 }
 
+/* A small, independently sourced English reading, made into a normal
+ * Japanese dictionary candidate so the sentence parser controls its joins.
+ * NEologd's pinned seed records "he" as ヒー; CMUdict gives HH IY1.
+ * The first-mora accent follows the stressed vowel in that English reading.
+ * The rest of the Japanese/English analyser is not yet independent. */
+static int16_t independent_english_candidate(void *d, int16_t base, int16_t at)
+{
+    uint8_t *in = DS_INPUT(d);
+    const uint8_t *yomi = dm_GetYomiDataPtr();
+    uint8_t *e;
+    unsigned c0, c1, hi;
+    if (base >= DS_ENTRY_N || at + 1 >= IC_COUNT_AT(in))
+        return 0;
+    /* KIND_ENGWORD marks the last letter before a whitespace boundary. */
+    if (at > 0 && IC_KIND_AT(in, at - 1) == KIND_LATIN)
+        return 0;
+    if (at + 2 < IC_COUNT_AT(in) &&
+        IC_KIND_AT(in, at + 1) != KIND_ENGWORD &&
+        (IC_KIND_AT(in, at + 2) == KIND_LATIN ||
+         IC_KIND_AT(in, at + 2) == KIND_ENGWORD))
+        return 0;
+    if (IC_KIND_AT(in, at) != KIND_LATIN && IC_KIND_AT(in, at) != KIND_ENGWORD)
+        return 0;
+    if (IC_KIND_AT(in, at + 1) != KIND_LATIN && IC_KIND_AT(in, at + 1) != KIND_ENGWORD)
+        return 0;
+    c0 = (uint8_t)IC_CHAR(in, at)[1];
+    c1 = (uint8_t)IC_CHAR(in, at + 1)[1];
+    if (!((c0 == 0x88 && c1 == 0x85) || (c0 == 0x67 && c1 == 0x85) ||
+          (c0 == 0x67 && c1 == 0x64)))
+        return 0;
+    e = DS_ENTRY_AT(d, base);
+    hi = yomi[0x71 - KATAKANA_BASE];
+    DE_W(e, DE_ACCENT) = 1;
+    DE_B(e, DE_KANALEN) = 2;
+    DE_B(e, DE_CHARS) = 2;
+    DE_B(e, DE_HIRAGANA) = 0;
+    DE_B(e, DE_POS) = 0;
+    DE_B(e, DE_ATTR) = 0x18;
+    DE_B(e, DE_ATTR2) = 0;
+    DE_B(e, DE_KANA) = (uint8_t)hi;
+    DE_B(e, DE_KANA + 1) = yomi[YOMI_CHOON + hi % 8];
+    DE_W(e, DE_AT) = at;
+    DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
+    DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
+    DE_L(e, DE_COST) = 9;
+    return 1;
+}
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
@@ -3501,6 +3549,7 @@ int16_t ds_Do(void *d)
         RomUserDict  *udict;
         uint8_t      *node;
         int32_t       kind;
+        int32_t       user_found = 0;
         int32_t       j, k, kept;
 
         /* An annotation standing before this character, taken once. */
@@ -3557,22 +3606,28 @@ int16_t ds_Do(void *d)
                                     (int16_t)(slot + n));
                     if (rc < 0)
                         return rc;
+                    user_found = rc > 0;
                     n = (int16_t)(n + rc);
                 }
                 if (dm_paUserDict != NULL &&
-                    (kind==KIND_LATIN||kind==KIND_ENGWORD))
-                    n = (int16_t)(n + ds_LookupUserDict(d, dm_paUserDict,
-                                                        IC_CHAR(in, at),
-                                                        (int16_t)(slot + n),
-                                                        dm_paUserDictIdx,
-                                                        at,
-                                                        IC_COUNT_AT(in)));
+                    (kind==KIND_LATIN||kind==KIND_ENGWORD)) {
+                    rc = ds_LookupUserDict(d, dm_paUserDict, IC_CHAR(in, at),
+                                           (int16_t)(slot + n), dm_paUserDictIdx,
+                                           at, IC_COUNT_AT(in));
+                    user_found |= rc > 0;
+                    n = (int16_t)(n + rc);
+                }
             }
 
             if (DS_L(d, DS_USERDICT_MODE) == 0)
                 n = (int16_t)(n + ds_LookupFuncWordDict(d,
                                                         (int16_t)(slot + n),
                                                         at));
+            if (DS_L(d, DS_USERDICT_MODE) == 0 && !user_found &&
+                *(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0 &&
+                (kind == KIND_LATIN || kind == KIND_ENGWORD))
+                n = (int16_t)(n + independent_english_candidate(d,
+                                         (int16_t)(slot + n), at));
             if(kind!=KIND_LATIN&&kind!=KIND_ENGWORD)
                 n=(int16_t)(n+japanese_word_candidates(d,(int16_t)(slot+n),at));
 

@@ -333,6 +333,19 @@ reference output is a generator input. The current inputs produce two forms,
 This is a narrow source-derived bridge, not a general independent English
 frontend or a claim that natural Japanese pitch accent has been validated.
 
+A separate, narrowly scoped dictionary candidate restores the Latin word
+`he`. The pinned NEologd seed records the same spelling as a proper name with
+the reading ヒー, and pinned CMUdict gives the English word `HH IY1`.
+`tools/check_japanese_independent_he.py` verifies both source snapshots and
+readings. An independently written mapping of the stressed vowel to the
+first mora supplies the candidate's accent. The Japanese analyser places the
+candidate in the normal sentence path; it is not inserted as a phonetic
+annotation that would split neighbouring words or Japanese particles. The
+candidate retains caller-dictionary and explicit-spelling priority. It is an
+interim single-word correction, not a general independent English lexicon or
+evidence that the remaining Japanese parser, tables or speech data are free of
+original-derived material.
+
 A separate independently written CV rule handles only unknown lower-case ASCII
 words of two to four simple syllables using consonants `bkmnpr` and vowels
 `aio`. It leaves an initial `no`, known CMUdict or custom words, mixed case,
