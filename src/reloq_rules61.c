@@ -10,6 +10,7 @@
 #include "reloq_english_currency.h"
 #include "reloq_character.h"
 #include "reloq_japanese_romaji.h"
+#include "reloq_japanese_english.h"
 #include "reloq_cp1252.h"
 #include "reloq_utf8.h"
 #include "reloq_voice_controls.h"
@@ -1279,15 +1280,22 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
     b->bytes=NULL;b->map=NULL;return 0;
 }
 
-/* Prefer the independent Latin-word dictionary in Japanese. Very long
- * unknown words use the romaji fallback; other unknowns keep the current
- * provider rules while that path is migrated separately. Explicit spelling,
+/* Prefer the independent Latin-word dictionary in Japanese. Other known
+ * English words use the US analysis mapped to kana. Very long unknown words
+ * use the romaji fallback; remaining unknowns keep the current provider
+ * rules while that path is migrated separately. Explicit spelling,
  * protected replacements, in-word pitch controls and identifiers retain
  * their existing treatment. Index marks map through the replacement. */
 static int japanese_latin_input(unsigned char **text,size_t **source,size_t *length,
     int language,const struct wordseg_marks *marks)
 {
     if(language!=0x80000)return 0;
+    /* Repeated words share their US reading within this input only. Nothing
+     * survives the utterance or bypasses a later user-dictionary lookup. */
+    struct japanese_us_cache_entry {
+        unsigned char word[64],kana[256];size_t word_n,kana_n;
+    } cache[16];
+    memset(cache,0,sizeof cache);
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
     struct reloq_wordseg_options options=reloq_wordseg_current();
     struct wordseg_marks pitch_only={0};
@@ -1335,6 +1343,31 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
         }
         size_t written=0;
         int status=reloq_japanese_latin_lookup(word,count,reading,count*12+1,&written);
+        if(status==0&&reloq_japanese_us_word(word,count)) {
+            unsigned hash=2166136261u;
+            for(size_t j=0;j<count;++j)hash=(hash^word[j])*16777619u;
+            struct japanese_us_cache_entry *cached=&cache[hash%16];
+            if(count<=sizeof cached->word&&cached->word_n==count&&
+               !memcmp(cached->word,word,count)) {
+                written=cached->kana_n;memcpy(reading,cached->kana,written+1);status=1;
+            } else {
+                unsigned char spr[2048];size_t spr_n=0;
+                void *previous_worker=reloq61_worker_scope_english();
+                int analyzed=reloq_rules61_word(0x10000,word,count,spr,sizeof spr,&spr_n);
+                reloq61_worker_scope(previous_worker);
+                if(analyzed==1) {
+                    int converted=reloq_japanese_us_kana(word,count,spr,spr_n,
+                                                         reading,count*12+1,&written);
+                    if(converted==1) {
+                        status=1;
+                        if(count<=sizeof cached->word&&written<sizeof cached->kana) {
+                            memcpy(cached->word,word,count);cached->word_n=count;
+                            memcpy(cached->kana,reading,written+1);cached->kana_n=written;
+                        }
+                    }
+                }
+            }
+        }
         if(status==0&&count>17)
             status=reloq_japanese_romaji(word,count,reading,count*12+1,&written);
         free(word);

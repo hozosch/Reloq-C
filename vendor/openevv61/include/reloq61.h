@@ -105,6 +105,8 @@ int reloq61_worker_dictionary_files(void *,const char *const files[4]);
 int reloq61_worker_dictionary_data(void *,const unsigned char *const data[4],const size_t sizes[4]);
 void reloq61_worker_free(void *);
 void *reloq61_worker_scope(void *);
+/* Temporarily use the current multilingual worker's US analyzer. */
+void *reloq61_worker_scope_english(void);
 int reloq61_labiodental_gain(void *state);
 int reloq61_language_supported(int language);
 /* Exact Main text lookup for the German grammar's normalization stage.

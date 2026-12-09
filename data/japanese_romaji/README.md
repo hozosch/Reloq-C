@@ -23,3 +23,30 @@ Readings that spell familiar initialisms are retained. ReLoq's fallback decision
 consonants and other input are separate C code. The resulting experiment is
 not a replacement for the complete Japanese dictionary or all original-derived
 Japanese rules; see `docs/NATIVE-C-MIGRATION.md`.
+
+## US word analysis experiment
+
+`tools/generate_japanese_us_words.py` extracts alphabetic spelling keys from
+CMUdict revision `74790861f652b15e4ac49015a90074ad62a27690` (the same pinned
+revision already used by the compound study). The source is at
+<https://github.com/cmusphinx/cmudict>; the expected SHA-256 of `cmudict.dict`
+is `81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22`.
+Only word membership is retained in `src/reloq_japanese_us_words.inc`.
+CMUdict's license is reproduced in `NOTICE`. Regenerate and check with:
+
+```
+python3 tools/generate_japanese_us_words.py /path/to/cmudict.dict
+python3 tools/generate_japanese_us_words.py /path/to/cmudict.dict --check
+```
+
+The runtime pronunciation comes from ReLoq's existing US analysis, then a
+Japanese sound-to-kana approximation. The custom reading list stays ahead of
+that fallback, including established romaji and initialism readings. Words
+outside both lists keep the previous experimental path; this is not yet a
+complete replacement for all original-derived Japanese English rules.
+The adapter follows general English-to-Japanese transcription ideas also
+described by Yoko Harada's MIT-licensed
+<https://github.com/yokolet/transcript>, revision
+`4a83cc70d868bb243846ebee8c322c63c2092141`; its notice is in `NOTICE`.
+This approximate mapping does not resolve Japanese lexical pitch accents or
+guarantee every conventional Japanese loanword reading.

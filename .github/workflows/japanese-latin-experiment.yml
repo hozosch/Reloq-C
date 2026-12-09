@@ -1,10 +1,11 @@
 name: Japanese Latin reading experiment
 on:
   push:
-    branches: ['codex/native-migration-japanese-latin-20261209']
+    branches: ['codex/native-migration-japanese-latin-20261209', 'codex/native-migration-japanese-us-kana-20261209']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -24,6 +25,12 @@ jobs:
           python3 -B tools/generate_japanese_romaji.py --check
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_romaji.c src/reloq_japanese_romaji.c -o /tmp/test-japanese-romaji
           /tmp/test-japanese-romaji
+          curl --fail --location --retry 3 --silent --show-error \
+            https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict \
+            --output /tmp/reloq-cmudict.dict
+          python3 -B tools/generate_japanese_us_words.py /tmp/reloq-cmudict.dict --check
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_us_kana.c src/reloq_japanese_english.c src/reloq_english_spr.c -o /tmp/test-japanese-us-kana
+          /tmp/test-japanese-us-kana
       - name: Fetch and verify the shared dictionaries
         run: |
           python3 - <<'PY'
@@ -76,10 +83,41 @@ jobs:
         with:
           name: japanese-latin-nvda-test
           path: candidate
+      - name: Fetch the previously tested Latin core
+        uses: actions/download-artifact@v8
+        with:
+          name: japanese-latin-nvda-test
+          run-id: 48327879316
+          github-token: ${{ github.token }}
+          path: reference
       - name: Check Windows ECI word, spelling and source-index behavior
         shell: pwsh
         run: |
           python -B nvda/test_eci_japanese_latin.py --library candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin test failed' }
+          python -B nvda/test_eci_japanese_us_kana.py --library candidate/eci/eci.dll --reference reference/eci/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese US-to-kana test failed' }
+          python -B tests/compare_japanese_particles.py --baseline reference/eci/eci.dll --candidate candidate/eci/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese particle comparison failed' }
           python -B nvda/test_eci_cjk_index_parity.py --library candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'CJK source-index test failed' }
+  android-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK and build the ARM64 core
+        run: |
+          sdkmanager 'ndk;30.0.16248370'
+          ndk_tool_dir="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          make -C eci -j2 libreloq_android.so ANDROID_CC="$ndk_tool_dir/aarch64-linux-android26-clang" ANDROID_AR="$ndk_tool_dir/llvm-ar"
+          python3 -B tests/check_legacy_xml_absent.py eci/libreloq_android.so
+          python3 -B tests/check_legacy_japanese_encoding_absent.py eci/libreloq_android.so
+          python3 -B tests/check_legacy_japanese_latin_absent.py eci/libreloq_android.so

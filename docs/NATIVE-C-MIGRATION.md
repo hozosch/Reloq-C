@@ -98,6 +98,23 @@ data remain; this change by itself does not resolve issue 81.
 
 ## Japanese processing of Latin words: provenance and candidate study
 
+The follow-up `japanese-us-kana` experiment keeps the independently sourced
+Japanese custom readings first. For other alphabetic words found in the
+attributed CMUdict spelling index, it calls the existing US word analyzer and
+maps its phones to approximate Japanese kana before the Japanese sentence
+analysis. The US analyzer's normal acronym spelling is not forced into one
+word. Unknown spellings and protected user-dictionary entries retain their
+prior path. The current Japanese analyser approximates the `wi` glide with
+separate kana because its existing small-kana handling omits that onset.
+
+The experiment is not a comprehensive new Japanese dictionary: conventional
+loanwords can differ from a regular US-to-kana approximation, and lexical
+pitch accents (including the `sushi` example in
+`docs/japanese-latin-accent-diagnostics.md`) are not solved. Unmigrated
+Japanese lookup data and the older fallback rules for unmatched input also
+remain. Per-utterance repeated words may reuse a reading, with no pronunciation
+cache retained across requests or before user-dictionary protection.
+
 In the `4d3c479` baseline, Japanese speech processes Latin words using the romanizer's English word
 bank, English-to-romaji and romaji-to-kana substitution tables, letter names,
 and the code that searches and applies them. The 105 1,000-byte English word

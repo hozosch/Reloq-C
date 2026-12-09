@@ -87,7 +87,7 @@ void *reloq61_worker_new(int language)
 {
     if(!reloq61_language_supported(language))return NULL;
     struct provider_worker *p=calloc(1,sizeof *p);
-    if(p){p->language=language;if(language==0x120000||language==0xa0000||language==0x60000||language==0x60001){p->english=reloq61_worker_new(0x10000);if(!p->english){free(p);return NULL;}}}
+    if(p){p->language=language;if(language==0x120000||language==0xa0000||language==0x60000||language==0x60001||language==0x80000){p->english=reloq61_worker_new(0x10000);if(!p->english){free(p);return NULL;}}}
     return p;
 }
 static void dictionary_clear(struct provider_worker *);
@@ -114,6 +114,10 @@ void reloq61_worker_free(void *context)
 void *reloq61_worker_scope(void *context)
 {
     void *previous=owner_worker;owner_worker=context;return previous;
+}
+void *reloq61_worker_scope_english(void)
+{
+    return reloq61_worker_scope(owner_worker?owner_worker->english:NULL);
 }
 static void initialize(void)
 {
