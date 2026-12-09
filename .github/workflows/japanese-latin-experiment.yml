@@ -113,6 +113,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - name: Install Android NDK and build the ARM64 core
         run: |
           sdkmanager 'ndk;30.0.16248370'
