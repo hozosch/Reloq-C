@@ -11,7 +11,7 @@
 #define MAX_CANDIDATES 1000000u
 #define GROUP_LIMIT 24u
 
-typedef struct { uint32_t start, end; RjpCharacterInfo info; } Character;
+typedef struct { uint32_t start, end, next_nonspace; RjpCharacterInfo info; } Character;
 
 void rjp_analyzer_dispose(RjpAnalyzer *a)
 {
@@ -166,11 +166,17 @@ int rjp_analyze(RjpAnalyzer *a, const ReloqJapaneseLexicon *dict,
     if (!rjp_character_info(0x20, &space)) return RJP_ANALYZE_BAD_DATA;
     while (effective && (chars[effective - 1].info.mask & space.mask)) --effective;
     *trailing = bytes - (effective ? chars[effective - 1].end : 0);
+    {
+        size_t next = effective;
+        for (size_t i = effective; i-- > 0;) {
+            if (!(chars[i].info.mask & space.mask)) next = i;
+            chars[i].next_nonspace = (uint32_t)next;
+        }
+    }
     for (size_t p = 0; p < effective; ++p) {
-        size_t first = p, known_before = a->candidate_count;
+        size_t first = chars[p].next_nonspace, known_before = a->candidate_count;
         const RjpCharacterInfo *info;
         uint32_t start = chars[p].start, surface;
-        while (first < effective && (chars[first].info.mask & space.mask)) ++first;
         if (first == effective) continue;
         surface = chars[first].start;
         info = &chars[first].info;
@@ -197,11 +203,15 @@ int rjp_analyze(RjpAnalyzer *a, const ReloqJapaneseLexicon *dict,
             if (info->group) {
                 size_t end = first + 1;
                 uint32_t prior_mask = info->mask;
-                while (end < effective && (prior_mask & chars[end].info.mask)) {
+                /* Once a group is longer than the reference grouping limit,
+                 * its endpoint cannot duplicate any of the short candidates
+                 * described by the source's four-bit length field. */
+                while (end < effective && end - (first + 1) <= GROUP_LIMIT &&
+                       (prior_mask & chars[end].info.mask)) {
                     prior_mask = chars[end].info.mask; ++end;
                 }
-                group_end = end;
                 if (end - (first + 1) <= GROUP_LIMIT) {
+                    group_end = end;
                     result = append_unknown(a, matrix, start, surface,
                                             chars[end - 1].end, info->primary);
                     if (result) return result;

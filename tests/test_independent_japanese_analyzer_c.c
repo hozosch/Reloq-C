@@ -48,6 +48,21 @@ int main(int argc, char **argv)
         assert(cursor + trailing == bytes);
     }
     {
+        char text[8192];
+        RjpAnalysisToken *large = malloc(sizeof *large * sizeof text);
+        assert(large);
+        memset(text, 'x', sizeof text);
+        assert(rjp_analyze(&analyzer, &dict, &matrix, max_key, text, sizeof text,
+                           large, sizeof text, &n, &total, &trailing) == RJP_ANALYZE_OK);
+        assert(n && !trailing && large[0].covered_start == 0 && large[n - 1].end == sizeof text);
+        memset(text, ' ', sizeof text); text[sizeof text - 1] = 'x';
+        assert(rjp_analyze(&analyzer, &dict, &matrix, max_key, text, sizeof text,
+                           large, sizeof text, &n, &total, &trailing) == RJP_ANALYZE_OK);
+        assert(n == 1 && large[0].covered_start == 0 && large[0].surface_start == sizeof text - 1 &&
+               large[0].end == sizeof text && !trailing);
+        free(large);
+    }
+    {
         const char invalid[] = {(char)0xf0, (char)0x80, (char)0x80, (char)0x80};
         tokens[0].end = 123456;
         assert(rjp_analyze(&analyzer, &dict, &matrix, max_key, invalid, sizeof invalid, tokens, 1,
