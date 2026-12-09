@@ -231,8 +231,6 @@ extern const uint8_t *const jajp_lv_romaji;
 extern const int32_t jajp_lv_romaji_n;
 extern const uint8_t *const jajp_v_romaji;
 extern const int32_t jajp_v_romaji_n;
-extern const uint8_t *const jajp_Hrgn2KtknTbl;
-extern const int32_t jajp_Hrgn2KtknTbl_n;
 
 /* userdict.obj */
 extern const uint8_t *const jajp_s_anUserDictData;
