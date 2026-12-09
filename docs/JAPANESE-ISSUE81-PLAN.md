@@ -150,7 +150,8 @@ the BMP use the source's default category. The workflow retains attribution
 for both the source data and the separately built MeCab comparison tool;
 MeCab is not a ReLoq dependency.
 
-For 551 fixed and seeded generated Japanese/Latin input sentences, the
+For 5,551 fixed and seeded generated Japanese/Latin input sentences, including
+5,000 synthetic sentences sampling words from the pinned dictionary, the
 experimental analyzer selected exactly the same surface spans, dictionary
 features, word costs and complete path costs as the separate MeCab executable
 built using the same pinned NAIST sources. These tests include `Windows`,

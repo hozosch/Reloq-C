@@ -69,7 +69,7 @@ jobs:
           python3 -B tests/test_independent_japanese_lattice.py
           python3 -B tests/test_independent_japanese_matrix.py --compiled build/compiled/matrix.bin --oracle-matrix build/oracle/dict/matrix.bin
           python3 -B tests/test_independent_japanese_unknown.py --oracle-char build/oracle/dict/char.bin --unk-def build/analysis-source/unk.def
-          python3 -B tests/test_independent_japanese_analyzer.py --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin --oracle-dir "$PWD/build/oracle/dict" --oracle-exe "$PWD/build/oracle/mecab" --oracle-lib "$PWD/build/oracle/lib"
+          python3 -B tests/test_independent_japanese_analyzer.py --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin --oracle-dir "$PWD/build/oracle/dict" --oracle-exe "$PWD/build/oracle/mecab" --oracle-lib "$PWD/build/oracle/lib" --source build/analysis-source/naist-jdic.csv
       - name: Check C workspace handling with sanitizers
         run: |
           cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iexperiments tests/test_independent_japanese_lattice_c.c experiments/independent_japanese_lattice.c -o build/test-lattice

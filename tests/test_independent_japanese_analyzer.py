@@ -5,10 +5,13 @@ The oracle checks morphology and cost, not equivalence to OpenEVV's speech.
 No oracle output is used to generate the dictionary or pronunciation rules.
 """
 import argparse
+import csv
 import ctypes as C
+import hashlib
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import tempfile
 import time
@@ -64,7 +67,7 @@ def configure(lib):
     lib.rjp_analyzer_dispose.argtypes = [C.POINTER(Analyzer)]
 
 
-def sentences():
+def sentences(source=None):
     fixed = [
         '', ' ', '  私は日本語を話します。  ', 'これはWindowsの音です。', 'これはwindowsの音です。',
         'Windowの音を聞きます。', 'windowを開きます。', 'NVDAの声を聞きます。',
@@ -91,7 +94,23 @@ def sentences():
               '読み', '文字', '学校', '今日', '雨', '。', '、', ' ', '2026']
     rng = random.Random(812026)
     generated = [''.join(rng.choices(pieces, k=rng.randint(2, 8))) for _ in range(500)]
-    return fixed + generated
+    result = fixed + generated
+    if source:
+        # Broad morphological coverage from the public dictionary itself,
+        # not from a legacy synthesizer or its output.
+        with source.open('rb') as stream:
+            assert hashlib.file_digest(stream, 'sha256').hexdigest() == 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e'
+        words = set()
+        with source.open(encoding='utf-8', newline='') as stream:
+            for row in csv.reader(stream):
+                word = row[0]
+                if 1 <= len(word) <= 12 and re.fullmatch(r'[\u3041-\u3096\u30a1-\u30fa\u30fc\u4e00-\u9fff\u3005]+', word):
+                    words.add(word)
+        assert len(words) > 300000
+        words = sorted(words)
+        rng = random.Random(818181)
+        result += [f'{rng.choice(words)}の{rng.choice(words)}を{rng.choice(words)}。' for _ in range(5000)]
+    return result
 
 
 def smoke(lib, lexicon, matrix, max_key):
@@ -118,9 +137,9 @@ def smoke(lib, lexicon, matrix, max_key):
         lib.rjp_analyzer_dispose(C.byref(analyzer))
 
 
-def compare(lib, lexicon, matrix, max_key, oracle_dir, oracle_exe, oracle_lib):
+def compare(lib, lexicon, matrix, max_key, oracle_dir, oracle_exe, oracle_lib, source=None):
     analyzer = Analyzer()
-    corpus = sentences()
+    corpus = sentences(source)
     fmt = r'%m\t%H\t%ps\t%pe\t%pw\n'
     env = os.environ.copy()
     env['LD_LIBRARY_PATH'] = str(oracle_lib)
@@ -209,10 +228,13 @@ def main():
     parser.add_argument('--oracle-exe', type=Path)
     parser.add_argument('--oracle-lib', type=Path)
     parser.add_argument('--library', type=Path)
+    parser.add_argument('--source', type=Path, help='Pinned source CSV for broader oracle comparison')
     parser.add_argument('--allow-differences', action='store_true')
     args = parser.parse_args()
     if any((args.oracle_dir, args.oracle_exe, args.oracle_lib)) and not all((args.oracle_dir, args.oracle_exe, args.oracle_lib)):
         parser.error('Supply all three oracle paths, or none')
+    if args.source and not args.oracle_dir:
+        parser.error('--source requires the oracle paths')
     with tempfile.TemporaryDirectory() as temp:
         library = args.library.resolve() if args.library else (Path(temp) / 'analyzer.so')
         if not args.library: compile_library(library)
@@ -226,7 +248,7 @@ def main():
         print(f'Longest source key: {max_key} bytes')
         smoke(lib, lexicon, matrix, max_key)
         if args.oracle_dir:
-            differences = compare(lib, lexicon, matrix, max_key, args.oracle_dir, args.oracle_exe, args.oracle_lib)
+            differences = compare(lib, lexicon, matrix, max_key, args.oracle_dir, args.oracle_exe, args.oracle_lib, args.source)
             if differences and not args.allow_differences: raise SystemExit(1)
 
 if __name__ == '__main__': main()
