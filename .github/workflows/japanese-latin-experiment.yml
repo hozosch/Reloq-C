@@ -102,12 +102,19 @@ jobs:
           run-id: 48389865282
           github-token: ${{ github.token }}
           path: reference
+      - name: Fetch the reference bridge before the independent CV rule
+        uses: actions/download-artifact@v8
+        with:
+          name: japanese-latin-nvda-test
+          run-id: 48395807097
+          github-token: ${{ github.token }}
+          path: fallback
       - name: Check Windows ECI word, spelling and source-index behavior
         shell: pwsh
         run: |
           python -B nvda/test_eci_japanese_latin.py --library candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin test failed' }
-          python -B nvda/test_eci_japanese_reference_compatibility.py --library candidate/eci/eci.dll --previous reference/eci/eci.dll
+          python -B nvda/test_eci_japanese_reference_compatibility.py --library candidate/eci/eci.dll --previous reference/eci/eci.dll --fallback fallback/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese reference compatibility test failed' }
           python -B tests/compare_japanese_particles.py --baseline reference/eci/eci.dll --candidate candidate/eci/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese particle comparison failed' }

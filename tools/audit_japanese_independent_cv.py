@@ -61,6 +61,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', required=True, type=Path)
     parser.add_argument('--candidate', required=True, type=Path)
+    parser.add_argument('--fallback', type=Path,
+                        help='reference-compatible bridge without the CV rule')
     parser.add_argument('--cmudict', required=True, type=Path)
     parser.add_argument('--openevv-probe', type=Path)
     parser.add_argument('--four-samples', type=int, default=1000)
@@ -75,6 +77,8 @@ def main():
                           encoding='utf8', native_voice=True)
     candidate = DirectEciEngine(args.candidate.resolve(), dialect=0x80000,
                                 encoding='utf8', native_voice=True)
+    fallback = DirectEciEngine(args.fallback.resolve(), dialect=0x80000,
+                               encoding='utf8', native_voice=True) if args.fallback else None
     result = {'source_sha256': {'cmudict': CMUDICT_SHA256,
                                 'baseline': sha(args.baseline),
                                 'candidate': sha(args.candidate)},
@@ -109,9 +113,28 @@ def main():
                     after, _ = render(candidate, [text])
                     result['pcm']['total'] += 1
                     result['pcm']['exact'] += before == after
+        if fallback:
+            contexts = ('hello kanakana', 'kanakana hello', 'hello kanakana world',
+                        'kanakana karakara', 'kanakana, momoka',
+                        '日本語 kanakana text', 'text kanakana の音',
+                        'hello 「kanakana」 world', 'hello\u3000kanakana',
+                        'bababa pikarina momoka', 'www.kanakana.com')
+            result['latin_neighbors'] = {'total': 0, 'pcm_exact': 0, 'groups_exact': 0}
+            for rate in (1, 3, 6):
+                for engine in (fallback, candidate):
+                    engine.set_parameter(SAMPLE_RATE, rate)
+                for text in contexts:
+                    before, _ = render(fallback, [text])
+                    after, _ = render(candidate, [text])
+                    result['latin_neighbors']['total'] += 1
+                    result['latin_neighbors']['pcm_exact'] += before == after
+                    result['latin_neighbors']['groups_exact'] += \
+                        groups(fallback, text) == groups(candidate, text)
     finally:
         old.close()
         candidate.close()
+        if fallback:
+            fallback.close()
     if args.report:
         args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n',
                                encoding='utf8')

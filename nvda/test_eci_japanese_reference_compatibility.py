@@ -133,7 +133,12 @@ def main():
         if fallback:
             for text in ('hello', 'screenreader', 'NVDA', 'nvda', 'computer', 'banana',
                          'nomaka', 'KARAKARA',
-                         'ありがとう', '私の本を読みます。'):
+                         'ありがとう', '私の本を読みます。',
+                         'hello kanakana', 'kanakana hello', 'hello kanakana world',
+                         'kanakana karakara', 'kanakana, momoka',
+                         '日本語 kanakana text', 'text kanakana の音',
+                         'hello 「kanakana」 world', 'hello\u3000kanakana',
+                         'bababa pikarina momoka', 'www.kanakana.com'):
                 assert groups(engine, text) == groups(fallback, text), text
                 assert render(engine, [text])[0] == render(fallback, [text])[0], text
                 checks += 1
@@ -155,7 +160,8 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             (folder / 'JPNmain.dic').write_text(
-                'windows\tbanana\nfoo\twindows\nkanakana\tbanana\n', encoding='ascii')
+                'windows\tbanana\nfoo\twindows\nkanakana\tbanana\n'
+                'cvshort\tkarakara\n', encoding='ascii')
             plain = open_engine(args.library)
             try:
                 plain.set_parameter(PROCESS_TAGS, 1)
@@ -171,6 +177,10 @@ def main():
                     assert render(engine, ['kanakana' + suffix])[0] == \
                            render(plain, ['banana' + suffix])[0]
                     checks += 3
+                for text, expected in (('hello cvshort', 'hello karakara'),
+                                       ('cvshortの音', 'karakaraの音')):
+                    assert render(engine, [text])[0] == render(plain, [expected])[0]
+                    checks += 1
             finally:
                 plain.close()
     finally:

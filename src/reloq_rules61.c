@@ -1280,6 +1280,50 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
     b->bytes=NULL;b->map=NULL;return 0;
 }
 
+/* A phonetic group can split a run of Latin words and change the preceding
+ * word's accent. Admit the simple independent CV path only where no adjacent
+ * Latin or numeric token is separated from it by whitespace/punctuation. */
+static int japanese_cv_transparent(uint32_t c)
+{
+    if(context_transparent(c)||c==0x3000||c==0x3001||c==0x3002||
+       (c>=0x2000&&c<=0x200a))return 1;
+    return c!='`'&&((c>=33&&c<=47)||(c>=58&&c<=64)||
+                     (c>=91&&c<=96)||(c>=123&&c<=126));
+}
+static int japanese_cv_latin_neighbor(uint32_t c)
+{
+    unsigned char base=0;
+    return (c<128&&(context_ascii_word((unsigned char)c)||c=='`'))||
+        (c>=0xff10&&c<=0xff19)||(c>=0xff21&&c<=0xff3a)||
+        (c>=0xff41&&c<=0xff5a)||reloq_character_latin_base(c,&base)==1;
+}
+static int japanese_cv_context_safe(const unsigned char *a,size_t n,size_t begin,size_t end)
+{
+    size_t at=begin;
+    while(at) {
+        size_t start=at-1;
+        while(start&&(a[start]&0xc0)==0x80)--start;
+        uint32_t cp=0;
+        if(wordseg_character(a,at,start,1,&cp)!=at)return 0;
+        if(!japanese_cv_transparent(cp)) {
+            if(japanese_cv_latin_neighbor(cp))return 0;
+            break;
+        }
+        at=start;
+    }
+    at=end;
+    while(at<n) {
+        uint32_t cp=0;size_t next=wordseg_character(a,n,at,1,&cp);
+        if(next<=at)return 0;
+        if(!japanese_cv_transparent(cp)) {
+            if(japanese_cv_latin_neighbor(cp))return 0;
+            break;
+        }
+        at=next;
+    }
+    return 1;
+}
+
 /* Apply independently sourced canonical name families and a deliberately
  * narrow regular lower-case CV fallback for unknown ASCII words. The previous
  * all-word kana layer changed the reference pronunciation and is not suitable
@@ -1287,7 +1331,7 @@ static int context_finish(struct german_shared_buffer *b,unsigned char **text,si
  * Japanese fallback, whose original-derived rule data still needs independent
  * replacement. Spelling, dictionaries, controls and identifiers stay intact. */
 static int japanese_latin_input(unsigned char **text,size_t **source,size_t *length,
-    int language,const struct wordseg_marks *marks,int terminal_fragment)
+    int language,const struct wordseg_marks *marks,int terminal_fragment,int allow_simple_cv)
 {
     if(language!=0x80000)return 0;
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
@@ -1338,7 +1382,7 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
         }
         size_t written=0;
         int status=reloq_japanese_canonical_family_lookup(word,count,reading,reading_capacity,&written);
-        if(status==0&&end-i==count) {
+        if(status==0&&allow_simple_cv&&end-i==count&&japanese_cv_context_safe(a,n,i,end)) {
             status=reloq_japanese_simple_latin_cv(word,count,reading,reading_capacity,&written);
             if(status==1) {
                 unsigned char known[256];size_t known_n=0;
@@ -1424,7 +1468,8 @@ static int japanese_latin_main_dictionary(unsigned char **text,size_t **source,s
         struct reloq_wordseg_options standalone=options;
         standalone.dictionary=NULL;standalone.protected_text=NULL;standalone.protected_length=0;
         struct reloq_wordseg_options previous=reloq_wordseg_scope(standalone);
-        int status=japanese_latin_input(&replacement,&replacement_map,&val_n,language,NULL,end==n);
+        int cv_safe=japanese_cv_context_safe(a,n,i,end);
+        int status=japanese_latin_input(&replacement,&replacement_map,&val_n,language,NULL,end==n,cv_safe);
         reloq_wordseg_scope(previous);free(replacement_map);
         if(status){free(replacement);goto fail;}
         int failed=context_replace(&b,a,map,&copied,i,end,replacement,val_n);
@@ -2317,7 +2362,7 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
        wordseg_input(&input,&map,&n,language,&wordseg_marks)||
        context_abbreviations_input(&input,&map,&n,language,&wordseg_marks,&trusted_tags)||
        japanese_latin_main_dictionary(&input,&map,&n,language,&wordseg_marks)||
-       japanese_latin_input(&input,&map,&n,language,&wordseg_marks,1)) {
+       japanese_latin_input(&input,&map,&n,language,&wordseg_marks,1,1)) {
         free(input);free(map);return -2;
     }
     if(trusted_tags)tags=1;
@@ -3200,7 +3245,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     if(wordseg_input(&a,&map,&n,language,&wordseg_marks))goto memory;
     if(context_abbreviations_input(&a,&map,&n,language,&wordseg_marks,&trusted_tags))goto memory;
     if(japanese_latin_main_dictionary(&a,&map,&n,language,&wordseg_marks))goto memory;
-    if(japanese_latin_input(&a,&map,&n,language,&wordseg_marks,1))goto memory;
+    if(japanese_latin_input(&a,&map,&n,language,&wordseg_marks,1,1))goto memory;
     if(trusted_tags)tags=1;
     if(large_number_input(&a,&map,&n,language,tags))goto memory;
     if(family==1)reloq_english_currency_case(a,n,tags);

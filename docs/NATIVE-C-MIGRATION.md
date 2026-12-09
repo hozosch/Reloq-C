@@ -337,9 +337,12 @@ A separate independently written CV rule handles only unknown lower-case ASCII
 words of two to four simple syllables using consonants `bkmnpr` and vowels
 `aio`. It leaves an initial `no`, known CMUdict or custom words, mixed case,
 explicit spelling, protected caller dictionaries and unsupported forms on
-their existing paths. The implementation emits conventional syllables with an
-initial marker. It does not import the old English substitution tables or
-word bank. This deliberately small grammar is not a general English G2P.
+their existing paths. It also preserves the existing path when a Latin or
+numeric token is nearby across whitespace or punctuation: inserting a
+phonetic group there can alter the preceding word and the sentence flow.
+The implementation emits conventional syllables with an initial marker. It
+does not import the old English substitution tables or word bank. This
+deliberately small grammar is not a general English G2P.
 
 In an offline simulation, all 206 eligible two-syllable and 5,456 eligible
 three-syllable strings, plus 10,000 seeded four-syllable strings, had the same
