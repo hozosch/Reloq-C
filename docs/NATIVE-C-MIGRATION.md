@@ -96,6 +96,48 @@ it does not rule out transformed copies or other original-derived material.
 The Japanese dictionary, reading tables and other original-derived code and
 data remain; this change by itself does not resolve issue 81.
 
+## Japanese processing of Latin words: provenance and candidate study
+
+Japanese speech still processes Latin words using the romanizer's English word
+bank, English-to-romaji and romaji-to-kana substitution tables, letter names,
+and the code that searches and applies them. The 105 1,000-byte English word
+blocks in `rom_dict_jajp.c` are retained from the OpenEVV Japanese romanizer;
+its dictionary lifting script describes the records as taken from original
+objects. All 105 blocks were found byte-for-byte in the 2.4.1 Android ARM64
+core, the `4d3c479` Windows x64 candidate and the corresponding Linux x64
+candidate. Other parts of `rom_dict_jajp.c` and `dictman_tables` require their
+own audit. The Unicode/Shift-JIS replacement does not replace these Latin-word
+tables. Some words use dictionary candidates and others the substitution or
+letter-name fallback, so a replacement needs both paths and their prosody.
+
+One independent candidate for exploration is `nvdajp/nvdajp-jtalk-dic` at
+commit `bde8b61aed6e4063f1f4698bcaca2a4fea4dce18`. Its README describes its
+English-reading dictionary, based on `bep-eng.dic`, and states GPL-2.0-or-later
+for the repository. The individual BEP input identifies itself simply as GPL;
+its original terms and each component's provenance must be verified before
+any integration. The separate BSD libkuraji recipe explicitly excludes this
+English-reading dictionary. None of these candidate files are included in
+ReLoq packages by this study.
+
+For a reproducible offline exploration, the candidate English CSV was generated
+with the upstream `eng_dic_maker.py` and `alpha2mb.py` from its `bep-eng.dic`.
+The generated file's Git blob SHA-1 matches the upstream CSV,
+`f503edf160d7ed1833f08d27ea6266ec7bc61117`; its SHA-256 is pinned in
+`tools/audit_japanese_latin.py`. Among 3,194 distinct alphabetic legacy word
+keys it could decode, 2,567 also appear in that CSV. Forty-nine records that
+were not decodable as Shift-JIS were excluded. Key overlap does not establish
+equivalent readings, accents or behavior for unknown words.
+
+In a seeded sample of 200 overlapping keys, feeding the candidate's plain kana
+reading into the existing Japanese ECI engine produced the same phoneme string
+for 54 cases. This is only an exploratory comparison: it does not apply the
+candidate's accent metadata, compare sentences or implement a replacement.
+It shows why simple text substitution is not yet a compatibility solution.
+Run the optional study with `python3 tools/audit_japanese_latin.py
+--candidate-csv PATH --library eci/libreloq_eci.so`; the source snapshots and
+the reference core must be obtained separately. Reference observations are
+used to evaluate a candidate, not as the source for its replacement data.
+
 ## First shared block
 
 The sorted packed-string search used by the language rule sets now has a
