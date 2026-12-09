@@ -13,6 +13,9 @@ enum reloq61_east_asian_minimum {
 };
 int32_t reloq61_input_accumulate(void *,int32_t,int32_t,int32_t,int);
 int32_t reloq61_input_count(void *,int32_t,int32_t,int32_t,int);
+/* Preserve the language rule's refusal when a nonempty projection is absent. */
+int32_t reloq61_input_accumulate_checked(void *,int32_t,int32_t,int32_t,int);
+int32_t reloq61_input_count_checked(void *,int32_t,int32_t,int32_t,int);
 int32_t reloq61_input_normalized(void *,const struct reloq61_input_layout *);
 int32_t reloq61_input_unnormalized(void *,int32_t,int32_t,const struct reloq61_input_layout *);
 int32_t reloq61_input_total(void *,int32_t,const struct reloq61_input_layout *);

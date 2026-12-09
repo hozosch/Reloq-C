@@ -36,13 +36,21 @@ static int read_short(delta_state *d,int32_t ref,int16_t *n)
 /* A projection alternates timing points and statements. Consecutive timing
  * points belong to the same boundary and contribute no count. */
 static int16_t count_range(delta_state *d,int32_t first,int32_t last,
-    unsigned projection,int16_t initial)
+    unsigned projection,int16_t initial,int *missing_start)
 {
+    if(missing_start)*missing_start=0;
     if(first==last)return initial;
     uint16_t count=(uint16_t)initial;
     int32_t at=EVV_REF(vmover(d,EVV_AT(int32_t *,first),(uint8_t)projection));
     int32_t end=EVV_REF(vmover(d,EVV_AT(int32_t *,last),(uint8_t)projection));
     const delta_vars *v=EVV_AT(delta_vars *,d->vars);
+    /* A nonempty span cannot begin where this projection is absent. Some
+     * language rules report failure instead of writing zero; a marked empty
+     * projection remains a valid empty range. */
+    if(missing_start && at!=end) {
+        int32_t link=at?EVV_AT(const int32_t *,at)[v->fence_base+projection]:0;
+        if(!(link&1)){*missing_start=1;return initial;}
+    }
     for(size_t steps=0;at && at!=end && steps<200000;++steps) {
         const int32_t *boundary=EVV_AT(const int32_t *,at);
         int32_t next=boundary[v->fence_base+projection]&~3;
@@ -59,26 +67,33 @@ static int16_t count_range(delta_state *d,int32_t first,int32_t last,
 }
 
 static int32_t count_args(void *state,int32_t from,int32_t to,int32_t out,
-    unsigned projection,int accumulate)
+    unsigned projection,int accumulate,int require_start)
 {
     if(!reloq_scalar_begin(state))return 94;
     delta_state *d=state;int16_t seed;
     if(!from||!to||!position(from)||!position(to)||!read_short(d,out,&seed))
         return reloq_scalar_finish(d,94);
-    put_field(out,count_range(d,position(from),position(to),
-        projection,accumulate?seed:0));
+    int missing=0;
+    int16_t result=count_range(d,position(from),position(to),projection,
+        accumulate?seed:0,require_start?&missing:0);
+    if(missing)return reloq_scalar_finish(d,94);
+    put_field(out,result);
     return reloq_scalar_finish(d,0);
 }
 int32_t reloq61_input_accumulate(void *state,int32_t from,int32_t to,int32_t out,int projection)
-{return count_args(state,from,to,out,(unsigned)projection,1);}
+{return count_args(state,from,to,out,(unsigned)projection,1,0);}
 int32_t reloq61_input_count(void *state,int32_t from,int32_t to,int32_t out,int projection)
-{return count_args(state,from,to,out,(unsigned)projection,0);}
+{return count_args(state,from,to,out,(unsigned)projection,0,0);}
+int32_t reloq61_input_accumulate_checked(void *state,int32_t from,int32_t to,int32_t out,int projection)
+{return count_args(state,from,to,out,(unsigned)projection,1,1);}
+int32_t reloq61_input_count_checked(void *state,int32_t from,int32_t to,int32_t out,int projection)
+{return count_args(state,from,to,out,(unsigned)projection,0,1);}
 
 static void count_normalized(delta_state *d,const struct reloq61_input_layout *layout)
 {
     int32_t from=long_at(d,layout->counted_through),to=long_at(d,layout->normalized_end);
     if(from&&to)put_short(d,layout->normalized_count,
-        count_range(d,from,to,1,short_at(d,layout->normalized_count)));
+        count_range(d,from,to,1,short_at(d,layout->normalized_count),0));
     memcpy(fields(d)+layout->counted_through,&to,4);
 }
 int32_t reloq61_input_normalized(void *state,const struct reloq61_input_layout *layout)
@@ -158,11 +173,11 @@ int32_t reloq61_input_single(void *state,int32_t from,int32_t to,int32_t before,
         return reloq_scalar_finish(d,94);
     int32_t first=position(from);
     int16_t left=count_range(d,long_at(d,layout->counted_through),first,1,
-        short_at(d,layout->normalized_count));
+        short_at(d,layout->normalized_count),0);
     struct read_cursor saved=cursor_begin(d);
     cursor_at(d,position(to));lpta_ctxtr(d,0);
     int32_t end=d->lpta.node;cursor_end(d,&saved);
-    int16_t right=count_range(d,first,end,1,0);
+    int16_t right=count_range(d,first,end,1,0,0);
     right=count_unnormalized(d,end,right,layout);
     put_field(before,left);put_field(after,right);
     return reloq_scalar_finish(d,0);

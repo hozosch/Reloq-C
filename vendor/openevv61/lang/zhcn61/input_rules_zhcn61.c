@@ -14,3 +14,11 @@ int32_t reloq_zhcn61_set_chi_min_syll_vals(void *state,int32_t p0,int32_t p1,int
     (void)p0;
     return reloq61_input_minimum_east_asian_special(state,p1,p2,p3,&layout,RELOQ61_MINIMUM_CHINESE);
 }
+
+/* Character and syllable projections use the shared direct reader. */
+int32_t reloq_zhcn61_count_chars(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{(void)p0;return reloq61_input_count(state,p1,p2,p3,1);}
+int32_t reloq_zhcn61_count_cumulative_chars(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{(void)p0;return reloq61_input_accumulate_checked(state,p1,p2,p3,1);}
+int32_t reloq_zhcn61_count_sylls(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
+{(void)p0;return reloq61_input_count_checked(state,p1,p2,p3,7);}

@@ -91,6 +91,26 @@ The PCM comparison now also enables phrase prediction for long sentences,
 and a separate test checks interruption and exact recovery for the affected
 language variants.
 
+## Shared character and syllable counts
+
+Eleven more language modules now use the shared direct reader for character,
+cumulative-character and syllable counts. This removes 33 generated rule
+bodies; Taiwan continues to use the Chinese entrypoints. The existing German
+and US English readers retain their accepted behaviour.
+
+The original cumulative-character and syllable rules refuse a nonempty span
+whose initial projection is absent, whereas a marked but empty projection is
+valid. The outer character-count rule retains its zero result in that case.
+The checked entrypoints preserve those distinctions, including the output
+cell's state on failure, without changing the existing German or US English
+policy. Temporary side-by-side builds compared over 52,000 old and new calls
+across live speech and controlled boundary cases, including all 33 entrypoints.
+`tests/run_reloq_input_projection.py` exercises the actual adapters over
+modeled character and syllable paths, multiple layouts, empty and missing
+projections, 16-bit overflow, conversion, error state and cursor preservation.
+These readers still use the existing record format and do not replace the
+language data or establish a different provenance for it.
+
 ## Shared 16-bit arithmetic
 
 Thirteen generated copies of the scalar absolute-value rule now use a shared

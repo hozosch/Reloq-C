@@ -22,6 +22,22 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
+    def test_projection_rules_are_authored_and_generator_pass_is_idempotent(self):
+        for tag in TAGS:
+            authored = scalar_rules.authored_names(tag)
+            for rule in ("count_chars", "count_cumulative_chars", "count_sylls"):
+                with self.subTest(language=tag, rule=rule):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, authored)
+                    marker = f"/* {name} is implemented in input_rules_{tag}.c. */"
+                    units = []
+                    for path in (PROVIDER / "lang" / tag).glob(f"delta_rules_c??_{tag}.c"):
+                        text = path.read_text(encoding="utf-8")
+                        if marker in text:
+                            units.append((path, text))
+                    self.assertEqual(len(units), 1)
+                    self.assertEqual(scalar_rules.move(tag, units), units)
+
     def test_minimum_rule_is_authored_and_generator_pass_is_idempotent(self):
         for tag, rule in CASES:
             with self.subTest(language=tag, rule=rule):
