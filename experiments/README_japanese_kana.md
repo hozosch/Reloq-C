@@ -148,8 +148,20 @@ accepted-ReLoq comparison, using the suggestion when present and otherwise
 keeping English stress produced 118/512 and 12/256 exact captures. Relative to
 English stress alone, 11 known words improved and four regressed; one unfamiliar
 spelling improved. These are small, selected, non-frequency-weighted captures,
-not an acoustic or production integration test. The regression cases are why
+not an acoustic or production integration test. The source partition and
+accepted-ReLoq sample informed assessment of the context thresholds; they are
+not untouched estimates of general performance. The regression cases are why
 the source accent remains a separate option rather than an automatic change.
+
+In the separate direct OpenEVV sample of 64 known and 32 generated unfamiliar
+spellings, the English-phone Kana candidate produced 12/64 and 3/32 exact
+captures with English stress; applying an available source-accent hint gave
+14/64 and 3/32. The earlier letter-to-Kana candidate produced 14/64 and 1/32.
+The same exact counts held in the standalone, の and を contexts. This sample
+is small and not frequency-weighted; its aggregated counts do not demonstrate
+that the accent hint avoids individual regressions. All projections still use
+the reference Japanese frontend to evaluate Kana phones and are not an
+end-to-end native graph or listening test.
 
 A source-only decision-tree experiment attempted to choose between the two
 general candidates using English phones, spelling and Kana features. It was
@@ -159,6 +171,15 @@ accepted-ReLoq comparison it produced 111 exact matches: 13 improvements and
 13 regressions relative to always using the English-phone candidate. This
 small, non-frequency-weighted experiment is not a reliable selector; no such
 selection has been added to the candidate API or active frontend.
+
+A separate local graphone trial aligned English phone units with Kana using
+6,241 independently sourced spelling/reading pairs. On 1,165 held source
+pairs its final pass reproduced 455 readings, versus 431 for the direct
+English-phone candidate and 478 for the source-Kana candidate. In the 512/256
+accepted-ReLoq comparison it produced 101/512 and 7/256 exact captures,
+including one and two invalid candidate readings respectively. The trial used
+reference output only for comparison, not training. It performed worse on
+the compatibility sample and has not been added as a runtime candidate.
 
 `tests/test_independent_japanese_kana_token.py` connects the bridge to actual
 tokens produced by the independent Japanese analyzer in 18 mixed-text tests
