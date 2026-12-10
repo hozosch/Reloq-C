@@ -20,12 +20,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--library', type=Path, required=True)
     p.add_argument('--model', type=Path, required=True)
+    p.add_argument('--model-origin', choices=('neologd', 'voicevox'), default='neologd')
     p.add_argument('--cmu-index', type=Path, required=True)
     p.add_argument('--oov-model', type=Path, required=True)
     p.add_argument('--lexicon', type=Path, required=True)
     p.add_argument('--matrix', type=Path, required=True)
     args = p.parse_args()
-    candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model)
+    candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model,
+                              model_origin=args.model_origin)
     lib = candidate.lib
     jp.configure(lib)
     functions = (lib.rjp_kana_candidate_for_token, lib.rjp_english_kana_candidate_for_token)

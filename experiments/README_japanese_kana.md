@@ -20,7 +20,7 @@ NEologd source, its component notices and the romaji source are documented in
 The declared upstream licenses and their notices do not settle the status of
 the entire synthesizer or every upstream contribution.
 
-The default source partition contains 25,716 training words and 4,691 other
+The default NEologd source partition contains 25,716 training words and 4,691 other
 source words. It generates 99,922 context rules and 244 labels in a 1,001,855
 byte portable binary; SHA-256 is
 `f6223ce6ecda21332898cf4620b03b9b56427565bd6989a7ceab8ab97d380379`.
@@ -32,6 +32,18 @@ priority. Invalid generated Kana fall back to source-based romaji; generated
 foreign `ウィ`, `ウェ` and `ウォ` use the existing documented workaround for
 the current Japanese analyzer. Source Japanese characters do not pass through
 that workaround.
+
+A second, separately pinned research model uses VOICEVOX's machine-generated
+English/Kana dataset. The dataset, upstream MIT declaration, source spelling
+providers, machine-generation provenance and licensing limitations are
+documented in `data/japanese_latin_voicevox/README.md`. The same independently
+authored letter-context learner generates 472,654 rules from 99,185 training
+words, reserving 18,434 source words for validation. Its 4,729,397-byte
+binary is not checked in or active. `rjp_kana_init_voicevox` validates its
+distinct source metadata before the existing word API can consume it. The
+normal `rjp_kana_init` continues to accept the original NEologd model only.
+The upstream Kana answers may themselves contain errors, and the model does
+not determine sentence context, Japanese pitch accent or acronym handling.
 
 `rjp_kana_word_stress` and `rjp_independent_kana_word_with_stress` provide an
 optional, 1-based mora-position hypothesis by aligning an independently sourced
@@ -91,6 +103,7 @@ READMEs, generate the Kana model and the earlier independent English sources:
 
 ```sh
 python3 -B tools/generate_independent_japanese_kana.py neologd.csv.xz build/kana.bin
+python3 -B tools/generate_independent_japanese_kana_voicevox.py voicevox.jsonl build/voicevox-kana.bin
 python3 -B tools/generate_japanese_latin_oov.py build/oov.bin
 python3 -B tools/generate_japanese_latin_cmu.py cmudict.dict build/cmu.bin
 ```
@@ -206,6 +219,36 @@ counts were 373 and 22. The selected words include names and are not
 frequency-weighted, and these are neither direct OpenEVV comparisons nor
 listening tests. Because the hypothesis also regresses existing matches, it
 is retained only as a reproducible research probe, not as a word rule.
+
+For the VOICEVOX-source model, `tests/test_independent_japanese_kana_voicevox.py`
+recreates the rules and compares C inference with the source learner over all
+18,434 held readings and 10,000 random ASCII spellings. Additional tests cover
+origin mismatch, invalid data, output bounds, Windows/window casing, `he` and
+the input range. The token-bridge test also runs this model with independent
+Japanese analyzer tokens and checks that の and を and their input ranges are
+retained; it is not an end-to-end pronunciation test.
+
+On 512 held VOICEVOX-source words excluded from the earlier samples, the new
+model matched 115 accepted ReLoq standalone phone captures with projected
+English stress, compared with 108 for the English-phone candidate. Ignoring
+accent, the counts were 170 and 159. On 256 generated spellings absent from
+CMUdict and the complete VOICEVOX source dataset, the respective counts were
+22 versus 20 including accent, and 33 versus 26 without accent. Applying the
+optional independent Kana-accent pattern instead gave 119/512 and 19/256
+exact matches, illustrating that it can also introduce regressions. The same
+counts held in the の and を probe contexts. These finite samples are not
+frequency-weighted, and accepted-ReLoq captures use injected annotations.
+
+In a separate direct OpenEVV probe of 64 held source words and 32 generated
+source-excluded spellings, the VOICEVOX-source candidate matched 14/64 and
+3/32 exact phoneme captures with projected English stress; the English-phone
+candidate matched 9/64 and 3/32. The counts also held in の and を contexts.
+This small comparison is not an acoustic listening test or native graph
+integration. The deliberately canonical Windows/window family follows the
+user's accepted ReLoq behavior rather than unmodified OpenEVV. Neither the
+new model nor the accent hint is suitable to activate solely on these scores.
+`tools/audit_independent_voicevox_kana.py` reproduces these measurements from
+the pinned data and a separately built reference probe.
 
 For a separate direct OpenEVV comparison of the external e2k spelling-to-Kana
 research model, 16/64 known words and 3/32 generated unfamiliar words matched

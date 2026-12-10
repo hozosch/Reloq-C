@@ -184,7 +184,9 @@ def predict(word, table):
     return ''.join(output)
 
 
-def encode(table):
+def encode(table, source_sha256=NEOLOGD_SHA256):
+    if not re.fullmatch('[0-9a-f]{64}', source_sha256):
+        raise ValueError('Invalid Kana source SHA-256')
     labels = sorted(set(table.values()))
     if not labels or len(labels) > 65535 or '' not in labels:
         raise ValueError('Unexpected Kana output-label set')
@@ -206,7 +208,7 @@ def encode(table):
     total = string_at + len(strings)
     if total > 0xffffffff:
         raise ValueError('Compiled Kana model is too large')
-    digests = bytes.fromhex(NEOLOGD_SHA256 + ROMAJI_SHA256)
+    digests = bytes.fromhex(source_sha256 + ROMAJI_SHA256)
     output = bytearray(HEADER.pack(MAGIC, VERSION, len(records), len(labels),
                                    rule_at, label_at, string_at, total, digests))
     output.extend(b''.join(RULE.pack(*row) for row in records))

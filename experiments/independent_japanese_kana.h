@@ -14,6 +14,11 @@ typedef struct {
  * are metadata, not signatures. Returns 1 = valid, 0 = malformed. */
 int rjp_kana_init(RjpKanaModel *model, const void *bytes, size_t size);
 
+/* Like rjp_kana_init, for the separately pinned VOICEVOX data experiment.
+ * This explicitly checks the expected source metadata instead of accepting
+ * an arbitrary model or treating a source hash as a signature. */
+int rjp_kana_init_voicevox(RjpKanaModel *model, const void *bytes, size_t size);
+
 /* Convert one ASCII-letter word to UTF-8 katakana; case is folded. Returns
  * 1 = nonempty output, 0 = invalid input/no output, -1 = insufficient buffer.
  * On failure output is untouched; for -1 written is the required byte length.

@@ -25,6 +25,7 @@ from generate_japanese_canonical_families import annotation
 from _reloq_eci_direct import DirectEciEngine, PROCESS_TAGS
 
 MODEL_SHA256 = 'f6223ce6ecda21332898cf4620b03b9b56427565bd6989a7ceab8ab97d380379'
+VOICEVOX_MODEL_SHA256 = 'dc8270013f677d8771b42439b40f37cabeb8268b44085579b2906e0b92f1a3ff'
 
 
 class Word(C.Structure):
@@ -38,9 +39,12 @@ class AccentHint(C.Structure):
 
 
 class KanaCandidate:
-    def __init__(self, library, model, cmu=None, oov=None, method='source', source_accent=False):
+    def __init__(self, library, model, cmu=None, oov=None, method='source', source_accent=False,
+                 model_origin='neologd'):
         if method not in ('source', 'english') or (method == 'english' and not (cmu and oov)):
             raise ValueError('English-phone Kana requires both independent English sources')
+        if model_origin not in ('neologd', 'voicevox'):
+            raise ValueError('Unrecognized pinned Kana model origin')
         self.method = method
         self.source_accent = source_accent
         self.lib = C.CDLL(str(library.resolve()))
@@ -48,15 +52,19 @@ class KanaCandidate:
             self.lib.rjp_kana_source_accent.argtypes = [C.c_char_p, C.c_size_t, C.POINTER(AccentHint)]
             self.lib.rjp_kana_source_accent.restype = C.c_int
         self.lib.rjp_kana_init.argtypes = [C.POINTER(Model), C.c_void_p, C.c_size_t]
+        if model_origin == 'voicevox':
+            self.lib.rjp_kana_init_voicevox.argtypes = self.lib.rjp_kana_init.argtypes
         self.lib.rjp_independent_kana_word.argtypes = [C.POINTER(Model), C.c_char_p, C.c_size_t,
             C.c_size_t, C.c_size_t, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
         self.lib.rjp_independent_kana_word.restype = C.c_int
         raw = model.read_bytes()
-        if hashlib.sha256(raw).hexdigest() != MODEL_SHA256:
+        expected = MODEL_SHA256 if model_origin == 'neologd' else VOICEVOX_MODEL_SHA256
+        if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError('Independent source Kana model changed')
         self.data = C.create_string_buffer(raw)
         self.model = Model()
-        if self.lib.rjp_kana_init(C.byref(self.model), self.data, len(raw)) != 1:
+        initializer = self.lib.rjp_kana_init if model_origin == 'neologd' else self.lib.rjp_kana_init_voicevox
+        if initializer(C.byref(self.model), self.data, len(raw)) != 1:
             raise ValueError('Independent source Kana model failed validation')
         self.cmu, self.oov = None, None
         if cmu and oov:
