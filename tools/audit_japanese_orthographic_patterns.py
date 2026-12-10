@@ -81,7 +81,7 @@ def main():
     words=samples(args.cmudict,args.count)
     report={'source_sha256':CMUDICT_SHA256,'seed':SEED,'words':len(words),
             'note':'Synthetic unknown words; phoneme equivalence is not a proof of PCM, distribution rights, or full language coverage.',
-            'reference':{},'openevv':{}}
+            'reference':{},'openevv':{},'openevv_annotation_mode':{}}
     engine=None
     if args.reference:
         engine=DirectEciEngine(args.reference.resolve(),dialect=0x80000,encoding='utf8',native_voice=True)
@@ -96,7 +96,16 @@ def main():
                 report['reference'][name]=evaluate(list(zip(before,after)))
             if args.openevv_probe:
                 before=openevv_phonemes(args.openevv_probe,originals)
-                after=openevv_phonemes(args.openevv_probe,proposed)
+                # The OpenEVV probe normally treats backticks as text. The
+                # annotation mode must be enabled to test the proposed
+                # phonetic expression, and checked on the original sentences
+                # too, so a change of input mode cannot be mistaken for a
+                # pronunciation difference.
+                with_annotations=openevv_phonemes(args.openevv_probe,originals,'pa')
+                report['openevv_annotation_mode'][name]=evaluate(list(zip(before,with_annotations)))
+                if before!=with_annotations:
+                    raise ValueError('OpenEVV annotation mode changed normal input; comparison is invalid')
+                after=openevv_phonemes(args.openevv_probe,proposed,'pa')
                 report['openevv'][name]=evaluate(list(zip(before,after)))
     finally:
         if engine:engine.close()

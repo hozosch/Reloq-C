@@ -83,14 +83,14 @@ def phonemes(library, texts):
         engine.close()
 
 
-def openevv_phonemes(probe, texts):
+def openevv_phonemes(probe, texts, flags='p'):
     answers = []
     with tempfile.TemporaryDirectory() as d:
         input_file, output_file = Path(d) / 'input.sjis', Path(d) / 'unused.wav'
         for text in texts:
             input_file.write_bytes(text.encode('shift_jis'))
             p = subprocess.run([str(probe.resolve()), '@' + str(input_file),
-                                str(output_file), 'p'], check=True, timeout=15,
+                                str(output_file), flags], check=True, timeout=15,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             lines = p.stdout.decode('ascii', 'replace').splitlines()
             raw = ' '.join(s[len('speak: phonemes '):] for s in lines

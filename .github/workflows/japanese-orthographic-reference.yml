@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Mudb0y/openevv
-          ref: d2bc0c68a7769967bb3dfdc86701f69bc53767b4
+          ref: 7ffd7549e985a46ac1dcb0264c95b9111cbde304
           path: reference-openevv
           persist-credentials: false
       - name: Fetch the independent CMU spelling corpus
