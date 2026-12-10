@@ -113,6 +113,29 @@ int main(void)
     CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"santo",5,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"binda",5,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ba.0iN.0da]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"kinto",5,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1kiN.0to]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"man",3,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1maN]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"in",2,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1iN]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"can",3,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1kyaN]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"sun",3,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1saN]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"fan",3,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"win",3,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"son",3,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"man",3,
+          loan,8,&loan_n)==-1 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"man",3,
+          loan,9,&loan_n)==1 && loan_n==8);
+    const unsigned char short_nul[]={0,'a','n'};
+    CHECK(reloq_japanese_simple_latin_nasal(short_nul,sizeof short_nul,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"banna",5,
           loan,sizeof loan,&loan_n)==0 && !loan_n);

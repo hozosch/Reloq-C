@@ -1,7 +1,7 @@
 name: Japanese orthographic frontend validation
 on:
   push:
-    branches: ['codex/japanese-general-latin-study-20261210']
+    branches: ['codex/japanese-general-latin-study-20261210', 'codex/japanese-latin-coverage-20261210']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 254c7072efd387dae97770f8d98df63e62e0c327
+          ref: b8613f9106575350fd62080fddc3798826325539
           persist-credentials: false
       - name: Build the previously accepted core
         run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
@@ -95,6 +95,7 @@ jobs:
           python3 -B tests/test_japanese_latin_nasal_rule.py --library build/lib-japanese-u-rules.so
           python3 -B tests/test_japanese_orthographic_integration.py --reference build/reference/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --cmudict build/inputs/cmudict.dict --count 4000
           python3 -B tests/test_japanese_latin_nasal_integration.py --reference build/reference/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --count 4000
+          python3 -B tests/test_japanese_latin_coverage_integration.py --reference build/reference/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --count 4000
           python3 -B nvda/test_eci_japanese_latin.py --library build/candidate/libreloq_eci.so --reference build/reference/libreloq_eci.so
           python3 -B nvda/test_eci_japanese_he.py --library build/candidate/libreloq_eci.so --baseline build/reference/libreloq_eci.so
           python3 -B tools/compare_japanese_accepted_corpus.py --baseline build/reference/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --words-per-group 128 --pcm-per-group 6
@@ -105,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 254c7072efd387dae97770f8d98df63e62e0c327
+          ref: b8613f9106575350fd62080fddc3798826325539
           persist-credentials: false
       - name: Install Windows compiler
         run: |
@@ -164,7 +165,7 @@ jobs:
           target = Path('build/windows')
           target.mkdir(parents=True, exist_ok=True)
           shutil.copy2('eci/eci.dll', target / 'candidate.dll')
-          shutil.copy2(DEFAULT_OUTPUT, target / 'reloq-c-synth-x64-2.4.1-issue81-latin-nasal-test.nvda-addon')
+          shutil.copy2(DEFAULT_OUTPUT, target / 'reloq-c-synth-x64-2.4.1-issue81-latin-coverage-test.nvda-addon')
           print('Dictionary snapshot:', commit)
           PY
           for language in en de; do
@@ -213,6 +214,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Japanese orthographic integration failed' }
           python -B tests/test_japanese_latin_nasal_integration.py --reference build/reference/eci.dll --candidate build/candidate/candidate.dll --cmudict build/candidate/cmudict.dict --neologd build/candidate/neologd.csv.xz --naist build/candidate/naist.csv --count 4000
           if ($LASTEXITCODE -ne 0) { throw 'Japanese nasal integration failed' }
+          python -B tests/test_japanese_latin_coverage_integration.py --reference build/reference/eci.dll --candidate build/candidate/candidate.dll --cmudict build/candidate/cmudict.dict --neologd build/candidate/neologd.csv.xz --naist build/candidate/naist.csv --count 4000
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin coverage integration failed' }
           python -B nvda/test_eci_japanese_latin.py --library build/candidate/candidate.dll --reference build/reference/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin control test failed' }
           python -B nvda/test_eci_japanese_he.py --library build/candidate/candidate.dll --baseline build/reference/eci.dll

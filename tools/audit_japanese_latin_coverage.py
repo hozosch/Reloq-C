@@ -25,7 +25,7 @@ SEED = 9260213
 
 def known_cv_annotation(word):
     if (len(word) not in (4, 6, 8) or word.startswith('no') or
-            'u' in word or 'or' in word):
+            'u' in word or any(part in word for part in ('or', 'ato', 'oda'))):
         return None
     groups = []
     for i in range(0, len(word), 2):
@@ -73,6 +73,10 @@ def short_nasal_annotation(word):
     if len(word) not in (2, 3) or word[-1:] != 'n' or word.startswith('no'):
         return None
     c, v = ('', word[0]) if len(word) == 2 else tuple(word[:2])
+    # Short o+n includes ambiguous words and abbreviations. Keep the whole
+    # class on the previous path until contextual selection is available.
+    if v == 'o':
+        return None
     if not c:
         phone = 'a' if v == 'u' else v if v in 'aeio' else None
     elif c == 'c':

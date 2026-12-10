@@ -30,10 +30,51 @@ jobs:
         run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
       - name: Compare independent spelling hypotheses
         run: |
-          python3 -B tools/audit_japanese_latin_coverage.py --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --openevv-probe reference-openevv/build/probe-jajp --count 128 --report build/coverage-reference-report.json
+          python3 -B tools/audit_japanese_latin_coverage.py --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --openevv-probe reference-openevv/build/probe-jajp --count 128 --require-exact --report build/coverage-reference-report.json
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-latin-coverage-reference-aggregate
           path: build/coverage-reference-report.json
+          if-no-files-found: error
+          retention-days: 7
+  or-study:
+    name: Study independent o-r length hypotheses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudb0y/openevv
+          ref: 7ffd7549e985a46ac1dcb0264c95b9111cbde304
+          path: reference-openevv
+          persist-credentials: false
+      - name: Fetch pinned public linguistic inputs
+        run: |
+          mkdir -p build/inputs
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o build/inputs/neologd.csv.xz
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o build/inputs/naist.csv
+      - name: Build a separate, temporary OpenEVV probe
+        run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
+      - name: Compare o-r length hypotheses
+        run: |
+          python3 -B tools/audit_japanese_latin_or.py --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --openevv-probe reference-openevv/build/probe-jajp --count 128 --report build/or-reference-report.json
+      - name: Evaluate independent loanword vowels
+        run: |
+          python3 -B tools/generate_japanese_loanwords.py build/inputs/neologd.csv.xz build/inputs/cmudict.dict build/inputs/naist.csv --check
+          python3 -B tools/audit_japanese_cv_loanwords.py --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --openevv-probe reference-openevv/build/probe-jajp --report build/loanword-vowel-report.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-latin-or-reference-aggregate
+          path: build/or-reference-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-latin-loanword-vowel-aggregate
+          path: build/loanword-vowel-report.json
           if-no-files-found: error
           retention-days: 7

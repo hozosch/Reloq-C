@@ -20,7 +20,7 @@ int reloq_japanese_canonical_family_lookup(const unsigned char *word, size_t len
                                             size_t *written);
 
 /* Conservative plain consonant-vowel transliteration for a small lower-case
- * ASCII subset. The caller must exclude known words and user dictionaries. */
+ * ASCII subset. Callers must protect dictionaries, boundaries and contexts. */
 int reloq_japanese_simple_latin_cv(const unsigned char *word, size_t length,
                                     unsigned char *output, size_t capacity,
                                     size_t *written);

@@ -1353,8 +1353,8 @@ static int japanese_cv_known_infix(const unsigned char *word,size_t length)
     return 0;
 }
 
-/* Apply independently sourced canonical name families and a deliberately
- * narrow regular lower-case CV fallback for unknown ASCII words. The previous
+/* Apply independently sourced canonical name families and deliberately
+ * narrow regular lower-case Latin spelling rules. The previous
  * all-word kana layer changed the reference pronunciation and is not suitable
  * as a general replacement. Other Latin words temporarily use the existing
  * Japanese fallback, whose original-derived rule data still needs independent
@@ -1421,10 +1421,22 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
             if(status==1) {
                 unsigned char known[256];size_t known_n=0;
                 int extended=nasal_candidate;
+                int has_u=0,ambiguous=0;
+                for(size_t j=0;j<count;++j) {
+                    if(word[j]=='u')has_u=1;
+                    if(j+1<count&&word[j]=='o'&&word[j+1]=='r')ambiguous=1;
+                    if(j+2<count&&((word[j]=='a'&&word[j+1]=='t'&&word[j+2]=='o')||
+                                   (word[j]=='o'&&word[j+1]=='d'&&word[j+2]=='a')))ambiguous=1;
+                }
                 if(!nasal_candidate)
                     for(size_t j=0;j<count;j+=2)
                         if(strchr("sdtz",word[j])||word[j+1]=='u')extended=1;
-                if((!nasal_candidate&&reloq_japanese_us_word(word,count))||
+                /* Known words may use the regular CV candidate only when
+                 * its surrounding segments are independently protected.
+                 * Known u and ambiguous vowel contexts need more analysis. */
+                int known_cv=!nasal_candidate&&reloq_japanese_us_word(word,count);
+                if((known_cv&&(has_u||ambiguous||japanese_cv_known_prefix(word,count)||
+                               japanese_cv_known_infix(word,count)))||
                    reloq_japanese_latin_lookup(word,count,known,sizeof known,&known_n)!=0||
                    (extended&&japanese_cv_known_prefix(word,count))||
                    (nasal_candidate&&japanese_cv_known_infix(word,count)))

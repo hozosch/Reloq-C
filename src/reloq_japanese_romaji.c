@@ -211,12 +211,51 @@ int reloq_japanese_simple_latin_cv(const unsigned char *word,size_t length,
     out[used++]=']';out[used]=0;*written=used;return 1;
 }
 
+/* A single vowel plus final n, optionally preceded by a simple consonant.
+ * These mappings use ordinary loanword sounds; ambiguous f and w rows remain
+ * on the existing path. The short-u hypothesis is confined to this shape. */
+static int japanese_short_latin_nasal(const unsigned char *word,size_t length,
+                                      unsigned char *out,size_t capacity,size_t *written)
+{
+    if((length!=2&&length!=3)||word[length-1]!='n')return 0;
+    unsigned char c=length==2?0:word[0],v=word[length-2];
+    if(!v||(length==3&&!c))return 0;
+    /* o+n can be an abbreviation or have an irregular English vowel. */
+    if(v=='o')return 0;
+    const char *phone=NULL;char simple[3]={0,0,0};
+    if(!c) {
+        if(!strchr("aeiou",v))return 0;
+        simple[0]=v=='u'?'a':(char)v;phone=simple;
+    } else if(c=='c') {
+        switch(v) {
+        case 'a':phone="kya";break; case 'e':phone="se";break;
+        case 'i':phone="Si";break; case 'o':phone="ko";break;
+        case 'u':phone="ka";break; default:return 0;
+        }
+    } else if(c=='g') {
+        switch(v) {
+        case 'a':phone="gya";break; case 'o':phone="go";break;
+        case 'u':phone="ga";break; default:return 0;
+        }
+    } else if(strchr("bkmnprshlvdtz",c)) {
+        if(!strchr("aiou",v)||(strchr("dtz",c)&&v=='i'))return 0;
+        simple[0]=c=='l'?'r':c=='v'?'b':c=='s'&&v=='i'?'S':(char)c;
+        simple[1]=v=='u'?'a':(char)v;phone=simple;
+    } else return 0;
+    const size_t n=strlen(phone),needed=6+n;
+    if(capacity<=needed)return -1;
+    size_t at=0;out[at++]='`';out[at++]='[';out[at++]='.';out[at++]='1';
+    memcpy(out+at,phone,n);at+=n;out[at++]='N';out[at++]=']';out[at]=0;
+    *written=at;return 1;
+}
+
 int reloq_japanese_simple_latin_nasal(const unsigned char *word,size_t length,
                                       unsigned char *out,size_t capacity,size_t *written)
 {
     if(written)*written=0;
-    if(!word||!out||!written||length<4||length>12)return 0;
+    if(!word||!out||!written||length<2||length>12)return 0;
     if(word[0]=='n'&&word[1]=='o')return 0;
+    if(length<=3)return japanese_short_latin_nasal(word,length,out,capacity,written);
     /* English o followed by r can carry a different vowel length; the
      * generic short-o hypothesis does not resolve that context yet. */
     for(size_t j=0;j+1<length;++j)
@@ -233,7 +272,11 @@ int reloq_japanese_simple_latin_nasal(const unsigned char *word,size_t length,
         if(at<length&&word[at]=='n') {
             if(at+1<length&&word[at+1]=='n')return 0;
             if(at+1==length||!strchr("aio",word[at+1])) {
-                if(vowel=='i')return 0;
+                /* The English spelling i+nd frequently represents /aɪnd/;
+                 * keep both resulting morae in the phonetic annotation. */
+                if(vowel=='i'&&at+1<length&&word[at+1]=='d') {
+                    temp[used-1]='a';temp[used++]='.';temp[used++]='0';temp[used++]='i';
+                }
                 temp[used++]='N';++at;nasal=1;
             }
         }

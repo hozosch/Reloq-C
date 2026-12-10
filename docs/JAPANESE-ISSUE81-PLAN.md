@@ -38,9 +38,10 @@ The independently authored extension also handles `s`, `d`, `t` and `z`
 before `a` or `o`, and `si` as Japanese `shi`, following the BSD-licensed
 romaji mappings documented in `data/japanese_romaji/README.md`. It preserves
 the established first-mora accent for this deliberately limited pattern.
-Other vowels, initial `no`, ambiguous consonant combinations, full known words,
-protected dictionary entries, neighboring Latin and explicit controls retain
-the established path. For the newly added consonants, a known English or
+Other vowels, initial `no`, ambiguous consonant combinations, protected
+dictionary entries, neighboring Latin and explicit controls retain the
+established path. Known words can now use a more narrowly guarded subset as
+described below. For the newly added consonants, a known English or
 custom word at the start of a longer token also retains the old path because
 the old analyzer can recognize such a prefix separately. This is a partial
 replacement, not a general Latin or Japanese frontend.
@@ -72,7 +73,9 @@ source review and independently generated input, not a copied table. It is
 now enabled for the guarded pattern in the active frontend. It makes no claim
 about all English spelling or Japanese loanword accents. Other cases still use
 the previous frontend, including `u` next to newly supported consonants,
-`u` immediately before `b` or `n`, known words and protected contexts.
+`u` immediately before `b` or `n` in multi-unit sequences, known words and
+protected contexts. The separately studied short vowel-plus-n pattern below
+has its own bounded handling of `u`.
 
 On 6,000 seeded unfamiliar strings in three contexts, the candidate's
 phoneme groups matched the separately built post-kana-conversion ReLoq
@@ -133,7 +136,7 @@ romaji conventions. Unlike the earlier narrow paths, it can also handle
 known Latin words such as `panda` when general context and dictionary guards
 permit it. It excludes uppercase, explicit spelling, adjacent Latin text,
 user-dictionary entries, known prefixes or internal subwords, as well as
-uncertain `s`, `nn`, nasal `i` and `or` contexts. The new nasal path uses no
+uncertain multi-unit `s`, `nn` and `or` contexts. The nasal path uses no
 individual-word exception. Everything outside the guarded pattern retains the
 previous frontend, so this is not a complete replacement for the older Latin
 tables. Japanese characters themselves are not rewritten.
@@ -147,7 +150,7 @@ lowercase `koran` has a longer first `o` in that OpenEVV probe than in the
 accepted core. This discrepancy predated the new code; the general `or`
 guard keeps it on the old path while that class is investigated, rather than
 installing a word-specific patch or claiming full OpenEVV compatibility.
-The currently eligible source cohort has 127 keys because it also protects
+That initial eligible source cohort has 127 keys because it also protects
 known internal subwords and `or` contexts. These finite phoneme comparisons
 are neither proof for every input nor legal clearance.
 
@@ -177,6 +180,43 @@ interleaved Linux x64 timing check on this host, the median candidate phoneme
 analysis time did not increase for `panda`, a mixed Japanese sentence, or a
 short repeated paragraph. This is not a measurement of full audio latency or
 of the user's ARM Windows device.
+
+## Broader spelling coverage and retained ambiguities
+
+The regular CV path now admits known English words in the same source-defined
+pattern when independent prefix, internal-word, user-dictionary and context
+guards permit it. Known words containing `u`, `or`, `ato` or `oda` retain the
+previous path because those vowel contexts need separate analysis. This is a
+class-level guard rather than a list of special words. The prior unrestricted
+known-CV study covered 247 CMU spellings; 245 matched OpenEVV exactly in each
+of three contexts. The two differences were already present in the accepted
+ReLoq core: OpenEVV's Latin readings of `potato` and `soda` use different
+vowel sounds. The general guards exclude both and seven further source keys;
+they do not yet correct those older discrepancies.
+
+The nasal candidate now also permits an `i` before a nasal, including the
+common English spelling pattern `ind` as two morae. It additionally handles a
+guarded set of short vowel-plus-final-n spellings, using documented romaji and
+loanword mappings. The short `o`-plus-n class is entirely excluded: the
+direct OpenEVV study found existing differences for `mon` and `son`, including
+an abbreviation expansion. Ambiguous consonants and unsupported contexts
+remain on the old path. A seeded independent sample of 10,000 unfamiliar
+nasal-i strings and 41 independently sourced spellings matched the previously
+accepted core in each of the three contexts. In the initial direct OpenEVV
+check, 128 such synthetic inputs and those 41 spellings also matched in all
+three contexts. Before the short-o guard, 55 of 57 short patterns matched in
+each context; the general guard excludes all 14 short-o patterns rather than
+installing the two observed differences as word-specific exceptions.
+
+`tools/audit_japanese_latin_coverage.py` reproduces the source-defined guarded
+cohorts and the comparisons; the current source cohort contains 238 known CV
+spellings, 41 longer nasal-i spellings, and 43 short nasal spellings. Counts
+are neither usage-frequency estimates nor proof of universal audio parity.
+`tools/audit_japanese_latin_or.py` separately investigates long and short
+o+r hypotheses without selecting them for runtime. The optional
+`tools/audit_japanese_cv_loanwords.py` evaluates source-provided loanword
+readings with compatible syllable shapes; it remains a research experiment
+and does not automatically override the spelling rules.
 
 ## Inventory: work still required
 
