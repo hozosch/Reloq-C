@@ -14,6 +14,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'nvda'),str(ROOT/'tools'),str(ROOT/'tests')]
 from _reloq_eci_direct import DirectEciEngine,PROCESS_TAGS
 from compare_japanese_openevv import extract
+from independent_latin_mora import arpabet_candidate
 import test_independent_japanese_latin as latin
 
 
@@ -37,12 +38,16 @@ def main():
                                 ('windows','canonical_family'),('Windows','canonical_family')):
                 _, rows=latin.find(lib,index,word)
                 candidates={r[3] for r in rows if r[0]==source and r[2]=='RELOQ_PHONES'}
+                english={value for r in rows if r[0]=='cmudict'
+                         for value in (arpabet_candidate(r[3]),) if value}
                 assert candidates, (word,source)
+                assert english, (word,'cmudict')
                 for prefix,suffix in (('',''),('','の音です。'),('','を使います。')):
                     reference=extract(core._phonemes_for_probe(prefix+word+suffix))
-                    matches=[c for c in candidates if extract(core._phonemes_for_probe(prefix+c+suffix))==reference]
-                    assert reference and matches, (word,source,suffix,reference,candidates)
-                    count+=1
+                    for kind, choices in ((source,candidates),('cmudict_general',english)):
+                        matches=[c for c in choices if extract(core._phonemes_for_probe(prefix+c+suffix))==reference]
+                        assert reference and matches, (word,kind,suffix,reference,choices)
+                        count+=1
         finally:core.close()
         print(f'{count} he/window(s) phoneme comparisons passed, including Japanese particles')
 

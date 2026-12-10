@@ -215,10 +215,10 @@ The native reader was checked with 3,500 independently sampled original
 source rows and 10,000 generated inputs under address/undefined-behavior
 sanitizers. Mixed Japanese/Latin tests preserve the source spans and the
 particles `の` and `を`. Against the separately supplied Japanese core,
-18 chosen phoneme comparisons for case variants of `he`, `window` and
+36 chosen phoneme comparisons for case variants of `he`, `window` and
 `windows`, alone and next to particles, matched the relevant unselected
-source-derived phone candidate. This is a finite phoneme-level check, not an
-audible test or proof of general equivalence.
+source-derived and English-only phone candidates. This is a finite
+phoneme-level check, not an audible test or proof of general equivalence.
 
 The exploratory `tools/audit_independent_latin_candidates.py` tries each
 supported source candidate in the old Japanese engine and compares its ECI
@@ -235,6 +235,26 @@ projection of `windows` retains an extra mora, while the independent canonical
 family candidate preserves the accepted form. These results rule out enabling
 the generic candidate path wholesale; they do not justify adding isolated
 reference-derived dictionary corrections.
+
+For words with CMUdict pronunciations but no source Japanese reading,
+`tools/independent_latin_mora.py` also explores an English-only candidate.
+Its conservative phonotactic approximation inserts vowels in consonant
+clusters and uses source stress, without consulting the reference engine.
+For background, the [Phonetic Society of Japan's description of loanword
+epenthesis](https://www.jstage.jst.go.jp/article/onseikenkyu/19/1/19_KJ00010049463/_pdf)
+describes the usual vowel choices, while a [loanword accent corpus
+study](https://www.cambridge.org/core/journals/phonology/article/probabilistic-model-of-loanword-accentuation-in-japanese/5D36CF24987326E35054BE795B99F3D0)
+shows why English stress alone does not determine Japanese pitch accent.
+This separate helper is Python research code, is not compiled into the
+candidate index or the speech engine, and deliberately refuses unsupported
+sounds. On 128 seeded CMUdict spellings, it produced candidates for 84 and at
+least one matched the development core's phoneme groups exactly for 11, or 16
+after ignoring accent marks; all candidate families combined matched for 14.
+Most differences in this sample therefore remain even when accent marks are
+disregarded. These are diagnostic
+counts over synthetic samples, not frequency-weighted estimates. `he` and the
+accepted `window`/`windows` forms happen to match, but many ordinary words do
+not. A contextual, independently implemented general path remains necessary.
 
 The development comparison used the post-kana-conversion source based on the
 accepted `dev82` tree; the CI phoneme test separately builds `dev82` itself.
