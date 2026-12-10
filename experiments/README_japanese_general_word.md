@@ -1,0 +1,64 @@
+# Independent general Latin word experiment
+
+The aim is a replacement for the existing Japanese frontend's general
+English-spelling-to-word path, not a list of individual corrections. The
+experiment uses an MIT-licensed CMUdict-trained letter-context model for
+spellings absent from a compact, separately compiled CMUdict index; the C
+word generator then applies its own Japanese phonotactic approximations. The
+model and its training source are documented in
+[`data/japanese_latin_g2p/README.md`](../data/japanese_latin_g2p/README.md).
+All CMUdict variants are retained; selection currently uses the first variant.
+The model may produce no phones for some strings, for which a romaji fallback
+is available. A separately implemented, source-based canonical family retains
+the project-specific Windows/window case-insensitive behavior.
+
+This work is **not wired into ReLoq's active Japanese frontend**. The output is
+an experimental phonetic annotation or kana candidate, not an integrated
+sentence. Acronyms, user dictionary priority, phrase boundaries, adjacent
+particles and accents in context must be handled at the analyzer interface.
+The existing Japanese linguistic data and synthesis remain separate work for
+issue 81. Matching outputs or using an independently licensed model does not
+by itself establish that the complete product is freely redistributable or
+that this approach has undergone legal review.
+
+## Reproduction
+
+Fetch CMUdict at the exact revision in `data/japanese_latin_g2p/README.md`,
+then compile both data files and run the portable C checks, for example:
+
+```sh
+python3 -B tools/generate_japanese_latin_oov.py build/oov.bin
+python3 -B tools/generate_japanese_latin_cmu.py cmudict.dict build/cmu.bin
+cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude -Iexperiments \
+  tests/test_independent_japanese_general.c \
+  experiments/independent_japanese_{word,general,oov,cmu}.c \
+  src/reloq_japanese_romaji.c -o build/test-japanese-word
+build/test-japanese-word build/cmu.bin build/oov.bin
+```
+
+The index is about 1.8 MB and the general letter-context model is about 0.35
+MB before compression. `tests/test_independent_japanese_cmu.py` verifies all
+source entries and variants and the binary format. `tests/test_independent_japanese_oov.py`
+compares portable C prediction to the upstream model specification. The C
+test covers the full English phone inventory, buffer sizes and 10,000 seeded
+spellings. The dedicated workflow additionally tests Linux ARM64, Windows x64,
+Android ARM64 compilation and three mixed-text contexts using separate probes.
+These checks validate implementation behavior, not auditory equivalence.
+
+## Evaluation and current limitation
+
+On one deterministic, non-frequency-weighted sample of 512 CMUdict words and
+256 generated unfamiliar spellings, the spelling-aware compact-vowel mode
+produced nonempty candidates for every word. When fed through the accepted
+ReLoq Japanese engine as separate phonetic annotations, 115/512 known words
+and 15/256 generated spellings matched the entire captured phoneme output in
+the standalone context. These are aggregate measurements against the existing
+ReLoq baseline, **not** an OpenEVV parity claim or an NVDA listening test. The
+numbers include pitch-accent markers, and do not assess the frontend integration
+or pronunciation prevalence. This sample informed further general-rule
+experiments, so it is not an unbiased held-out estimate of their final quality.
+
+The gap remains far too large to activate the candidate generally. The
+current frontend is left unchanged while the spelling-to-sound and accent
+rules are improved and compared independently against OpenEVV. The closed
+syllable stop option is a test hypothesis, not a selected production rule.

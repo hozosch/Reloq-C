@@ -1,0 +1,171 @@
+name: Japanese general Latin word research
+on:
+  push:
+    branches: ['codex/japanese-general-g2p-20261210']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: Generate and verify independent word sources (Linux x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch pinned CMUdict source
+        run: |
+          mkdir -p build/compiled
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/compiled/cmudict.dict
+      - name: Generate compact source data
+        run: |
+          python3 -B tools/generate_japanese_latin_oov.py build/compiled/oov.bin
+          python3 -B tools/generate_japanese_latin_cmu.py build/compiled/cmudict.dict build/compiled/cmu.bin
+          python3 -B tools/generate_japanese_latin_oov.py build/compiled/oov.bin --check
+          python3 -B tools/generate_japanese_latin_cmu.py build/compiled/cmudict.dict build/compiled/cmu.bin --check
+          cp NOTICE build/compiled/NOTICE
+      - name: Compile and check the C reader and word generator
+        run: |
+          files="experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments $files -o build/compiled/libjapanese-word.so
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Iexperiments tests/test_independent_japanese_general.c $files -o build/test-japanese-word
+          ASAN_OPTIONS=detect_leaks=0 build/test-japanese-word build/compiled/cmu.bin build/compiled/oov.bin
+          python3 -B tests/test_independent_japanese_oov.py --library build/compiled/libjapanese-word.so --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
+          python3 -B tests/test_independent_japanese_cmu.py --library build/compiled/libjapanese-word.so --model build/compiled/oov.bin --index build/compiled/cmu.bin --cmudict build/compiled/cmudict.dict
+      - name: Compare with the accepted native frontend
+        run: |
+          make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+          python3 -B tools/audit_independent_general_latin.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --reference eci/libreloq_eci.so --count 128 --report build/compiled/reloq-comparison.json > /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-general-word-source-data
+          path: build/compiled/
+          if-no-files-found: error
+          retention-days: 7
+  linux-arm64:
+    name: Verify the independent C code (Linux ARM64)
+    needs: linux
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-general-word-source-data
+          path: build/compiled
+      - name: Run native ARM64 tests
+        run: |
+          files="experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments $files -o build/libjapanese-word.so
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude -Iexperiments tests/test_independent_japanese_general.c $files -o build/test-japanese-word
+          build/test-japanese-word build/compiled/cmu.bin build/compiled/oov.bin
+          python3 -B tests/test_independent_japanese_oov.py --library build/libjapanese-word.so --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
+          python3 -B tests/test_independent_japanese_cmu.py --library build/libjapanese-word.so --model build/compiled/oov.bin --index build/compiled/cmu.bin --cmudict build/compiled/cmudict.dict
+  windows-build:
+    name: Build independent word code (Windows x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Windows cross-compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Compile the candidate API and tests
+        run: |
+          mkdir -p build
+          files="experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc -Iinclude -Iexperiments $files -Wl,--export-all-symbols -o build/japanese-word.dll
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iinclude -Iexperiments tests/test_independent_japanese_general.c $files -o build/test-japanese-word.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-general-word-windows-tests
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    name: Test independent word code (Windows x64)
+    needs: [linux, windows-build]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-general-word-source-data
+          path: build/compiled
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-general-word-windows-tests
+          path: build
+      - name: Run native Windows checks
+        shell: pwsh
+        run: |
+          & build/test-japanese-word.exe build/compiled/cmu.bin build/compiled/oov.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese general word test failed' }
+          python -B tests/test_independent_japanese_oov.py --library build/japanese-word.dll --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese OOV test failed' }
+          python -B tests/test_independent_japanese_cmu.py --library build/japanese-word.dll --model build/compiled/oov.bin --index build/compiled/cmu.bin --cmudict build/compiled/cmudict.dict
+          if ($LASTEXITCODE -ne 0) { throw 'Japanese CMUdict test failed' }
+  android-build:
+    name: Compile independent word code (Android ARM64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Compile with Android NDK
+        run: |
+          sdkmanager 'ndk;30.0.16248370'
+          cc="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          "$cc" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{word,general,oov,cmu}.c src/reloq_japanese_romaji.c -Wl,--no-undefined -o /tmp/libjapanese-word-research.so
+  openevv:
+    name: Compare the independent candidate with OpenEVV
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudb0y/openevv
+          ref: 7ffd7549e985a46ac1dcb0264c95b9111cbde304
+          path: reference-openevv
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-general-word-source-data
+          path: build/compiled
+      - name: Build the temporary OpenEVV probe
+        run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
+      - name: Measure source-defined cases in three contexts
+        run: |
+          python3 -B tools/audit_independent_general_latin.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 32 --report build/openevv-comparison.json > /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-general-word-openevv-comparison
+          path: build/openevv-comparison.json
+          if-no-files-found: error
+          retention-days: 7
