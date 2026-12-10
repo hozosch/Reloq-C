@@ -33,7 +33,8 @@ MODES = {'source': 0, 'spelling_schwa': 1, 'spelling_first': 3,
          'orthographic_compact': 21, 'orthographic_antepenultimate': 25,
          'orthographic_compact_antepenultimate': 29,
          'closed_stops': 53, 'closed_stops_first': 51,
-         'closed_stops_antepenultimate': 61}
+         'closed_stops_antepenultimate': 61,
+         'postvocalic_r': 85, 'postvocalic_r_and_closed_stops': 117}
 HIGHLIGHTS = ('he', 'windows', 'window', 'NVDA', 'hello', 'computer', 'google',
               'english', 'screenreader', 'potato', 'soda', 'son', 'koran',
               'speech', 'apple', 'bromiscar', 'kodexique', 'platabonga')
@@ -73,10 +74,13 @@ class Candidate:
         return output.value.decode('utf8'), source.value, kind.value
 
 
-def sample(cmu, count):
+def sample(cmu, count, seed=SEED, excluded=None):
     english = english_words(cmu)
-    rng = random.Random(SEED)
-    population = sorted(w for w in english if 3 <= len(w) <= 16)
+    rng = random.Random(seed)
+    excluded = excluded or {}
+    excluded_known = set(excluded.get('known', ()))
+    excluded_unfamiliar = set(excluded.get('unfamiliar', ()))
+    population = sorted(w for w in english if 3 <= len(w) <= 16 and w not in excluded_known)
     if count > len(population):
         raise ValueError('Sample exceeds the independent source population')
     known = sorted(rng.sample(population, count))
@@ -89,7 +93,7 @@ def sample(cmu, count):
     while len(novel) < max(1, count // 2):
         word = ''.join(rng.choice(onset) + rng.choice(nuclei) + rng.choice(coda)
                        for _ in range(rng.choice((2, 3, 4))))
-        if word not in english and 3 <= len(word) <= 32:
+        if word not in english and word not in excluded_unfamiliar and 3 <= len(word) <= 32:
             novel.add(word)
     return {'known': known, 'unfamiliar': sorted(novel), 'highlights': list(HIGHLIGHTS)}
 
@@ -132,15 +136,23 @@ def main():
     p.add_argument('--reference', type=Path)
     p.add_argument('--openevv-probe', type=Path)
     p.add_argument('--count', type=int, default=128)
+    p.add_argument('--seed', type=int, default=SEED)
+    p.add_argument('--exclude-seed', type=int,
+                   help='Exclude known and unfamiliar words from this earlier sample seed')
+    p.add_argument('--exclude-count', type=int, default=512,
+                   help='Size of the earlier known-word sample to exclude')
     p.add_argument('--report', type=Path)
     args = p.parse_args()
     if not args.reference and not args.openevv_probe:
         p.error('Supply at least one separate reference')
-    if not 1 <= args.count <= 10000:
+    if not 1 <= args.count <= 10000 or not 1 <= args.exclude_count <= 10000:
         p.error('Invalid sample count')
     predictor = Candidate(args.library, args.index, args.model)
-    sets = sample(args.cmudict, args.count)
-    report = {'seed': SEED, 'inputs': {k: len(v) for k, v in sets.items()},
+    excluded = sample(args.cmudict, args.exclude_count, args.exclude_seed) if args.exclude_seed is not None else None
+    sets = sample(args.cmudict, args.count, args.seed, excluded)
+    report = {'seed': args.seed, 'excluded_seed': args.exclude_seed,
+              'excluded_count': args.exclude_count if excluded else None,
+              'inputs': {k: len(v) for k, v in sets.items()},
               'index_sha256': INDEX_SHA256, 'model_sha256': OOV_SHA256,
               'candidate_coverage': {}, 'reference': {}, 'openevv': {},
               'limitations': 'Source-defined samples are not frequency-weighted; annotations do not exercise sentence-planning integration.'}

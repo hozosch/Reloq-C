@@ -57,6 +57,14 @@ static int column(char c)
 { static const char order[]="aiueo";const char *p=c?strchr(order,c):NULL;return p?(int)(p-order):-1; }
 static int match(const char *start,size_t n,const char *name)
 { return strlen(name)==n&&!memcmp(start,name,n); }
+static int ends_with(const char *word,size_t length,const char *suffix)
+{
+    size_t n=strlen(suffix);
+    if(n>length)return 0;
+    for(size_t i=0;i<n;++i)
+        if(lower((unsigned char)word[length-n+i])!=(unsigned char)suffix[i])return 0;
+    return 1;
+}
 
 static int parse(const char *input,size_t length,Token *out,size_t *count)
 {
@@ -138,7 +146,7 @@ int rjp_arpabet_to_japanese(const char *spelling,size_t spelling_length,
     if(!written)return 0;
     *written=0;
     if(!spelling||!spelling_length||!arpa||!arpa_length||arpa_length>MAX_ARPA_BYTES||
-       !output||(flags&~63u)||((flags&RJP_GENERAL_FIRST_ACCENT)&&
+       !output||(flags&~127u)||((flags&RJP_GENERAL_FIRST_ACCENT)&&
                               (flags&RJP_GENERAL_ANTEPENULTIMATE_ACCENT)))return 0;
     for(size_t i=0;i<spelling_length;++i) {
         unsigned char c=(unsigned char)spelling[i];
@@ -157,6 +165,16 @@ int rjp_arpabet_to_japanese(const char *spelling,size_t spelling_length,
         Token current=tokens[i];const Consonant *row=NULL;int palatal=0;
         if(current.consonant>=0) {
             row=&consonants[current.consonant];
+            if((flags&RJP_GENERAL_POSTVOCALIC_R)&&!strcmp(row->name,"R")&&i&&nmora&&
+               tokens[i-1].vowel>=0&&(i+1==ntokens||tokens[i+1].consonant>=0)) {
+                const char *before=vowels[tokens[i-1].vowel].name;
+                char *last=mora[nmora-1].phone;size_t len=strlen(last);
+                if(len&&(!strcmp(before,"AA")||!strcmp(before,"AO"))) {
+                    char c=last[len-1];
+                    if(c=='a'||c=='o')last[len-1]=(char)(c-('a'-'A'));
+                    if(c=='a'||c=='o'||c=='A'||c=='O'){++i;continue;}
+                }
+            }
             if((flags&RJP_GENERAL_ORTHOGRAPHIC_RULES)&&!strcmp(row->name,"T")&&
                i+2==ntokens&&tokens[i+1].consonant>=0&&
                !strcmp(consonants[tokens[i+1].consonant].name,"S")&&spelling_length>=2&&
@@ -230,6 +248,13 @@ int rjp_arpabet_to_japanese(const char *spelling,size_t spelling_length,
         if((flags&RJP_GENERAL_SCHWA_FROM_SPELLING)&&!strcmp(v->name,"AH")&&
            current.stress==0&&letter&&column((char)letter)>=0)base=(char)letter;
         if(flags&RJP_GENERAL_ORTHOGRAPHIC_RULES) {
+            if(row&&(!strcmp(row->name,"SH")||!strcmp(row->name,"ZH"))&&
+               !strcmp(v->name,"AH")&&i<ntokens&&tokens[i].consonant>=0&&
+               !strcmp(consonants[tokens[i].consonant].name,"N")&&
+               (ends_with(spelling,spelling_length,"tion")||
+                ends_with(spelling,spelling_length,"tions")||
+                ends_with(spelling,spelling_length,"sion")||
+                ends_with(spelling,spelling_length,"sions")))base='o';
             if(!strcmp(v->name,"IY")&&letter=='i')tail=0;
             if(!strcmp(v->name,"AE")&&letter=='a'&&vowel_position>0&&row&&
                ((!strcmp(row->name,"K")&&lower((unsigned char)spelling[vowel_position-1])=='c')||

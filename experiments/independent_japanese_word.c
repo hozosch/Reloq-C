@@ -36,7 +36,7 @@ int rjp_independent_latin_word(const RjpCmuIndex *index,const RjpOovModel *model
 {
     if(!written||!source||!kind)return 0;
     *written=0;*source=RJP_WORD_NONE;*kind=0;
-    if(!word||!length||!output||(flags&~63u)||
+    if(!word||!length||!output||(flags&~127u)||
        ((flags&RJP_GENERAL_FIRST_ACCENT)&&(flags&RJP_GENERAL_ANTEPENULTIMATE_ACCENT)))return 0;
     size_t n=0;
     unsigned char canonical[256];

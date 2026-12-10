@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  linux:
+  source:
     name: Generate and verify independent word sources (Linux x64)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -33,19 +33,39 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0 build/test-japanese-word build/compiled/cmu.bin build/compiled/oov.bin
           python3 -B tests/test_independent_japanese_oov.py --library build/compiled/libjapanese-word.so --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
           python3 -B tests/test_independent_japanese_cmu.py --library build/compiled/libjapanese-word.so --model build/compiled/oov.bin --index build/compiled/cmu.bin --cmudict build/compiled/cmudict.dict
-      - name: Compare with the accepted native frontend
-        run: |
-          make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
-          python3 -B tools/audit_independent_general_latin.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --reference eci/libreloq_eci.so --count 128 --report build/compiled/reloq-comparison.json > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-general-word-source-data
           path: build/compiled/
           if-no-files-found: error
           retention-days: 7
+  accepted-reference:
+    name: Compare against the accepted ReLoq frontend (Linux x64)
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-general-word-source-data
+          path: build/compiled
+      - name: Compare with the accepted native frontend
+        run: |
+          make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+          python3 -B tests/test_independent_general_latin_context.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --reference eci/libreloq_eci.so
+          python3 -B tools/audit_independent_general_latin.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --reference eci/libreloq_eci.so --count 128 --report build/reloq-comparison.json > /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-general-word-reloq-comparison
+          path: build/reloq-comparison.json
+          if-no-files-found: error
+          retention-days: 7
   linux-arm64:
     name: Verify the independent C code (Linux ARM64)
-    needs: linux
+    needs: source
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     steps:
@@ -90,7 +110,7 @@ jobs:
           retention-days: 7
   windows:
     name: Test independent word code (Windows x64)
-    needs: [linux, windows-build]
+    needs: [source, windows-build]
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
@@ -141,7 +161,7 @@ jobs:
           "$cc" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{word,general,oov,cmu}.c src/reloq_japanese_romaji.c -Wl,--no-undefined -o /tmp/libjapanese-word-research.so
   openevv:
     name: Compare the independent candidate with OpenEVV
-    needs: linux
+    needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -162,7 +182,7 @@ jobs:
         run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
       - name: Measure source-defined cases in three contexts
         run: |
-          python3 -B tools/audit_independent_general_latin.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 32 --report build/openevv-comparison.json > /dev/null
+          python3 -B tools/audit_independent_general_latin.py --library build/compiled/libjapanese-word.so --index build/compiled/cmu.bin --model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 32 --seed 81161211 --exclude-seed 81161210 --exclude-count 512 --report build/openevv-comparison.json > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-general-word-openevv-comparison

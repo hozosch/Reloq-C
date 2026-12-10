@@ -67,7 +67,7 @@ int main(int argc,char **argv)
         for(size_t j=0;j<sizeof vowel/sizeof *vowel;++j) {
             int len=snprintf(arpa,sizeof arpa,"%s %s",consonant[i],vowel[j]);
             assert(len>0&&(size_t)len<sizeof arpa);
-            for(unsigned flags=0;flags<64;++flags) {
+            for(unsigned flags=0;flags<128;++flags) {
                 if((flags&RJP_GENERAL_FIRST_ACCENT)&&(flags&RJP_GENERAL_ANTEPENULTIMATE_ACCENT))continue;
                 assert(rjp_arpabet_to_japanese("test",4,arpa,(size_t)len,flags,output,sizeof output,&n)==1);
                 assert(n==strlen(output)&&n>4&&output[0]=='`'&&output[n-1]==']');
@@ -84,6 +84,7 @@ int main(int argc,char **argv)
         static const struct { const char *word,*arpa,*expected; } cases[]={
             {"computer","K AH0 M P Y UW1 T ER0","`[.0koN.1pyU.0tA]"},
             {"apple","AE1 P AH0 L","`[.1a.0pu.0ru]"},
+            {"action","AE1 K SH AH0 N","`[.1a.0ku.0SoN]"},
             {"can","K AE1 N","`[.1kyaN]"},
             {"king","K IH1 NG","`[.1kiN.0gu]"},
             {"cats","K AE1 T S","`[.1kya.0'ts'u]"}
@@ -93,6 +94,18 @@ int main(int argc,char **argv)
                 strlen(cases[i].arpa),RJP_GENERAL_SCHWA_FROM_SPELLING|
                 RJP_GENERAL_COMPACT_VOWELS|RJP_GENERAL_ORTHOGRAPHIC_RULES,
                 output,sizeof output,&n)==1);
+            assert(!strcmp(output,cases[i].expected));
+        }
+    }
+    {
+        static const struct { const char *word,*arpa,*expected; } cases[]={
+            {"car","K AA1 R","`[.1kA]"},
+            {"corn","K AO1 R N","`[.1kON]"},
+            {"carat","K AE1 R AH0 T","`[.1ka.0ra.0to]"}
+        };
+        for(size_t i=0;i<sizeof cases/sizeof *cases;++i) {
+            assert(rjp_arpabet_to_japanese(cases[i].word,strlen(cases[i].word),cases[i].arpa,
+                strlen(cases[i].arpa),RJP_GENERAL_POSTVOCALIC_R,output,sizeof output,&n)==1);
             assert(!strcmp(output,cases[i].expected));
         }
     }

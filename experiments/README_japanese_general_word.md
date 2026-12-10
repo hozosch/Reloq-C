@@ -49,14 +49,20 @@ These checks validate implementation behavior, not auditory equivalence.
 
 On one deterministic, non-frequency-weighted sample of 512 CMUdict words and
 256 generated unfamiliar spellings, the spelling-aware compact-vowel mode
-produced nonempty candidates for every word. When fed through the accepted
-ReLoq Japanese engine as separate phonetic annotations, 115/512 known words
-and 15/256 generated spellings matched the entire captured phoneme output in
+with the postvocalic-r hypothesis produced nonempty candidates for every
+word. When fed through the accepted
+ReLoq Japanese engine as separate phonetic annotations, 129/512 known words
+and 18/256 generated spellings matched the entire captured phoneme output in
 the standalone context. These are aggregate measurements against the existing
 ReLoq baseline, **not** an OpenEVV parity claim or an NVDA listening test. The
 numbers include pitch-accent markers, and do not assess the frontend integration
 or pronunciation prevalence. This sample informed further general-rule
 experiments, so it is not an unbiased held-out estimate of their final quality.
+For a second, disjoint sample of 512 known words and 256 unfamiliar spellings,
+the same mode matched 112 and 11 respectively. Those words were excluded from
+the first sample, although some may have appeared in earlier exploratory
+comparisons; this is not a strictly untouched validation set. The separate
+OpenEVV workflow uses another sample excluding the first development set.
 
 The gap remains far too large to activate the candidate generally. The
 current frontend is left unchanged while the spelling-to-sound and accent
