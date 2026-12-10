@@ -14,7 +14,6 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'nvda'),str(ROOT/'tools'),str(ROOT/'tests')]
 from _reloq_eci_direct import DirectEciEngine,PROCESS_TAGS
 from compare_japanese_openevv import extract
-from independent_latin_mora import arpabet_candidate
 import test_independent_japanese_latin as latin
 
 
@@ -39,7 +38,7 @@ def main():
                 _, rows=latin.find(lib,index,word)
                 candidates={r[3] for r in rows if r[0]==source and r[2]=='RELOQ_PHONES'}
                 english={value for r in rows if r[0]=='cmudict'
-                         for value in (arpabet_candidate(r[3]),) if value}
+                         for value in (latin.native_arpabet(lib,r[3]),) if value}
                 assert candidates, (word,source)
                 assert english, (word,'cmudict')
                 for prefix,suffix in (('',''),('','の音です。'),('','を使います。')):

@@ -45,4 +45,11 @@ int rjp_latin_candidate(const RjpLatinIndex *index, RjpLatinMatch match,
 int rjp_latin_romaji_candidate(const char *word, size_t length,
                                char *output, size_t capacity, size_t *written);
 
+/* Optional phonotactic approximation from one CMUdict ARPAbet variant.
+ * Returns 1 = produced, 0 = unsupported or ambiguous input, -1 = short
+ * output buffer. On failure output is untouched; written reports the required
+ * length for -1. This is a candidate, not an accepted speech path. */
+int rjp_latin_arpabet_candidate(const char *pronunciation, size_t length,
+                                char *output, size_t capacity, size_t *written);
+
 #endif

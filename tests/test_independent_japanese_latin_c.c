@@ -37,6 +37,14 @@ int main(int argc, char **argv)
     assert(!strcmp(output,"untouched") && written > 1);
     assert(!rjp_latin_find(&index,"windows!",8,&match));
     assert(!rjp_latin_find_token(&index,"test",4,NULL,&match));
+    {
+        const char *arpa="W IH1 N D OW0 Z";
+        assert(rjp_latin_arpabet_candidate(arpa,strlen(arpa),output,sizeof output,&written) == 1);
+        assert(!strcmp(output,"`[.0u.1iN.0dO.0zu]"));
+        strcpy(output,"untouched");
+        assert(rjp_latin_arpabet_candidate(arpa,strlen(arpa),output,1,&written) == -1);
+        assert(!strcmp(output,"untouched") && written > 1);
+    }
     for (unsigned trial = 0; trial < 10000; ++trial) {
         char word[65]; size_t length = 1u + next_random() % 64u;
         for (size_t i = 0; i < length; ++i) {
@@ -49,5 +57,21 @@ int main(int argc, char **argv)
         int result = rjp_latin_romaji_candidate(word,length,output,sizeof output,&written);
         assert(result == 0 || (result == 1 && written < sizeof output && strlen(output) == written));
     }
-    free(data); puts("10000 Latin lookup, case, and buffer cases passed"); return 0;
+    {
+        static const char *phones[] = {"HH", "IH0", "IY1", "W", "N", "D", "OW0", "Z", "SH", "AA1", "K", "R", "BAD9"};
+        for (unsigned trial=0; trial<10000; ++trial) {
+            char phrase[256]; size_t used=0; unsigned count=1u+next_random()%16u;
+            for (unsigned i=0; i<count; ++i) {
+                const char *phone=phones[next_random()%(sizeof phones/sizeof phones[0])];
+                size_t n=strlen(phone); assert(used+n+1<sizeof phrase);
+                if (i) phrase[used++]=' ';
+                memcpy(phrase+used,phone,n); used+=n;
+            }
+            strcpy(output,"untouched");
+            int result=rjp_latin_arpabet_candidate(phrase,used,output,sizeof output,&written);
+            assert((result==0 && !strcmp(output,"untouched") && !written) ||
+                   (result==1 && written<sizeof output && strlen(output)==written));
+        }
+    }
+    free(data); puts("10000 Latin lookup and 10000 ARPAbet buffer cases passed"); return 0;
 }

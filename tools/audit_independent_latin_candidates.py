@@ -22,7 +22,7 @@ sys.path[:0]=[str(ROOT/'nvda'),str(ROOT/'tests'),str(ROOT/'tools')]
 from _reloq_eci_direct import DirectEciEngine, PROCESS_TAGS
 from compare_japanese_openevv import extract, without_marks
 import test_independent_japanese_latin as latin
-from independent_latin_mora import candidates as projected_morae, arpabet_candidate
+from independent_latin_mora import candidates as projected_morae
 
 NEO_SHA = '471ae4ac077a7d5f5b40ac5c3d097cdf5d658a71b1cc042db5bdb176790ba2c5'
 CMU_SHA = '81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22'
@@ -89,7 +89,7 @@ def main():
                     projected=sorted({('cmu_neologd_alignment',value)
                                       for value, _, _ in projected_morae(entries)})
                     english_only=sorted({('cmu_only',value) for row in entries if row[0]=='cmudict'
-                                         for value in (arpabet_candidate(row[3]),) if value})
+                                         for value in (latin.native_arpabet(lib,row[3]),) if value})
                     stored = {row[3] for row in entries if row[0] == 'aligned_cmu_neologd'}
                     assert stored == {value for _, value in projected}, word
                     for context,(prefix,suffix) in CONTEXTS.items():

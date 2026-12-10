@@ -29,7 +29,7 @@ class Candidate(C.Structure):
 
 
 def compile_library(target):
-    names = ('lexicon','lattice','matrix','unknown','analyzer','latin')
+    names = ('lexicon','lattice','matrix','unknown','analyzer','latin','arpabet')
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-fPIC','-shared',
                     '-I'+str(ROOT/'include'), *[str(ROOT/'experiments'/f'independent_japanese_{n}.c') for n in names],
                     str(ROOT/'src/reloq_japanese_romaji.c'), '-o',str(target)], check=True)
@@ -42,6 +42,14 @@ def configure(lib):
     lib.rjp_latin_find_token.argtypes = [C.POINTER(LatinIndex), C.c_void_p, C.c_size_t, C.POINTER(jp.Token), C.POINTER(LatinMatch)]
     lib.rjp_latin_candidate.argtypes = [C.POINTER(LatinIndex), LatinMatch, C.c_uint32, C.POINTER(Candidate)]
     lib.rjp_latin_romaji_candidate.argtypes = [C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
+    lib.rjp_latin_arpabet_candidate.argtypes = [C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
+
+
+def native_arpabet(lib, pronunciation):
+    raw=pronunciation.encode('ascii'); output=C.create_string_buffer(4096); written=C.c_size_t()
+    status=lib.rjp_latin_arpabet_candidate(raw,len(raw),output,len(output),C.byref(written))
+    assert status in (0,1)
+    return output.value.decode('ascii') if status else None
 
 
 def find(lib, index, word):

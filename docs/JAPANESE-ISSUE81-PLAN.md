@@ -237,17 +237,22 @@ the generic candidate path wholesale; they do not justify adding isolated
 reference-derived dictionary corrections.
 
 For words with CMUdict pronunciations but no source Japanese reading,
-`tools/independent_latin_mora.py` also explores an English-only candidate.
-Its conservative phonotactic approximation inserts vowels in consonant
+`experiments/independent_japanese_arpabet.c` also generates an English-only
+candidate on demand. Its separately authored Python counterpart in
+`tools/independent_latin_mora.py` provides a portable comparison. The
+conservative phonotactic approximation inserts vowels in consonant
 clusters and uses source stress, without consulting the reference engine.
 For background, the [Phonetic Society of Japan's description of loanword
 epenthesis](https://www.jstage.jst.go.jp/article/onseikenkyu/19/1/19_KJ00010049463/_pdf)
 describes the usual vowel choices, while a [loanword accent corpus
 study](https://www.cambridge.org/core/journals/phonology/article/probabilistic-model-of-loanword-accentuation-in-japanese/5D36CF24987326E35054BE795B99F3D0)
 shows why English stress alone does not determine Japanese pitch accent.
-This separate helper is Python research code, is not compiled into the
-candidate index or the speech engine, and deliberately refuses unsupported
-sounds. On 128 seeded CMUdict spellings, it produced candidates for 84 and at
+Neither helper is connected to the speech engine. The C path accepts bounded
+ASCII ARPAbet input and deliberately refuses unsupported sounds or unclear
+primary stress. Its results were compared with the Python specification for
+all 125,834 eligible CMUdict variants: 82,299 produced a candidate in both,
+and the rest were rejected in both. Agreement verifies the port, not
+pronunciation quality. On 128 seeded CMUdict spellings, it produced candidates for 84 and at
 least one matched the development core's phoneme groups exactly for 11, or 16
 after ignoring accent marks; all candidate families combined matched for 14.
 Most differences in this sample therefore remain even when accent marks are
