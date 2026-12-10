@@ -151,6 +151,33 @@ The currently eligible source cohort has 127 keys because it also protects
 known internal subwords and `or` contexts. These finite phoneme comparisons
 are neither proof for every input nor legal clearance.
 
+On the guarded implementation, the separate OpenEVV probe matched all 127
+source-cohort spellings and 128 independently generated spellings in each of
+the three contexts (alone, before `の`, and before `を`), including accent
+marks. These are source-selected spelling keys, not all known words or a
+frequency-weighted measure of coverage. The current ReLoq core also matched
+the accepted core for 12,000 synthetic and 381 source-cohort phoneme checks,
+255 selected PCM comparisons, and the sampled Japanese, indices, pitch and
+caller dictionaries on Linux x64 and ARM64 and on Windows x64. The broader
+accepted-core corpus also matched for 2,665 phoneme and 450 selected PCM
+comparisons on both Linux architectures; Windows separately passed its CJK
+source-index checks. The Android ARM64 core compiled without a device test.
+All three desktop integration runs compared `he`, window-family spellings,
+spelling controls and protected dictionaries as well. A one-process runtime
+trace confirmed that
+the real input `panda` reached the new path, while Japanese-only input,
+uppercase, protected infixes and the excluded `or` class did not. This trace
+checks a few routes only and does not estimate overall coverage.
+
+The broad independent candidate proposal was also compared directly with
+OpenEVV. In two small, separate samples of 32 source-agreement keys, only 21
+and 18 matched including accent in each context. Therefore that proposal
+remains an experiment and is not selected by the runtime. In a separate
+interleaved Linux x64 timing check on this host, the median candidate phoneme
+analysis time did not increase for `panda`, a mixed Japanese sentence, or a
+short repeated paragraph. This is not a measurement of full audio latency or
+of the user's ARM Windows device.
+
 ## Inventory: work still required
 
 * The active Japanese fallback in `dictsearch.c` uses English-to-romaji and
