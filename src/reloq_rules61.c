@@ -1338,6 +1338,21 @@ static int japanese_cv_known_prefix(const unsigned char *word,size_t length)
     return 0;
 }
 
+/* Protect independent known words embedded after a meaningful prefix. The
+ * legacy analyzer may segment those separately inside an unfamiliar token. */
+static int japanese_cv_known_infix(const unsigned char *word,size_t length)
+{
+    unsigned char reading[256];size_t written=0;
+    for(size_t begin=2;begin+4<=length;++begin) {
+        for(size_t end=begin+4;end<=length;++end) {
+            if(reloq_japanese_us_word(word+begin,end-begin)||
+               reloq_japanese_latin_lookup(word+begin,end-begin,reading,sizeof reading,&written)!=0)
+                return 1;
+        }
+    }
+    return 0;
+}
+
 /* Apply independently sourced canonical name families and a deliberately
  * narrow regular lower-case CV fallback for unknown ASCII words. The previous
  * all-word kana layer changed the reference pronunciation and is not suitable
@@ -1397,15 +1412,22 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
         size_t written=0;
         int status=reloq_japanese_canonical_family_lookup(word,count,reading,reading_capacity,&written);
         if(status==0&&allow_simple_cv&&end-i==count&&japanese_cv_context_safe(a,n,i,end)) {
+            int nasal_candidate=0;
             status=reloq_japanese_simple_latin_cv(word,count,reading,reading_capacity,&written);
+            if(status==0) {
+                status=reloq_japanese_simple_latin_nasal(word,count,reading,reading_capacity,&written);
+                nasal_candidate=status==1;
+            }
             if(status==1) {
                 unsigned char known[256];size_t known_n=0;
-                int extended=0;
-                for(size_t j=0;j<count;j+=2)
-                    if(strchr("sdtz",word[j])||word[j+1]=='u')extended=1;
-                if(reloq_japanese_us_word(word,count)||
+                int extended=nasal_candidate;
+                if(!nasal_candidate)
+                    for(size_t j=0;j<count;j+=2)
+                        if(strchr("sdtz",word[j])||word[j+1]=='u')extended=1;
+                if((!nasal_candidate&&reloq_japanese_us_word(word,count))||
                    reloq_japanese_latin_lookup(word,count,known,sizeof known,&known_n)!=0||
-                   (extended&&japanese_cv_known_prefix(word,count)))
+                   (extended&&japanese_cv_known_prefix(word,count))||
+                   (nasal_candidate&&japanese_cv_known_infix(word,count)))
                     status=0;
             }
         }

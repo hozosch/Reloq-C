@@ -108,6 +108,49 @@ with `tools/audit_japanese_orthographic_u.py --known` and a separately built
 reference core. A separately built OpenEVV probe also scored 21 of 22 in each
 context; that aggregate alone does not establish which spelling differed.
 
+## Broader Latin spelling study and nasal path
+
+The requested reference for Latin remains OpenEVV, while pure Japanese keeps
+the previously accepted ReLoq/Eloquence-style output. The `u` rule above is
+only a narrow spelling rule for some unfamiliar Latin input: for example,
+the hypothetical `kamupaki` is proposed as `kamapaki` in that pattern. It is
+not a rule for Japanese `う` or for every written English `u`.
+
+A broader comparison used the independently compiled CMUdict/NEologd/NAIST and
+nvdajp candidate index. Of 5,287 source keys with aligned candidates, 1,681
+had one supported CMU-only candidate that agreed with one projected candidate.
+On two separate deterministic samples of 600 keys from that cohort, only
+305 and 323 respectively matched the previously accepted core exactly; 359
+and 387 matched after ignoring accent marks. The cohorts are not frequency
+weighted, unsupported source alternatives are ignored, and phoneme groups do
+not establish audible equivalence. This rules out simply enabling the general
+source-candidate path. `tools/audit_japanese_latin_consensus.py` reproduces
+the aggregate without turning reference output into production data.
+
+The next separately authored candidate handles a restricted sequence of
+Latin consonant-vowel units with a nasal `n`, following independently sourced
+romaji conventions. Unlike the earlier narrow paths, it can also handle
+known Latin words such as `panda` when general context and dictionary guards
+permit it. It excludes uppercase, explicit spelling, adjacent Latin text,
+user-dictionary entries, known prefixes or internal subwords, as well as
+uncertain `s`, `nn`, nasal `i` and `or` contexts. The new nasal path uses no
+individual-word exception. Everything outside the guarded pattern retains the
+previous frontend, so this is not a complete replacement for the older Latin
+tables. Japanese characters themselves are not rewritten.
+
+In the initial broader study, 10,000 seeded unfamiliar strings and 141
+independent CMUdict/NEologd/NAIST spellings produced identical phoneme groups
+to the previously accepted core in each of three contexts. A separately built
+OpenEVV probe matched 128 synthetic inputs in each context and 140 of the
+141 known spellings in each context. Diagnostic comparison found that
+lowercase `koran` has a longer first `o` in that OpenEVV probe than in the
+accepted core. This discrepancy predated the new code; the general `or`
+guard keeps it on the old path while that class is investigated, rather than
+installing a word-specific patch or claiming full OpenEVV compatibility.
+The currently eligible source cohort has 127 keys because it also protects
+known internal subwords and `or` contexts. These finite phoneme comparisons
+are neither proof for every input nor legal clearance.
+
 ## Inventory: work still required
 
 * The active Japanese fallback in `dictsearch.c` uses English-to-romaji and

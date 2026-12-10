@@ -25,6 +25,12 @@ int reloq_japanese_simple_latin_cv(const unsigned char *word, size_t length,
                                     unsigned char *output, size_t capacity,
                                     size_t *written);
 
+/* Conservative lowercase CV/nasal candidate. Callers must protect context,
+ * user dictionaries, independently known subwords and unsupported cases. */
+int reloq_japanese_simple_latin_nasal(const unsigned char *word, size_t length,
+                                      unsigned char *output, size_t capacity,
+                                      size_t *written);
+
 /* True when an ASCII word is entirely representable as ordinary Japanese
  * romanized syllables, without the loose foreign-consonant fallback. This is
  * only a spelling heuristic; it is not Japanese-language identification. */

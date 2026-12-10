@@ -211,6 +211,40 @@ int reloq_japanese_simple_latin_cv(const unsigned char *word,size_t length,
     out[used++]=']';out[used]=0;*written=used;return 1;
 }
 
+int reloq_japanese_simple_latin_nasal(const unsigned char *word,size_t length,
+                                      unsigned char *out,size_t capacity,size_t *written)
+{
+    if(written)*written=0;
+    if(!word||!out||!written||length<4||length>12)return 0;
+    if(word[0]=='n'&&word[1]=='o')return 0;
+    /* English o followed by r can carry a different vowel length; the
+     * generic short-o hypothesis does not resolve that context yet. */
+    for(size_t j=0;j+1<length;++j)
+        if(word[j]=='o'&&word[j+1]=='r')return 0;
+    unsigned char temp[32];size_t at=0,used=0,syllables=0;int nasal=0;
+    temp[used++]='`';temp[used++]='[';
+    while(at<length) {
+        if(at+1>=length||syllables==4)return 0;
+        unsigned char consonant=word[at],vowel=word[at+1];
+        if(!consonant||!vowel||!strchr("bkmnprdtz",consonant)||!strchr("aio",vowel))return 0;
+        if(vowel=='i'&&strchr("dtz",consonant))return 0;
+        temp[used++]='.';temp[used++]=syllables?'0':'1';
+        temp[used++]=consonant;temp[used++]=vowel;at+=2;
+        if(at<length&&word[at]=='n') {
+            if(at+1<length&&word[at+1]=='n')return 0;
+            if(at+1==length||!strchr("aio",word[at+1])) {
+                if(vowel=='i')return 0;
+                temp[used++]='N';++at;nasal=1;
+            }
+        }
+        ++syllables;
+    }
+    if(!nasal||syllables<2)return 0;
+    temp[used++]=']';
+    if(capacity<=used)return -1;
+    memcpy(out,temp,used);out[used]=0;*written=used;return 1;
+}
+
 int reloq_japanese_romaji(const unsigned char *word,size_t length,
                           unsigned char *out,size_t capacity,size_t *written)
 {

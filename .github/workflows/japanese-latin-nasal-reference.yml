@@ -41,10 +41,10 @@ jobs:
           from audit_japanese_orthographic_patterns import guarded_prefix
           from compare_japanese_openevv import openevv_phonemes
           english, custom, extra = source_keys(Path('build/inputs/cmudict.dict'), Path('build/inputs/neologd.csv.xz'), Path('build/inputs/naist.csv'))
-          words = sorted(w for w in english | extra if annotation(w) and w not in custom and not guarded_prefix(w, english, custom))
+          words = sorted(w for w in english | extra if annotation(w, allow_or=True) and w not in custom and not guarded_prefix(w, english, custom))
           probe = Path('reference-openevv/build/probe-jajp')
           originals = openevv_phonemes(probe, words)
-          candidates = openevv_phonemes(probe, [annotation(w) for w in words], 'pa')
+          candidates = openevv_phonemes(probe, [annotation(w, allow_or=True) for w in words], 'pa')
           differences = [(word, guarded_infix(word, english, custom), old, new)
                          for word, old, new in zip(words, originals, candidates) if old != new]
           print('Known-input differences (word, protected infix, reference, candidate):', differences[:5])
@@ -54,5 +54,37 @@ jobs:
         with:
           name: japanese-latin-nasal-reference-aggregate
           path: build/nasal-reference-report.json
+          if-no-files-found: error
+          retention-days: 7
+  consensus:
+    name: Evaluate broad independent Latin candidates against OpenEVV
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudb0y/openevv
+          ref: 7ffd7549e985a46ac1dcb0264c95b9111cbde304
+          path: reference-openevv
+          persist-credentials: false
+      - name: Fetch pinned public linguistic inputs
+        run: |
+          mkdir -p build/inputs
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o build/inputs/neologd.csv.xz
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o build/inputs/naist.csv
+      - name: Generate the independent candidate index
+        run: python3 -B tools/generate_independent_japanese_latin.py build/inputs/neologd.csv.xz build/inputs/cmudict.dict build/inputs/naist.csv build/latin.bin
+      - name: Build a separate, temporary OpenEVV probe
+        run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
+      - name: Compare independent-source samples without generating replacement data
+        run: python3 -B tools/audit_japanese_latin_consensus.py --latin build/latin.bin --openevv-probe reference-openevv/build/probe-jajp --count 32 --report build/consensus-reference-report.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-latin-consensus-reference-aggregate
+          path: build/consensus-reference-report.json
           if-no-files-found: error
           retention-days: 7

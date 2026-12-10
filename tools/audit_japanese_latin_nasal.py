@@ -3,9 +3,9 @@
 
 Spelling keys and input selection come only from the pinned CMUdict,
 NEologd, NAIST-JDIC and BSD nvdajp sources. The rule is a conservative
-romaji-style hypothesis; reference output is used for aggregate evaluation,
-not to generate the rule, a word list, or replacement pronunciation data.
-It does not establish full audio equivalence or rights clearance.
+romaji-style hypothesis. Reference behavior can inform general restrictions;
+its output does not directly generate word lists or replacement data. This
+does not establish full audio equivalence or rights clearance.
 """
 import argparse
 import csv
@@ -30,9 +30,9 @@ VOWELS = 'aio'
 SEED = 92182327
 
 
-def annotation(word):
-    """Return a conservative two-to-four-syllable candidate or None."""
-    if not 4 <= len(word) <= 12 or word.startswith('no') or 'nn' in word:
+def annotation(word, *, allow_or=False):
+    """Return a conservative candidate; allow_or is for comparison only."""
+    if not 4 <= len(word) <= 12 or word.startswith('no') or 'nn' in word or ('or' in word and not allow_or):
         return None
     at = 0
     groups = []

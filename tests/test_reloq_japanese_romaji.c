@@ -106,6 +106,24 @@ int main(void)
     const unsigned char embedded_nul[]={'b','a',0,'a'};
     CHECK(reloq_japanese_simple_latin_cv(embedded_nul,sizeof embedded_nul,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"panda",5,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1paN.0da]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"kamon",5,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0moN]"));
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"santo",5,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"binda",5,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"banna",5,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"koran",5,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"boron",5,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"PANDA",5,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_nasal((const unsigned char *)"panda",5,
+          loan,12,&loan_n)==-1 && !loan_n);
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"github",6,
           loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"ギットハブ"));
     CHECK(reloq_japanese_loanword_lookup((const unsigned char *)"browser",7,
