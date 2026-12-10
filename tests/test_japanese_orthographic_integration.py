@@ -34,6 +34,8 @@ JAPANESE = (
 FIXED = ('he', 'He', 'HE', 'windows', 'Windows', 'WINDOWS', 'window', 'Window',
          'NVDA', 'nVDA', 'konnichiwa', 'hello', 'motorota',
          'nabuna', 'nabuba', 'sumika', 'kamusu', 'kumape', 'KAMUPAKI',
+         # This known word exposes why the general known-word guard matters.
+         'manu', 'manuの音です。', 'これはmanuを使います。',
          'これはWindowsの話です。', 'windowを使います。', '日本語のNVDAを使う。',
          '`ts2 sushi `ts0', '`ts2 NVDA `ts0')
 

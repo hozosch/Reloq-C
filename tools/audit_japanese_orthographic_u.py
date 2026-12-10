@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Study a conservative short-u candidate; it is not an active speech rule.
+"""Study a conservative short-u candidate against speech references.
 
 Generate synthetic Latin input from public romaji patterns and spelling
 sources, and compare a candidate with separately supplied speech references.
 No reference table or generated utterance becomes production data. This
-diagnostic does not establish full language or acoustic equivalence.
+diagnostic does not establish full language or acoustic equivalence. The
+frontend contains a separately tested version with additional runtime guards.
 """
 import argparse
 import json
@@ -45,6 +46,13 @@ def sample(cmu, count):
     return sorted(words)
 
 
+def known_sample(cmu, count):
+    english, custom = english_words(cmu), set(custom_words())
+    return sorted(word for word in english
+                  if pattern(word) and word not in custom and
+                  not guarded_prefix(word, english, custom))[:count]
+
+
 def annotation(word):
     if not pattern(word):
         raise ValueError('Input outside candidate pattern')
@@ -65,15 +73,20 @@ def main():
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--openevv-probe', type=Path)
     parser.add_argument('--count', type=int, default=128)
+    parser.add_argument('--known', action='store_true',
+                        help='Audit independently sourced CMU spelling keys instead of synthetic words')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
     if not args.reference and not args.openevv_probe:
         parser.error('Supply at least one separately built reference')
     if not 1 <= args.count <= 20000:
         parser.error('Invalid sample count')
-    words = sample(args.cmudict, args.count)
+    words = known_sample(args.cmudict, args.count) if args.known else sample(args.cmudict, args.count)
+    if not words:
+        raise ValueError('No inputs matched the requested independent spelling sample')
     report = {'seed': SEED, 'inputs': len(words), 'reference': {}, 'openevv': {},
-              'note': 'Synthetic unknown inputs; candidate is not linked into the frontend.'}
+              'note': ('CMU spelling keys' if args.known else 'Synthetic unknown inputs') +
+                      '; phonetic candidate evaluated separately from the guarded frontend.'}
     engine = None
     if args.reference:
         engine = DirectEciEngine(args.reference.resolve(), dialect=0x80000, encoding='utf8', native_voice=True)
