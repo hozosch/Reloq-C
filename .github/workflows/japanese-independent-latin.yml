@@ -1,0 +1,35 @@
+name: Japanese independent Latin research
+on:
+  push:
+    branches: ['codex/japanese-independent-latin-20261210']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Save the checked-out source
+        run: tar --exclude=./.git -czf "$RUNNER_TEMP/reloq-source.tar.gz" .
+      - name: Retrieve pinned public linguistic data
+        run: |
+          mkdir -p "$RUNNER_TEMP/japanese-inputs"
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o "$RUNNER_TEMP/japanese-inputs/cmudict.dict"
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o "$RUNNER_TEMP/japanese-inputs/neologd.csv.xz"
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o "$RUNNER_TEMP/japanese-inputs/naist.csv"
+          cp NOTICE "$RUNNER_TEMP/japanese-inputs/NOTICE"
+          cp data/japanese_latin_neologd/{UPSTREAM-COPYING,NAIST-COPYING,LICENSE-APACHE-2.0.txt} "$RUNNER_TEMP/japanese-inputs/"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/japanese-inputs.tar.gz" japanese-inputs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-independent-latin-inputs
+          path: |
+            ${{ runner.temp }}/reloq-source.tar.gz
+            ${{ runner.temp }}/japanese-inputs.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
