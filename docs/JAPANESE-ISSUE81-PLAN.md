@@ -65,7 +65,9 @@ for lowercase CV sequences containing `u`. It considers `b`, `k`,
 `m`, `n`, `p` and `r`, keeps `u` except for a short-u hypothesis before `p`,
 and refuses `u` immediately before `b` or `n` pending separate analysis.
 Known English or custom words, known prefixes and a leading `no` are excluded
-from this experiment. This is a general behavioral hypothesis informed by
+from the runtime path and default synthetic sample. The separate `--known`
+audit deliberately includes eligible known spellings for comparison. This is
+a general behavioral hypothesis informed by
 source review and independently generated input, not a copied table. It is
 now enabled for the guarded pattern in the active frontend. It makes no claim
 about all English spelling or Japanese loanword accents. Other cases still use
@@ -79,9 +81,21 @@ revision `7ffd7549e985a46ac1dcb0264c95b9111cbde304` matched all 128 seeded
 strings in each of the same three contexts, with annotation-mode equivalence
 for the ordinary inputs checked separately. These are small, synthetic
 phoneme samples; they do not prove equal audio, cover all contexts or change
-the target for native Japanese. The enabled rule additionally requires
-frontend, PCM, dictionary, source-index and platform regression checks against
-the separately built previously accepted core.
+the target for native Japanese.
+
+Against a separately built copy of the user's previously accepted core,
+the integrated candidate passed 24,000 phoneme comparisons of independently
+generated consonant and `u` patterns, 288 selected complete PCM comparisons,
+and checks for pure Japanese, known words, indices, pitch and caller
+dictionaries. These tests passed on Windows x64 and Linux x64 and ARM64;
+the Android ARM64 core compiled, but was not tested on a device. A separate
+broader Linux corpus gave 2,665 equal phoneme comparisons and 450 equal PCM
+comparisons. The finite C spelling space was also compared with the audited
+Python candidate for 235,049 short spellings. In one Linux x64 in-memory
+runtime trace, a selected eligible `u` input reached the replacement path
+alone and next to both particles, while a known word, a refused pattern and
+a Japanese-only sentence did not. The trace is a narrow path check, not an
+estimate of coverage or a license clearance.
 
 An independent audit of the pinned CMU spelling corpus found 22 known words
 matching this narrow pattern after the prefix and custom-dictionary guards.
@@ -91,7 +105,8 @@ palatalized sound. This is a regression example, not a word-specific runtime
 exception. It is why the implementation retains the full known-word guard
 until general contextual English handling is ready. Reproduce the aggregate
 with `tools/audit_japanese_orthographic_u.py --known` and a separately built
-reference core.
+reference core. A separately built OpenEVV probe also scored 21 of 22 in each
+context; that aggregate alone does not establish which spelling differed.
 
 ## Inventory: work still required
 
