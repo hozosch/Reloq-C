@@ -80,6 +80,16 @@ phoneme samples; they do not prove equal audio, cover all contexts or change
 the target for native Japanese. Integrating such a rule would still require
 full frontend, PCM, dictionary, source-index and platform regression checks.
 
+An independent audit of the pinned CMU spelling corpus found 22 known words
+matching this narrow pattern after the prefix and custom-dictionary guards.
+The proposed pattern matched the accepted ReLoq core for 21 in each of the
+three contexts; `manu` differed because the established reading has a
+palatalized sound. This is a regression example, not a word-specific runtime
+exception. It is why the current implementation retains the full known-word
+guard until general contextual English handling is ready. Reproduce the
+aggregate with `tools/audit_japanese_orthographic_u.py --known` and a
+separately built reference core.
+
 ## Inventory: work still required
 
 * The active Japanese fallback in `dictsearch.c` uses English-to-romaji and

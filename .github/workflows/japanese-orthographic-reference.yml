@@ -30,11 +30,13 @@ jobs:
         run: |
           python3 -B tools/audit_japanese_orthographic_patterns.py --cmudict build/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 128 --report build/openevv-orthographic-report.json
           python3 -B tools/audit_japanese_orthographic_u.py --cmudict build/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 128 --report build/openevv-u-report.json
+          python3 -B tools/audit_japanese_orthographic_u.py --cmudict build/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --known --count 128 --report build/openevv-u-known-report.json
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-orthographic-reference-aggregate
           path: |
             build/openevv-orthographic-report.json
             build/openevv-u-report.json
+            build/openevv-u-known-report.json
           if-no-files-found: error
           retention-days: 7
