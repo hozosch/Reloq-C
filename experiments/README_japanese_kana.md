@@ -91,6 +91,18 @@ exact matches in every context and causing no exact match to regress in that
 class. This selected class is not representative of all words. The 512/256
 aggregate scores above were unchanged after the rule.
 
+`tools/audit_japanese_kana_english_diphthongs.py` evaluates another proposed
+general refinement without adding it to the candidate API. It aligns the
+independent English /aɪ/ vowel with generated Kana, using an English
+`i`-consonant-`e`/`ing` spelling class to select source words. Of 4,170
+selected CMUdict words, 1,177 candidates changed. Compared with standalone
+accepted ReLoq phoneme captures, 210 previous mismatches became exact matches
+and 16 previous exact matches regressed; ignoring accent, the corresponding
+counts were 373 and 22. The selected words include names and are not
+frequency-weighted, and these are neither direct OpenEVV comparisons nor
+listening tests. Because the hypothesis also regresses existing matches, it
+is retained only as a reproducible research probe, not as a word rule.
+
 For a separate direct OpenEVV comparison of the external e2k spelling-to-Kana
 research model, 16/64 known words and 3/32 generated unfamiliar words matched
 exactly after English-stress projection, compared with 12/64 and 3/32 for the
