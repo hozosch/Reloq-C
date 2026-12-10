@@ -250,6 +250,22 @@ new model nor the accent hint is suitable to activate solely on these scores.
 `tools/audit_independent_voicevox_kana.py` reproduces these measurements from
 the pinned data and a separately built reference probe.
 
+A further source-only selector study compares the VOICEVOX-source and
+English-phone candidates using general spelling, English-phone and Kana
+features. Its small decision tree is trained on 8,545 labeled candidate
+disagreements from the VOICEVOX model's held source words; a second hash
+partition is reserved from selector training. On 2,853 source-validation
+disagreements it chose the closer reading 2,012 times, compared with 1,954
+for always choosing the VOICEVOX-source candidate. In a separate sample of
+512 words from that held partition, compared with accepted ReLoq captures,
+it matched 147 versus 139 for always selecting VOICEVOX: 14 improvements and
+six regressions. On 256 generated unfamiliar spellings it matched 13 in both
+cases. These samples are not frequency-weighted, and the general technique
+and tree thresholds were informed by earlier research. The selector is not
+integrated or activated. `tools/audit_independent_voicevox_gate.py` reproduces
+the experiment with separately installed scikit-learn and numpy; it does not
+train on reference synthesizer output.
+
 For a separate direct OpenEVV comparison of the external e2k spelling-to-Kana
 research model, 16/64 known words and 3/32 generated unfamiliar words matched
 exactly after English-stress projection, compared with 12/64 and 3/32 for the
