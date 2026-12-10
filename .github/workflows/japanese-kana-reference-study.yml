@@ -1,0 +1,54 @@
+name: Japanese direct Kana reference study
+on:
+  push:
+    branches: ['codex/japanese-kana-research-20261210']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  openevv:
+    name: Compare external Kana experiment with OpenEVV (Linux x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Patchethium/e2k
+          ref: 2d4aabf8000e69f9c70378e41f0cd17abe8be9f1
+          path: external-e2k
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudb0y/openevv
+          ref: 7ffd7549e985a46ac1dcb0264c95b9111cbde304
+          path: reference-openevv
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install research-only NumPy
+        run: python -m pip install numpy==2.3.5
+      - name: Generate the independent English comparison data
+        run: |
+          mkdir -p build/inputs
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
+          python -B tools/generate_japanese_latin_oov.py build/oov.bin
+          python -B tools/generate_japanese_latin_cmu.py build/inputs/cmudict.dict build/cmu.bin
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{word,general,oov,cmu}.c src/reloq_japanese_romaji.c -o build/libjapanese-word.so
+      - name: Build temporary OpenEVV probe
+        run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
+      - name: Compare independent word candidates and sentence contexts
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          python -B tools/audit_independent_c2k_openevv.py --e2k-root external-e2k --library build/libjapanese-word.so --index build/cmu.bin --model build/oov.bin --cmudict build/inputs/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 64 --report build/kana-openevv-report.json > /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-kana-openevv-aggregate
+          path: build/kana-openevv-report.json
+          if-no-files-found: error
+          retention-days: 7
