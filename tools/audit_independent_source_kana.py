@@ -41,8 +41,8 @@ class AccentHint(C.Structure):
 class KanaCandidate:
     def __init__(self, library, model, cmu=None, oov=None, method='source', source_accent=False,
                  model_origin='neologd'):
-        if method not in ('source', 'english') or (method == 'english' and not (cmu and oov)):
-            raise ValueError('English-phone Kana requires both independent English sources')
+        if method not in ('source', 'english', 'source_final_y') or (method != 'source' and not (cmu and oov)):
+            raise ValueError('English-phone Kana refinements require both independent English sources')
         if model_origin not in ('neologd', 'voicevox'):
             raise ValueError('Unrecognized pinned Kana model origin')
         self.method = method
@@ -77,6 +77,9 @@ class KanaCandidate:
             if method == 'english':
                 self.lib.rjp_independent_english_kana_word.argtypes = self.lib.rjp_independent_kana_word_with_stress.argtypes
                 self.lib.rjp_independent_english_kana_word.restype = C.c_int
+            if method == 'source_final_y':
+                self.lib.rjp_independent_kana_word_with_final_y.argtypes = self.lib.rjp_independent_kana_word_with_stress.argtypes
+                self.lib.rjp_independent_kana_word_with_final_y.restype = C.c_int
             self.cmu_bytes, self.oov_bytes = cmu.read_bytes(), oov.read_bytes()
             if hashlib.sha256(self.cmu_bytes).hexdigest() != INDEX_SHA256 or hashlib.sha256(self.oov_bytes).hexdigest() != OOV_SHA256:
                 raise ValueError('English source data changed')
@@ -92,8 +95,12 @@ class KanaCandidate:
         output = C.create_string_buffer(max(8192, len(raw) * 64 + 1))
         written, meta = C.c_size_t(), Word()
         if self.cmu is not None:
-            function = (self.lib.rjp_independent_english_kana_word if self.method == 'english'
-                        else self.lib.rjp_independent_kana_word_with_stress)
+            if self.method == 'english':
+                function = self.lib.rjp_independent_english_kana_word
+            elif self.method == 'source_final_y':
+                function = self.lib.rjp_independent_kana_word_with_final_y
+            else:
+                function = self.lib.rjp_independent_kana_word_with_stress
             status = function(C.byref(self.model),
                 C.byref(self.cmu), C.byref(self.oov), raw, len(raw), 5, 5 + len(raw),
                 output, len(output), C.byref(written), C.byref(meta))

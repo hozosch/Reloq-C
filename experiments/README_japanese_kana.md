@@ -45,6 +45,15 @@ normal `rjp_kana_init` continues to accept the original NEologd model only.
 The upstream Kana answers may themselves contain errors, and the model does
 not determine sentence context, Japanese pitch accent or acronym handling.
 
+`rjp_independent_kana_word_with_final_y` is a separate, optional research
+candidate. It considers the general class of y-final words whose independent
+CMUdict pronunciation ends in /i:/ and lengthens a generated final i vowel.
+It preserves a possible e+i sequence rather than treating its i as a long
+vowel, and does not change canonical phonetic forms. When only the independent
+unknown-word English model is available, this particular refinement is not
+applied; the general unknown-word candidate remains available. The original
+`rjp_independent_kana_word_with_stress` does not enable this refinement.
+
 `rjp_kana_word_stress` and `rjp_independent_kana_word_with_stress` provide an
 optional, 1-based mora-position hypothesis by aligning an independently sourced
 English pronunciation with the Kana vowels. This preserves accent metadata
@@ -249,6 +258,23 @@ user's accepted ReLoq behavior rather than unmodified OpenEVV. Neither the
 new model nor the accent hint is suitable to activate solely on these scores.
 `tools/audit_independent_voicevox_kana.py` reproduces these measurements from
 the pinned data and a separately built reference probe.
+
+In the final-y length study, 1,318 out of 8,265 y-final CMUdict spellings
+changed under the separate candidate. With projected English stress, 450 of
+those changed from an accepted-ReLoq mismatch to an exact standalone phone
+capture; none of the previous exact captures regressed. Ignoring accent, 538
+changed to exact and none regressed. An initial version without the e+i guard
+regressed two exact captures; this is why the guard is present. A separate
+direct OpenEVV sample of 64 affected known words improved from 0 to 24 exact
+captures in standalone, の and を contexts. The class and guard were examined
+using these development comparisons, which are neither frequency-weighted nor
+listening tests. In the 512-word held-source accepted-ReLoq sample above, the
+candidate rose from 115 to 119 exact captures; the 256 generated unfamiliar
+spellings were unchanged because this refinement requires a CMUdict entry.
+`tools/audit_independent_voicevox_final_y.py` reproduces the comparisons. The
+candidate remains separate from the active frontend and needs broader word,
+sentence, audio and pronunciation checks before it could be considered for
+integration.
 
 A further source-only selector study compares the VOICEVOX-source and
 English-phone candidates using general spelling, English-phone and Kana

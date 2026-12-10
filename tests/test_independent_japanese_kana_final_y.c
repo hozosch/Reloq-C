@@ -1,0 +1,63 @@
+#include "independent_japanese_kana_accent.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static unsigned char *read_file(const char *path,size_t *size)
+{
+    FILE *f=fopen(path,"rb");long n;unsigned char *data;
+    if(!f)return NULL;
+    if(fseek(f,0,SEEK_END)||(n=ftell(f))<=0||fseek(f,0,SEEK_SET)){fclose(f);return NULL;}
+    data=malloc((size_t)n);
+    if(!data||fread(data,1,(size_t)n,f)!=(size_t)n){free(data);fclose(f);return NULL;}
+    fclose(f);*size=(size_t)n;return data;
+}
+
+static void check(const RjpKanaModel *kana,const RjpCmuIndex *index,const RjpOovModel *oov,
+                  const char *text,int changes)
+{
+    char old[8192],now[8192],saved[8192];size_t n=0,m=0,length=strlen(text);RjpKanaWord a,b;
+    assert(rjp_independent_kana_word_with_stress(kana,index,oov,text,length,5,5+length,
+                                                  old,sizeof old,&n,&a)==1);
+    assert(rjp_independent_kana_word_with_final_y(kana,index,oov,text,length,5,5+length,
+                                                   saved,sizeof saved,&m,&b)==1);
+    assert(a.input_start==b.input_start&&a.input_end==b.input_end&&a.kind==b.kind&&a.source==b.source);
+    assert(n==strlen(old)&&m==strlen(saved));
+    if(changes) {
+        assert(m==n+3&&!memcmp(saved,old,n)&&!memcmp(saved+n,"\xe3\x83\xbc",4));
+    } else assert(m==n&&!strcmp(old,saved));
+    for(size_t capacity=0;capacity<=m;++capacity) {
+        size_t required=0;strcpy(now,"unchanged");memset(&b,0,sizeof b);
+        assert(rjp_independent_kana_word_with_final_y(kana,index,oov,text,length,5,5+length,
+                                                       now,capacity,&required,&b)==-1);
+        assert(required==m&&!strcmp(now,"unchanged")&&b.input_start==5&&b.input_end==5+length);
+    }
+}
+
+int main(int argc,char **argv)
+{
+    assert(argc==4);
+    size_t ks=0,is=0,os=0;
+    unsigned char *kb=read_file(argv[1],&ks),*ib=read_file(argv[2],&is),*ob=read_file(argv[3],&os);
+    RjpKanaModel kana;RjpCmuIndex index;RjpOovModel oov;
+    assert(kb&&ib&&ob&&rjp_kana_init_voicevox(&kana,kb,ks));
+    assert(rjp_oov_init(&oov,ob,os)&&rjp_cmu_init(&index,ib,is,&oov));
+    check(&kana,&index,&oov,"ability",1);
+    check(&kana,&index,&oov,"ABILITY",1);
+    check(&kana,&index,&oov,"affinity",1);
+    check(&kana,&index,&oov,"minty",0); /* absent from the pinned English index */
+    check(&kana,&index,&oov,"fendriety",0); /* unknown words keep their existing reading */
+    check(&kana,&index,&oov,"friday",0); /* preserve a possible e+i diphthong */
+    check(&kana,&index,&oov,"ramsay",0);
+    check(&kana,&index,&oov,"he",0);
+    check(&kana,&index,&oov,"windows",0);
+    check(&kana,&index,&oov,"window",0);
+    {
+        char text[301];memset(text,'a',sizeof text-2);text[sizeof text-2]='y';text[sizeof text-1]=0;
+        check(&kana,&index,&oov,text,0);
+    }
+    free(kb);free(ib);free(ob);
+    puts("Final-y length candidate: source, novel spelling, diphthong, casing and bounds passed");
+    return 0;
+}

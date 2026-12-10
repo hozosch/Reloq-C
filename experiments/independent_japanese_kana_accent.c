@@ -152,9 +152,11 @@ int rjp_kana_project_stress(const char *arpa,size_t arpa_length,
 }
 
 static char *english_phones(const RjpCmuIndex *index,const RjpOovModel *model,
-                            const char *word,size_t word_length,size_t *written)
+                            const char *word,size_t word_length,size_t *written,
+                            int *source_result)
 {
     *written=0;
+    if(source_result)*source_result=RJP_WORD_NONE;
     if(!word||!word_length||word_length>MAX_WORD||word_length>(SIZE_MAX-1)/8)return NULL;
     size_t size=word_length*8+1,n=0;if(size<256)size=256;
     char *arpa=malloc(size);if(!arpa)return NULL;
@@ -166,6 +168,7 @@ static char *english_phones(const RjpCmuIndex *index,const RjpOovModel *model,
         status=rjp_english_word_arpabet(index,model,word,word_length,arpa,size,&n,&source);
     }
     if(status!=1){free(arpa);return NULL;}
+    if(source_result)*source_result=source;
     *written=n;return arpa;
 }
 
@@ -176,7 +179,7 @@ int rjp_kana_word_stress(const RjpCmuIndex *index,const RjpOovModel *model,
     if(!mora)return 0;
     *mora=0;
     if(!kana||!kana_length||kana_length>MAX_KANA_BYTES)return 0;
-    size_t n=0;char *arpa=english_phones(index,model,word,word_length,&n);
+    size_t n=0;char *arpa=english_phones(index,model,word,word_length,&n,NULL);
     if(!arpa)return 0;
     int result=rjp_kana_project_stress(arpa,n,kana,kana_length,mora);
     free(arpa);return result;
@@ -213,10 +216,36 @@ static void refine_initial_hi(const char *word,size_t word_length,
     }
 }
 
-int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
+/* A final English /i:/ can be represented as a long Japanese i in a
+ * generated y-final loanword. Keep a possible e+i diphthong intact. This is
+ * a separately selected hypothesis, not a rule for native Japanese text. */
+static void refine_final_y(const char *word,size_t word_length,const char *arpa,
+                           size_t arpa_length,char *kana,size_t *kana_length)
+{
+    size_t n=*kana_length;
+    if(!word_length||lower_ascii((unsigned char)word[word_length-1])!='y'||
+       n<3||n%3)return;
+    while(arpa_length&&space((unsigned char)arpa[arpa_length-1]))--arpa_length;
+    if(arpa_length<3||memcmp(arpa+arpa_length-3,"IY",2)||
+       arpa[arpa_length-1]<'0'||arpa[arpa_length-1]>'2'||
+       (arpa_length>3&&!space((unsigned char)arpa[arpa_length-4])))return;
+    const unsigned char *p=(const unsigned char *)kana+n-3;
+    if(p[0]!=0xe3||p[1]<0x82||p[1]>0x83||p[2]<0x80||p[2]>0xbf)return;
+    unsigned cp=((unsigned)(p[0]&15u)<<12)|((unsigned)(p[1]&63u)<<6)|(p[2]&63u);
+    if(kana_vowel(cp)!='i'&&small_vowel(cp)!='i')return;
+    if(cp==0x30a4u&&n>=6) {
+        p-=3;
+        if(p[0]!=0xe3||p[1]<0x82||p[1]>0x83||p[2]<0x80||p[2]>0xbf)return;
+        unsigned previous=((unsigned)(p[0]&15u)<<12)|((unsigned)(p[1]&63u)<<6)|(p[2]&63u);
+        if(kana_vowel(previous)=='e'||small_vowel(previous)=='e')return;
+    }
+    memcpy(kana+n,"ー",3);kana[n+3]=0;*kana_length=n+3;
+}
+
+static int word_with_stress(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
     size_t word_length,size_t input_start,size_t input_end,char *output,
-    size_t capacity,size_t *written,RjpKanaWord *result)
+    size_t capacity,size_t *written,RjpKanaWord *result,int final_y)
 {
     if(!written||!result)return 0;
     *written=0;memset(result,0,sizeof *result);
@@ -226,19 +255,21 @@ int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
     char local[512],*reading=local;size_t n=0;
     RjpKanaWord info;
     int status=rjp_independent_kana_word(kana_model,word,word_length,input_start,input_end,
-                                          reading,sizeof local-3,&n,&info);
-    if(status==-1&&n<SIZE_MAX-4) {
-        reading=malloc(n+4);
+                                          reading,sizeof local-6,&n,&info);
+    if(status==-1&&n<SIZE_MAX-7) {
+        reading=malloc(n+7);
         if(!reading)return 0;
         status=rjp_independent_kana_word(kana_model,word,word_length,input_start,input_end,
-                                          reading,n+4,&n,&info);
+                                          reading,n+7,&n,&info);
     }
     if(status!=1){if(reading!=local)free(reading);return 0;}
     if(info.kind==RJP_KANA_READING) {
-        size_t arpa_length=0;
-        char *arpa=english_phones(index,english_model,word,word_length,&arpa_length);
+        size_t arpa_length=0;int arpa_source=RJP_WORD_NONE;
+        char *arpa=english_phones(index,english_model,word,word_length,&arpa_length,&arpa_source);
         if(arpa) {
             refine_initial_hi(word,word_length,arpa,arpa_length,reading,&n);
+            if(final_y&&arpa_source==RJP_WORD_CMUDICT)
+                refine_final_y(word,word_length,arpa,arpa_length,reading,&n);
             (void)rjp_kana_project_stress(arpa,arpa_length,reading,n,&info.stress_mora);
             free(arpa);
         }
@@ -249,3 +280,17 @@ int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
     if(reading!=local)free(reading);
     return 1;
 }
+
+int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
+    size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result)
+{ return word_with_stress(kana_model,index,english_model,word,word_length,input_start,
+                          input_end,output,capacity,written,result,0); }
+
+int rjp_independent_kana_word_with_final_y(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
+    size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result)
+{ return word_with_stress(kana_model,index,english_model,word,word_length,input_start,
+                          input_end,output,capacity,written,result,1); }

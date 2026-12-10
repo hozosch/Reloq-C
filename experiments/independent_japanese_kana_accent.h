@@ -29,4 +29,15 @@ int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
     size_t word_length,size_t input_start,size_t input_end,char *output,
     size_t capacity,size_t *written,RjpKanaWord *result);
+
+/* Separate research variant: in addition to the above, test a general
+ * English final-y /i:/ length hypothesis when an independent CMUdict entry
+ * supplies the phones. The unknown-word fallback keeps its prior reading.
+ * It avoids lengthening a possible e+i sequence and leaves phonetic
+ * canonical forms untouched. This is not a native frontend or a guarantee
+ * that every English spelling has a long Japanese vowel. */
+int rjp_independent_kana_word_with_final_y(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
+    size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result);
 #endif

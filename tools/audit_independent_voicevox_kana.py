@@ -78,6 +78,8 @@ def main():
                                                method='english', source_accent=True),
         'voicevox': KanaCandidate(args.library, args.voicevox_model, args.cmu_index, args.oov_model,
                                   model_origin='voicevox'),
+        'voicevox_final_y': KanaCandidate(args.library, args.voicevox_model, args.cmu_index,
+                                         args.oov_model, method='source_final_y', model_origin='voicevox'),
         'voicevox_source_accent': KanaCandidate(args.library, args.voicevox_model, args.cmu_index,
                                                 args.oov_model, source_accent=True, model_origin='voicevox'),
     }
