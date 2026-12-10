@@ -62,7 +62,14 @@ For a second, disjoint sample of 512 known words and 256 unfamiliar spellings,
 the same mode matched 112 and 11 respectively. Those words were excluded from
 the first sample, although some may have appeared in earlier exploratory
 comparisons; this is not a strictly untouched validation set. The separate
-OpenEVV workflow uses another sample excluding the first development set.
+OpenEVV workflow uses another sample excluding the first development set. In
+its small direct comparison, the same mode matched 9/32 CMUdict spellings and
+0/16 generated spellings exactly in each of the standalone, の and を
+contexts. Those captures include accents and are based on injected phonetic
+annotations, not the integrated analyzer. The sample is too small and not
+frequency-weighted, so it must not be interpreted as a population-wide
+percentage or an evaluation of naturalness. The reference probe checked that
+enabling annotations alone did not alter ordinary input.
 
 The gap remains far too large to activate the candidate generally. The
 current frontend is left unchanged while the spelling-to-sound and accent
