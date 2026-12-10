@@ -115,10 +115,13 @@ jobs:
       - name: Compare standalone and mixed Japanese contexts
         run: |
           python3 -B tools/audit_independent_source_kana.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 64 --report build/source-kana-openevv.json > /dev/null
+          python3 -B tools/audit_japanese_kana_initial_hi.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --report build/source-kana-hi-openevv.json > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-source-kana-openevv-aggregate
-          path: build/source-kana-openevv.json
+          path: |
+            build/source-kana-openevv.json
+            build/source-kana-hi-openevv.json
           if-no-files-found: error
           retention-days: 7
   source-arm64:

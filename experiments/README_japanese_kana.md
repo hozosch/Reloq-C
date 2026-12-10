@@ -40,13 +40,16 @@ separately from the word's source range, but English lexical stress is not a
 verified Japanese pitch accent. A canonical phonetic form retains its own
 accent and does not receive a second hypothesis. If a hypothesis is
 unavailable, the candidate reading remains available with a zero position.
+The combined word-and-stress API also applies a source-phone-guided rule for
+the initial long i sound in `he`/`hea`/`hee` spellings. It only changes a
+generated foreign Kana candidate when the independent English pronunciation
+starts with /h i:/, and does not merge a following separate vowel.
 
 These functions are **not connected to the active Japanese frontend**. The
 caller still needs to enforce user dictionary and explicit spelling priority,
 make acronym decisions, consume word boundaries and indices inside the native
 Japanese graph, and integrate sentence-level accent. The generated Kana model
-also needs stronger spelling rules. For example, the candidate `he` is not yet
-the accepted reference pronunciation. The project-specific Windows/window
+also needs stronger spelling rules. The project-specific Windows/window
 canonical forms are protected inside the experimental word API, but the
 current implementation is not safe to activate as a general replacement.
 
@@ -81,7 +84,12 @@ English stress onto Kana-derived phone annotations gave 83/512 and 9/256.
 These captures include accent markers, use the existing Japanese frontend, and
 are not listening tests or native graph integration. In the same three-context
 check, the existing independent Windows/window canonical forms matched the
-accepted ReLoq phonemes; the `he` candidate did not.
+accepted ReLoq phonemes. The later initial long-i refinement matched the
+accepted ReLoq `he` capture in all three contexts. In a selected class of 82
+source words, it changed 34 candidates, turning 19 previous mismatches into
+exact matches in every context and causing no exact match to regress in that
+class. This selected class is not representative of all words. The 512/256
+aggregate scores above were unchanged after the rule.
 
 For a separate direct OpenEVV comparison of the external e2k spelling-to-Kana
 research model, 16/64 known words and 3/32 generated unfamiliar words matched

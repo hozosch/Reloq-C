@@ -20,9 +20,11 @@ int rjp_kana_word_stress(const RjpCmuIndex *index,const RjpOovModel *model,
                          const char *word,size_t word_length,
                          const char *kana,size_t kana_length,size_t *mora);
 
-/* Attach the optional stress hypothesis to a word-scoped Kana candidate.
+/* Refine applicable generated Kana using independent English source phones,
+ * then attach an optional stress hypothesis to the word-scoped candidate.
  * An unavailable hypothesis leaves stress_mora at zero without discarding
- * the reading. Canonical phonetic forms retain their own encoded accent. */
+ * the reading. Canonical phonetic forms retain their own encoded accent.
+ * Return and untouched-output semantics match rjp_independent_kana_word. */
 int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
     size_t word_length,size_t input_start,size_t input_end,char *output,

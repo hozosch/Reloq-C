@@ -151,25 +151,66 @@ int rjp_kana_project_stress(const char *arpa,size_t arpa_length,
     free(cost);return result;
 }
 
+static char *english_phones(const RjpCmuIndex *index,const RjpOovModel *model,
+                            const char *word,size_t word_length,size_t *written)
+{
+    *written=0;
+    if(!word||!word_length||word_length>MAX_WORD||word_length>(SIZE_MAX-1)/8)return NULL;
+    size_t size=word_length*8+1,n=0;if(size<256)size=256;
+    char *arpa=malloc(size);if(!arpa)return NULL;
+    int source=0,status=rjp_english_word_arpabet(index,model,word,word_length,arpa,size,&n,&source);
+    if(status==-1&&n<SIZE_MAX) {
+        char *larger=realloc(arpa,n+1);
+        if(!larger){free(arpa);return NULL;}
+        arpa=larger;size=n+1;
+        status=rjp_english_word_arpabet(index,model,word,word_length,arpa,size,&n,&source);
+    }
+    if(status!=1){free(arpa);return NULL;}
+    *written=n;return arpa;
+}
+
 int rjp_kana_word_stress(const RjpCmuIndex *index,const RjpOovModel *model,
                          const char *word,size_t word_length,
                          const char *kana,size_t kana_length,size_t *mora)
 {
     if(!mora)return 0;
     *mora=0;
-    if(!word||!word_length||word_length>MAX_WORD||word_length>(SIZE_MAX-1)/8||
-       !kana||!kana_length||kana_length>MAX_KANA_BYTES)return 0;
-    size_t size=word_length*8+1,n=0;if(size<256)size=256;
-    char *arpa=malloc(size);if(!arpa)return 0;
-    int source=0,status=rjp_english_word_arpabet(index,model,word,word_length,arpa,size,&n,&source);
-    if(status==-1&&n<SIZE_MAX) {
-        char *larger=realloc(arpa,n+1);
-        if(!larger){free(arpa);return 0;}
-        arpa=larger;size=n+1;
-        status=rjp_english_word_arpabet(index,model,word,word_length,arpa,size,&n,&source);
-    }
-    int result=status==1?rjp_kana_project_stress(arpa,n,kana,kana_length,mora):0;
+    if(!kana||!kana_length||kana_length>MAX_KANA_BYTES)return 0;
+    size_t n=0;char *arpa=english_phones(index,model,word,word_length,&n);
+    if(!arpa)return 0;
+    int result=rjp_kana_project_stress(arpa,n,kana,kana_length,mora);
     free(arpa);return result;
+}
+
+static unsigned char lower_ascii(unsigned char c)
+{ return c>='A'&&c<='Z'?(unsigned char)(c-'A'+'a'):c; }
+
+/* In initial he/hea/hee spellings, independently sourced English /h i:/
+ * can disambiguate a short e prediction from the long i sound. Do not join
+ * a following full vowel: that may be a separate syllable. This modifies
+ * only generated foreign-word candidates, never source Japanese text. The
+ * caller reserves three extra bytes for a possible long-vowel mark. */
+static void refine_initial_hi(const char *word,size_t word_length,
+                              const char *arpa,size_t arpa_length,
+                              char *kana,size_t *kana_length)
+{
+    size_t n=*kana_length;
+    if(word_length<2||lower_ascii((unsigned char)word[0])!='h'||
+       lower_ascii((unsigned char)word[1])!='e')return;
+    if(word_length>2&&lower_ascii((unsigned char)word[2])!='a'&&
+       lower_ascii((unsigned char)word[2])!='e')return;
+    if(arpa_length<6||memcmp(arpa,"HH IY",5)||arpa[5]<'0'||arpa[5]>'2'||
+       (arpa_length>6&&!space((unsigned char)arpa[6])))return;
+    if(n<3||(memcmp(kana,"ヘ",3)&&memcmp(kana,"ヒ",3)))return;
+    if(n>=6&&(!memcmp(kana+3,"ア",3)||!memcmp(kana+3,"イ",3)||
+              !memcmp(kana+3,"ウ",3)||!memcmp(kana+3,"エ",3)||
+              !memcmp(kana+3,"オ",3)))return;
+    memcpy(kana,"ヒ",3);
+    if(n<6||memcmp(kana+3,"ー",3)) {
+        memmove(kana+6,kana+3,n-3+1);
+        memcpy(kana+3,"ー",3);
+        *kana_length=n+3;
+    }
 }
 
 int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
@@ -177,10 +218,34 @@ int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
     size_t word_length,size_t input_start,size_t input_end,char *output,
     size_t capacity,size_t *written,RjpKanaWord *result)
 {
+    if(!written||!result)return 0;
+    *written=0;memset(result,0,sizeof *result);
+    if(!output)return 0;
+    /* A private buffer keeps the caller's output unchanged even if the
+     * refinement increases the required size. */
+    char local[512],*reading=local;size_t n=0;
+    RjpKanaWord info;
     int status=rjp_independent_kana_word(kana_model,word,word_length,input_start,input_end,
-                                          output,capacity,written,result);
-    if(status==1&&result->kind==RJP_KANA_READING)
-        (void)rjp_kana_word_stress(index,english_model,word,word_length,
-                                   output,*written,&result->stress_mora);
-    return status;
+                                          reading,sizeof local-3,&n,&info);
+    if(status==-1&&n<SIZE_MAX-4) {
+        reading=malloc(n+4);
+        if(!reading)return 0;
+        status=rjp_independent_kana_word(kana_model,word,word_length,input_start,input_end,
+                                          reading,n+4,&n,&info);
+    }
+    if(status!=1){if(reading!=local)free(reading);return 0;}
+    if(info.kind==RJP_KANA_READING) {
+        size_t arpa_length=0;
+        char *arpa=english_phones(index,english_model,word,word_length,&arpa_length);
+        if(arpa) {
+            refine_initial_hi(word,word_length,arpa,arpa_length,reading,&n);
+            (void)rjp_kana_project_stress(arpa,arpa_length,reading,n,&info.stress_mora);
+            free(arpa);
+        }
+    }
+    *written=n;*result=info;
+    if(capacity<=n){if(reading!=local)free(reading);return -1;}
+    memcpy(output,reading,n+1);
+    if(reading!=local)free(reading);
+    return 1;
 }

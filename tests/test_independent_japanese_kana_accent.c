@@ -51,6 +51,50 @@ int main(int argc,char **argv)
         assert(info.kind==RJP_KANA_PHONETIC&&info.source==RJP_KANA_SOURCE_CANONICAL);
         assert(info.stress_mora==0);
     }
+    {
+        /* Test an English pronunciation class, including boundaries that
+         * should not be modified, rather than a single spelling lookup. */
+        static const struct { const char *word,*kana; } cases[]={
+            {"he","ヒー"},{"HE","ヒー"},{"heal","ヒール"},{"heel","ヒール"},
+            {"heath","ヒーザ"},{"heather","ヘザー"},{"health","ヘルス"},
+            {"heer","ヒア"},{"hebrew","ヘブレー"},{"hero","ヒーロー"}
+        };
+        for(size_t i=0;i<sizeof cases/sizeof *cases;++i) {
+            char output[128];size_t n=0;RjpKanaWord info;
+            const char *word=cases[i].word;size_t len=strlen(word);
+            assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,word,len,
+                17,17+len,output,sizeof output,&n,&info)==1);
+            assert(!strcmp(output,cases[i].kana)&&n==strlen(cases[i].kana));
+            assert(info.input_start==17&&info.input_end==17+len&&info.stress_mora>0);
+        }
+        /* The refinement adds three bytes: a short output must be reported
+         * before any bytes are written, including its terminator. */
+        char output[16]="unchanged";size_t n=0;RjpKanaWord info;
+        assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,"he",2,
+            7,9,output,6,&n,&info)==-1);
+        assert(n==6&&!strcmp(output,"unchanged"));
+        assert(info.input_start==7&&info.input_end==9);
+        assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,"he",2,
+            7,9,output,7,&n,&info)==1);
+        assert(n==6&&!strcmp(output,"ヒー"));
+    }
+    {
+        /* Exercise the allocated-buffer path as well as its short-output
+         * contract with a longer, unusual but valid ASCII word. */
+        char word[301],expected[4096],output[4096];size_t expected_n=0,n=0;
+        RjpKanaWord expected_info,info;
+        memset(word,'a',sizeof word-1);word[sizeof word-1]=0;
+        assert(rjp_independent_kana_word(&kana_model,word,300,100,400,expected,
+            sizeof expected,&expected_n,&expected_info)==1&&expected_n>509);
+        strcpy(output,"unchanged");
+        assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,word,300,
+            100,400,output,expected_n,&n,&info)==-1);
+        assert(n==expected_n&&!strcmp(output,"unchanged"));
+        assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,word,300,
+            100,400,output,sizeof output,&n,&info)==1);
+        assert(n==expected_n&&!strcmp(output,expected));
+        assert(info.input_start==100&&info.input_end==400);
+    }
     static const struct { const char *arpa,*kana; } invalid[]={
         {"HH IY0","ヒー"},{"HH IY1 IY1","ヒー"},{"XX IY1","ヒー"},
         {"HH IY1","ー"},{"HH IY1","ャ"},{"HH IY1","アーー"},
