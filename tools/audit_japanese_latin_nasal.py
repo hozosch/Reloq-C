@@ -76,6 +76,12 @@ def source_keys(cmufile, neologd, naist):
     return english, custom, extra
 
 
+def guarded_infix(word, english, custom):
+    return any(word[begin:end] in english or word[begin:end] in custom
+               for begin in range(2, len(word) - 3)
+               for end in range(begin + 4, len(word) + 1))
+
+
 def samples(count, english, custom, extra):
     rng, words = random.Random(SEED), set()
     while len(words) < count:
@@ -88,7 +94,7 @@ def samples(count, english, custom, extra):
             units.append(c + v + ('n' if rng.random() < .30 else ''))
         word = ''.join(units)
         if (annotation(word) and word not in english and word not in custom and word not in extra and
-                not guarded_prefix(word, english, custom)):
+                not guarded_prefix(word, english, custom) and not guarded_infix(word, english, custom)):
             words.add(word)
     return sorted(words)
 
@@ -96,7 +102,7 @@ def samples(count, english, custom, extra):
 def known_sample(english, custom, extra):
     return sorted(word for word in english | extra
                   if annotation(word) and word not in custom and
-                  not guarded_prefix(word, english, custom))
+                  not guarded_prefix(word, english, custom) and not guarded_infix(word, english, custom))
 
 
 def main():
