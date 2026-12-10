@@ -1,0 +1,30 @@
+/* Experimental lexical-stress projection onto a generated Kana word. */
+#ifndef RELOQ_INDEPENDENT_JAPANESE_KANA_ACCENT_H
+#define RELOQ_INDEPENDENT_JAPANESE_KANA_ACCENT_H
+#include "independent_japanese_cmu.h"
+#include "independent_japanese_oov.h"
+#include "independent_japanese_kana_word.h"
+#include <stddef.h>
+
+/* Project the sole primary ARPAbet stress to a 1-based Kana mora number.
+ * Long-vowel marks, ン and ッ each count as one mora; a small following kana
+ * joins its preceding mora. Returns 1 = candidate, 0 = unavailable/invalid.
+ * Up to 256 nuclei are supported. This is a pronunciation hypothesis, not a
+ * Japanese pitch-accent guarantee. */
+int rjp_kana_project_stress(const char *arpa,size_t arpa_length,
+                            const char *kana,size_t kana_length,size_t *mora);
+
+/* Obtain source-independent English phones first, then project their stress.
+ * The caller decides how a native Japanese word graph consumes the result. */
+int rjp_kana_word_stress(const RjpCmuIndex *index,const RjpOovModel *model,
+                         const char *word,size_t word_length,
+                         const char *kana,size_t kana_length,size_t *mora);
+
+/* Attach the optional stress hypothesis to a word-scoped Kana candidate.
+ * An unavailable hypothesis leaves stress_mora at zero without discarding
+ * the reading. Canonical phonetic forms retain their own encoded accent. */
+int rjp_independent_kana_word_with_stress(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
+    size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result);
+#endif

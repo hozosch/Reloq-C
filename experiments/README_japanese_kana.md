@@ -1,0 +1,94 @@
+# Independent word-scoped Kana experiment
+
+This research branch explores a general Latin-to-Kana word path, following
+one relevant architectural property of the existing Korean foreign-word path:
+the foreign reading is computed for one word while its original word and
+sentence boundaries remain the caller's responsibility. The Korean code
+adapts English phones into the Korean native phone graph; it does not merely
+replace text with Hangul. The Japanese experiment is separate, and does not
+copy Korean or original-derived Japanese rule data.
+
+## Source model and word API
+
+`tools/generate_independent_japanese_kana.py` selects unambiguous ASCII/Kana
+pairs from the pinned NEologd seed and uses the separately sourced BSD romaji
+descriptions to initialize a letter-to-Kana alignment. It learns bounded
+letter-context rules from those source pairs. Neither OpenEVV's source tables
+nor any synthesizer's output are used for training or model selection. The
+NEologd source, its component notices and the romaji source are documented in
+`data/japanese_latin_neologd/README.md` and `data/japanese_romaji/README.md`.
+The declared upstream licenses and their notices do not settle the status of
+the entire synthesizer or every upstream contribution.
+
+The default source partition contains 25,716 training words and 4,691 other
+source words. It generates 99,922 context rules and 244 labels in a 1,001,855
+byte portable binary; SHA-256 is
+`f6223ce6ecda21332898cf4620b03b9b56427565bd6989a7ceab8ab97d380379`.
+The C model reader uses caller-owned immutable bytes and does not require
+Python at runtime. `rjp_independent_kana_word` returns a candidate for one
+ASCII word with the original input start/end offsets, without rewriting the
+surrounding sentence. Existing independent canonical Windows/window forms have
+priority. Invalid generated Kana fall back to source-based romaji; generated
+foreign `ウィ`, `ウェ` and `ウォ` use the existing documented workaround for
+the current Japanese analyzer. Source Japanese characters do not pass through
+that workaround.
+
+`rjp_kana_word_stress` and `rjp_independent_kana_word_with_stress` provide an
+optional, 1-based mora-position hypothesis by aligning an independently sourced
+English pronunciation with the Kana vowels. This preserves accent metadata
+separately from the word's source range, but English lexical stress is not a
+verified Japanese pitch accent. A canonical phonetic form retains its own
+accent and does not receive a second hypothesis. If a hypothesis is
+unavailable, the candidate reading remains available with a zero position.
+
+These functions are **not connected to the active Japanese frontend**. The
+caller still needs to enforce user dictionary and explicit spelling priority,
+make acronym decisions, consume word boundaries and indices inside the native
+Japanese graph, and integrate sentence-level accent. The generated Kana model
+also needs stronger spelling rules. For example, the candidate `he` is not yet
+the accepted reference pronunciation. The project-specific Windows/window
+canonical forms are protected inside the experimental word API, but the
+current implementation is not safe to activate as a general replacement.
+
+## Reproduction and limits
+
+With the pinned `neologd.csv.xz` and CMUdict source as described in the data
+READMEs, generate the Kana model and the earlier independent English sources:
+
+```sh
+python3 -B tools/generate_independent_japanese_kana.py neologd.csv.xz build/kana.bin
+python3 -B tools/generate_japanese_latin_oov.py build/oov.bin
+python3 -B tools/generate_japanese_latin_cmu.py cmudict.dict build/cmu.bin
+```
+
+`tests/test_independent_japanese_kana.py` verifies portable C predictions
+against the source-generated model, including malformed data, case and buffer
+bounds. The C word and stress tests exercise source boundaries, fallback and
+mora indexing. In one fixed test of 10,000 random ASCII spellings, the
+word-scoped candidate produced 10,000 nonempty outputs: 8,461 from the Kana
+model and 1,539 from its romaji fallback. This is coverage on that synthetic
+sample, not a claim that the words are pronounced correctly or that all
+possible inputs are covered.
+
+On 4,691 source validation words, 1,483 Kana readings were exact. The model's
+context threshold was selected while looking at that partition, so this is not
+a strictly untouched validation score. On a separate, non-frequency-weighted
+sample of 512 known English words and 256 generated unfamiliar spellings,
+feeding raw candidate Kana through the accepted ReLoq Japanese frontend gave
+27/512 and 4/256 exact standalone phoneme captures. Projecting the experimental
+English stress onto Kana-derived phone annotations gave 83/512 and 9/256.
+These captures include accent markers, use the existing Japanese frontend, and
+are not listening tests or native graph integration. In the same three-context
+check, the existing independent Windows/window canonical forms matched the
+accepted ReLoq phonemes; the `he` candidate did not.
+
+For a separate direct OpenEVV comparison of the external e2k spelling-to-Kana
+research model, 16/64 known words and 3/32 generated unfamiliar words matched
+exactly after English-stress projection, compared with 12/64 and 3/32 for the
+earlier English-phone candidate. Ignoring accent markers, the respective
+counts were 29/64 and 6/32 versus 17/64 and 3/32. The same counts occurred in
+the standalone, の and を contexts. This small, non-frequency-weighted test
+uses separately built OpenEVV and injected annotations; it is not an acoustic
+or production integration test. The e2k weights are not part of this project;
+their source and redistribution terms are discussed in
+`README_japanese_general_word.md`.

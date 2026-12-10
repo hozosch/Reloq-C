@@ -1,0 +1,69 @@
+#include "independent_japanese_kana_accent.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static unsigned char *read_file(const char *path,size_t *size)
+{
+    FILE *f=fopen(path,"rb");long n;unsigned char *data;
+    if(!f)return NULL;
+    if(fseek(f,0,SEEK_END)||(n=ftell(f))<=0||fseek(f,0,SEEK_SET)){fclose(f);return NULL;}
+    data=malloc((size_t)n);
+    if(!data||fread(data,1,(size_t)n,f)!=(size_t)n){free(data);fclose(f);return NULL;}
+    fclose(f);*size=(size_t)n;return data;
+}
+static void check(const char *arpa,const char *kana,size_t expected)
+{
+    size_t result=0;
+    assert(rjp_kana_project_stress(arpa,strlen(arpa),kana,strlen(kana),&result)==1);
+    assert(result==expected);
+}
+int main(int argc,char **argv)
+{
+    assert(argc==4);size_t index_size=0,model_size=0,kana_size=0;
+    unsigned char *index_bytes=read_file(argv[1],&index_size),*model_bytes=read_file(argv[2],&model_size);
+    unsigned char *kana_bytes=read_file(argv[3],&kana_size);
+    RjpCmuIndex index;RjpOovModel model;RjpKanaModel kana_model;
+    assert(index_bytes&&model_bytes&&kana_bytes&&rjp_oov_init(&model,model_bytes,model_size));
+    assert(rjp_cmu_init(&index,index_bytes,index_size,&model));
+    assert(rjp_kana_init(&kana_model,kana_bytes,kana_size));
+    check("K AH0 M P Y UW1 T ER0","コンピューター",3);
+    check("W IH1 N D OW0 Z","ウインドーズ",2);
+    check("HH IY1","ヒー",1);
+    check("AE1 P AH0 L","アップル",1);
+    check("P AH0 T EY1 T OW2","ポテト",2);
+    {
+        size_t mora=0;
+        assert(rjp_kana_word_stress(&index,&model,"computer",8,"コンピューター",
+                                    strlen("コンピューター"),&mora)==1&&mora==3);
+        assert(rjp_kana_word_stress(&index,&model,"potato",6,"ポテト",
+                                    strlen("ポテト"),&mora)==1&&mora==2);
+    }
+    {
+        char output[512];size_t n=0;RjpKanaWord info;
+        assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,"computer",8,
+            12,20,output,sizeof output,&n,&info)==1);
+        assert(info.input_start==12&&info.input_end==20&&info.kind==RJP_KANA_READING);
+        assert(!strcmp(output,"コンピューター")&&info.stress_mora==3);
+        assert(rjp_independent_kana_word_with_stress(&kana_model,&index,&model,"Windows",7,
+            12,19,output,sizeof output,&n,&info)==1);
+        assert(info.kind==RJP_KANA_PHONETIC&&info.source==RJP_KANA_SOURCE_CANONICAL);
+        assert(info.stress_mora==0);
+    }
+    static const struct { const char *arpa,*kana; } invalid[]={
+        {"HH IY0","ヒー"},{"HH IY1 IY1","ヒー"},{"XX IY1","ヒー"},
+        {"HH IY1","ー"},{"HH IY1","ャ"},{"HH IY1","アーー"},
+        {"HH IY1","アッ"},{"HH IY1","a"},{"HH IY1",""},
+        {"K1 AH0","カ"},{"IY","イ"}
+    };
+    for(size_t i=0;i<sizeof invalid/sizeof *invalid;++i) {
+        size_t mora=123;
+        assert(!rjp_kana_project_stress(invalid[i].arpa,strlen(invalid[i].arpa),
+                                        invalid[i].kana,strlen(invalid[i].kana),&mora));
+        assert(mora==0);
+    }
+    free(index_bytes);free(model_bytes);free(kana_bytes);
+    puts("Kana stress projection: source phones, mora boundaries and invalid inputs passed");
+    return 0;
+}
