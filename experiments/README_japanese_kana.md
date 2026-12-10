@@ -50,6 +50,17 @@ range. It neither replaces the sentence text nor chooses whether a token is
 eligible for speech. The independent analyzer retains responsibility for
 the surrounding Japanese tokens.
 
+`rjp_independent_english_kana_word` is a second, general word candidate. It
+starts from the independent CMUdict or letter-context English phones, applies
+the independently authored Japanese phonotactic approximation, then converts
+the resulting phone groups to Kana and a 1-based stress-mora hypothesis. This
+mapping describes the research generator's own phonetic alphabet; it does not
+read OpenEVV's Japanese tables. The special Windows/window family retains its
+previous phonetic representation. If English-phone generation is unavailable,
+the first source-Kana/romaji candidate provides a fallback. The companion
+`rjp_english_kana_candidate_for_token` accepts the same original analyzer
+token ranges as the first candidate; it does not select a method or speak it.
+
 These functions are **not connected to the active Japanese frontend**. The
 caller still needs to enforce user dictionary and explicit spelling priority,
 make acronym decisions, consume word boundaries and indices inside the native
@@ -107,8 +118,27 @@ small, not frequency-weighted, and do not test acoustic or native-graph parity.
 The deliberately selected Windows/window forms instead follow the user's
 accepted ReLoq behavior; they are not exact matches for unmodified OpenEVV.
 
+The newer English-phone-to-Kana candidate on the above 512/256 accepted-ReLoq
+sample matched 111/512 and 11/256 exact standalone phoneme captures after its
+stress hypothesis was projected through the existing Japanese frontend; the
+same exact counts held in the の and を contexts. The earlier source-Kana
+candidate matched 83/512 and 9/256. The corpus test produces English-phone
+Kana candidates for all 117,476 noncanonical, first-variant CMUdict ASCII
+words and keeps the two canonical forms. This checks conversion coverage, not
+OpenEVV equivalence or listening quality.
+
+A source-only decision-tree experiment attempted to choose between the two
+general candidates using English phones, spelling and Kana features. It was
+trained solely on 487 held-out source-reading examples and validated on 191
+more, with no reference synthesizer outputs in training. In the 512-word
+accepted-ReLoq comparison it produced 111 exact matches: 13 improvements and
+13 regressions relative to always using the English-phone candidate. This
+small, non-frequency-weighted experiment is not a reliable selector; no such
+selection has been added to the candidate API or active frontend.
+
 `tests/test_independent_japanese_kana_token.py` connects the bridge to actual
-tokens produced by the independent Japanese analyzer in 18 mixed-text tests.
+tokens produced by the independent Japanese analyzer in 18 mixed-text tests
+for each of the two general candidates.
 The original byte offsets, the input text and dictionary entries for の/を
 remain available. This checks analysis and candidate preparation only; it
 does not validate their pronunciation in a spoken sentence.

@@ -28,10 +28,12 @@ def main():
     candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model)
     lib = candidate.lib
     jp.configure(lib)
-    lib.rjp_kana_candidate_for_token.argtypes = [C.POINTER(KanaModel), C.POINTER(Index),
-        C.POINTER(OovModel), C.c_void_p, C.c_size_t, C.POINTER(jp.Token), C.c_void_p,
-        C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
-    lib.rjp_kana_candidate_for_token.restype = C.c_int
+    functions = (lib.rjp_kana_candidate_for_token, lib.rjp_english_kana_candidate_for_token)
+    for function in functions:
+        function.argtypes = [C.POINTER(KanaModel), C.POINTER(Index), C.POINTER(OovModel),
+            C.c_void_p, C.c_size_t, C.POINTER(jp.Token), C.c_void_p, C.c_size_t,
+            C.POINTER(C.c_size_t), C.POINTER(Word)]
+        function.restype = C.c_int
     lex_bytes = args.lexicon.read_bytes()
     mat_bytes = args.matrix.read_bytes()
     lex_buf, mat_buf = C.create_string_buffer(lex_bytes), C.create_string_buffer(mat_bytes)
@@ -56,34 +58,35 @@ def main():
                 if 'の' in sentence:
                     assert 'の' in surfaces
                 for tok, surface in zip(tokens[:needed.value], surfaces):
-                    output, written, result = C.create_string_buffer(b'unchanged', 1024), C.c_size_t(), Word()
-                    status = lib.rjp_kana_candidate_for_token(C.byref(candidate.model),
-                        C.byref(candidate.cmu), C.byref(candidate.oov), data, len(original),
-                        C.byref(tok), output, len(output), C.byref(written), C.byref(result))
-                    if surface == word:
-                        assert status == 1 and written.value and result.input_start == tok.surface_start
-                        assert result.input_end == tok.end
-                        reading = output.value.decode('utf8')
-                        if word.lower() == 'he':
-                            assert reading == 'ヒー' and result.stress_mora == 1
-                        if word.lower() in ('windows', 'window'):
-                            assert result.kind == 2
-                            canonical.setdefault(word.lower(), reading)
-                            assert canonical[word.lower()] == reading
-                        tested += 1
-                    else:
-                        assert not re.fullmatch('[A-Za-z]+', surface), surface
-                        assert status == 0 and output.value == b'unchanged'
-                        if surface in ('の', 'を'):
-                            assert not tok.is_unknown
-                            row = jp.Row()
-                            assert lib.reloq_jp_lexicon_row(C.byref(lexicon), jp.Range(tok.record, 1), 0, C.byref(row))
-                            assert row.field[11].decode('utf8') == ('ノ' if surface == 'の' else 'ヲ')
+                    for function in functions:
+                        output, written, result = C.create_string_buffer(b'unchanged', 1024), C.c_size_t(), Word()
+                        status = function(C.byref(candidate.model), C.byref(candidate.cmu),
+                            C.byref(candidate.oov), data, len(original), C.byref(tok), output,
+                            len(output), C.byref(written), C.byref(result))
+                        if surface == word:
+                            assert status == 1 and written.value and result.input_start == tok.surface_start
+                            assert result.input_end == tok.end
+                            reading = output.value.decode('utf8')
+                            if word.lower() == 'he':
+                                assert reading == 'ヒー' and result.stress_mora == 1
+                            if word.lower() in ('windows', 'window'):
+                                assert result.kind == 2
+                                canonical.setdefault(word.lower(), reading)
+                                assert canonical[word.lower()] == reading
+                            tested += 1
+                        else:
+                            assert not re.fullmatch('[A-Za-z]+', surface), surface
+                            assert status == 0 and output.value == b'unchanged'
+                    if surface in ('の', 'を'):
+                        assert not tok.is_unknown
+                        row = jp.Row()
+                        assert lib.reloq_jp_lexicon_row(C.byref(lexicon), jp.Range(tok.record, 1), 0, C.byref(row))
+                        assert row.field[11].decode('utf8') == ('ノ' if surface == 'の' else 'ヲ')
                 assert data.raw[:len(original)] == original
     finally:
         lib.rjp_analyzer_dispose(C.byref(analyzer))
-    assert tested == 18
-    print('18 selected analyzer tokens produced Kana candidates; Japanese particles, offsets and input text remained intact')
+    assert tested == 36
+    print('36 selected analyzer candidates preserved Japanese particles, offsets and input text')
 
 
 if __name__ == '__main__':

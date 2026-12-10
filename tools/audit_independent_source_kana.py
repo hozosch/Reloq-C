@@ -33,7 +33,10 @@ class Word(C.Structure):
 
 
 class KanaCandidate:
-    def __init__(self, library, model, cmu=None, oov=None):
+    def __init__(self, library, model, cmu=None, oov=None, method='source'):
+        if method not in ('source', 'english') or (method == 'english' and not (cmu and oov)):
+            raise ValueError('English-phone Kana requires both independent English sources')
+        self.method = method
         self.lib = C.CDLL(str(library.resolve()))
         self.lib.rjp_kana_init.argtypes = [C.POINTER(Model), C.c_void_p, C.c_size_t]
         self.lib.rjp_independent_kana_word.argtypes = [C.POINTER(Model), C.c_char_p, C.c_size_t,
@@ -54,6 +57,9 @@ class KanaCandidate:
                 C.POINTER(Index), C.POINTER(OovModel), C.c_char_p, C.c_size_t, C.c_size_t,
                 C.c_size_t, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
             self.lib.rjp_independent_kana_word_with_stress.restype = C.c_int
+            if method == 'english':
+                self.lib.rjp_independent_english_kana_word.argtypes = self.lib.rjp_independent_kana_word_with_stress.argtypes
+                self.lib.rjp_independent_english_kana_word.restype = C.c_int
             self.cmu_bytes, self.oov_bytes = cmu.read_bytes(), oov.read_bytes()
             if hashlib.sha256(self.cmu_bytes).hexdigest() != INDEX_SHA256 or hashlib.sha256(self.oov_bytes).hexdigest() != OOV_SHA256:
                 raise ValueError('English source data changed')
@@ -69,7 +75,9 @@ class KanaCandidate:
         output = C.create_string_buffer(max(8192, len(raw) * 64 + 1))
         written, meta = C.c_size_t(), Word()
         if self.cmu is not None:
-            status = self.lib.rjp_independent_kana_word_with_stress(C.byref(self.model),
+            function = (self.lib.rjp_independent_english_kana_word if self.method == 'english'
+                        else self.lib.rjp_independent_kana_word_with_stress)
+            status = function(C.byref(self.model),
                 C.byref(self.cmu), C.byref(self.oov), raw, len(raw), 5, 5 + len(raw),
                 output, len(output), C.byref(written), C.byref(meta))
         else:
@@ -110,6 +118,8 @@ def main():
     p.add_argument('--cmudict', type=Path, required=True)
     p.add_argument('--cmu-index', type=Path)
     p.add_argument('--oov-model', type=Path)
+    p.add_argument('--method', choices=('source', 'english'), default='source',
+                   help='select the independent letter-to-Kana or English-phone-to-Kana candidate')
     p.add_argument('--reference', type=Path)
     p.add_argument('--openevv-probe', type=Path)
     p.add_argument('--count', type=int, default=128)
@@ -122,12 +132,14 @@ def main():
         p.error('Supply at least one separate reference')
     if bool(args.cmu_index) != bool(args.oov_model):
         p.error('Supply both --cmu-index and --oov-model for stress projection')
+    if args.method == 'english' and not args.cmu_index:
+        p.error('The English-phone candidate requires --cmu-index and --oov-model')
     if not 1 <= args.count <= 10000 or not 1 <= args.exclude_count <= 10000:
         p.error('Invalid sample count')
-    candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model)
+    candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model, args.method)
     excluded = sample(args.cmudict, args.exclude_count, args.exclude_seed)
     groups = sample(args.cmudict, args.count, args.seed, excluded)
-    report = {'model_sha256': MODEL_SHA256, 'seed': args.seed,
+    report = {'model_sha256': MODEL_SHA256, 'method': args.method, 'seed': args.seed,
               'excluded_seed': args.exclude_seed, 'excluded_count': args.exclude_count,
               'inputs': {k: len(v) for k, v in groups.items()},
               'limitations': 'Candidate text is injected into the existing frontend; this does not exercise a native word-graph integration. Samples are not frequency-weighted; exact matching includes accent.',
@@ -144,6 +156,8 @@ def main():
                 'source_model': sum(v is not None and s == 1 for v, s, _, _ in values),
                 'source_romaji': sum(v is not None and s == 2 for v, s, _, _ in values),
                 'source_canonical': sum(v is not None and s == 3 for v, s, _, _ in values),
+                'source_english_cmu': sum(v is not None and s == 4 for v, s, _, _ in values),
+                'source_english_oov': sum(v is not None and s == 5 for v, s, _, _ in values),
                 'stress_hypothesis': sum(v is not None and accent > 0 for v, _, _, accent in values)}
             for key in ('reference', 'reference_stress', 'openevv', 'openevv_stress'):
                 report[key][group] = {}
