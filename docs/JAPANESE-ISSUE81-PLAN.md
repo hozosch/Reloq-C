@@ -58,6 +58,28 @@ inputs were checked with tags both enabled and disabled, and 198 selected PCM
 comparisons at three sample rates were equal. This is a finite regression
 sample, not proof for every input, setting, platform or original Eloquence.
 
+## Inactive short-u research candidate
+
+`tools/audit_japanese_orthographic_u.py` investigates a separate, inactive
+candidate for lowercase CV sequences containing `u`. It considers `b`, `k`,
+`m`, `n`, `p` and `r`, keeps `u` except for a short-u hypothesis before `p`,
+and refuses `u` immediately before `b` or `n` pending separate analysis.
+Known English or custom words, known prefixes and a leading `no` are excluded
+from this experiment. This is a general behavioral hypothesis informed by
+source review and independently generated input, not a copied table. It is
+not connected to the active frontend and makes no claim about all English
+spelling or Japanese loanword accents.
+
+On 6,000 seeded unfamiliar strings in three contexts, the candidate's
+phoneme groups matched the separately built post-kana-conversion ReLoq
+development core in all 18,000 comparisons. A separate OpenEVV probe at
+revision `7ffd7549e985a46ac1dcb0264c95b9111cbde304` matched all 128 seeded
+strings in each of the same three contexts, with annotation-mode equivalence
+for the ordinary inputs checked separately. These are small, synthetic
+phoneme samples; they do not prove equal audio, cover all contexts or change
+the target for native Japanese. Integrating such a rule would still require
+full frontend, PCM, dictionary, source-index and platform regression checks.
+
 ## Inventory: work still required
 
 * The active Japanese fallback in `dictsearch.c` uses English-to-romaji and
