@@ -212,11 +212,41 @@ installing the two observed differences as word-specific exceptions.
 cohorts and the comparisons; the current source cohort contains 238 known CV
 spellings, 41 longer nasal-i spellings, and 43 short nasal spellings. Counts
 are neither usage-frequency estimates nor proof of universal audio parity.
+In the guarded direct OpenEVV test, all of those spellings and 128 independently
+generated nasal-i strings matched the candidate phonemes, including accent,
+in each of the three tested contexts. Annotation mode was checked on the
+ordinary inputs before comparing phonetic candidates.
 `tools/audit_japanese_latin_or.py` separately investigates long and short
 o+r hypotheses without selecting them for runtime. The optional
 `tools/audit_japanese_cv_loanwords.py` evaluates source-provided loanword
 readings with compatible syllable shapes; it remains a research experiment
 and does not automatically override the spelling rules.
+
+In that o+r study, OpenEVV agreed with the short-o hypothesis for 128 seeded
+unfamiliar strings and seven of eight source spellings. The remaining known
+spelling, `koran`, used the long-o hypothesis; the accepted ReLoq core used
+short o for all eight. This small, non-frequency-weighted sample does not
+identify a general contextual rule. Similarly, the separate source-loanword
+study matched OpenEVV exactly for 94 of 110 unchanged-vowel candidates, zero
+of nine long-vowel-only changes, and nine of 13 vowel-quality changes in each
+context. The `potato` source reading belongs to the last group and matches
+OpenEVV there, but blindly selecting the same source group would change other
+words incorrectly. No isolated word patch or source-loanword selection was
+added from these outcomes.
+
+On Linux x64 and ARM64 and on Windows x64, the integrated candidate matched
+the previous core on 12,966
+source-cohort and seeded phoneme checks, 324 selected audio comparisons and
+the tested Japanese, dictionaries, spelling controls, indices and pitch
+changes. Earlier u/nasal suites and `he` also passed on those three desktop
+targets. A broader 2,665-phoneme/450-PCM corpus passed on both Linux targets,
+and the Windows CJK source-index tests passed. The Android ARM64 core compiled;
+there was no Android device test. A one-process runtime trace
+confirmed that `bikini`, `man` and `binda` reached the new paths, while a
+caller dictionary, guarded words and Japanese-only input did not. A small
+interleaved Linux x64 timing check on this host did not show a slowdown in
+the sampled inputs; it is not a measurement of full audio latency or the
+user's Windows-on-ARM machine.
 
 ## Inventory: work still required
 
