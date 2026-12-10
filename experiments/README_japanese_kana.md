@@ -44,6 +44,11 @@ The combined word-and-stress API also applies a source-phone-guided rule for
 the initial long i sound in `he`/`hea`/`hee` spellings. It only changes a
 generated foreign Kana candidate when the independent English pronunciation
 starts with /h i:/, and does not merge a following separate vowel.
+`rjp_kana_candidate_for_token` accepts an explicitly selected token from the
+independent analyzer and returns its candidate with the original surface-byte
+range. It neither replaces the sentence text nor chooses whether a token is
+eligible for speech. The independent analyzer retains responsibility for
+the surrounding Japanese tokens.
 
 These functions are **not connected to the active Japanese frontend**. The
 caller still needs to enforce user dictionary and explicit spelling priority,
@@ -90,6 +95,23 @@ source words, it changed 34 candidates, turning 19 previous mismatches into
 exact matches in every context and causing no exact match to regress in that
 class. This selected class is not representative of all words. The 512/256
 aggregate scores above were unchanged after the rule.
+
+A separate direct OpenEVV probe also matched `he` in the standalone, の and
+を contexts after this refinement. Within the same selected class of 82 source
+words, it changed 34 candidates, turning 19 previous mismatches into exact
+matches in each context and causing no previous exact match to regress. On a
+different sample of 64 known English words and 32 generated unfamiliar words,
+the complete candidate matched 14/64 and 1/32 OpenEVV phoneme captures,
+including projected stress, in each of the three contexts. These samples are
+small, not frequency-weighted, and do not test acoustic or native-graph parity.
+The deliberately selected Windows/window forms instead follow the user's
+accepted ReLoq behavior; they are not exact matches for unmodified OpenEVV.
+
+`tests/test_independent_japanese_kana_token.py` connects the bridge to actual
+tokens produced by the independent Japanese analyzer in 18 mixed-text tests.
+The original byte offsets, the input text and dictionary entries for の/を
+remain available. This checks analysis and candidate preparation only; it
+does not validate their pronunciation in a spoken sentence.
 
 `tools/audit_japanese_kana_english_diphthongs.py` evaluates another proposed
 general refinement without adding it to the candidate API. It aligns the

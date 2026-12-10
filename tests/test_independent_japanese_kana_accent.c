@@ -1,4 +1,5 @@
 #include "independent_japanese_kana_accent.h"
+#include "independent_japanese_kana_token.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -94,6 +95,34 @@ int main(int argc,char **argv)
             100,400,output,sizeof output,&n,&info)==1);
         assert(n==expected_n&&!strcmp(output,expected));
         assert(info.input_start==100&&info.input_end==400);
+    }
+    {
+        /* The bridge accepts an explicitly selected word token, preserving
+         * its original byte range while leaving adjacent Japanese untouched. */
+        const char text[]="日本Windowsのheを使う";
+        const size_t bytes=strlen(text),win=(size_t)(strstr(text,"Windows")-text);
+        const size_t he=(size_t)(strstr(text,"he")-text);
+        char output[128];size_t n=0;RjpKanaWord info;
+        RjpAnalysisToken token={0};
+        token.covered_start=(uint32_t)win;token.surface_start=(uint32_t)win;token.end=(uint32_t)(win+7);
+        assert(rjp_kana_candidate_for_token(&kana_model,&index,&model,text,bytes,&token,
+            output,sizeof output,&n,&info)==1);
+        assert(info.input_start==win&&info.input_end==win+7&&info.kind==RJP_KANA_PHONETIC);
+        token.covered_start=(uint32_t)he;token.surface_start=(uint32_t)he;token.end=(uint32_t)(he+2);
+        strcpy(output,"unchanged");
+        assert(rjp_kana_candidate_for_token(&kana_model,&index,&model,text,bytes,&token,
+            output,6,&n,&info)==-1&&n==6&&!strcmp(output,"unchanged"));
+        assert(rjp_kana_candidate_for_token(&kana_model,&index,&model,text,bytes,&token,
+            output,sizeof output,&n,&info)==1&&!strcmp(output,"ヒー"));
+        assert(info.input_start==he&&info.input_end==he+2&&info.stress_mora==1);
+        token.covered_start=0;token.surface_start=0;token.end=(uint32_t)win;
+        strcpy(output,"unchanged");
+        assert(!rjp_kana_candidate_for_token(&kana_model,&index,&model,text,bytes,&token,
+            output,sizeof output,&n,&info)&&!strcmp(output,"unchanged"));
+        token.covered_start=(uint32_t)he;token.surface_start=(uint32_t)he;token.end=(uint32_t)(bytes+1);
+        assert(!rjp_kana_candidate_for_token(&kana_model,&index,&model,text,bytes,&token,
+            output,sizeof output,&n,&info)&&!strcmp(output,"unchanged"));
+        assert(!strcmp(text,"日本Windowsのheを使う"));
     }
     static const struct { const char *arpa,*kana; } invalid[]={
         {"HH IY0","ヒー"},{"HH IY1 IY1","ヒー"},{"XX IY1","ヒー"},
