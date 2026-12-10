@@ -181,15 +181,21 @@ int reloq_japanese_simple_latin_cv(const unsigned char *word,size_t length,
     /* A leading "no" can be a weak Japanese function word; leave it to the
      * existing sentence path until that interaction has been migrated. */
     if(word[0]=='n'&&word[1]=='o')return 0;
-    for(size_t i=0;i<length;i+=2)
-        if(!word[i]||!word[i+1]||!strchr("bkmnpr",word[i])||
-           !strchr("aio",word[i+1]))return 0;
+    for(size_t i=0;i<length;i+=2) {
+        unsigned char consonant=word[i],vowel=word[i+1];
+        if(!consonant||!vowel||!strchr("bkmnprsdtz",consonant)||
+           !strchr("aio",vowel))return 0;
+        /* These combinations need a separate small-kana or affricate rule. */
+        if(vowel=='i'&&strchr("dtz",consonant))return 0;
+    }
     const size_t need=3+2*length;
     if(capacity<=need)return -1;
     size_t used=0;out[used++]='`';out[used++]='[';
     for(size_t i=0;i<length;i+=2) {
         out[used++]='.';out[used++]=i?'0':'1';
-        out[used++]=word[i];out[used++]=word[i+1];
+        /* The BSD romaji source maps si to Japanese shi. */
+        out[used++]=word[i]=='s'&&word[i+1]=='i'?'S':word[i];
+        out[used++]=word[i+1];
     }
     out[used++]=']';out[used]=0;*written=used;return 1;
 }

@@ -1324,6 +1324,20 @@ static int japanese_cv_context_safe(const unsigned char *a,size_t n,size_t begin
     return 1;
 }
 
+/* A known word at the start of an unfamiliar longer string may be read as a
+ * separate lexical unit by the existing Japanese analyzer. Keep that path
+ * until the independent sentence analyzer owns contextual word boundaries. */
+static int japanese_cv_known_prefix(const unsigned char *word,size_t length)
+{
+    unsigned char reading[256];size_t written=0;
+    for(size_t prefix=4;prefix+2<=length;++prefix) {
+        if(reloq_japanese_us_word(word,prefix)||
+           reloq_japanese_latin_lookup(word,prefix,reading,sizeof reading,&written)!=0)
+            return 1;
+    }
+    return 0;
+}
+
 /* Apply independently sourced canonical name families and a deliberately
  * narrow regular lower-case CV fallback for unknown ASCII words. The previous
  * all-word kana layer changed the reference pronunciation and is not suitable
@@ -1386,8 +1400,12 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
             status=reloq_japanese_simple_latin_cv(word,count,reading,reading_capacity,&written);
             if(status==1) {
                 unsigned char known[256];size_t known_n=0;
+                int extended=0;
+                for(size_t j=0;j<count;j+=2)
+                    if(strchr("sdtz",word[j]))extended=1;
                 if(reloq_japanese_us_word(word,count)||
-                   reloq_japanese_latin_lookup(word,count,known,sizeof known,&known_n)!=0)
+                   reloq_japanese_latin_lookup(word,count,known,sizeof known,&known_n)!=0||
+                   (extended&&japanese_cv_known_prefix(word,count)))
                     status=0;
             }
         }

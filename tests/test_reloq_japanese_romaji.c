@@ -67,6 +67,16 @@ int main(void)
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kanakana",8,
           loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0na.0ka.0na]"));
     CHECK(loan_n==strlen((char *)loan));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kasitoza",8,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0Si.0to.0za]"));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"sadato",6,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1sa.0da.0to]"));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"tika",4,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"dika",4,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"zika",4,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"nomaka",6,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"KAMAKA",6,

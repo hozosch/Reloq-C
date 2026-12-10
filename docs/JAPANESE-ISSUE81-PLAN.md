@@ -6,11 +6,57 @@ The user accepted the Japanese pronunciation in the `2.4.1-dev82` NVDA
 test. The corresponding source tree is commit
 `3ba54930cf769cd23c317d01cfbd116ea7722db6`; its Windows core was tested
 through the public ECI interface. This is a behavioral reference for future
-work, not a source of new pronunciation data. The user asks for OpenEVV-like
-Latin pronunciation, the accepted `window`/`windows` treatment, ordinary
-Japanese and mixed text, with independently authored or appropriately
-licensed implementation and data. A finite comparison cannot establish
-universal identity or licensing of the whole distribution.
+work, not a source of copied pronunciation tables. The user asks for
+OpenEVV-like pronunciation **of Latin text**, including the accepted
+`window`/`windows` treatment. Ordinary Japanese and particles should keep the
+accepted ReLoq/Eloquence-style speech, including when mixed with Latin. The
+present Japanese implementation includes both Eloquence-derived language
+rules and an OpenEVV/ViaVoice-derived romanizer, so the accepted reference is
+not proof that every Japanese utterance matches original Eloquence exactly.
+Finite comparisons cannot establish universal identity or licensing of the
+whole distribution.
+
+## Source review and provenance
+
+OpenEVV's code was inspected to understand the high-level processing stages
+and to design behavioral comparisons, as requested by the user. This is
+source-informed work, not a blind clean-room process. OpenEVV's own `NOTICE`
+distinguishes its MIT-licensed code from original-derived Japanese dictionaries,
+substitution tables and language data that its MIT grant does not cover.
+Neither those tables nor their transcriptions are used as replacement inputs.
+New rules must have a documented independent origin, and rewriting or
+regenerating protected data alone does not establish independence. Whether a
+particular implementation and complete distribution meet issue 81 needs a
+separate provenance and rights assessment; behavioral parity is not legal
+clearance.
+
+## Narrow independent Latin spelling rules
+
+The active Latin path previously supported short lowercase consonant-vowel
+sequences with `b`, `k`, `m`, `n`, `p` and `r` before `a`, `i` or `o`.
+The independently authored extension also handles `s`, `d`, `t` and `z`
+before `a` or `o`, and `si` as Japanese `shi`, following the BSD-licensed
+romaji mappings documented in `data/japanese_romaji/README.md`. It preserves
+the established first-mora accent for this deliberately limited pattern.
+Other vowels, initial `no`, ambiguous consonant combinations, full known words,
+protected dictionary entries, neighboring Latin and explicit controls retain
+the established path. For the newly added consonants, a known English or
+custom word at the start of a longer token also retains the old path because
+the old analyzer can recognize such a prefix separately. This is a partial
+replacement, not a general Latin or Japanese frontend.
+
+`tools/audit_japanese_orthographic_patterns.py` generates synthetic inputs
+from the independently described pattern, pinned CMU spellings and the BSD
+custom word list. It uses separately built reference cores only for
+comparisons, without feeding their output or tables into generated runtime
+data. `tests/test_japanese_orthographic_integration.py` exercises the actual
+frontend against the accepted core, including pure Japanese, particles,
+mixed text, selected audio, source indices, pitch and caller dictionaries.
+On Linux x64, 4,000 independently generated inputs in three contexts gave
+12,000 equal phoneme comparisons; 24 pure Japanese sentences and other fixed
+inputs were checked with tags both enabled and disabled, and 198 selected PCM
+comparisons at three sample rates were equal. This is a finite regression
+sample, not proof for every input, setting, platform or original Eloquence.
 
 ## Inventory: work still required
 

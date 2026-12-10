@@ -39,11 +39,11 @@ python3 tools/generate_japanese_us_words.py /path/to/cmudict.dict
 python3 tools/generate_japanese_us_words.py /path/to/cmudict.dict --check
 ```
 
-The runtime pronunciation comes from ReLoq's existing US analysis, then a
-Japanese sound-to-kana approximation. The custom reading list stays ahead of
-that fallback, including established romaji and initialism readings. Words
-outside both lists keep the previous experimental path; this is not yet a
-complete replacement for all original-derived Japanese English rules.
+The custom reading list and word membership also protect the narrow independent
+lowercase spelling path described in `docs/JAPANESE-ISSUE81-PLAN.md`. Most
+Latin text still takes the existing Japanese fallback; the US-to-kana adapter
+is retained as an experiment and is not the general active replacement.
+These pieces do not yet replace all original-derived Japanese Latin rules.
 The adapter follows general English-to-Japanese transcription ideas also
 described by Yoko Harada's MIT-licensed
 <https://github.com/yokolet/transcript>, revision
