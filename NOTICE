@@ -47,6 +47,9 @@ The reference-checked English compound data in src/reloq_wordseg_compounds.inc
 and English-word admission keys in src/reloq_japanese_us_words.inc were
 derived using CMUdict revision 74790861f652b15e4ac49015a90074ad62a27690:
 https://github.com/cmusphinx/cmudict
+The optional independent Japanese Latin candidate experiment also retains
+CMUdict pronunciation and stress variants from this revision; see
+docs/JAPANESE-ISSUE81-PLAN.md.
 
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
@@ -125,6 +128,8 @@ included in the Linux archive.
 Japanese romaji syllables (libkuraji-jtalk-dic)
 The Japanese romaji syllable mapping and Latin-word readings are generated
 from BSD-licensed sources described in data/japanese_romaji/README.md.
+The optional Japanese Latin candidate experiment also retains entries from
+the attributed libkuraji-jtalk-dic custom dictionary.
 
 BSD 3-Clause License
 
@@ -160,6 +165,9 @@ Japanese Latin loanword readings (NEologd)
 The generated Latin-word subset is derived from the NEologd seed data;
 the input revision, hash and modifications are recorded in
 data/japanese_latin_neologd/README.md. CMUdict attribution appears above.
+The optional independent Latin candidate experiment also retains NEologd
+source entries and combines their readings with CMUdict for unselected
+research candidates; see docs/JAPANESE-ISSUE81-PLAN.md.
 The original NEologd notice follows unchanged:
 
 Copyright (C) 2015-2019 Toshinori Sato (@overlast)

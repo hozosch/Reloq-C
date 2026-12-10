@@ -6,30 +6,161 @@ on:
 permissions:
   contents: read
 jobs:
-  prepare:
+  source-and-reference:
+    name: Verify source candidates and accepted core (Linux x64)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Save the checked-out source
-        run: tar --exclude=./.git -czf "$RUNNER_TEMP/reloq-source.tar.gz" .
-      - name: Retrieve pinned public linguistic data
+      - uses: actions/checkout@v7
+        with:
+          ref: 3ba54930cf769cd23c317d01cfbd116ea7722db6
+          path: reference-dev82
+          persist-credentials: false
+      - name: Fetch pinned public linguistic inputs
         run: |
-          mkdir -p "$RUNNER_TEMP/japanese-inputs"
-          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o "$RUNNER_TEMP/japanese-inputs/cmudict.dict"
-          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o "$RUNNER_TEMP/japanese-inputs/neologd.csv.xz"
-          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o "$RUNNER_TEMP/japanese-inputs/naist.csv"
-          cp NOTICE "$RUNNER_TEMP/japanese-inputs/NOTICE"
-          cp data/japanese_latin_neologd/{UPSTREAM-COPYING,NAIST-COPYING,LICENSE-APACHE-2.0.txt} "$RUNNER_TEMP/japanese-inputs/"
-          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/japanese-inputs.tar.gz" japanese-inputs
+          mkdir -p build/inputs build/compiled
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o build/inputs/neologd.csv.xz
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o build/inputs/naist.csv
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/matrix.def -o build/inputs/matrix.def
+      - name: Generate the independent research data
+        run: |
+          python3 -B tools/generate_independent_japanese_lexicon.py build/inputs/naist.csv build/compiled/lexicon.bin
+          python3 -B tools/generate_independent_japanese_matrix.py build/inputs/matrix.def build/compiled/matrix.bin
+          python3 -B tools/generate_independent_japanese_latin.py build/inputs/neologd.csv.xz build/inputs/cmudict.dict build/inputs/naist.csv build/compiled/latin.bin --summary build/compiled/latin-summary.json
+          cp NOTICE build/compiled/NOTICE
+      - name: Test source variants, mixed text and ambiguous candidates
+        run: |
+          python3 -B tests/test_independent_latin_mora.py
+          python3 -B tests/test_independent_japanese_latin.py --latin build/compiled/latin.bin --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin --neologd build/inputs/neologd.csv.xz --cmudict build/inputs/cmudict.dict --naist build/inputs/naist.csv
+          cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Iexperiments tests/test_independent_japanese_latin_c.c experiments/independent_japanese_latin.c experiments/independent_japanese_lexicon.c src/reloq_japanese_romaji.c -o build/test-latin
+          ASAN_OPTIONS=detect_leaks=0 build/test-latin build/compiled/latin.bin
+      - name: Build the accepted dev82 source as a separate oracle
+        run: make -C reference-dev82/eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - name: Compare selected candidate phonemes and a broader corpus
+        run: |
+          python3 -B tests/test_independent_japanese_latin_phonemes.py --latin build/compiled/latin.bin --reference reference-dev82/eci/libreloq_eci.so
+          python3 -B tools/audit_independent_latin_candidates.py --latin build/compiled/latin.bin --library reference-dev82/eci/libreloq_eci.so --neologd build/inputs/neologd.csv.xz --count 128 --report build/compiled/latin-audit.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('build/compiled/latin-audit.json').read_text(encoding='utf8'))
+          for context in ('alone', 'no', 'wo'):
+              assert report['examples']['he'][context]['any_projected_exact']
+              assert report['examples']['windows'][context]['any_exact']
+              assert report['results']['independent_random'][context]['inputs'] == 128
+          PY
       - uses: actions/upload-artifact@v7
         with:
-          name: japanese-independent-latin-inputs
-          path: |
-            ${{ runner.temp }}/reloq-source.tar.gz
-            ${{ runner.temp }}/japanese-inputs.tar.gz
+          name: japanese-independent-latin-data
+          path: build/compiled/
           if-no-files-found: error
-          compression-level: 0
-          retention-days: 3
+          compression-level: 6
+          retention-days: 7
+  windows-build:
+    name: Build research and accepted core (Windows x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 3ba54930cf769cd23c317d01cfbd116ea7722db6
+          path: reference-dev82
+          persist-credentials: false
+      - name: Install Windows cross-compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Compile the candidate API and memory test
+        run: |
+          mkdir -p build
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc -Iinclude experiments/independent_japanese_{lexicon,lattice,matrix,unknown,analyzer,latin}.c src/reloq_japanese_romaji.c -Wl,--export-all-symbols -o build/independent-japanese-latin.dll
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iinclude -Iexperiments tests/test_independent_japanese_latin_c.c experiments/independent_japanese_latin.c experiments/independent_japanese_lexicon.c src/reloq_japanese_romaji.c -o build/test-latin.exe
+      - name: Compile the accepted dev82 core
+        run: |
+          make -C reference-dev82/eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+          cp reference-dev82/eci/eci.dll build/reference-dev82.dll
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-independent-latin-windows
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
+  linux-arm64:
+    name: Test independent Latin data (Linux ARM64)
+    needs: source-and-reference
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-independent-latin-data
+          path: build/compiled
+      - name: Run native ARM64 checks
+        run: |
+          python3 -B tests/test_independent_latin_mora.py
+          python3 -B tests/test_independent_japanese_latin.py --latin build/compiled/latin.bin --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude -Iexperiments tests/test_independent_japanese_latin_c.c experiments/independent_japanese_latin.c experiments/independent_japanese_lexicon.c src/reloq_japanese_romaji.c -o build/test-latin
+          build/test-latin build/compiled/latin.bin
+  windows:
+    name: Test independent Latin candidates (Windows x64)
+    needs: [source-and-reference, windows-build]
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-independent-latin-data
+          path: build/compiled
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-independent-latin-windows
+          path: build
+      - name: Run native Windows checks and compare accepted phonemes
+        shell: pwsh
+        run: |
+          python -B tests/test_independent_latin_mora.py
+          if ($LASTEXITCODE -ne 0) { throw 'Mora candidate test failed' }
+          python -B tests/test_independent_japanese_latin.py --library build/independent-japanese-latin.dll --latin build/compiled/latin.bin --lexicon build/compiled/lexicon.bin --matrix build/compiled/matrix.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Latin candidate test failed' }
+          & build/test-latin.exe build/compiled/latin.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Latin memory test failed' }
+          python -B tests/test_independent_japanese_latin_phonemes.py --candidate-library build/independent-japanese-latin.dll --latin build/compiled/latin.bin --reference build/reference-dev82.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Accepted phoneme comparison failed' }
+  android-build:
+    name: Compile the research candidate API (Android ARM64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Compile the independent C modules with the Android NDK
+        run: |
+          sdkmanager 'ndk;30.0.16248370'
+          cc="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          "$cc" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude experiments/independent_japanese_{lexicon,lattice,matrix,unknown,analyzer,latin}.c src/reloq_japanese_romaji.c -Wl,--no-undefined -o /tmp/libjapanese-latin-research.so

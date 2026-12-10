@@ -174,13 +174,81 @@ reading, ECI indices and mixed-language timing remain to be implemented and
 checked against the accepted build before any switch. The source's reading for
 `を` is a dictionary label, not a claim about the sound produced by ReLoq.
 
+## Independent Latin candidate experiment
+
+`tools/generate_independent_japanese_latin.py` combines four independently
+attributed inputs already used by the project: CMUdict, the NEologd seed,
+NAIST-JDIC and the nvdajp custom dictionary. Exact pinned hashes are checked
+before use; root `NOTICE` and `data/japanese_latin_neologd/README.md` retain
+the corresponding notices and origins. This generation reads neither the
+legacy Japanese supplement nor any output from a reference synthesizer.
+It retains English ARPAbet pronunciation/stress alternatives, Japanese
+readings, accent metadata where supplied, original spelling, source IDs,
+costs and complete source records. NEologd and NAIST connection IDs belong to
+different dictionaries and are **not** interchangeable. They are provenance,
+not edge costs in the NAIST matrix.
+
+The compiled research index has 143,146 keys and 214,846 candidate records.
+Its 6,195 `aligned_cmu_neologd` records are additional alternatives, produced
+by the project's independently written mora/stress-alignment experiment from
+combinations of source readings and CMUdict pronunciations. Unsupported kana
+and excessively ambiguous combinations are left unresolved rather than
+guessed. It also retains the two separately derived canonical `window` and
+`windows` forms, alongside any other candidates. The latter are not selected
+by reference-output matching. The index is 33,505,985 bytes uncompressed or
+about 4.1 MiB with xz -6 on the development host; these are research figures,
+not a production package or memory commitment.
+
+`experiments/independent_japanese_latin.c` looks up candidates for an ASCII
+Latin token without changing the source text. Lookup is ASCII-case-insensitive,
+but casing is separately reported to future context and spelling decisions.
+The source's fullwidth Latin spellings are indexed under their ASCII keys while
+the original spellings remain attached to each row. This is not a fullwidth,
+accented-letter, apostrophe or hyphen input solution. Unknown words can expose
+an independently sourced romaji alternative when valid; nothing here selects
+that alternative or automatically spells an unknown word. The API can consume
+token offsets from the experimental sentence analyzer. It is not integrated
+into normal speech, and user dictionary precedence, acronyms, numbers, timing,
+and language transitions are still to be implemented for production.
+
+The native reader was checked with 3,500 independently sampled original
+source rows and 10,000 generated inputs under address/undefined-behavior
+sanitizers. Mixed Japanese/Latin tests preserve the source spans and the
+particles `の` and `を`. Against the separately supplied Japanese core,
+18 chosen phoneme comparisons for case variants of `he`, `window` and
+`windows`, alone and next to particles, matched the relevant unselected
+source-derived phone candidate. This is a finite phoneme-level check, not an
+audible test or proof of general equivalence.
+
+The exploratory `tools/audit_independent_latin_candidates.py` tries each
+supported source candidate in the old Japanese engine and compares its ECI
+phoneme output with the original Latin input. On 128 seeded NEologd spellings
+selected independently of the engine, plain source candidates matched exactly
+for 13, and the union of plain and aligned candidates matched for 16; this was
+the same count for the selected isolated, `の` and `を` contexts. Ignoring
+accent marks raised the plain-candidate count to 45. The audit is an optimistic
+best-candidate check, not a selection algorithm, frequency estimate, audio test,
+or proof of native Japanese accent. In the tested mixed contexts, the direct
+Kana reading for `he` retained the sounds but differed in the accent marker;
+the independently projected candidate matched. Conversely, the generalized
+projection of `windows` retains an extra mora, while the independent canonical
+family candidate preserves the accepted form. These results rule out enabling
+the generic candidate path wholesale; they do not justify adding isolated
+reference-derived dictionary corrections.
+
+The development comparison used the post-kana-conversion source based on the
+accepted `dev82` tree; the CI phoneme test separately builds `dev82` itself.
+The source is still under active development and exact release compatibility
+requires wider comparisons, user listening tests after integration, and
+independent handling of out-of-dictionary words.
+
 ## Order of the substantive replacement
 
 1. Keep the accepted `dev82` reference, user-dictionary priority and the
    differential corpus. Add tests for source indices, punctuation, casing,
    mixed-language phrasing and real platform builds before switching paths.
-2. Build an independent, general Latin-word candidate path inside the
-   Japanese sentence analyzer. Use independently sourced word readings,
+2. Extend the independent Latin-word candidate path for the Japanese
+   sentence analyzer into contextual selection and pronunciation. Use independently sourced word readings,
    English phoneme/stress data and documented romaji rules, retaining variants
    rather than deciding purely by spelling. Handle unknown words and acronyms;
    do not reactivate the prior blanket kana rewrite. Preserve particle joins
