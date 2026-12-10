@@ -52,3 +52,175 @@ jobs:
           path: build/kana-openevv-report.json
           if-no-files-found: error
           retention-days: 7
+  source-data:
+    name: Generate and verify source-only Kana data (Linux x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch pinned public linguistic sources
+        run: |
+          mkdir -p build/inputs build/compiled
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o build/inputs/neologd.csv.xz
+      - name: Generate and verify portable data
+        run: |
+          python3 -B tools/generate_independent_japanese_kana.py build/inputs/neologd.csv.xz build/compiled/kana.bin
+          python3 -B tools/generate_independent_japanese_kana.py build/inputs/neologd.csv.xz build/compiled/kana.bin --check
+          python3 -B tools/generate_japanese_latin_oov.py build/compiled/oov.bin
+          python3 -B tools/generate_japanese_latin_cmu.py build/inputs/cmudict.dict build/compiled/cmu.bin
+          cp build/inputs/cmudict.dict build/compiled/cmudict.dict
+          cp NOTICE build/compiled/NOTICE
+      - name: Run source and memory checks
+        run: |
+          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments $files -o build/compiled/libkana-study.so
+          python3 -B tests/test_independent_japanese_kana.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --neologd build/inputs/neologd.csv.xz
+          python3 -B tests/test_independent_japanese_kana_accent.py --library build/compiled/libkana-study.so
+          for test in kana_c kana_word kana_accent; do
+            cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}"
+          done
+          ASAN_OPTIONS=detect_leaks=0 build/test-kana_c build/compiled/kana.bin
+          ASAN_OPTIONS=detect_leaks=0 build/test-kana_word build/compiled/kana.bin
+          ASAN_OPTIONS=detect_leaks=0 build/test-kana_accent build/compiled/cmu.bin build/compiled/oov.bin build/compiled/kana.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-source-kana-data
+          path: build/compiled/
+          if-no-files-found: error
+          retention-days: 7
+  source-openevv:
+    name: Compare source-only Kana words with OpenEVV (Linux x64)
+    needs: source-data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudb0y/openevv
+          ref: 7ffd7549e985a46ac1dcb0264c95b9111cbde304
+          path: reference-openevv
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-source-kana-data
+          path: build/compiled
+      - name: Build temporary reference probe
+        run: make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
+      - name: Compare standalone and mixed Japanese contexts
+        run: |
+          python3 -B tools/audit_independent_source_kana.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 64 --report build/source-kana-openevv.json > /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-source-kana-openevv-aggregate
+          path: build/source-kana-openevv.json
+          if-no-files-found: error
+          retention-days: 7
+  source-arm64:
+    name: Test source-only Kana code (Linux ARM64)
+    needs: source-data
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-source-kana-data
+          path: build/compiled
+      - name: Run native ARM64 checks
+        run: |
+          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments $files -o build/libkana-study.so
+          python3 -B tests/test_independent_japanese_kana_accent.py --library build/libkana-study.so
+          for test in kana_c kana_word kana_accent; do
+            cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}"
+          done
+          build/test-kana_c build/compiled/kana.bin
+          build/test-kana_word build/compiled/kana.bin
+          build/test-kana_accent build/compiled/cmu.bin build/compiled/oov.bin build/compiled/kana.bin
+  source-windows-build:
+    name: Compile source-only Kana code (Windows x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Windows cross-compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Compile the candidate API and tests
+        run: |
+          mkdir -p build
+          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc -Iinclude -Iexperiments $files -Wl,--export-all-symbols -o build/kana-study.dll
+          for test in kana_c kana_word kana_accent; do
+            x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}.exe"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-source-kana-windows-tests
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
+  source-windows:
+    name: Test source-only Kana code (Windows x64)
+    needs: [source-data, source-windows-build]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-source-kana-data
+          path: build/compiled
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-source-kana-windows-tests
+          path: build
+      - name: Run native Windows checks
+        shell: pwsh
+        run: |
+          & build/test-kana_c.exe build/compiled/kana.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Kana model test failed' }
+          & build/test-kana_word.exe build/compiled/kana.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Kana word test failed' }
+          & build/test-kana_accent.exe build/compiled/cmu.bin build/compiled/oov.bin build/compiled/kana.bin
+          if ($LASTEXITCODE -ne 0) { throw 'Kana accent test failed' }
+          python -B tests/test_independent_japanese_kana_accent.py --library build/kana-study.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Kana accent comparison failed' }
+  source-android:
+    name: Compile source-only Kana code (Android ARM64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Compile with Android NDK
+        run: |
+          sdkmanager 'ndk;30.0.16248370'
+          cc="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          "$cc" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{kana,kana_word,kana_accent,word,general,oov,cmu}.c src/reloq_japanese_romaji.c -Wl,--no-undefined -o /tmp/libsource-kana.so
