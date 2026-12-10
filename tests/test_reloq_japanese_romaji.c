@@ -71,6 +71,24 @@ int main(void)
           loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0Si.0to.0za]"));
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"sadato",6,
           loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1sa.0da.0to]"));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kamupaki",8,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0ma.0pa.0ki]"));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kamupaki",8,
+          loan,19,&loan_n)==-1 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kamupaki",8,
+          loan,20,&loan_n)==1 && loan_n==19);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"karumaki",8,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0ru.0ma.0ki]"));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"pukupu",6,
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1pu.0ka.0pu]"));
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"nabuna",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"nabuba",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"sumika",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
+    CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kamusu",6,
+          loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"tika",4,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"dika",4,
@@ -82,7 +100,7 @@ int main(void)
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"KAMAKA",6,
           loan,sizeof loan,&loan_n)==0 && !loan_n);
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kamuka",6,
-          loan,sizeof loan,&loan_n)==0 && !loan_n);
+          loan,sizeof loan,&loan_n)==1 && !strcmp((char *)loan,"`[.1ka.0mu.0ka]"));
     CHECK(reloq_japanese_simple_latin_cv((const unsigned char *)"kanakana",8,
           loan,8,&loan_n)==-1 && !loan_n);
     const unsigned char embedded_nul[]={'b','a',0,'a'};

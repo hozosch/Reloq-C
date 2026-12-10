@@ -1,100 +1,184 @@
 name: Japanese orthographic frontend validation
 on:
   push:
-    branches: ['codex/japanese-open-reference-20261210']
+    branches: ['codex/japanese-u-active-20261210']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  linux:
-    name: Compare accepted speech (${{ matrix.runner }})
+  linux-reference:
+    name: Build accepted Linux core (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - runner: ubuntu-24.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5a1797bef122a9f5401b9ff165931c08c0ee413d
+          persist-credentials: false
+      - name: Build the previously accepted core
+        run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-u-linux-reference-${{ matrix.arch }}
+          path: eci/libreloq_eci.so
+          if-no-files-found: error
+          retention-days: 7
+  linux-candidate:
+    name: Build candidate Linux core (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Build the candidate core
+        run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-u-linux-candidate-${{ matrix.arch }}
+          path: eci/libreloq_eci.so
+          if-no-files-found: error
+          retention-days: 7
+  linux-test:
+    name: Compare Japanese speech on Linux (${{ matrix.arch }})
+    needs: [linux-reference, linux-candidate]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
       - uses: actions/checkout@v7
         with:
-          ref: 3ba54930cf769cd23c317d01cfbd116ea7722db6
-          path: reference-dev82
           persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-u-linux-reference-${{ matrix.arch }}
+          path: build/reference
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-u-linux-candidate-${{ matrix.arch }}
+          path: build/candidate
       - name: Fetch pinned public spelling and Japanese sources
         run: |
           mkdir -p build/inputs
           curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
           curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o build/inputs/neologd.csv.xz
           curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o build/inputs/naist.csv
-      - name: Build candidate and accepted dev82 core
-        run: |
-          make -C reference-dev82/eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
-          make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
       - name: Test rules, pure Japanese, mixed text and audio
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude tests/test_reloq_japanese_romaji.c src/reloq_japanese_romaji.c -o build/test-japanese-romaji
           build/test-japanese-romaji
-          python3 -B tests/test_japanese_orthographic_integration.py --reference reference-dev82/eci/libreloq_eci.so --candidate eci/libreloq_eci.so --cmudict build/inputs/cmudict.dict --count 4000
-          python3 -B nvda/test_eci_japanese_latin.py --library eci/libreloq_eci.so --reference reference-dev82/eci/libreloq_eci.so
-          python3 -B nvda/test_eci_japanese_he.py --library eci/libreloq_eci.so --baseline reference-dev82/eci/libreloq_eci.so
-          python3 -B tools/compare_japanese_accepted_corpus.py --baseline reference-dev82/eci/libreloq_eci.so --candidate eci/libreloq_eci.so --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --words-per-group 128 --pcm-per-group 6
-  windows-build:
-    name: Build Windows x64 test package and accepted core
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude src/reloq_japanese_romaji.c -o build/lib-japanese-u-rules.so
+          python3 -B tests/test_japanese_u_rule.py --library build/lib-japanese-u-rules.so
+          python3 -B tests/test_japanese_orthographic_integration.py --reference build/reference/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --cmudict build/inputs/cmudict.dict --count 4000
+          python3 -B nvda/test_eci_japanese_latin.py --library build/candidate/libreloq_eci.so --reference build/reference/libreloq_eci.so
+          python3 -B nvda/test_eci_japanese_he.py --library build/candidate/libreloq_eci.so --baseline build/reference/libreloq_eci.so
+          python3 -B tools/compare_japanese_accepted_corpus.py --baseline build/reference/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --cmudict build/inputs/cmudict.dict --neologd build/inputs/neologd.csv.xz --naist build/inputs/naist.csv --words-per-group 128 --pcm-per-group 6
+  windows-reference:
+    name: Build previously accepted Windows core
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5a1797bef122a9f5401b9ff165931c08c0ee413d
+          persist-credentials: false
+      - name: Install Windows compiler
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+      - name: Build accepted core
+        run: make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-u-windows-reference
+          path: eci/eci.dll
+          if-no-files-found: error
+          retention-days: 7
+  windows-build:
+    name: Build Windows x64 test package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: 3ba54930cf769cd23c317d01cfbd116ea7722db6
-          path: reference-dev82
+          repository: eigencrow/IBMTTSDictionaries
+          ref: 5e88e0287af8c43d254c97345ce36f87d3dcd6c9
+          path: community-source
           persist-credentials: false
       - name: Install Windows compiler and translation tools
         run: |
           sudo apt-get -o Acquire::Retries=2 update -qq
           sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
-      - name: Build candidate and accepted core
-        run: |
-          make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
-          make -C reference-dev82/eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
-      - name: Build NVDA test package
+      - name: Build candidate core
+        run: make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=2 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix WINDOWS_OBJDUMP=x86_64-w64-mingw32-objdump
+      - name: Build test package with the accepted dictionary snapshot
         run: |
           python3 - <<'PY'
-          import shutil
-          import sys
+          import json, shutil, subprocess, sys
           from pathlib import Path
-          sys.path.insert(0, 'addon')
-          from build_synth import build, DEFAULT_OUTPUT, refresh_community_dictionaries, validate_snapshot
-          refresh_community_dictionaries()
-          print('Dictionary commit:', validate_snapshot('data/community')['commit'])
+          sys.path[:0] = ['addon', 'nvda']
+          from build_synth import build, DEFAULT_OUTPUT
+          from _reloq_dictionaries import FILES, REPOSITORY, _blob, validate_snapshot
+          commit = '5e88e0287af8c43d254c97345ce36f87d3dcd6c9'
+          source, destination = Path('community-source'), Path('data/community')
+          if subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip() != commit:
+              raise ValueError('Community dictionary commit mismatch')
+          destination.mkdir(parents=True, exist_ok=True)
+          records = {}
+          for name in FILES:
+              data = (source / name).read_bytes()
+              (destination / name).write_bytes(data)
+              records[name] = {'sha': _blob(data), 'size': len(data)}
+          manifest = {'repository': REPOSITORY, 'branch': 'master', 'commit': commit, 'files': records}
+          (destination / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf8')
+          validate_snapshot(destination)
           build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=False)
           target = Path('build/windows')
           target.mkdir(parents=True, exist_ok=True)
           shutil.copy2('eci/eci.dll', target / 'candidate.dll')
-          shutil.copy2('reference-dev82/eci/eci.dll', target / 'reference-dev82.dll')
-          shutil.copy2(DEFAULT_OUTPUT, target / 'reloq-c-synth-x64-2.4.1-issue81-orthography.nvda-addon')
+          shutil.copy2(DEFAULT_OUTPUT, target / 'reloq-c-synth-x64-2.4.1-issue81-u-test.nvda-addon')
+          print('Dictionary snapshot:', commit)
           PY
           for language in en de; do
             PYTHONPATH=addon:nvda python3 -B -c 'import pathlib,sys,test_synth; sys.argv=["test_synth.py",sys.argv[1]]; test_synth.main(package_path=pathlib.Path("dist/reloq-c-synth-x64-2.4.1.nvda-addon"))' "$language"
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: japanese-issue81-orthographic-windows
+          name: japanese-u-windows-candidate
           path: build/windows/
           if-no-files-found: error
           retention-days: 7
   windows-test:
-    name: Test Windows speech and source indices
-    needs: windows-build
+    name: Compare Windows speech and source indices
+    needs: [windows-reference, windows-build]
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,28 +189,32 @@ jobs:
           architecture: x64
       - uses: actions/download-artifact@v8
         with:
-          name: japanese-issue81-orthographic-windows
-          path: build/windows
+          name: japanese-u-windows-reference
+          path: build/reference
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-u-windows-candidate
+          path: build/candidate
       - name: Fetch the pinned public spelling source
         shell: pwsh
         run: |
-          curl.exe --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict --output build/windows/cmudict.dict
+          curl.exe --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict --output build/candidate/cmudict.dict
           if ($LASTEXITCODE -ne 0) { throw 'CMUdict download failed' }
       - name: Compare speech with the accepted core
         shell: pwsh
         run: |
-          python -B tests/test_japanese_orthographic_integration.py --reference build/windows/reference-dev82.dll --candidate build/windows/candidate.dll --cmudict build/windows/cmudict.dict --count 4000
+          python -B tests/test_japanese_orthographic_integration.py --reference build/reference/eci.dll --candidate build/candidate/candidate.dll --cmudict build/candidate/cmudict.dict --count 4000
           if ($LASTEXITCODE -ne 0) { throw 'Japanese orthographic integration failed' }
-          python -B nvda/test_eci_japanese_latin.py --library build/windows/candidate.dll --reference build/windows/reference-dev82.dll
+          python -B nvda/test_eci_japanese_latin.py --library build/candidate/candidate.dll --reference build/reference/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese Latin control test failed' }
-          python -B nvda/test_eci_japanese_he.py --library build/windows/candidate.dll --baseline build/windows/reference-dev82.dll
+          python -B nvda/test_eci_japanese_he.py --library build/candidate/candidate.dll --baseline build/reference/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Japanese he test failed' }
-          python -B nvda/test_eci_cjk_index_parity.py --library build/windows/candidate.dll
+          python -B nvda/test_eci_cjk_index_parity.py --library build/candidate/candidate.dll
           if ($LASTEXITCODE -ne 0) { throw 'CJK source-index test failed' }
   android:
-    name: Build the Android ARM64 core
+    name: Build Android ARM64 core
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:

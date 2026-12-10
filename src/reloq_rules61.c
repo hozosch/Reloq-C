@@ -1402,7 +1402,7 @@ static int japanese_latin_input(unsigned char **text,size_t **source,size_t *len
                 unsigned char known[256];size_t known_n=0;
                 int extended=0;
                 for(size_t j=0;j<count;j+=2)
-                    if(strchr("sdtz",word[j]))extended=1;
+                    if(strchr("sdtz",word[j])||word[j+1]=='u')extended=1;
                 if(reloq_japanese_us_word(word,count)||
                    reloq_japanese_latin_lookup(word,count,known,sizeof known,&known_n)!=0||
                    (extended&&japanese_cv_known_prefix(word,count)))

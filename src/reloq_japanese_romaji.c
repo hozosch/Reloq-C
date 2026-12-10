@@ -181,13 +181,23 @@ int reloq_japanese_simple_latin_cv(const unsigned char *word,size_t length,
     /* A leading "no" can be a weak Japanese function word; leave it to the
      * existing sentence path until that interaction has been migrated. */
     if(word[0]=='n'&&word[1]=='o')return 0;
+    int has_u=0,extended_consonant=0;
     for(size_t i=0;i<length;i+=2) {
         unsigned char consonant=word[i],vowel=word[i+1];
         if(!consonant||!vowel||!strchr("bkmnprsdtz",consonant)||
-           !strchr("aio",vowel))return 0;
+           !strchr("aiou",vowel))return 0;
         /* These combinations need a separate small-kana or affricate rule. */
         if(vowel=='i'&&strchr("dtz",consonant))return 0;
+        if(strchr("sdtz",consonant))extended_consonant=1;
+        if(vowel=='u') {
+            has_u=1;
+            /* The established analyzer treats some u+b and u+n sequences
+             * differently. Keep those on the old path until researched. */
+            if(i+2<length&&strchr("bn",word[i+2]))return 0;
+        }
     }
+    /* The u candidate has only been checked with the original CV consonants. */
+    if(has_u&&extended_consonant)return 0;
     const size_t need=3+2*length;
     if(capacity<=need)return -1;
     size_t used=0;out[used++]='`';out[used++]='[';
@@ -195,7 +205,8 @@ int reloq_japanese_simple_latin_cv(const unsigned char *word,size_t length,
         out[used++]='.';out[used++]=i?'0':'1';
         /* The BSD romaji source maps si to Japanese shi. */
         out[used++]=word[i]=='s'&&word[i+1]=='i'?'S':word[i];
-        out[used++]=word[i+1];
+        /* English-style short u before p is rendered with Japanese a. */
+        out[used++]=word[i+1]=='u'&&i+2<length&&word[i+2]=='p'?'a':word[i+1];
     }
     out[used++]=']';out[used]=0;*written=used;return 1;
 }

@@ -17,6 +17,7 @@ from _reloq_eci_direct import DirectEciEngine, EciIndex, EciPitch, PROCESS_TAGS,
 from test_eci_german_clock_native import render
 from compare_japanese_openevv import extract
 from audit_japanese_orthographic_patterns import CONTEXTS, samples
+from audit_japanese_orthographic_u import sample as u_samples
 
 JAPANESE = (
     'これは日本語です。', '日本語の文章を読み上げます。', '東京に行きます。',
@@ -32,6 +33,7 @@ JAPANESE = (
 )
 FIXED = ('he', 'He', 'HE', 'windows', 'Windows', 'WINDOWS', 'window', 'Window',
          'NVDA', 'nVDA', 'konnichiwa', 'hello', 'motorota',
+         'nabuna', 'nabuba', 'sumika', 'kamusu', 'kumape', 'KAMUPAKI',
          'これはWindowsの話です。', 'windowを使います。', '日本語のNVDAを使う。',
          '`ts2 sushi `ts0', '`ts2 NVDA `ts0')
 
@@ -54,17 +56,19 @@ def main():
     if not 1 <= args.count <= 20000:
         parser.error('Invalid sample count')
     words = samples(args.cmudict, args.count)
+    u_words = u_samples(args.cmudict, args.count)
     reference, candidate = open_engine(args.reference), open_engine(args.candidate)
-    checks = {'synthetic_phoneme': 0, 'japanese_phoneme': 0,
+    checks = {'synthetic_phoneme': 0, 'u_phoneme': 0, 'japanese_phoneme': 0,
               'fixed_phoneme': 0, 'pcm': 0, 'indices_and_pitch': 0, 'dictionary': 0}
     try:
         for engine in (reference, candidate):
             engine.set_parameter(PROCESS_TAGS, 1)
         for _, prefix, suffix in CONTEXTS:
-            for word in words:
-                text = prefix + word + suffix
-                assert phones(reference, text) == phones(candidate, text), repr(text)
-                checks['synthetic_phoneme'] += 1
+            for label, inputs in (('synthetic_phoneme', words), ('u_phoneme', u_words)):
+                for word in inputs:
+                    text = prefix + word + suffix
+                    assert phones(reference, text) == phones(candidate, text), repr(text)
+                    checks[label] += 1
         for tags in (0, 1):
             for engine in (reference, candidate):
                 engine.set_parameter(PROCESS_TAGS, tags)
@@ -73,7 +77,7 @@ def main():
                 checks['japanese_phoneme'] += 1
             extras = FIXED + tuple(prefix + word + suffix
                                    for _, prefix, suffix in CONTEXTS
-                                   for word in words[:20])
+                                   for word in words[:20] + u_words[:20])
             for text in extras:
                 assert phones(reference, text) == phones(candidate, text), (tags, text)
                 checks['fixed_phoneme'] += 1
@@ -83,11 +87,13 @@ def main():
             for engine in (reference, candidate):
                 engine.set_parameter(SAMPLE_RATE, rate)
             examples = JAPANESE + FIXED + tuple(
-                prefix + word + suffix for _, prefix, suffix in CONTEXTS for word in words[:8])
+                prefix + word + suffix for _, prefix, suffix in CONTEXTS
+                for word in words[:8] + u_words[:8])
             for text in examples:
                 assert render(reference, [text]) == render(candidate, [text]), (rate, text)
                 checks['pcm'] += 1
-            for text in (words[0], 'これは' + words[0] + 'の音です。',
+            for text in (words[0], u_words[0], 'これは' + words[0] + 'の音です。',
+                         'これは' + u_words[0] + 'を使います。',
                          '日本語の文章を読みます。', 'NVDAを使う。'):
                 parts = [EciIndex(100)]
                 for i, character in enumerate(text):
@@ -100,16 +106,18 @@ def main():
             checks['indices_and_pitch'] += 1
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
-            (folder / 'JPNmain.dic').write_text(words[0] + '\tbanana\n', encoding='ascii')
+            (folder / 'JPNmain.dic').write_text(
+                words[0] + '\tbanana\n' + u_words[0] + '\tbanana\n', encoding='ascii')
             plain = open_engine(args.candidate)
             try:
                 for engine in (reference, candidate):
                     engine.set_dictionary_path(folder)
                 for _, prefix, suffix in CONTEXTS:
-                    text = prefix + words[0] + suffix
-                    assert phones(reference, text) == phones(candidate, text), (text, 'dictionary')
-                    assert phones(candidate, text) == phones(plain, prefix + 'banana' + suffix), text
-                    checks['dictionary'] += 1
+                    for word in (words[0], u_words[0]):
+                        text = prefix + word + suffix
+                        assert phones(reference, text) == phones(candidate, text), (text, 'dictionary')
+                        assert phones(candidate, text) == phones(plain, prefix + 'banana' + suffix), text
+                        checks['dictionary'] += 1
             finally:
                 plain.close()
     finally:
