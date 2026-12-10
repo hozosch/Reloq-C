@@ -75,3 +75,34 @@ The gap remains far too large to activate the candidate generally. The
 current frontend is left unchanged while the spelling-to-sound and accent
 rules are improved and compared independently against OpenEVV. The closed
 syllable stop option is a test hypothesis, not a selected production rule.
+
+## Separate spelling-to-kana study
+
+`tools/audit_independent_c2k_candidate.py` can compare an externally supplied,
+pinned [e2k C2K](https://github.com/Patchethium/e2k) model against the same
+independent-word sample and existing Japanese frontend. This is a separate
+research dependency: neither the e2k code nor its weights are bundled with
+this project, and this experiment does not run in the synthesizer. Upstream
+reports training on Wiktionary and JMdict/EDICT sources under CC-BY-SA and
+warns that model weights may be considered derivative. The provenance and
+redistribution conditions of this particular model need review before any
+possible inclusion; the project's code license alone does not settle them.
+
+On the second sample above, using kana produced by C2K plus pitch alignment
+from the independent English-phone candidates yielded 140/512 exact matches
+for known words and 23/256 for generated spellings against the accepted
+ReLoq phoneme capture. Without accent marks, 205/512 and 40/256 matched.
+For comparison, the English-phone approach produced 112/512 and 11/256 exact
+matches on those same samples. This is a modest improvement, not enough to
+replace the active rules. It is not a direct OpenEVV or integrated-sentence
+comparison. The existing Japanese frontend is used to turn the test kana into
+phonemes; the study does not independently replace the Japanese language data.
+The model's ordinary kana output has no guaranteed match for OpenEVV accent.
+
+To reproduce, check out e2k commit `2d4aabf8000e69f9c70378e41f0cd17abe8be9f1`
+outside this repository, install NumPy for the comparison environment, and
+pass its directory as `--e2k-root` together with the existing experimental
+library, compiled source data, CMUdict source and accepted ECI library. The
+script verifies hashes of the specific model and Python source before using
+them. Timing from this Python experiment is not a measurement of ReLoq or NVDA
+latency and does not establish feasibility on Windows ARM or Android.
