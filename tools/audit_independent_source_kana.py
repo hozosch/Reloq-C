@@ -32,12 +32,21 @@ class Word(C.Structure):
                 ('source', C.c_int), ('kind', C.c_int), ('stress_mora', C.c_size_t)]
 
 
+class AccentHint(C.Structure):
+    _fields_ = [('stress_mora', C.c_size_t), ('observations', C.c_uint),
+                ('votes', C.c_uint), ('level', C.c_uint)]
+
+
 class KanaCandidate:
-    def __init__(self, library, model, cmu=None, oov=None, method='source'):
+    def __init__(self, library, model, cmu=None, oov=None, method='source', source_accent=False):
         if method not in ('source', 'english') or (method == 'english' and not (cmu and oov)):
             raise ValueError('English-phone Kana requires both independent English sources')
         self.method = method
+        self.source_accent = source_accent
         self.lib = C.CDLL(str(library.resolve()))
+        if source_accent:
+            self.lib.rjp_kana_source_accent.argtypes = [C.c_char_p, C.c_size_t, C.POINTER(AccentHint)]
+            self.lib.rjp_kana_source_accent.restype = C.c_int
         self.lib.rjp_kana_init.argtypes = [C.POINTER(Model), C.c_void_p, C.c_size_t]
         self.lib.rjp_independent_kana_word.argtypes = [C.POINTER(Model), C.c_char_p, C.c_size_t,
             C.c_size_t, C.c_size_t, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
@@ -87,7 +96,18 @@ class KanaCandidate:
             return None, meta.source, meta.kind, meta.stress_mora
         if meta.input_start != 5 or meta.input_end != 5 + len(raw):
             raise ValueError('Original source word boundaries changed')
-        return output.value.decode('utf8'), meta.source, meta.kind, meta.stress_mora
+        value = output.value.decode('utf8')
+        if self.source_accent and meta.kind == 1:
+            hint = self.hint(value)
+            if hint:
+                meta.stress_mora = hint.stress_mora
+        return value, meta.source, meta.kind, meta.stress_mora
+
+    def hint(self, value):
+        if not self.source_accent or not value:
+            return None
+        raw, result = value.encode('utf8'), AccentHint()
+        return result if self.lib.rjp_kana_source_accent(raw, len(raw), C.byref(result)) else None
 
 
 def project_for_probe(value, kind, stress_mora, kana_phonemes):
@@ -120,6 +140,8 @@ def main():
     p.add_argument('--oov-model', type=Path)
     p.add_argument('--method', choices=('source', 'english'), default='source',
                    help='select the independent letter-to-Kana or English-phone-to-Kana candidate')
+    p.add_argument('--source-accent', action='store_true',
+                   help='evaluate the optional independently sourced Kana accent hint')
     p.add_argument('--reference', type=Path)
     p.add_argument('--openevv-probe', type=Path)
     p.add_argument('--count', type=int, default=128)
@@ -136,10 +158,12 @@ def main():
         p.error('The English-phone candidate requires --cmu-index and --oov-model')
     if not 1 <= args.count <= 10000 or not 1 <= args.exclude_count <= 10000:
         p.error('Invalid sample count')
-    candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model, args.method)
+    candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model,
+                              args.method, args.source_accent)
     excluded = sample(args.cmudict, args.exclude_count, args.exclude_seed)
     groups = sample(args.cmudict, args.count, args.seed, excluded)
-    report = {'model_sha256': MODEL_SHA256, 'method': args.method, 'seed': args.seed,
+    report = {'model_sha256': MODEL_SHA256, 'method': args.method,
+              'source_accent': args.source_accent, 'seed': args.seed,
               'excluded_seed': args.exclude_seed, 'excluded_count': args.exclude_count,
               'inputs': {k: len(v) for k, v in groups.items()},
               'limitations': 'Candidate text is injected into the existing frontend; this does not exercise a native word-graph integration. Samples are not frequency-weighted; exact matching includes accent.',
@@ -159,6 +183,9 @@ def main():
                 'source_english_cmu': sum(v is not None and s == 4 for v, s, _, _ in values),
                 'source_english_oov': sum(v is not None and s == 5 for v, s, _, _ in values),
                 'stress_hypothesis': sum(v is not None and accent > 0 for v, _, _, accent in values)}
+            if args.source_accent:
+                report['coverage'][group]['source_accent_hint'] = sum(
+                    bool(candidate.hint(v)) for v, _, kind, _ in values if v and kind == 1)
             for key in ('reference', 'reference_stress', 'openevv', 'openevv_stress'):
                 report[key][group] = {}
             projected_ref = projected_open = None

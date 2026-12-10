@@ -1,5 +1,6 @@
 #include "independent_japanese_kana_accent.h"
 #include "independent_japanese_kana_token.h"
+#include "independent_japanese_kana_pattern_accent.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,24 @@ int main(int argc,char **argv)
     check("HH IY1","ヒー",1);
     check("AE1 P AH0 L","アップル",1);
     check("P AH0 T EY1 T OW2","ポテト",2);
+    {
+        RjpKanaAccentHint hint;
+        assert(rjp_kana_source_accent("アメリカ",strlen("アメリカ"),&hint)==1);
+        assert(hint.stress_mora==2&&hint.observations==21&&hint.votes==19&&hint.level==4);
+        assert(rjp_kana_source_accent("ヒー",strlen("ヒー"),&hint)==1);
+        assert(hint.stress_mora==1&&hint.observations==87&&hint.votes==87&&hint.level==6);
+        assert(!rjp_kana_source_accent("コンピューター",strlen("コンピューター"),&hint));
+        assert(!hint.stress_mora&&!hint.observations&&!hint.votes);
+        assert(!rjp_kana_source_accent("アッ",strlen("アッ"),&hint));
+        assert(!rjp_kana_source_accent("ャア",strlen("ャア"),&hint));
+        assert(!rjp_kana_source_accent("he",2,&hint));
+        assert(!rjp_kana_source_accent(NULL,3,&hint));
+        assert(!rjp_kana_source_accent("ア",3,NULL));
+        char long_reading[3*256];
+        for(size_t i=0;i<256;++i)memcpy(long_reading+3*i,"ア",3);
+        (void)rjp_kana_source_accent(long_reading,3*255,&hint);
+        assert(!rjp_kana_source_accent(long_reading,sizeof long_reading,&hint));
+    }
     {
         size_t mora=0;
         assert(rjp_kana_word_stress(&index,&model,"computer",8,"コンピューター",

@@ -75,10 +75,11 @@ jobs:
           cp NOTICE build/compiled/NOTICE
       - name: Run source and memory checks
         run: |
-          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_pattern_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments $files -o build/compiled/libkana-study.so
           python3 -B tests/test_independent_japanese_kana.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --neologd build/inputs/neologd.csv.xz
           python3 -B tests/test_independent_japanese_kana_accent.py --library build/compiled/libkana-study.so
+          python3 -B tests/test_independent_japanese_kana_pattern_accent.py --library build/compiled/libkana-study.so
           python3 -B tests/test_independent_japanese_english_kana_corpus.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
           for test in kana_c kana_word kana_accent english_kana; do
             cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}"
@@ -119,6 +120,7 @@ jobs:
           python3 -B tools/audit_independent_source_kana.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 64 --report build/source-kana-openevv.json > /dev/null
           python3 -B tools/audit_japanese_kana_initial_hi.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --report build/source-kana-hi-openevv.json > /dev/null
           python3 -B tools/audit_independent_source_kana.py --method english --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 64 --report build/english-kana-openevv.json > /dev/null
+          python3 -B tools/audit_independent_source_kana.py --method english --source-accent --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 64 --report build/english-kana-source-accent-openevv.json > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-source-kana-openevv-aggregate
@@ -126,6 +128,7 @@ jobs:
             build/source-kana-openevv.json
             build/source-kana-hi-openevv.json
             build/english-kana-openevv.json
+            build/english-kana-source-accent-openevv.json
           if-no-files-found: error
           retention-days: 7
   source-token:
@@ -148,10 +151,12 @@ jobs:
           curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/matrix.def -o build/analysis/matrix.def
           python3 -B tools/generate_independent_japanese_lexicon.py build/analysis/naist.csv build/analysis/lexicon.bin
           python3 -B tools/generate_independent_japanese_matrix.py build/analysis/matrix.def build/analysis/matrix.bin
+          python3 -B tools/generate_independent_japanese_kana_accent.py build/analysis/naist.csv --check
       - name: Verify word ranges and adjacent particles
         run: |
-          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{kana,kana_word,kana_accent,kana_token,english_kana,word,general,oov,cmu,lexicon,lattice,matrix,unknown,analyzer}.c src/reloq_japanese_romaji.c -o build/analysis/libkana-token.so
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{kana,kana_word,kana_accent,kana_pattern_accent,kana_token,english_kana,word,general,oov,cmu,lexicon,lattice,matrix,unknown,analyzer}.c src/reloq_japanese_romaji.c -o build/analysis/libkana-token.so
           python3 -B tests/test_independent_japanese_kana_token.py --library build/analysis/libkana-token.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --lexicon build/analysis/lexicon.bin --matrix build/analysis/matrix.bin
+          python3 -B tests/test_independent_japanese_kana_pattern_accent.py --library build/analysis/libkana-token.so --naist build/analysis/naist.csv
   source-arm64:
     name: Test source-only Kana code (Linux ARM64)
     needs: source-data
@@ -167,9 +172,10 @@ jobs:
           path: build/compiled
       - name: Run native ARM64 checks
         run: |
-          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_pattern_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments $files -o build/libkana-study.so
           python3 -B tests/test_independent_japanese_kana_accent.py --library build/libkana-study.so
+          python3 -B tests/test_independent_japanese_kana_pattern_accent.py --library build/libkana-study.so
           python3 -B tests/test_independent_japanese_english_kana_corpus.py --library build/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
           for test in kana_c kana_word kana_accent english_kana; do
             cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}"
@@ -193,7 +199,7 @@ jobs:
       - name: Compile the candidate API and tests
         run: |
           mkdir -p build
-          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
+          files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_pattern_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
           x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc -Iinclude -Iexperiments $files -Wl,--export-all-symbols -o build/kana-study.dll
           for test in kana_c kana_word kana_accent english_kana; do
             x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}.exe"
@@ -238,6 +244,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'English-phone Kana test failed' }
           python -B tests/test_independent_japanese_kana_accent.py --library build/kana-study.dll
           if ($LASTEXITCODE -ne 0) { throw 'Kana accent comparison failed' }
+          python -B tests/test_independent_japanese_kana_pattern_accent.py --library build/kana-study.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Kana source accent pattern test failed' }
           python -B tests/test_independent_japanese_english_kana_corpus.py --library build/kana-study.dll --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
           if ($LASTEXITCODE -ne 0) { throw 'English-phone Kana corpus coverage failed' }
   source-android:
@@ -260,4 +268,4 @@ jobs:
         run: |
           sdkmanager 'ndk;30.0.16248370'
           cc="$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
-          "$cc" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{kana,kana_word,kana_accent,kana_token,english_kana,word,general,oov,cmu}.c src/reloq_japanese_romaji.c -Wl,--no-undefined -o /tmp/libsource-kana.so
+          "$cc" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{kana,kana_word,kana_accent,kana_pattern_accent,kana_token,english_kana,word,general,oov,cmu}.c src/reloq_japanese_romaji.c -Wl,--no-undefined -o /tmp/libsource-kana.so

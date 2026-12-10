@@ -61,6 +61,21 @@ the first source-Kana/romaji candidate provides a fallback. The companion
 `rjp_english_kana_candidate_for_token` accepts the same original analyzer
 token ranges as the first candidate; it does not select a method or speak it.
 
+`rjp_kana_source_accent` separately offers an optional source-pattern accent
+hint. The generator learns general mora-count and Kana-suffix contexts from
+unambiguous, explicitly accented NAIST-JDIC Katakana noun pronunciations. Each
+retained context must have at least 20 distinct source readings and at least
+90% agreement. It generates 132 rules from 13,235 training readings; an
+independent hash partition contains 1,906 held readings. Heiban/unknown accent
+and ambiguous source readings are not treated as stressed-nucleus labels.
+When a source accent falls on a long vowel or nasal mora, the proposal uses
+the preceding nucleus. The generated source is about 6.5 KB and retains the
+upstream NAIST notice in `data/japanese_latin_neologd/NAIST-COPYING` and
+`NOTICE`. These are source-pattern statistics, not OpenEVV-derived data or a
+guarantee that a Japanese lexical accent is the same as OpenEVV's marking.
+Callers must explicitly decide whether to use the hint; no candidate or
+frontend changes accent automatically.
+
 These functions are **not connected to the active Japanese frontend**. The
 caller still needs to enforce user dictionary and explicit spelling priority,
 make acronym decisions, consume word boundaries and indices inside the native
@@ -127,6 +142,15 @@ Kana candidates for all 117,476 noncanonical, first-variant CMUdict ASCII
 words and keeps the two canonical forms. This checks conversion coverage, not
 OpenEVV equivalence or listening quality.
 
+The source-accent pattern gave suggestions for 739 of the 1,906 held Japanese
+source readings and agreed with 679 of those suggestions. In the 512/256
+accepted-ReLoq comparison, using the suggestion when present and otherwise
+keeping English stress produced 118/512 and 12/256 exact captures. Relative to
+English stress alone, 11 known words improved and four regressed; one unfamiliar
+spelling improved. These are small, selected, non-frequency-weighted captures,
+not an acoustic or production integration test. The regression cases are why
+the source accent remains a separate option rather than an automatic change.
+
 A source-only decision-tree experiment attempted to choose between the two
 general candidates using English phones, spelling and Kana features. It was
 trained solely on 487 held-out source-reading examples and validated on 191
@@ -142,6 +166,13 @@ for each of the two general candidates.
 The original byte offsets, the input text and dictionary entries for の/を
 remain available. This checks analysis and candidate preparation only; it
 does not validate their pronunciation in a spoken sentence.
+
+Rebuild or verify the source-accent contexts with the pinned NAIST CSV:
+
+```sh
+python3 -B tools/generate_independent_japanese_kana_accent.py naist.csv
+python3 -B tools/generate_independent_japanese_kana_accent.py naist.csv --check
+```
 
 `tools/audit_japanese_kana_english_diphthongs.py` evaluates another proposed
 general refinement without adding it to the candidate API. It aligns the
