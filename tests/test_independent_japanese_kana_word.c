@@ -66,6 +66,21 @@ int main(int argc,char **argv)
         assert(info.input_start==6&&info.input_end==13&&info.source==RJP_KANA_SOURCE_CANONICAL);
     }
     char output[4096],word[65];size_t n=0;unsigned produced=0,model_count=0,roman_count=0;
+    unsigned exhaustive=0;
+    for(size_t length=1;length<=3;++length) {
+        unsigned combinations=1;
+        for(size_t i=0;i<length;++i)combinations*=26u;
+        for(unsigned number=0;number<combinations;++number) {
+            unsigned x=number;RjpKanaWord info;
+            for(size_t i=0;i<length;++i){word[i]=(char)('a'+x%26u);x/=26u;}
+            word[length]=0;
+            assert(rjp_independent_kana_word(&model,word,length,0,length,
+                                              output,sizeof output,&n,&info)==1);
+            assert(n==strlen(output)&&n>0&&info.input_start==0&&info.input_end==length);
+            ++exhaustive;
+        }
+    }
+    assert(exhaustive==18278);
     for(unsigned trial=0;trial<10000;++trial) {
         size_t length=1u+next_random()%64u;RjpKanaWord info;
         for(size_t i=0;i<length;++i)word[i]=(char)('a'+next_random()%26u);
@@ -81,7 +96,7 @@ int main(int argc,char **argv)
     }
     assert(produced==10000&&model_count>0&&roman_count>0);
     free(bytes);
-    printf("Word-scoped Kana candidate: %u/10000 nonempty (%u model, %u romaji); boundaries passed\n",
-           produced,model_count,roman_count);
+    printf("Word-scoped Kana candidate: %u short spellings and %u/10000 random nonempty "
+           "(%u model, %u romaji); boundaries passed\n",exhaustive,produced,model_count,roman_count);
     return 0;
 }

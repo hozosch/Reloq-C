@@ -66,9 +66,10 @@ against the source-generated model, including malformed data, case and buffer
 bounds. The C word and stress tests exercise source boundaries, fallback and
 mora indexing. In one fixed test of 10,000 random ASCII spellings, the
 word-scoped candidate produced 10,000 nonempty outputs: 8,461 from the Kana
-model and 1,539 from its romaji fallback. This is coverage on that synthetic
-sample, not a claim that the words are pronounced correctly or that all
-possible inputs are covered.
+model and 1,539 from its romaji fallback. It also produced nonempty output for
+all 18,278 one-, two- and three-letter lowercase ASCII strings. This is
+coverage on finite synthetic samples, not a claim that the words are
+pronounced correctly or that all possible inputs are covered.
 
 On 4,691 source validation words, 1,483 Kana readings were exact. The model's
 context threshold was selected while looking at that partition, so this is not
