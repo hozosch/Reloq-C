@@ -1,7 +1,7 @@
 name: Japanese orthographic reference study
 on:
   push:
-    branches: ['codex/japanese-open-reference-20261210']
+    branches: ['codex/japanese-open-reference-20261210', 'codex/japanese-open-reference-u-20261210']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,9 +29,12 @@ jobs:
       - name: Compare phoneme groups without copying the reference data
         run: |
           python3 -B tools/audit_japanese_orthographic_patterns.py --cmudict build/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 128 --report build/openevv-orthographic-report.json
+          python3 -B tools/audit_japanese_orthographic_u.py --cmudict build/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --count 128 --report build/openevv-u-report.json
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-orthographic-reference-aggregate
-          path: build/openevv-orthographic-report.json
+          path: |
+            build/openevv-orthographic-report.json
+            build/openevv-u-report.json
           if-no-files-found: error
           retention-days: 7
