@@ -19,6 +19,9 @@ int rjp_kana_init(RjpKanaModel *model, const void *bytes, size_t size);
  * an arbitrary model or treating a source hash as a signature. */
 int rjp_kana_init_voicevox(RjpKanaModel *model, const void *bytes, size_t size);
 
+/* Research-only model combining the pinned VOICEVOX and JMdict sources. */
+int rjp_kana_init_curated(RjpKanaModel *model, const void *bytes, size_t size);
+
 /* Convert one ASCII-letter word to UTF-8 katakana; case is folded. Returns
  * 1 = nonempty output, 0 = invalid input/no output, -1 = insufficient buffer.
  * On failure output is untouched; for -1 written is the required byte length.

@@ -144,9 +144,16 @@ def split_for_validation(word):
 
 
 def fit(pairs, roman, include_validation=False):
+    return fit_weighted(((word, kana, 1) for word, kana in pairs), roman, include_validation)
+
+
+def fit_weighted(pairs, roman, include_validation=False):
+    """Fit contexts with explicit integer source weights, never reference audio."""
     counts = defaultdict(Counter)
     train_count = held_count = 0
-    for word, kana in pairs:
+    for word, kana, weight in pairs:
+        if not isinstance(weight, int) or weight <= 0:
+            raise ValueError('Kana source weight must be a positive integer')
         if split_for_validation(word) and not include_validation:
             held_count += 1
             continue
@@ -158,7 +165,7 @@ def fit(pairs, roman, include_validation=False):
         for i, label in enumerate(labels, 4):
             for level, (left, right) in enumerate(LEVELS):
                 context = padded[i-left:i+right+1]
-                counts[(level, context)][label] += 1
+                counts[(level, context)][label] += weight
     table = {}
     for key, values in counts.items():
         label, number = min(values.items(), key=lambda item: (-item[1], item[0]))

@@ -25,6 +25,13 @@ int rjp_kana_final_vowels_candidate_for_token(const RjpKanaModel *kana_model,
     const char *text,size_t text_length,const RjpAnalysisToken *token,
     char *output,size_t capacity,size_t *written,RjpKanaWord *result);
 
+/* Apply the optional two-model final-stop consensus to one selected token.
+ * It keeps the same original-byte and untouched-output contract above. */
+int rjp_kana_stop_consensus_candidate_for_token(const RjpKanaModel *primary,
+    const RjpKanaModel *secondary,const RjpCmuIndex *index,const RjpOovModel *english_model,
+    const char *text,size_t text_length,const RjpAnalysisToken *token,
+    char *output,size_t capacity,size_t *written,RjpKanaWord *result);
+
 /* Apply the independent English-phone-to-Kana candidate to the same selected
  * token contract. This is a separate option; it does not select between
  * candidate methods or change any other token. */

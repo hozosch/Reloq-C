@@ -26,6 +26,7 @@ from _reloq_eci_direct import DirectEciEngine, PROCESS_TAGS
 
 MODEL_SHA256 = 'f6223ce6ecda21332898cf4620b03b9b56427565bd6989a7ceab8ab97d380379'
 VOICEVOX_MODEL_SHA256 = 'dc8270013f677d8771b42439b40f37cabeb8268b44085579b2906e0b92f1a3ff'
+CURATED_MODEL_SHA256 = '3fad1e6b9f555771e1b99bf385268307393708d43a0063aa4a5507d8632c70e7'
 
 
 class Word(C.Structure):
@@ -43,7 +44,7 @@ class KanaCandidate:
                  model_origin='neologd'):
         if method not in ('source', 'english', 'source_final_y', 'source_final_vowels') or (method != 'source' and not (cmu and oov)):
             raise ValueError('English-phone Kana refinements require both independent English sources')
-        if model_origin not in ('neologd', 'voicevox'):
+        if model_origin not in ('neologd', 'voicevox', 'curated'):
             raise ValueError('Unrecognized pinned Kana model origin')
         self.method = method
         self.source_accent = source_accent
@@ -52,18 +53,20 @@ class KanaCandidate:
             self.lib.rjp_kana_source_accent.argtypes = [C.c_char_p, C.c_size_t, C.POINTER(AccentHint)]
             self.lib.rjp_kana_source_accent.restype = C.c_int
         self.lib.rjp_kana_init.argtypes = [C.POINTER(Model), C.c_void_p, C.c_size_t]
-        if model_origin == 'voicevox':
-            self.lib.rjp_kana_init_voicevox.argtypes = self.lib.rjp_kana_init.argtypes
+        if model_origin != 'neologd':
+            getattr(self.lib, 'rjp_kana_init_' + model_origin).argtypes = self.lib.rjp_kana_init.argtypes
         self.lib.rjp_independent_kana_word.argtypes = [C.POINTER(Model), C.c_char_p, C.c_size_t,
             C.c_size_t, C.c_size_t, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
         self.lib.rjp_independent_kana_word.restype = C.c_int
         raw = model.read_bytes()
-        expected = MODEL_SHA256 if model_origin == 'neologd' else VOICEVOX_MODEL_SHA256
+        expected = {'neologd': MODEL_SHA256, 'voicevox': VOICEVOX_MODEL_SHA256,
+                    'curated': CURATED_MODEL_SHA256}[model_origin]
         if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError('Independent source Kana model changed')
         self.data = C.create_string_buffer(raw)
         self.model = Model()
-        initializer = self.lib.rjp_kana_init if model_origin == 'neologd' else self.lib.rjp_kana_init_voicevox
+        initializer = (self.lib.rjp_kana_init if model_origin == 'neologd'
+                       else getattr(self.lib, 'rjp_kana_init_' + model_origin))
         if initializer(C.byref(self.model), self.data, len(raw)) != 1:
             raise ValueError('Independent source Kana model failed validation')
         self.cmu, self.oov = None, None
@@ -128,6 +131,32 @@ class KanaCandidate:
             return None
         raw, result = value.encode('utf8'), AccentHint()
         return result if self.lib.rjp_kana_source_accent(raw, len(raw), C.byref(result)) else None
+
+
+class StopConsensusCandidate:
+    """Use a second independent source model only for a matching final ッ."""
+    def __init__(self, primary, secondary):
+        if primary.cmu is None or primary.oov is None:
+            raise ValueError('The primary candidate requires English source data')
+        self.primary, self.secondary, self.lib = primary, secondary, primary.lib
+        self.function = self.lib.rjp_independent_kana_word_with_stop_consensus
+        self.function.argtypes = [C.POINTER(Model), C.POINTER(Model), C.POINTER(Index),
+            C.POINTER(OovModel), C.c_char_p, C.c_size_t, C.c_size_t, C.c_size_t,
+            C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
+        self.function.restype = C.c_int
+
+    def word(self, text):
+        raw = text.encode('ascii')
+        output = C.create_string_buffer(max(8192, len(raw) * 64 + 1))
+        written, meta = C.c_size_t(), Word()
+        status = self.function(C.byref(self.primary.model), C.byref(self.secondary.model),
+            C.byref(self.primary.cmu), C.byref(self.primary.oov), raw, len(raw),
+            5, 5 + len(raw), output, len(output), C.byref(written), C.byref(meta))
+        if status != 1:
+            return None, meta.source, meta.kind, meta.stress_mora
+        if meta.input_start != 5 or meta.input_end != 5 + len(raw):
+            raise ValueError('Original source word boundaries changed')
+        return output.value.decode('utf8'), meta.source, meta.kind, meta.stress_mora
 
 
 def project_for_probe(value, kind, stress_mora, kana_phonemes):

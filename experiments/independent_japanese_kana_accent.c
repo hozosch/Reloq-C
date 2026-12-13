@@ -324,3 +324,62 @@ int rjp_independent_kana_word_with_final_vowels(const RjpKanaModel *kana_model,
     size_t capacity,size_t *written,RjpKanaWord *result)
 { return word_with_stress(kana_model,index,english_model,word,word_length,input_start,
                           input_end,output,capacity,written,result,3); }
+
+/* Fetch a complete temporary reading so either model can safely require a
+ * larger buffer without changing the caller's output on failure. */
+static char *consensus_reading(const RjpKanaModel *model,const RjpCmuIndex *index,
+    const RjpOovModel *english_model,const char *word,size_t word_length,
+    size_t input_start,size_t input_end,size_t *length,RjpKanaWord *info)
+{
+    char dummy=0;size_t need=0;
+    int status=rjp_independent_kana_word_with_final_vowels(model,index,english_model,
+        word,word_length,input_start,input_end,&dummy,0,&need,info);
+    if(status!=-1||need==SIZE_MAX)return NULL;
+    char *reading=malloc(need+1u);
+    if(!reading)return NULL;
+    status=rjp_independent_kana_word_with_final_vowels(model,index,english_model,
+        word,word_length,input_start,input_end,reading,need+1u,length,info);
+    if(status!=1||*length!=need){free(reading);return NULL;}
+    return reading;
+}
+
+static int confirmed_final_stop(const char *first,size_t first_length,
+                                const char *second,size_t second_length)
+{
+    if(first_length<6u||first_length>SIZE_MAX-3u||second_length!=first_length+3u)return 0;
+    const char *last=first+first_length-3u,*previous=last-3;
+    if(memcmp(last,"ク",3)&&memcmp(last,"プ",3)&&memcmp(last,"ト",3))return 0;
+    if(!memcmp(previous,"ッ",3)||!memcmp(previous,"ー",3)||!memcmp(previous,"ア",3)||
+       !memcmp(previous,"イ",3)||!memcmp(previous,"ウ",3)||!memcmp(previous,"エ",3)||
+       !memcmp(previous,"オ",3))return 0;
+    return !memcmp(first,second,first_length-3u)&&
+           !memcmp(second+first_length-3u,"ッ",3)&&
+           !memcmp(second+first_length,last,3);
+}
+
+int rjp_independent_kana_word_with_stop_consensus(const RjpKanaModel *primary,
+    const RjpKanaModel *secondary,const RjpCmuIndex *index,const RjpOovModel *english_model,
+    const char *word,size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result)
+{
+    if(!written||!result)return 0;
+    *written=0;memset(result,0,sizeof *result);
+    if(!output)return 0;
+    size_t primary_length=0,secondary_length=0;RjpKanaWord first_info,second_info;
+    char *first=consensus_reading(primary,index,english_model,word,word_length,
+                                  input_start,input_end,&primary_length,&first_info);
+    if(!first)return 0;
+    char *second=NULL;
+    if(secondary&&first_info.kind==RJP_KANA_READING&&first_info.source==RJP_KANA_SOURCE_MODEL)
+        second=consensus_reading(secondary,index,english_model,word,word_length,
+                                 input_start,input_end,&secondary_length,&second_info);
+    const char *chosen=first;size_t length=primary_length;RjpKanaWord info=first_info;
+    if(second&&second_info.kind==RJP_KANA_READING&&second_info.source==RJP_KANA_SOURCE_MODEL&&
+       confirmed_final_stop(first,primary_length,second,secondary_length)) {
+        chosen=second;length=secondary_length;info=second_info;
+    }
+    *written=length;*result=info;
+    int status=-1;
+    if(capacity>length){memcpy(output,chosen,length+1u);status=1;}
+    free(first);free(second);return status;
+}

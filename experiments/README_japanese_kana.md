@@ -398,3 +398,43 @@ uses separately built OpenEVV and injected annotations; it is not an acoustic
 or production integration test. The e2k weights are not part of this project;
 their source and redistribution terms are discussed in
 `README_japanese_general_word.md`.
+
+## Human-reviewed source experiment
+
+The separate VOICEVOX/JMdict-source model and input provenance are documented
+in `data/japanese_latin_curated/README.md`. This model learns general letter
+contexts; exact source words are not installed as word overrides. The JMdict
+project's Japanese entry was reviewed for loanword status, but its selected
+English gloss is not guaranteed to be the original English spelling. The
+independent JTCA comparison supplies one editorial style, not an exhaustive
+list of valid forms. Both compare written Katakana, not Japanese audio or
+pitch. For example, the Japanese Agency for Cultural Affairs recognizes
+conventional variants in loanword spelling, including omitted final length
+marks: <https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gairai/honbun06.html>.
+
+`tools/audit_independent_curated_kana.py` compared the previous VOICEVOX model
+with the combined model plus optional final-vowel and final-stop hypotheses.
+All 1,979 JMdict-derived comparison spellings were withheld from both models'
+training, although the CMU pronunciation index can contain the English
+words. The exact written-form matches rose from 911 to 973: 124 words gained
+an exact match and 62 lost one. In the 127-word held JTCA comparison, matches
+changed from 69 to 68: seven gained and eight lost. Thirteen of 104 held words
+shared by the two lists had no identical spelling between those lists. A
+missing exact match does not prove that a reading is invalid, and a match
+does not validate the pronunciation or accent. The samples are not weighted
+by frequency and include specialist terms and names.
+
+`rjp_independent_kana_word_with_stop_consensus` tests a narrow general rule:
+use the second source prediction when the two generated model readings match
+except for ッ before a final ク, プ or ト, subject to the documented vowel
+guard. In the same held comparisons, it changed one exact match in each list
+from a miss to a hit and lost none; those hits are the same word appearing
+in both lists, not independent evidence. The decision was development-
+informed, so these results do not prove the rule generally safe. An optional
+token bridge preserves source byte boundaries and leaves surrounding Japanese
+tokens untouched. Tests cover 10,000 unfamiliar ASCII spellings, selected
+mixed sentences, the agreed `Windows`/`window` canonical forms and `he`,
+buffer sizes and memory sanitizers. These checks do not prove pronunciation.
+The combined model, consensus and bridge remain research-only and are not
+selected by the active frontend; license conditions for distributing the
+combined source data/model remain to be resolved.

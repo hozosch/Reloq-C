@@ -66,12 +66,16 @@ jobs:
           curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/inputs/cmudict.dict
           curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/neologd/mecab-ipadic-neologd/abc61e33d8be3d0ead202e6b1df064c72d5ccf11/seed/mecab-user-dict-seed.20200910.csv.xz -o build/inputs/neologd.csv.xz
           curl --fail --location --retry 3 --silent --show-error https://huggingface.co/datasets/VOICEVOX/kanalizer-dataset/resolve/9920e8f5503e17a8b0647e0265e47923255df5dd/dataset/dataset.jsonl -o build/inputs/voicevox.jsonl
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/jamesohortle/loanwords_gairaigo/978e96e95a1d788f2274fcfc18a3673a980af71c/loanwords_gairaigo/db/jmdict.sql -o build/inputs/jmdict.sql
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/jamesohortle/loanwords_gairaigo/978e96e95a1d788f2274fcfc18a3673a980af71c/loanwords_gairaigo/db/jtca.sql -o build/inputs/jtca.sql
       - name: Generate and verify portable data
         run: |
           python3 -B tools/generate_independent_japanese_kana.py build/inputs/neologd.csv.xz build/compiled/kana.bin
           python3 -B tools/generate_independent_japanese_kana.py build/inputs/neologd.csv.xz build/compiled/kana.bin --check
           python3 -B tools/generate_independent_japanese_kana_voicevox.py build/inputs/voicevox.jsonl build/compiled/voicevox-kana.bin
           python3 -B tools/generate_independent_japanese_kana_voicevox.py build/inputs/voicevox.jsonl build/compiled/voicevox-kana.bin --check
+          python3 -B tools/generate_independent_japanese_kana_curated.py build/inputs/voicevox.jsonl build/inputs/jmdict.sql build/curated/model.bin
+          python3 -c "import hashlib; from pathlib import Path; assert hashlib.sha256(Path('build/curated/model.bin').read_bytes()).hexdigest() == '3fad1e6b9f555771e1b99bf385268307393708d43a0063aa4a5507d8632c70e7'"
           python3 -B tools/generate_japanese_latin_oov.py build/compiled/oov.bin
           python3 -B tools/generate_japanese_latin_cmu.py build/inputs/cmudict.dict build/compiled/cmu.bin
           cp build/inputs/cmudict.dict build/compiled/cmudict.dict
@@ -84,10 +88,13 @@ jobs:
           python3 -B tests/test_independent_japanese_kana.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --neologd build/inputs/neologd.csv.xz
           python3 -B tests/test_independent_japanese_kana_voicevox.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --neologd-model build/compiled/kana.bin --dataset build/inputs/voicevox.jsonl --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin
           python3 -B tests/test_independent_japanese_kana_final_ier.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
+          python3 -B tests/test_audit_independent_curated_kana.py
+          python3 -B tests/test_independent_japanese_kana_curated.py --library build/compiled/libkana-study.so --model build/curated/model.bin --voicevox-model build/compiled/voicevox-kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
+          python3 -B tools/audit_independent_curated_kana.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --curated-model build/curated/model.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --jmdict build/inputs/jmdict.sql --jtca build/inputs/jtca.sql --report build/curated/audit.json > /dev/null
           python3 -B tests/test_independent_japanese_kana_accent.py --library build/compiled/libkana-study.so
           python3 -B tests/test_independent_japanese_kana_pattern_accent.py --library build/compiled/libkana-study.so
           python3 -B tests/test_independent_japanese_english_kana_corpus.py --library build/compiled/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
-          for test in kana_c kana_word kana_accent kana_voicevox kana_final_y kana_final_ier english_kana; do
+          for test in kana_c kana_word kana_accent kana_voicevox kana_final_y kana_final_ier kana_consensus english_kana; do
             cc -std=c11 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}"
           done
           ASAN_OPTIONS=detect_leaks=0 build/test-kana_c build/compiled/kana.bin
@@ -96,6 +103,7 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0 build/test-kana_voicevox build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
           ASAN_OPTIONS=detect_leaks=0 build/test-kana_final_y build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
           ASAN_OPTIONS=detect_leaks=0 build/test-kana_final_ier build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
+          ASAN_OPTIONS=detect_leaks=0 build/test-kana_consensus build/curated/model.bin build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin curated
           ASAN_OPTIONS=detect_leaks=0 build/test-english_kana build/compiled/kana.bin build/compiled/cmu.bin build/compiled/oov.bin
       - uses: actions/upload-artifact@v7
         with:
@@ -127,6 +135,8 @@ jobs:
           make -C reference-openevv -j4 EVVLANG=lang/jajp RULES=bytecode probe
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic tools/openevv_batch_probe.c reference-openevv/build/libevv-jajp.a -lpthread -lm -o build/openevv-batch-probe
           curl --fail --location --retry 3 --silent --show-error https://huggingface.co/datasets/VOICEVOX/kanalizer-dataset/resolve/9920e8f5503e17a8b0647e0265e47923255df5dd/dataset/dataset.jsonl -o build/compiled/voicevox.jsonl
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/jamesohortle/loanwords_gairaigo/978e96e95a1d788f2274fcfc18a3673a980af71c/loanwords_gairaigo/db/jmdict.sql -o build/jmdict.sql
+          python3 -B tools/generate_independent_japanese_kana_curated.py build/compiled/voicevox.jsonl build/jmdict.sql build/curated/model.bin
       - name: Compare standalone and mixed Japanese contexts
         run: |
           python3 -B tests/test_openevv_batch_probe.py --batch-probe build/openevv-batch-probe --single-probe reference-openevv/build/probe-jajp --cmudict build/compiled/cmudict.dict
@@ -138,6 +148,7 @@ jobs:
           python3 -B tools/audit_independent_voicevox_final_y.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --dataset build/compiled/voicevox.jsonl --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --report build/voicevox-final-y-openevv.json > /dev/null
           python3 -B tools/audit_independent_voicevox_final_y.py --suffix ier --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --dataset build/compiled/voicevox.jsonl --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --report build/voicevox-final-ier-openevv.json > /dev/null
           python3 -B tools/audit_independent_voicevox_final_y.py --suffix ier --held-source-only --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --dataset build/compiled/voicevox.jsonl --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --openevv-probe reference-openevv/build/probe-jajp --report build/voicevox-final-ier-held-openevv.json > /dev/null
+          python3 -B tools/audit_independent_curated_openevv.py --library build/compiled/libkana-study.so --voicevox-model build/compiled/voicevox-kana.bin --curated-model build/curated/model.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict --dataset build/compiled/voicevox.jsonl --jmdict build/jmdict.sql --batch-probe build/openevv-batch-probe --fresh-probe reference-openevv/build/probe-jajp --count 64 --report build/curated-openevv.json > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-source-kana-openevv-aggregate
@@ -150,6 +161,7 @@ jobs:
             build/voicevox-final-y-openevv.json
             build/voicevox-final-ier-openevv.json
             build/voicevox-final-ier-held-openevv.json
+            build/curated-openevv.json
           if-no-files-found: error
           retention-days: 7
   source-token:
@@ -173,11 +185,15 @@ jobs:
           python3 -B tools/generate_independent_japanese_lexicon.py build/analysis/naist.csv build/analysis/lexicon.bin
           python3 -B tools/generate_independent_japanese_matrix.py build/analysis/matrix.def build/analysis/matrix.bin
           python3 -B tools/generate_independent_japanese_kana_accent.py build/analysis/naist.csv --check
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/jamesohortle/loanwords_gairaigo/978e96e95a1d788f2274fcfc18a3673a980af71c/loanwords_gairaigo/db/jmdict.sql -o build/analysis/jmdict.sql
+          curl --fail --location --retry 3 --silent --show-error https://huggingface.co/datasets/VOICEVOX/kanalizer-dataset/resolve/9920e8f5503e17a8b0647e0265e47923255df5dd/dataset/dataset.jsonl -o build/analysis/voicevox.jsonl
+          python3 -B tools/generate_independent_japanese_kana_curated.py build/analysis/voicevox.jsonl build/analysis/jmdict.sql build/analysis/curated.bin
       - name: Verify word ranges and adjacent particles
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -fPIC -shared -Iinclude -Iexperiments experiments/independent_japanese_{kana,kana_word,kana_accent,kana_pattern_accent,kana_token,english_kana,word,general,oov,cmu,lexicon,lattice,matrix,unknown,analyzer}.c src/reloq_japanese_romaji.c -o build/analysis/libkana-token.so
           python3 -B tests/test_independent_japanese_kana_token.py --library build/analysis/libkana-token.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --lexicon build/analysis/lexicon.bin --matrix build/analysis/matrix.bin
           python3 -B tests/test_independent_japanese_kana_token.py --library build/analysis/libkana-token.so --model build/compiled/voicevox-kana.bin --model-origin voicevox --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --lexicon build/analysis/lexicon.bin --matrix build/analysis/matrix.bin
+          python3 -B tests/test_independent_japanese_kana_token.py --library build/analysis/libkana-token.so --model build/analysis/curated.bin --model-origin curated --secondary-model build/compiled/voicevox-kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --lexicon build/analysis/lexicon.bin --matrix build/analysis/matrix.bin
           python3 -B tests/test_independent_japanese_kana_pattern_accent.py --library build/analysis/libkana-token.so --naist build/analysis/naist.csv
   source-arm64:
     name: Test source-only Kana code (Linux ARM64)
@@ -199,7 +215,7 @@ jobs:
           python3 -B tests/test_independent_japanese_kana_accent.py --library build/libkana-study.so
           python3 -B tests/test_independent_japanese_kana_pattern_accent.py --library build/libkana-study.so
           python3 -B tests/test_independent_japanese_english_kana_corpus.py --library build/libkana-study.so --model build/compiled/kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
-          for test in kana_c kana_word kana_accent kana_voicevox kana_final_y kana_final_ier english_kana; do
+          for test in kana_c kana_word kana_accent kana_voicevox kana_final_y kana_final_ier kana_consensus english_kana; do
             cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}"
           done
           build/test-kana_c build/compiled/kana.bin
@@ -208,6 +224,7 @@ jobs:
           build/test-kana_voicevox build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
           build/test-kana_final_y build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
           build/test-kana_final_ier build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
+          build/test-kana_consensus build/compiled/voicevox-kana.bin build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin voicevox
           build/test-english_kana build/compiled/kana.bin build/compiled/cmu.bin build/compiled/oov.bin
   source-windows-build:
     name: Compile source-only Kana code (Windows x64)
@@ -226,7 +243,7 @@ jobs:
           mkdir -p build
           files="experiments/independent_japanese_kana.c experiments/independent_japanese_kana_word.c experiments/independent_japanese_kana_accent.c experiments/independent_japanese_kana_pattern_accent.c experiments/independent_japanese_kana_token.c experiments/independent_japanese_english_kana.c experiments/independent_japanese_word.c experiments/independent_japanese_general.c experiments/independent_japanese_oov.c experiments/independent_japanese_cmu.c src/reloq_japanese_romaji.c"
           x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -static-libgcc -Iinclude -Iexperiments $files -Wl,--export-all-symbols -o build/kana-study.dll
-          for test in kana_c kana_word kana_accent kana_voicevox kana_final_y kana_final_ier english_kana; do
+          for test in kana_c kana_word kana_accent kana_voicevox kana_final_y kana_final_ier kana_consensus english_kana; do
             x86_64-w64-mingw32-gcc-posix -std=c11 -O2 -Wall -Wextra -Werror -pedantic -static -Iinclude -Iexperiments "tests/test_independent_japanese_${test}.c" $files -o "build/test-${test}.exe"
           done
       - uses: actions/upload-artifact@v7
@@ -271,6 +288,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Final-y Kana length test failed' }
           & build/test-kana_final_ier.exe build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin
           if ($LASTEXITCODE -ne 0) { throw 'Final-ier Kana length test failed' }
+          & build/test-kana_consensus.exe build/compiled/voicevox-kana.bin build/compiled/voicevox-kana.bin build/compiled/cmu.bin build/compiled/oov.bin voicevox
+          if ($LASTEXITCODE -ne 0) { throw 'Stop consensus test failed' }
           & build/test-english_kana.exe build/compiled/kana.bin build/compiled/cmu.bin build/compiled/oov.bin
           if ($LASTEXITCODE -ne 0) { throw 'English-phone Kana test failed' }
           python -B tests/test_independent_japanese_kana_accent.py --library build/kana-study.dll

@@ -49,4 +49,15 @@ int rjp_independent_kana_word_with_final_vowels(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
     size_t word_length,size_t input_start,size_t input_end,char *output,
     size_t capacity,size_t *written,RjpKanaWord *result);
+
+/* Separate research candidate: start with the primary model and accept the
+ * second model only when its otherwise identical final ク/プ/ト has an extra
+ * preceding ッ. Long and separately written preceding vowels are excluded.
+ * Both predictions must originate from their models. Canonical and fallback
+ * readings are preserved. This narrow consensus is not a general Japanese
+ * pronunciation or accent guarantee and is not an active frontend. */
+int rjp_independent_kana_word_with_stop_consensus(const RjpKanaModel *primary,
+    const RjpKanaModel *secondary,const RjpCmuIndex *index,const RjpOovModel *english_model,
+    const char *word,size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result);
 #endif

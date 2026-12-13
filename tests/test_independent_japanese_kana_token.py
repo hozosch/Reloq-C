@@ -20,7 +20,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--library', type=Path, required=True)
     p.add_argument('--model', type=Path, required=True)
-    p.add_argument('--model-origin', choices=('neologd', 'voicevox'), default='neologd')
+    p.add_argument('--model-origin', choices=('neologd', 'voicevox', 'curated'), default='neologd')
+    p.add_argument('--secondary-model', type=Path)
     p.add_argument('--cmu-index', type=Path, required=True)
     p.add_argument('--oov-model', type=Path, required=True)
     p.add_argument('--lexicon', type=Path, required=True)
@@ -28,6 +29,8 @@ def main():
     args = p.parse_args()
     candidate = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model,
                               model_origin=args.model_origin)
+    secondary = (KanaCandidate(args.library, args.secondary_model, args.cmu_index, args.oov_model,
+                               model_origin='voicevox') if args.secondary_model else None)
     lib = candidate.lib
     jp.configure(lib)
     functions = (lib.rjp_kana_candidate_for_token, lib.rjp_english_kana_candidate_for_token,
@@ -37,6 +40,11 @@ def main():
             C.c_void_p, C.c_size_t, C.POINTER(jp.Token), C.c_void_p, C.c_size_t,
             C.POINTER(C.c_size_t), C.POINTER(Word)]
         function.restype = C.c_int
+    consensus = lib.rjp_kana_stop_consensus_candidate_for_token
+    consensus.argtypes = [C.POINTER(KanaModel), C.POINTER(KanaModel), C.POINTER(Index),
+        C.POINTER(OovModel), C.c_void_p, C.c_size_t, C.POINTER(jp.Token), C.c_void_p,
+        C.c_size_t, C.POINTER(C.c_size_t), C.POINTER(Word)]
+    consensus.restype = C.c_int
     lex_bytes = args.lexicon.read_bytes()
     mat_bytes = args.matrix.read_bytes()
     lex_buf, mat_buf = C.create_string_buffer(lex_bytes), C.create_string_buffer(mat_bytes)
@@ -46,10 +54,13 @@ def main():
     max_key = lib.reloq_jp_lexicon_max_key_bytes(C.byref(lexicon))
     assert max_key
     canonical = {}
-    tested = 0
+    tested = consensus_tested = 0
+    words = ('Windows', 'windows', 'Window', 'window', 'he', 'HE', 'computer', 'nVDA',
+             'bromiscar', 'barrier', 'carrier')
+    if secondary:
+        words += ('check',)
     try:
-        for word in ('Windows', 'windows', 'Window', 'window', 'he', 'HE', 'computer', 'nVDA',
-                     'bromiscar', 'barrier', 'carrier'):
+        for word in words:
             for sentence in ('これは' + word + 'の音を聞きます。', ' ' + word + ' を使います。'):
                 original = sentence.encode('utf8')
                 data = C.create_string_buffer(original)
@@ -84,6 +95,19 @@ def main():
                         else:
                             assert not re.fullmatch('[A-Za-z]+', surface), surface
                             assert status == 0 and output.value == b'unchanged'
+                    if secondary:
+                        output, written, result = C.create_string_buffer(b'unchanged', 1024), C.c_size_t(), Word()
+                        status = consensus(C.byref(candidate.model), C.byref(secondary.model),
+                            C.byref(candidate.cmu), C.byref(candidate.oov), data, len(original),
+                            C.byref(tok), output, len(output), C.byref(written), C.byref(result))
+                        if surface == word:
+                            assert status == 1 and written.value and result.input_start == tok.surface_start
+                            assert result.input_end == tok.end
+                            if word == 'check':
+                                assert output.value.decode('utf8') == 'チェック'
+                            consensus_tested += 1
+                        else:
+                            assert status == 0 and output.value == b'unchanged'
                     if surface in ('の', 'を'):
                         assert not tok.is_unknown
                         row = jp.Row()
@@ -92,8 +116,10 @@ def main():
                 assert data.raw[:len(original)] == original
     finally:
         lib.rjp_analyzer_dispose(C.byref(analyzer))
-    assert tested == 66
-    print('66 selected analyzer candidates preserved Japanese particles, offsets and input text')
+    assert tested == len(words) * 2 * len(functions)
+    assert consensus_tested == (len(words) * 2 if secondary else 0)
+    print(f'{tested} selected analyzer candidates and {consensus_tested} consensus candidates '
+          'preserved Japanese particles, offsets and input text')
 
 
 if __name__ == '__main__':
