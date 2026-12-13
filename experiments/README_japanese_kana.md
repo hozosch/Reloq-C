@@ -326,6 +326,14 @@ versus 142 for always choosing the source-Kana candidate: 14 improvements and
 7 regressions. On 256 source-excluded generated spellings it produced 24 versus
 23, with 3 improvements and 2 regressions. These results did not justify
 activating the selector or adding it to the runtime.
+An additional local 100-tree source-trained selector with a fixed 0.8
+confidence threshold chose the phone candidate for 18 of those 512 held
+words: eight exact OpenEVV matches improved and one regressed. Among 256
+source-excluded generated spellings it selected 25, producing two improvements
+and no regressions. On 2,332 held source disagreements, 117 of the 127
+selected cases favored the phone candidate. These finite samples do not prove
+that the threshold avoids regressions on other words; the tree ensemble and
+the second phone model were not integrated or shipped.
 
 A local lookup trial used the VOICEVOX-source word/reading pairs directly,
 falling back to the general candidate for words absent from that source. It
