@@ -27,6 +27,15 @@ int rjp_kana_candidate_for_token(const RjpKanaModel *kana_model,
                      text,text_length,token,output,capacity,written,result);
 }
 
+int rjp_kana_final_vowels_candidate_for_token(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,
+    const char *text,size_t text_length,const RjpAnalysisToken *token,
+    char *output,size_t capacity,size_t *written,RjpKanaWord *result)
+{
+    return candidate(rjp_independent_kana_word_with_final_vowels,kana_model,index,english_model,
+                     text,text_length,token,output,capacity,written,result);
+}
+
 int rjp_english_kana_candidate_for_token(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,
     const char *text,size_t text_length,const RjpAnalysisToken *token,

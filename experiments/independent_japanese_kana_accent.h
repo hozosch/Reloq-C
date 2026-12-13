@@ -40,4 +40,13 @@ int rjp_independent_kana_word_with_final_y(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
     size_t word_length,size_t input_start,size_t input_end,char *output,
     size_t capacity,size_t *written,RjpKanaWord *result);
+
+/* Separate source-only study combining final-y and final-ier length
+ * hypotheses. The latter requires an English CMUdict pronunciation ending
+ * in /er/ and a generated Kana reading ending in an a-vowel. The existing
+ * APIs and the active frontend do not select this candidate automatically. */
+int rjp_independent_kana_word_with_final_vowels(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
+    size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result);
 #endif

@@ -30,7 +30,8 @@ def main():
                               model_origin=args.model_origin)
     lib = candidate.lib
     jp.configure(lib)
-    functions = (lib.rjp_kana_candidate_for_token, lib.rjp_english_kana_candidate_for_token)
+    functions = (lib.rjp_kana_candidate_for_token, lib.rjp_english_kana_candidate_for_token,
+                 lib.rjp_kana_final_vowels_candidate_for_token)
     for function in functions:
         function.argtypes = [C.POINTER(KanaModel), C.POINTER(Index), C.POINTER(OovModel),
             C.c_void_p, C.c_size_t, C.POINTER(jp.Token), C.c_void_p, C.c_size_t,
@@ -47,7 +48,8 @@ def main():
     canonical = {}
     tested = 0
     try:
-        for word in ('Windows', 'windows', 'Window', 'window', 'he', 'HE', 'computer', 'nVDA', 'bromiscar'):
+        for word in ('Windows', 'windows', 'Window', 'window', 'he', 'HE', 'computer', 'nVDA',
+                     'bromiscar', 'barrier', 'carrier'):
             for sentence in ('これは' + word + 'の音を聞きます。', ' ' + word + ' を使います。'):
                 original = sentence.encode('utf8')
                 data = C.create_string_buffer(original)
@@ -71,6 +73,9 @@ def main():
                             reading = output.value.decode('utf8')
                             if word.lower() == 'he':
                                 assert reading == 'ヒー' and result.stress_mora == 1
+                            if (args.model_origin == 'voicevox' and word in ('barrier', 'carrier') and
+                                    function is functions[2]):
+                                assert reading.endswith('ー')
                             if word.lower() in ('windows', 'window'):
                                 assert result.kind == 2
                                 canonical.setdefault(word.lower(), reading)
@@ -87,8 +92,8 @@ def main():
                 assert data.raw[:len(original)] == original
     finally:
         lib.rjp_analyzer_dispose(C.byref(analyzer))
-    assert tested == 36
-    print('36 selected analyzer candidates preserved Japanese particles, offsets and input text')
+    assert tested == 66
+    print('66 selected analyzer candidates preserved Japanese particles, offsets and input text')
 
 
 if __name__ == '__main__':

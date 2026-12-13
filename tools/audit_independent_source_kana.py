@@ -41,7 +41,7 @@ class AccentHint(C.Structure):
 class KanaCandidate:
     def __init__(self, library, model, cmu=None, oov=None, method='source', source_accent=False,
                  model_origin='neologd'):
-        if method not in ('source', 'english', 'source_final_y') or (method != 'source' and not (cmu and oov)):
+        if method not in ('source', 'english', 'source_final_y', 'source_final_vowels') or (method != 'source' and not (cmu and oov)):
             raise ValueError('English-phone Kana refinements require both independent English sources')
         if model_origin not in ('neologd', 'voicevox'):
             raise ValueError('Unrecognized pinned Kana model origin')
@@ -80,6 +80,9 @@ class KanaCandidate:
             if method == 'source_final_y':
                 self.lib.rjp_independent_kana_word_with_final_y.argtypes = self.lib.rjp_independent_kana_word_with_stress.argtypes
                 self.lib.rjp_independent_kana_word_with_final_y.restype = C.c_int
+            if method == 'source_final_vowels':
+                self.lib.rjp_independent_kana_word_with_final_vowels.argtypes = self.lib.rjp_independent_kana_word_with_stress.argtypes
+                self.lib.rjp_independent_kana_word_with_final_vowels.restype = C.c_int
             self.cmu_bytes, self.oov_bytes = cmu.read_bytes(), oov.read_bytes()
             if hashlib.sha256(self.cmu_bytes).hexdigest() != INDEX_SHA256 or hashlib.sha256(self.oov_bytes).hexdigest() != OOV_SHA256:
                 raise ValueError('English source data changed')
@@ -99,6 +102,8 @@ class KanaCandidate:
                 function = self.lib.rjp_independent_english_kana_word
             elif self.method == 'source_final_y':
                 function = self.lib.rjp_independent_kana_word_with_final_y
+            elif self.method == 'source_final_vowels':
+                function = self.lib.rjp_independent_kana_word_with_final_vowels
             else:
                 function = self.lib.rjp_independent_kana_word_with_stress
             status = function(C.byref(self.model),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare a separate English final-y Kana-length hypothesis.
+"""Compare separate English final-y or final-ier Kana-length hypotheses.
 
 Candidate selection uses independent CMUdict/model phones and spelling only.
 The separately supplied synthesizers are comparison oracles, not inputs to
@@ -20,6 +20,7 @@ from audit_independent_source_kana import KanaCandidate, project_for_probe
 from audit_japanese_orthographic_patterns import CONTEXTS, english_words
 from compare_japanese_openevv import extract, openevv_phonemes, without_marks
 from generate_independent_japanese_kana_voicevox import source_pairs
+from generate_independent_japanese_kana import split_for_validation
 from _reloq_eci_direct import DirectEciEngine, PROCESS_TAGS
 
 
@@ -47,25 +48,35 @@ def main():
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--reference', type=Path)
     p.add_argument('--openevv-probe', type=Path)
+    p.add_argument('--suffix', choices=('y', 'ier'), default='y')
+    p.add_argument('--held-source-only', action='store_true',
+                   help='Restrict known words to the source model validation partition')
     p.add_argument('--report', type=Path)
     args = p.parse_args()
     if not args.reference and not args.openevv_probe:
         p.error('Supply at least one separate reference')
-    old = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model, model_origin='voicevox')
+    old_method = 'source' if args.suffix == 'y' else 'source_final_y'
+    new_method = 'source_final_y' if args.suffix == 'y' else 'source_final_vowels'
+    old = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model,
+                        method=old_method, model_origin='voicevox')
     new = KanaCandidate(args.library, args.model, args.cmu_index, args.oov_model,
-                        method='source_final_y', model_origin='voicevox')
+                        method=new_method, model_origin='voicevox')
     english = english_words(args.cmudict)
-    known = sorted(word for word in english if word.endswith('y'))
-    source_words = {word for word, _ in source_pairs(args.dataset)}
+    source_rows = list(source_pairs(args.dataset))
+    eligible = {word for word, _ in source_rows if split_for_validation(word)}
+    known = sorted(word for word in english if word.endswith(args.suffix) and
+                   (not args.held_source_only or word in eligible))
+    source_words = {word for word, _ in source_rows}
     with args.dataset.open('rt', encoding='utf8') as stream:
         source_words.update(record.get('word') for record in map(json.loads, stream)
                             if isinstance(record.get('word'), str))
     pool = sample(args.cmudict, 1024, 8121222)['unfamiliar']
-    novel = sorted(word + 'y' for word in pool if word + 'y' not in english and word + 'y' not in source_words)[:256]
+    novel = sorted(word + args.suffix for word in pool if word + args.suffix not in english and
+                   word + args.suffix not in source_words)[:256]
     if len(novel) != 256:
         raise ValueError('Not enough independently source-excluded novel spellings')
     groups = {}
-    for name, words in (('known_y', known), ('novel_y', novel)):
+    for name, words in (('known_' + args.suffix, known), ('novel_' + args.suffix, novel)):
         selected = []
         for word in words:
             a, b = old.word(word), new.word(word)
@@ -74,9 +85,10 @@ def main():
                     raise ValueError('Length hypothesis changed a canonical phonetic form')
                 selected.append((word, a, b))
         groups[name] = selected
-    report = {'inputs': {'known_y': len(known), 'novel_y': len(novel)},
+    report = {'suffix': args.suffix, 'held_source_only': args.held_source_only,
+              'inputs': {'known_' + args.suffix: len(known), 'novel_' + args.suffix: len(novel)},
               'changed': {name: len(words) for name, words in groups.items()},
-              'limitations': 'Selected y-final English words are not frequency-weighted; the corpus informed evaluation of the hypothesis. Novel spellings are absent from CMUdict and the complete VOICEVOX source. Injected annotations do not test native graph integration or listening quality.',
+              'limitations': 'Selected English words are not frequency-weighted; development comparisons informed the hypotheses. Source-held words were excluded from source-model training but may have informed hypothesis development. Novel spellings are absent from CMUdict and the complete VOICEVOX source. Injected annotations do not test native graph integration or listening quality.',
               'reference': {}, 'openevv': {}}
     engine = None
     if args.reference:
@@ -101,7 +113,7 @@ def main():
                 revised = [extract(engine._phonemes_for_probe(value)) for value in new_ann]
                 report['reference'][name] = result(before, previous, revised)
             if args.openevv_probe:
-                count = min(len(items), 64 if name == 'known_y' else 32)
+                count = min(len(items), 64 if name.startswith('known_') else 32)
                 selected = sorted(random.Random(8121221).sample(items, count))
                 words = [item[0] for item in selected]
                 old_values, new_values = [item[1] for item in selected], [item[2] for item in selected]

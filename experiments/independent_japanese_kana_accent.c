@@ -242,10 +242,31 @@ static void refine_final_y(const char *word,size_t word_length,const char *arpa,
     memcpy(kana+n,"ー",3);kana[n+3]=0;*kana_length=n+3;
 }
 
+/* A final /er/ after an English -ier spelling can give a long a-vowel in
+ * the foreign Kana candidate. This separately selected hypothesis preserves
+ * unrelated -ear, -eer and -ure spellings and native Japanese input. */
+static void refine_final_ier(const char *word,size_t word_length,const char *arpa,
+                             size_t arpa_length,char *kana,size_t *kana_length)
+{
+    size_t n=*kana_length;
+    if(word_length<3||lower_ascii((unsigned char)word[word_length-3])!='i'||
+       lower_ascii((unsigned char)word[word_length-2])!='e'||
+       lower_ascii((unsigned char)word[word_length-1])!='r'||n<3||n%3)return;
+    while(arpa_length&&space((unsigned char)arpa[arpa_length-1]))--arpa_length;
+    if(arpa_length<3||memcmp(arpa+arpa_length-3,"ER",2)||
+       arpa[arpa_length-1]<'0'||arpa[arpa_length-1]>'2'||
+       (arpa_length>3&&!space((unsigned char)arpa[arpa_length-4])))return;
+    const unsigned char *p=(const unsigned char *)kana+n-3;
+    if(p[0]!=0xe3||p[1]<0x82||p[1]>0x83||p[2]<0x80||p[2]>0xbf)return;
+    unsigned cp=((unsigned)(p[0]&15u)<<12)|((unsigned)(p[1]&63u)<<6)|(p[2]&63u);
+    if(kana_vowel(cp)!='a'&&small_vowel(cp)!='a')return;
+    memcpy(kana+n,"ー",3);kana[n+3]=0;*kana_length=n+3;
+}
+
 static int word_with_stress(const RjpKanaModel *kana_model,
     const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
     size_t word_length,size_t input_start,size_t input_end,char *output,
-    size_t capacity,size_t *written,RjpKanaWord *result,int final_y)
+    size_t capacity,size_t *written,RjpKanaWord *result,unsigned final_flags)
 {
     if(!written||!result)return 0;
     *written=0;memset(result,0,sizeof *result);
@@ -268,8 +289,10 @@ static int word_with_stress(const RjpKanaModel *kana_model,
         char *arpa=english_phones(index,english_model,word,word_length,&arpa_length,&arpa_source);
         if(arpa) {
             refine_initial_hi(word,word_length,arpa,arpa_length,reading,&n);
-            if(final_y&&arpa_source==RJP_WORD_CMUDICT)
-                refine_final_y(word,word_length,arpa,arpa_length,reading,&n);
+            if(arpa_source==RJP_WORD_CMUDICT) {
+                if(final_flags&1u)refine_final_y(word,word_length,arpa,arpa_length,reading,&n);
+                if(final_flags&2u)refine_final_ier(word,word_length,arpa,arpa_length,reading,&n);
+            }
             (void)rjp_kana_project_stress(arpa,arpa_length,reading,n,&info.stress_mora);
             free(arpa);
         }
@@ -294,3 +317,10 @@ int rjp_independent_kana_word_with_final_y(const RjpKanaModel *kana_model,
     size_t capacity,size_t *written,RjpKanaWord *result)
 { return word_with_stress(kana_model,index,english_model,word,word_length,input_start,
                           input_end,output,capacity,written,result,1); }
+
+int rjp_independent_kana_word_with_final_vowels(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,const char *word,
+    size_t word_length,size_t input_start,size_t input_end,char *output,
+    size_t capacity,size_t *written,RjpKanaWord *result)
+{ return word_with_stress(kana_model,index,english_model,word,word_length,input_start,
+                          input_end,output,capacity,written,result,3); }

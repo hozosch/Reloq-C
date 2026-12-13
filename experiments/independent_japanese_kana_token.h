@@ -17,6 +17,14 @@ int rjp_kana_candidate_for_token(const RjpKanaModel *kana_model,
     const char *text,size_t text_length,const RjpAnalysisToken *token,
     char *output,size_t capacity,size_t *written,RjpKanaWord *result);
 
+/* Apply the separately selected final-vowel hypotheses to the same token
+ * contract. Surrounding text, dictionary decisions and Japanese particles
+ * are still handled by the caller; this is not an active frontend. */
+int rjp_kana_final_vowels_candidate_for_token(const RjpKanaModel *kana_model,
+    const RjpCmuIndex *index,const RjpOovModel *english_model,
+    const char *text,size_t text_length,const RjpAnalysisToken *token,
+    char *output,size_t capacity,size_t *written,RjpKanaWord *result);
+
 /* Apply the independent English-phone-to-Kana candidate to the same selected
  * token contract. This is a separate option; it does not select between
  * candidate methods or change any other token. */

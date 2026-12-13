@@ -54,6 +54,15 @@ unknown-word English model is available, this particular refinement is not
 applied; the general unknown-word candidate remains available. The original
 `rjp_independent_kana_word_with_stress` does not enable this refinement.
 
+`rjp_independent_kana_word_with_final_vowels` adds one more separately selected
+hypothesis to the final-y candidate: for an ASCII word ending in `ier`, if a
+CMUdict pronunciation ends in /er/ and its generated Kana ends in an a-vowel,
+the candidate lengthens that final vowel. The unknown-word fallback, unrelated
+`-eer`/`-ure` spellings and canonical phonetic forms retain the prior output.
+`rjp_kana_final_vowels_candidate_for_token` exposes the same optional candidate
+for a selected independent-analyzer token without changing the text or the
+other tokens. Neither function is connected to the active Japanese frontend.
+
 `rjp_kana_word_stress` and `rjp_independent_kana_word_with_stress` provide an
 optional, 1-based mora-position hypothesis by aligning an independently sourced
 English pronunciation with the Kana vowels. This preserves accent metadata
@@ -204,8 +213,8 @@ reference output only for comparison, not training. It performed worse on
 the compatibility sample and has not been added as a runtime candidate.
 
 `tests/test_independent_japanese_kana_token.py` connects the bridge to actual
-tokens produced by the independent Japanese analyzer in 18 mixed-text tests
-for each of the two general candidates.
+tokens produced by the independent Japanese analyzer in 22 mixed-text tests
+for each of the three general candidates.
 The original byte offsets, the input text and dictionary entries for の/を
 remain available. This checks analysis and candidate preparation only; it
 does not validate their pronunciation in a spoken sentence.
@@ -275,6 +284,62 @@ spellings were unchanged because this refinement requires a CMUdict entry.
 candidate remains separate from the active frontend and needs broader word,
 sentence, audio and pronunciation checks before it could be considered for
 integration.
+
+The final-ier candidate changes 94 of the 117,480 all-letter CMUdict source
+words with the VOICEVOX-source model; it does not change 10,000 generated
+unknown spellings or the other source words. The spelling/phone condition was
+developed after comparing a larger set of terminal English vowels. In a direct
+OpenEVV comparison of the 16 affected words also held from source-model
+training, 8 changed from a mismatch to an exact phone capture and none of the
+previous exact captures regressed. The same counts occurred standalone and
+with の and を. These 16 words are a small development-informed sample, not
+an untouched or frequency-weighted estimate. An exploratory broader comparison
+found that unconditionally lengthening other terminal vowels caused
+regressions; those broader hypotheses are not in the candidate. The extended
+`tools/audit_independent_voicevox_final_y.py --suffix ier --held-source-only`
+reproduces the direct comparison from the separately supplied probe.
+
+For faster research comparisons, `tools/openevv_batch_probe.c` links to an
+externally built OpenEVV reference and reuses an instance across test inputs.
+`tests/test_openevv_batch_probe.py` compares mixed annotation modes, repeated
+words and Japanese contexts against the original fresh-process probe. On its
+fixed 252-input sample the captures were identical; this finite check does not
+prove equivalence for all possible inputs. The definitive comparisons above
+still use fresh reference processes. The batch probe and its external reference
+are research tools, not ReLoq runtime dependencies.
+
+A local source-only prototype also trained phone-context-to-Kana rules on
+98,774 independent spelling/reading pairs with CMUdict phones. On 512 source
+words held from training, it matched 100 standalone OpenEVV phone captures,
+versus 119 for the earlier VOICEVOX-source candidate with the final-y option;
+28 words improved and 47 regressed. On 256 generated spellings absent from the
+two source datasets, it matched 14 versus 23, with 7 improvements and 16
+regressions. The phone model was therefore not added to the frontend. These
+non-frequency-weighted captures used the separately verified batch reference,
+are not listening tests, and did not provide training data for either model.
+Another local source-trained decision-tree trial selected between the two
+candidates using spelling, phone and Kana features. In a separate 512-word
+sample held from selector training, it produced 149 exact OpenEVV captures
+versus 142 for always choosing the source-Kana candidate: 14 improvements and
+7 regressions. On 256 source-excluded generated spellings it produced 24 versus
+23, with 3 improvements and 2 regressions. These results did not justify
+activating the selector or adding it to the runtime.
+
+A local lookup trial used the VOICEVOX-source word/reading pairs directly,
+falling back to the general candidate for words absent from that source. It
+matched 128 of the same 512 OpenEVV captures versus 119 for the general
+candidate, but 26 previous exact matches regressed while 35 improved. All
+512 words could occur in this source dictionary, so they are not held out
+from the lookup. The generated source-excluded spellings fell back unchanged.
+Because direct lookup also introduced regressions, it was not adopted as the
+general replacement.
+Restricting that local lookup to the 5,462 spellings whose VOICEVOX and
+NEologd readings agreed after the existing Kana adaptation did not resolve the
+problem: 21 of the 512 comparison words had a matching source reading, nine
+candidates changed, one became exact and three previous exact matches
+regressed. These are small, development-informed counts; the two upstream
+datasets are not assumed to be statistically independent. No such consensus
+lookup was added to the runtime.
 
 A further source-only selector study compares the VOICEVOX-source and
 English-phone candidates using general spelling, English-phone and Kana
