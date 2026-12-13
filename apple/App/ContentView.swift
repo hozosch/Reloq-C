@@ -1,4 +1,4 @@
-// Settings and test screen of the ReLoq C app.
+// Main screen of the ReLoq C app: speech test and the settings pages.
 //
 // ReLoq C
 // Copyright (C) 2026 Karl Eick and ReLoq C contributors
@@ -8,11 +8,12 @@ import AVFoundation
 import SwiftUI
 
 struct ContentView: View {
-    @State private var settings = ReLoqSettings.load()
-    @State private var languageID = ReLoqCatalog.languages[0].id
-    @State private var presetID = ReLoqCatalog.presets[0].id
-    @State private var text = "Hello, this is ReLoq C speaking."
+    @StateObject private var store = SettingsStore()
     @StateObject private var speaker = TestSpeaker()
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("testLanguage") private var languageID = ReLoqCatalog.defaultLanguage.id
+    @AppStorage("testPreset") private var presetID = ReLoqCatalog.presets[0].id
+    @State private var text = ReLoqCatalog.defaultLanguage.sample
 
     private var language: ReLoqLanguage {
         ReLoqCatalog.languages.first { $0.id == languageID } ?? ReLoqCatalog.languages[0]
@@ -23,86 +24,57 @@ struct ContentView: View {
     }
 
     var body: some View {
-        #if os(iOS)
         NavigationStack {
-            form.navigationTitle("ReLoq C")
-        }
-        #else
-        form.formStyle(.grouped)
-        #endif
-    }
+            Form {
+                Section {
+                    Text("ReLoq C speaks offline with the classic Eloquence character. Choose it as a "
+                         + "system voice for VoiceOver and Spoken Content; the settings here apply to "
+                         + "every ReLoq voice.")
+                }
 
-    private var form: some View {
-        Form {
-            Section("Try a voice") {
-                Picker("Language", selection: $languageID) {
-                    ForEach(ReLoqCatalog.languages) { Text($0.name).tag($0.id) }
-                }
-                Picker("Voice", selection: $presetID) {
-                    ForEach(ReLoqCatalog.presets) { Text($0.name).tag($0.id) }
-                }
-                TextField("Test text", text: $text, axis: .vertical)
-                    .lineLimit(2...6)
-                HStack {
+                Section("Speech test") {
+                    Picker("Language", selection: $languageID) {
+                        ForEach(ReLoqCatalog.languages) { Text($0.name).tag($0.id) }
+                    }
+                    Picker("Voice", selection: $presetID) {
+                        ForEach(ReLoqCatalog.presets) { Text($0.name).tag($0.id) }
+                    }
+                    TextField("Sample text", text: $text, axis: .vertical)
+                        .lineLimit(2...8)
                     Button(speaker.speaking ? "Stop" : "Read test text") {
                         if speaker.speaking {
                             speaker.stop()
                         } else {
-                            speaker.speak(text, language: language, preset: preset, settings: settings)
+                            speaker.speak(text, language: language, preset: preset, settings: store.settings)
                         }
                     }
                     if speaker.failed {
-                        Text("Speech failed").foregroundStyle(.red)
+                        Text("Speech failed.").foregroundStyle(.red)
+                    }
+                }
+
+                Section("Settings") {
+                    NavigationLink("Voice settings") { VoiceSettingsView(store: store) }
+                    NavigationLink("Output and reading") { OutputSettingsView(store: store) }
+                    NavigationLink("Equalizer") { EqualizerView(store: store) }
+                    NavigationLink("Back up and restore settings") { BackupView(store: store) }
+                }
+
+                Section("Use ReLoq C as a system voice") {
+                    Text(Self.instructions)
+                    Button("Refresh system voice list") {
+                        AVSpeechSynthesisProviderVoice.updateSpeechVoices()
                     }
                 }
             }
-
-            Section {
-                LabeledContent("Speed") {
-                    Stepper("\(settings.speed)", value: $settings.speed, in: 0...250, step: 5)
-                }
-                LabeledContent("Pitch offset") {
-                    Stepper("\(settings.pitchOffset)", value: $settings.pitchOffset, in: -50...50, step: 2)
-                }
-                LabeledContent("Volume") {
-                    Stepper("\(settings.volume)", value: $settings.volume, in: 0...100, step: 5)
-                }
-                Picker("Sample rate", selection: $settings.sampleRateHertz) {
-                    ForEach(ReLoqCatalog.sampleRates) { Text("\($0.hertz) Hz").tag($0.hertz) }
-                }
-            } header: {
-                Text("Voice")
-            } footer: {
-                Text("Speed is the native ECI speed (0–250) used at the screen reader's normal rate; "
-                     + "VoiceOver and apps scale it. A new sample rate applies once the system reloads "
-                     + "the voice, for example after switching voices or restarting VoiceOver.")
-            }
-
-            Section("Reading") {
-                Toggle("Abbreviation dictionary", isOn: $settings.abbreviations)
-                Toggle("Phrase prediction", isOn: $settings.phrasePrediction)
-                Toggle("Split compound words", isOn: $settings.wordSegmentation)
-                Toggle("Split CamelCase words", isOn: $settings.camelCase)
-                Toggle("Native question melody", isOn: $settings.originalQuestions)
-                Picker("Shorten pauses", selection: $settings.pauseMode) {
-                    Text("Never").tag(0)
-                    Text("At the end only").tag(1)
-                    Text("Always").tag(2)
-                }
-                LabeledContent("Pitch decline") {
-                    Stepper("\(settings.pitchDeclination)", value: $settings.pitchDeclination, in: 0...100, step: 4)
-                }
-            }
-
-            Section("Use ReLoq C as a system voice") {
-                Text(Self.instructions)
-                Button("Refresh system voice list") {
-                    AVSpeechSynthesisProviderVoice.updateSpeechVoices()
-                }
-            }
+            .navigationTitle("ReLoq C")
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
         }
-        .onChange(of: settings) { newValue in
-            newValue.save()
+        .onChange(of: languageID) { _ in text = language.sample }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { store.reload() }
         }
     }
 
@@ -110,12 +82,14 @@ struct ContentView: View {
     private static let instructions = """
         Open System Settings, Accessibility, Spoken Content. Choose System voice, then Manage Voices, \
         and select a ReLoq voice under its language. For VoiceOver, open VoiceOver Utility, Speech, \
-        and choose a ReLoq voice there.
+        and choose a ReLoq voice there. A changed sample rate applies after you switch voices or \
+        restart VoiceOver.
         """
     #else
     private static let instructions = """
         Open Settings, Accessibility, VoiceOver (or Spoken Content), Speech, Voice. Choose a language \
-        and select a ReLoq voice. You can also add ReLoq voices to the VoiceOver rotor under Languages.
+        and select a ReLoq voice. You can add ReLoq voices to the VoiceOver rotor under Languages. \
+        A changed sample rate applies after you switch voices or restart VoiceOver.
         """
     #endif
 }

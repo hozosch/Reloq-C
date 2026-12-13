@@ -53,6 +53,55 @@ for rate in [ReLoqCatalog.sampleRate(hertz: 11025), ReLoqCatalog.sampleRate(hert
     }
 }
 
+// Rate and pitch mapping shared with Android.
+check(ReLoqVoiceMath.targetSpeed(1) == ReLoqVoiceMath.normalSpeed, "normal rate maps to native 55")
+let double = ReLoqVoiceMath.targetSpeed(2)
+check(abs(ReLoqVoiceMath.timeScale(55) / ReLoqVoiceMath.timeScale(double) - 2) < 0.1, "twice the rate: \(double)")
+check(ReLoqVoiceMath.scaledPitch(65, factor: 1) == 65, "pitch factor 1 keeps the pitch")
+check(ReLoqVoiceMath.scaledPitch(65, factor: 1.2) > 65, "higher pitch factor")
+
+// Settings survive a JSON round trip and tolerate missing keys.
+var custom = ReLoqSettings()
+custom.equalizerEnabled = true
+custom.equalizerPreset = .custom
+custom.customLow = 6
+custom.filters[2].enabled = true
+custom.filters[2].gain = -6
+var edited = custom.voice(ReLoqCatalog.presets[0])
+edited.pitchHertzMode = true
+edited.pitchHertz = 180
+custom.setVoice(edited, for: ReLoqCatalog.presets[0])
+let restored = try! ReLoqSettings.imported(custom.exported())
+check(restored == custom, "settings JSON round trip")
+check((try? ReLoqSettings.imported(Data("{\"manualSpeed\": 999}".utf8)))?.manualSpeed == 250,
+      "partial settings are clamped")
+
+// Every option the app offers reaches the engine without failing speech.
+var everything = custom
+everything.systemRate = false
+everything.speedWpmMode = true
+everything.manualWpm = 250
+everything.volumeGainDb = 12
+everything.mellowMode = true
+everything.pauseMode = 2
+everything.wordSegmentation = true
+everything.camelCase = true
+everything.processTags = true
+everything.originalClockLocales.insert("en-US")
+let optionsEngine = ReLoqEngine(sampleRate: ReLoqCatalog.sampleRate(hertz: 22050))
+var plain = 0, boosted = 0
+var peak = 0
+optionsEngine.speak([.text("Testing every option.", characters: false, prosody: ReLoqProsody())],
+                    language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[1],
+                    settings: ReLoqSettings()) { plain += $0.count }
+check(optionsEngine.speak([.text("Testing every option.", characters: false, prosody: ReLoqProsody())],
+                          language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
+                          settings: everything) { buffer in
+    boosted += buffer.count
+    peak = max(peak, buffer.map { abs(Int($0)) }.max() ?? 0)
+} && boosted > 0, "speech with every option (\(boosted) samples)")
+check(peak <= Int(Double(Int16.max) * pow(10, -1.0 / 20)) + 1, "volume gain limiter ceiling (\(peak))")
+
 // Full SSML request, then cancellation from inside the audio callback.
 let engine = ReLoqEngine(sampleRate: ReLoqCatalog.sampleRate(hertz: 22050))
 var normal = 0

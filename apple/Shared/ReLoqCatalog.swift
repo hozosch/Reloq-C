@@ -12,6 +12,8 @@ struct ReLoqLanguage: Hashable, Identifiable {
     /// BCP 47 tag reported to the system.
     let locale: String
     let name: String
+    /// Test sentence for the app's speech test.
+    let sample: String
     var id: String { locale }
 }
 
@@ -37,22 +39,22 @@ struct ReLoqSampleRate: Hashable, Identifiable {
 
 enum ReLoqCatalog {
     static let languages: [ReLoqLanguage] = [
-        .init(dialect: 0x0001_0000, locale: "en-US", name: "American English"),
-        .init(dialect: 0x0001_0001, locale: "en-GB", name: "British English"),
-        .init(dialect: 0x0002_0000, locale: "es-ES", name: "Castilian Spanish"),
-        .init(dialect: 0x0002_0001, locale: "es-MX", name: "Latin American Spanish"),
-        .init(dialect: 0x0003_0000, locale: "fr-FR", name: "French"),
-        .init(dialect: 0x0003_0001, locale: "fr-CA", name: "French Canadian"),
-        .init(dialect: 0x0004_0000, locale: "de-DE", name: "German"),
-        .init(dialect: 0x0005_0000, locale: "it-IT", name: "Italian"),
-        .init(dialect: 0x0006_0000, locale: "zh-CN", name: "Mandarin Chinese"),
-        .init(dialect: 0x0006_0001, locale: "zh-TW", name: "Taiwanese Mandarin"),
-        .init(dialect: 0x0007_0000, locale: "pt-BR", name: "Brazilian Portuguese"),
-        .init(dialect: 0x0008_0000, locale: "ja-JP", name: "Japanese"),
-        .init(dialect: 0x0009_0000, locale: "fi-FI", name: "Finnish"),
-        .init(dialect: 0x000a_0000, locale: "ko-KR", name: "Korean"),
-        .init(dialect: 0x0012_0000, locale: "el-GR", name: "Greek"),
-        .init(dialect: 0x0013_0000, locale: "an-ES", name: "Aragonese"),
+        .init(dialect: 0x0001_0000, locale: "en-US", name: "American English", sample: "Hello, this is ReLoq C speaking."),
+        .init(dialect: 0x0001_0001, locale: "en-GB", name: "British English", sample: "Hello, this is ReLoq C speaking."),
+        .init(dialect: 0x0002_0000, locale: "es-ES", name: "Castilian Spanish", sample: "Hola, soy ReLoq C."),
+        .init(dialect: 0x0002_0001, locale: "es-MX", name: "Latin American Spanish", sample: "Hola, soy ReLoq C."),
+        .init(dialect: 0x0003_0000, locale: "fr-FR", name: "French", sample: "Bonjour, ici ReLoq C."),
+        .init(dialect: 0x0003_0001, locale: "fr-CA", name: "French Canadian", sample: "Bonjour, ici ReLoq C."),
+        .init(dialect: 0x0004_0000, locale: "de-DE", name: "German", sample: "Hallo, hier spricht ReLoq C."),
+        .init(dialect: 0x0005_0000, locale: "it-IT", name: "Italian", sample: "Ciao, sono ReLoq C."),
+        .init(dialect: 0x0006_0000, locale: "zh-CN", name: "Mandarin Chinese", sample: "你好，我是 ReLoq C。"),
+        .init(dialect: 0x0006_0001, locale: "zh-TW", name: "Taiwanese Mandarin", sample: "你好，我是 ReLoq C。"),
+        .init(dialect: 0x0007_0000, locale: "pt-BR", name: "Brazilian Portuguese", sample: "Olá, aqui fala o ReLoq C."),
+        .init(dialect: 0x0008_0000, locale: "ja-JP", name: "Japanese", sample: "こんにちは、ReLoq C です。"),
+        .init(dialect: 0x0009_0000, locale: "fi-FI", name: "Finnish", sample: "Hei, tässä puhuu ReLoq C."),
+        .init(dialect: 0x000a_0000, locale: "ko-KR", name: "Korean", sample: "안녕하세요, ReLoq C입니다."),
+        .init(dialect: 0x0012_0000, locale: "el-GR", name: "Greek", sample: "Γεια σας, εδώ ReLoq C."),
+        .init(dialect: 0x0013_0000, locale: "an-ES", name: "Aragonese", sample: "Ola, soi ReLoq C."),
     ]
 
     static let presets: [ReLoqPreset] = [
@@ -72,6 +74,16 @@ enum ReLoqCatalog {
         .init(hertz: 32000, code: 4), .init(hertz: 44100, code: 5),
         .init(hertz: 48000, code: 6),
     ]
+
+    /// The device's language when ReLoq offers it, otherwise American English.
+    static var defaultLanguage: ReLoqLanguage {
+        let locale = Locale.current
+        let code = locale.language.languageCode?.identifier ?? "en"
+        let region = locale.region?.identifier ?? ""
+        return languages.first { $0.locale == "\(code)-\(region)" }
+            ?? languages.first { $0.locale.hasPrefix(code + "-") }
+            ?? languages[0]
+    }
 
     static let identifierPrefix = "org.reloq.tts.voice."
 

@@ -37,6 +37,13 @@ private enum ECI {
     static let wordSegmentation: Int32 = 0x101c
     static let camelCase: Int32 = 0x101d
     static let pitchDeclination: Int32 = 0x1036
+    static let realWorldUnits: Int32 = 8
+    static let nativeWpm: Int32 = 0x1017
+    static let eqLow: Int32 = 0x1018
+    static let eqMid: Int32 = 0x1019
+    static let eqHigh: Int32 = 0x101a
+    static let eqFilterBase: Int32 = 0x1020
+    static let pitchBaseline: Int32 = 2
 }
 
 private let reloqCallback: @convention(c) (UnsafeMutableRawPointer?, Int32, Int32,
@@ -82,9 +89,19 @@ final class ReLoqEngine {
                settings: ReLoqSettings, output: @escaping (UnsafeBufferPointer<Int16>) -> Void) -> Bool {
         cancelled.withLock { $0 = false }
         guard let handle = handle(for: language) else { return false }
-        configure(handle, settings: settings)
-        self.output = output
+        configure(handle, language: language, settings: settings)
+        var limiter = settings.volumeGainDb > 0
+            ? ReLoqVolumeGain(decibels: settings.volumeGainDb, sampleRate: sampleRate.hertz) : nil
+        if limiter != nil {
+            self.output = { pcm in
+                let boosted = limiter!.process(pcm)
+                boosted.withUnsafeBufferPointer { output($0) }
+            }
+        } else {
+            self.output = output
+        }
         defer { self.output = nil }
+        let voice = settings.voice(preset)
 
         var pendingProsody: ReLoqProsody?
         var ok = true
@@ -99,7 +116,7 @@ final class ReLoqEngine {
                     if !ok { break }
                 }
                 if pendingProsody == nil {
-                    applyVoice(handle, preset: preset, settings: settings, prosody: prosody)
+                    applyVoice(handle, voice: voice, settings: settings, prosody: prosody)
                     pendingProsody = prosody
                 }
                 let utf8 = Array(text.utf8)
@@ -124,6 +141,10 @@ final class ReLoqEngine {
         if !ok {
             _ = eciClearInput(handle)
         }
+        if ok, !isCancelled, limiter != nil {
+            let tail = limiter!.finish()
+            tail.withUnsafeBufferPointer { output($0) }
+        }
         return ok && !isCancelled
     }
 
@@ -145,8 +166,7 @@ final class ReLoqEngine {
         eciRegisterCallback(handle, reloqCallback, Unmanaged.passUnretained(self).toOpaque())
         guard eciSetOutputBuffer(handle, Int32(Self.bufferSamples), buffer) > 0,
               eciSetParam(handle, ECI.voiceMode, ECI.voiceGeneric) >= 0,
-              eciSetParam(handle, ECI.sampleRate, sampleRate.code) >= 0,
-              eciSetParam(handle, ECI.processTags, 0) >= 0 else {
+              eciSetParam(handle, ECI.sampleRate, sampleRate.code) >= 0 else {
             _ = eciDelete(handle)
             return nil
         }
@@ -154,36 +174,68 @@ final class ReLoqEngine {
         return handle
     }
 
-    private func configure(_ handle: UnsafeMutableRawPointer, settings: ReLoqSettings) {
-        // Optional features: a refusal keeps the engine default.
+    private func configure(_ handle: UnsafeMutableRawPointer, language: ReLoqLanguage,
+                           settings: ReLoqSettings) {
+        // A refusal keeps the engine default for that feature.
+        _ = eciSetParam(handle, ECI.pauseMode, Int32(settings.pauseMode))
+        _ = eciSetParam(handle, ECI.processTags, settings.processTags ? 1 : 0)
         _ = eciSetParam(handle, ECI.dictionary, settings.abbreviations ? 0 : 1)
         _ = eciSetParam(handle, ECI.phrasePrediction, settings.phrasePrediction ? 1 : 0)
         _ = eciSetParam(handle, ECI.originalQuestions, settings.originalQuestions ? 1 : 0)
-        _ = eciSetParam(handle, ECI.pitchDeclination, Int32(settings.pitchDeclination))
-        _ = eciSetParam(handle, ECI.mellowMode, 0)
-        _ = eciSetParam(handle, ECI.pauseMode, Int32(settings.pauseMode))
-        _ = eciSetParam(handle, ECI.acousticClock, 2)
+        _ = eciSetParam(handle, ECI.mellowMode, settings.mellowMode ? 1 : 0)
+        let bands = settings.equalizerBands
+        _ = eciSetParam(handle, ECI.eqLow, Int32(bands.low + 12))
+        _ = eciSetParam(handle, ECI.eqMid, Int32(bands.mid + 12))
+        _ = eciSetParam(handle, ECI.eqHigh, Int32(bands.high + 12))
+        for (index, filter) in settings.filters.prefix(5).enumerated() {
+            let base = ECI.eqFilterBase + Int32(index * 4)
+            _ = eciSetParam(handle, base, settings.equalizerEnabled && filter.enabled ? 1 : 0)
+            _ = eciSetParam(handle, base + 1, Int32(filter.frequency))
+            _ = eciSetParam(handle, base + 2, Int32(filter.gain + 12))
+            _ = eciSetParam(handle, base + 3, Int32(filter.width))
+        }
+        _ = eciSetParam(handle, ECI.acousticClock, settings.usesOriginalClock(language) ? 1 : 0)
         _ = eciSetParam(handle, ECI.wordSegmentation, settings.wordSegmentation ? 1 : 0)
         _ = eciSetParam(handle, ECI.camelCase, settings.camelCase ? 1 : 0)
+        _ = eciSetParam(handle, ECI.pitchDeclination, Int32(settings.pitchDeclination))
     }
 
-    private func applyVoice(_ handle: UnsafeMutableRawPointer, preset: ReLoqPreset,
+    private func applyVoice(_ handle: UnsafeMutableRawPointer, voice: ReLoqVoiceSettings,
                             settings: ReLoqSettings, prosody: ReLoqProsody) {
-        func clamp(_ value: Double, _ upper: Int32) -> Int32 {
-            guard value.isFinite else { return 0 }
-            return Int32(min(max(value.rounded(), 0), Double(upper)))
+        func clamp(_ value: Double, _ lower: Int32, _ upper: Int32) -> Int32 {
+            guard value.isFinite else { return lower }
+            return Int32(min(max(value.rounded(), Double(lower)), Double(upper)))
         }
-        let pitch = Double(preset.pitch + Int32(settings.pitchOffset)) * prosody.pitch
-        let volume = Double(settings.volume) * Double(preset.volume) / 100 * prosody.volume
-        let speed = Double(settings.speed) * prosody.rate
-        _ = eciSetParam(handle, ECI.gender, preset.gender)
-        _ = eciSetParam(handle, ECI.headSize, preset.headSize)
-        _ = eciSetParam(handle, ECI.roughness, preset.roughness)
-        _ = eciSetParam(handle, ECI.breathiness, preset.breathiness)
-        _ = eciSetParam(handle, ECI.nativePitch, clamp(pitch, 100))
-        _ = eciSetParam(handle, ECI.nativeInflection, preset.inflection)
-        _ = eciSetParam(handle, ECI.nativeVolume, clamp(volume, 100))
-        _ = eciSetParam(handle, ECI.nativeSpeed, clamp(speed, 250))
+        _ = eciSetParam(handle, ECI.gender, Int32(voice.gender))
+        _ = eciSetParam(handle, ECI.headSize, Int32(voice.headSize))
+        let pitchFactor = settings.systemPitch ? prosody.pitch : 1
+        var pitchSet = false
+        if voice.pitchHertzMode {
+            // Hertz travel through the standard voice parameter in real-world units.
+            let hertz = clamp(Double(voice.pitchHertz) * pitchFactor, 1, 24000)
+            if eciSetParam(handle, ECI.realWorldUnits, 1) >= 0 {
+                pitchSet = eciSetVoiceParam(handle, 0, ECI.pitchBaseline, hertz) >= 0
+                _ = eciSetParam(handle, ECI.realWorldUnits, 0)
+            }
+        }
+        if !pitchSet {
+            _ = eciSetParam(handle, ECI.nativePitch,
+                            Int32(ReLoqVoiceMath.scaledPitch(voice.pitch, factor: pitchFactor)))
+        }
+        _ = eciSetParam(handle, ECI.nativeInflection, Int32(voice.inflection))
+        _ = eciSetParam(handle, ECI.roughness, Int32(voice.roughness))
+        _ = eciSetParam(handle, ECI.breathiness, Int32(voice.breathiness))
+        let volumeFactor = settings.systemVolume ? prosody.volume : 1
+        _ = eciSetParam(handle, ECI.nativeVolume, clamp(Double(voice.volume) * volumeFactor, 0, 100))
+        let speed: Int
+        if settings.systemRate {
+            speed = ReLoqVoiceMath.targetSpeed(prosody.rate * (settings.rateBoost ? 1.6 : 1))
+        } else {
+            speed = settings.manualSpeed
+        }
+        _ = eciSetParam(handle, ECI.nativeSpeed, Int32(speed))
+        let wpm = !settings.systemRate && settings.speedWpmMode ? settings.manualWpm : 0
+        _ = eciSetParam(handle, ECI.nativeWpm, Int32(wpm))
     }
 
     private func synthesize(_ handle: UnsafeMutableRawPointer) -> Bool {

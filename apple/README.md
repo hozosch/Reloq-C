@@ -25,15 +25,35 @@ example, **ReLoq Reed (American English)**.
    System voice → Manage Voices*. For VoiceOver, use *VoiceOver Utility →
    Speech*.
 
-The app's settings apply to every ReLoq voice: base speed, pitch offset,
-volume, sample rate, abbreviation dictionary, phrase prediction, compound and
-CamelCase splitting, question melody, pause shortening and pitch decline.
-VoiceOver's rate, pitch and volume controls scale these values. A new
-sample rate takes effect when the system loads the voice again, for example
-after you switch voices or restart VoiceOver.
+## Settings
 
-The pronunciation dictionaries and automatic updates offered on the other
-platforms aren't part of the Apple build yet.
+The ReLoq C app has the same settings as the Android app. Changes are saved
+immediately, and the next utterance uses them.
+
+- **Voice settings**
+  - Speed follows VoiceOver and apps, with an optional rate boost, or is
+    set by hand as ECI speed (0–250) or words per minute.
+  - Pitch and volume can follow VoiceOver and apps. Volume gain goes up to
+    +12 dB with a peak limiter. Pitch decline is adjustable.
+  - Each of the eight voices can be edited: pitch (native 0–100 or exact
+    hertz), inflection, volume, voice model, head size, roughness and
+    breathiness. Each voice can be reset to its defaults.
+- **Output and reading**: sample rate (8–48 kHz), mellow mode, pause
+  shortening, abbreviation dictionary, phrase prediction, native question
+  melody, compound and CamelCase splitting, ECI tags, and the original 5 ms
+  acoustic timing per language.
+- **Equalizer**: Balanced, Warm, Bright, Smooth or custom bass, midrange and
+  treble (±12 dB). There are also five advanced peaking filters, each with
+  its own frequency, gain and width.
+- **Back up and restore**: export and import all settings as JSON, or
+  reset them.
+
+A new sample rate takes effect when the system loads the voice again, for
+example after you switch voices or restart VoiceOver.
+
+The Android app's number reading modes, symbol and emoji summaries,
+automatic language detection, pronunciation dictionaries and update checks
+aren't part of the Apple build yet.
 
 ## Build
 
@@ -81,8 +101,8 @@ and uploads three things:
 | Path | Contents |
 | --- | --- |
 | `Extension/` | The Audio Unit speech provider: voice list, SSML requests, render block |
-| `App/` | SwiftUI settings app with a test reader that uses the engine directly |
-| `Shared/` | Language and preset catalogue, settings, SSML reader, Swift wrapper for the ECI API |
+| `App/` | SwiftUI settings app (voice, output, equalizer, backup) with a test reader that uses the engine directly |
+| `Shared/` | Language and preset catalogue, settings, rate and pitch mapping, volume limiter, SSML reader, Swift wrapper for the ECI API |
 | `Tests/` | Command-line smoke test run in CI |
 | `project.yml` | XcodeGen project specification |
 | `build-core.sh` | Builds the C core XCFramework (`tools/apple/Makefile`) |
