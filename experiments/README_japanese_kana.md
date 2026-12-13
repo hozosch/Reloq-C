@@ -438,3 +438,27 @@ buffer sizes and memory sanitizers. These checks do not prove pronunciation.
 The combined model, consensus and bridge remain research-only and are not
 selected by the active frontend; license conditions for distributing the
 combined source data/model remain to be resolved.
+
+A separate OpenEVV phoneme comparison, reproducible with
+`tools/audit_independent_curated_openevv.py`, used 128 held VOICEVOX-source
+English words and 64 generated spellings absent from both Kana sources and
+the CMU index. Against the VOICEVOX-source final-vowel candidate, the
+combined-source stop-consensus candidate changed exact matches from 31 to 33
+for the 128 held words; with accent marks ignored the counts were 44 and 45.
+For the 64 unfamiliar spellings both produced 11 exact matches; the combined
+candidate had 168 versus 160 phoneme-unit edit errors. The same exact counts
+were observed standalone and adjacent to の and を. Thirty-six fresh-process
+checks of the reused probe passed for selected words and contexts. These
+small, non-frequency-weighted samples measure agreement with OpenEVV, not
+whether another reading is accepted Japanese. Kana readings were injected as
+phoneme annotations for the comparison, not played through an integrated
+frontend; 121/128 held words and 61/64 unfamiliar words had projectable
+accent hypotheses, and the rest used their unannotated Kana readings.
+
+A separate exploratory phone-context model, trained from the independently
+documented English and VOICEVOX sources, also matched some held JMdict-derived
+written forms that both letter-context models missed. It missed many others
+that the letter models matched. A small source-trained selector showed some
+potential but also made incorrect switches; the study is not evidence that
+the phone model can safely replace either candidate. No phone selector or
+additional model is included in the frontend.
