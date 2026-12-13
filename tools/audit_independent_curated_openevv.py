@@ -5,6 +5,7 @@ OpenEVV output is used only for evaluation, never as model or rule data.
 The fast, reused probe is checked against separate fresh-process captures on
 representative words and mixed contexts. This measures phoneme annotations,
 not an integrated frontend, Japanese lexical correctness or listening quality.
+It does not measure F0 or adopt OpenEVV's phrase-wide pitch behaviour.
 """
 import argparse
 import json
@@ -15,7 +16,7 @@ from audit_independent_curated_kana import JMDICT_SHA256, load_rows, source_pair
 from audit_independent_general_latin import metrics
 from audit_independent_source_kana import KanaCandidate, StopConsensusCandidate, project_for_probe
 from audit_independent_voicevox_kana import word_sets
-from compare_japanese_openevv import openevv_phonemes
+from compare_japanese_openevv import openevv_phonemes, without_marks
 from openevv_batch import openevv_batch_phonemes
 
 CONTEXTS = {'alone': ('', ''), 'no': ('', 'の音'), 'wo': ('', 'を使う')}
@@ -26,6 +27,19 @@ def project(values, probe):
     phones = iter(openevv_batch_phonemes(probe, raw))
     return [project_for_probe(value, kind, stress, next(phones) if kind == 1 else '')
             for value, _, kind, stress in values]
+
+
+def paired_metrics(reference, previous, candidate):
+    """Keep phoneme-sequence changes separate from accent-mark changes."""
+    if len(reference) != len(previous) or len(reference) != len(candidate):
+        raise ValueError('Unequal paired comparison lengths')
+    exact = [(a == r, b == r) for r, a, b in zip(reference, previous, candidate)]
+    segmental = [(without_marks(a) == without_marks(r), without_marks(b) == without_marks(r))
+                 for r, a, b in zip(reference, previous, candidate)]
+    return {'gained_exact': sum(not old and new for old, new in exact),
+            'lost_exact': sum(old and not new for old, new in exact),
+            'gained_without_accent': sum(not old and new for old, new in segmental),
+            'lost_without_accent': sum(old and not new for old, new in segmental)}
 
 
 def main():
@@ -67,7 +81,9 @@ def main():
 
     report = {'fresh_probe_checks': len(checks) * 2, 'groups': {},
               'limitations': 'Exact phone matches are not a Japanese accuracy score. '
-              'Candidates were injected as annotations; accent projection and audio are not validated.'}
+              'Accent-mark matching is diagnostic only: F0, phrase-wide pitch decline and '
+              'native Japanese accent are not measured or adopted. Candidates were injected '
+              'as annotations rather than spoken by an integrated frontend.'}
     for group in ('held_source', 'novel_spellings', 'highlights'):
         progress('Comparing ' + group)
         words = sets[group]
@@ -88,10 +104,7 @@ def main():
                        for name, rows in projected.items()}
             result = {name: metrics(ref, phones) for name, phones in outputs.items()}
             a, b = outputs['voicevox'], outputs['curated_stop_consensus']
-            result['paired_curated_consensus_vs_voicevox'] = {
-                'gained_exact': sum(x != r and y == r for r, x, y in zip(ref, a, b)),
-                'lost_exact': sum(x == r and y != r for r, x, y in zip(ref, a, b)),
-            }
+            result['paired_curated_consensus_vs_voicevox'] = paired_metrics(ref, a, b)
             group_result['contexts'][context] = result
         report['groups'][group] = group_result
     text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + '\n'

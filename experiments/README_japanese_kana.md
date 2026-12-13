@@ -442,18 +442,37 @@ combined source data/model remain to be resolved.
 A separate OpenEVV phoneme comparison, reproducible with
 `tools/audit_independent_curated_openevv.py`, used 128 held VOICEVOX-source
 English words and 64 generated spellings absent from both Kana sources and
-the CMU index. Against the VOICEVOX-source final-vowel candidate, the
-combined-source stop-consensus candidate changed exact matches from 31 to 33
-for the 128 held words; with accent marks ignored the counts were 44 and 45.
-For the 64 unfamiliar spellings both produced 11 exact matches; the combined
-candidate had 168 versus 160 phoneme-unit edit errors. The same exact counts
-were observed standalone and adjacent to の and を. Thirty-six fresh-process
+the CMU index. Ignoring accent markers, the combined-source stop-consensus
+candidate changed matches against the VOICEVOX-source final-vowel candidate
+from 44 to 45 of the 128 held words: two gained and one lost a match. The
+accent-mark-inclusive diagnostic counts were 31 and 33. For the 64 unfamiliar
+spellings both had 11 matches without accent markers; the combined candidate
+had 168 versus 160 phoneme-unit edit errors. The same counts were observed
+standalone and adjacent to の and を. Thirty-six fresh-process
 checks of the reused probe passed for selected words and contexts. These
 small, non-frequency-weighted samples measure agreement with OpenEVV, not
 whether another reading is accepted Japanese. Kana readings were injected as
 phoneme annotations for the comparison, not played through an integrated
 frontend; 121/128 held words and 61/64 unfamiliar words had projectable
 accent hypotheses, and the rest used their unannotated Kana readings.
+
+OpenEVV may apply phrase-wide pitch decline to Japanese as well. That audible
+contour is not a target for this work: Japanese speech should keep ReLoq's
+existing accepted contour. The phoneme callback used above does not capture
+the F0 curve. Its `.0`, `.1` and `.2` markers are annotation data, not a
+measurement of the resulting pitch, and agreement on them does not establish
+the correct Japanese pitch accent. The `without_accent` and paired
+`gained_without_accent`/`lost_without_accent` results are the separate
+segmental comparison; they too say nothing about audible F0 or whether a
+different Japanese pronunciation is acceptable.
+
+In ReLoq's ECI language-run scope, Japanese and both Chinese variants force
+the adjustable declination limit to 100, which means no additional percentage
+cap is applied. This leaves the underlying language's contour in place; it
+does not assert that every natural F0 fall is removed. The production
+`nvda/test_eci_declination_cjk.py` regression test checks the setting across
+Japanese/Chinese speech and inline switches to English. The independent Kana
+experiments do not change this policy.
 
 A separate exploratory phone-context model, trained from the independently
 documented English and VOICEVOX sources, also matched some held JMdict-derived

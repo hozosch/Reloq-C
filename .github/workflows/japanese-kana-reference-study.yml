@@ -89,6 +89,7 @@ jobs:
           python3 -B tests/test_independent_japanese_kana_voicevox.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --neologd-model build/compiled/kana.bin --dataset build/inputs/voicevox.jsonl --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin
           python3 -B tests/test_independent_japanese_kana_final_ier.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
           python3 -B tests/test_audit_independent_curated_kana.py
+          python3 -B tests/test_audit_independent_curated_openevv.py
           python3 -B tests/test_independent_japanese_kana_curated.py --library build/compiled/libkana-study.so --model build/curated/model.bin --voicevox-model build/compiled/voicevox-kana.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --cmudict build/compiled/cmudict.dict
           python3 -B tools/audit_independent_curated_kana.py --library build/compiled/libkana-study.so --model build/compiled/voicevox-kana.bin --curated-model build/curated/model.bin --cmu-index build/compiled/cmu.bin --oov-model build/compiled/oov.bin --jmdict build/inputs/jmdict.sql --jtca build/inputs/jtca.sql --report build/curated/audit.json > /dev/null
           python3 -B tests/test_independent_japanese_kana_accent.py --library build/compiled/libkana-study.so
