@@ -46,5 +46,6 @@ eci/test_reloq_hearing_profiles
 
 /build/
 /apple/Local.xcconfig
+/apple/ReLoq.xcodeproj/
 /apple/*.xcodeproj/xcuserdata/
 /apple/*.xcodeproj/project.xcworkspace/xcuserdata/

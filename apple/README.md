@@ -62,14 +62,18 @@ Requirements: macOS with Xcode 15 or later, and
 
 ```sh
 cd apple
+./build-core.sh            # builds build/apple/ReLoq.xcframework
 xcodegen generate          # creates ReLoq.xcodeproj
 open ReLoq.xcodeproj
 ```
 
-Select the **ReLoq_iOS** or **ReLoq_macOS** scheme and run. The first build
-compiles the C core into `build/apple/ReLoq.xcframework` through
-`apple/build-core.sh`. That takes a few minutes. Later builds reuse it until
-files in `src/`, `include/` or `vendor/openevv61/` change.
+`build-core.sh` compiles the C core for every Apple platform, which takes a
+few minutes. Run it once before the first build: Xcode checks for the
+XCFramework before it runs any build script, so it can't create it itself.
+After that, every build runs the script again, and it rebuilds the core only
+when files in `src/`, `include/` or `vendor/openevv61/` change.
+
+Select the **ReLoq_iOS** or **ReLoq_macOS** scheme and run.
 
 ### Signing
 
