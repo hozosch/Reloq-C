@@ -292,7 +292,9 @@ developed after comparing a larger set of terminal English vowels. In a direct
 OpenEVV comparison of the 16 affected words also held from source-model
 training, 8 changed from a mismatch to an exact phone capture and none of the
 previous exact captures regressed. The same counts occurred standalone and
-with の and を. These 16 words are a small development-informed sample, not
+with の and を. In a separate fixed sample of 64 affected source words, 25
+changed to exact and none of the previous exact captures regressed, again in
+all three contexts. These development-informed samples are not
 an untouched or frequency-weighted estimate. An exploratory broader comparison
 found that unconditionally lengthening other terminal vowels caused
 regressions; those broader hypotheses are not in the candidate. The extended
@@ -340,6 +342,27 @@ candidates changed, one became exact and three previous exact matches
 regressed. These are small, development-informed counts; the two upstream
 datasets are not assumed to be statistically independent. No such consensus
 lookup was added to the runtime.
+
+A local accent study applied several general stress positions to the same
+independent Kana candidate, evaluated using the separately verified OpenEVV
+batch probe. On 512 source-model-held words, the existing English-stress
+hypothesis matched 119 exact phone captures. Always using first-position
+stress matched 103, and a third-mora-from-end hypothesis matched 87. Applying
+the available NAIST-source accent hint gave 125 matches: 8 improvements and
+2 regressions. On 256 source-excluded generated spellings it gave 20 versus
+23 for English stress, with three regressions. These are development samples,
+not acoustic tests or universal estimates.
+
+Requiring a source-accent context to have unanimous training votes and at
+least 50 observations selected only 11 of the 512 known-word candidates. On
+independent held NAIST readings that condition gave 46 correct of 46 available
+hints; in the OpenEVV sample it improved one exact capture and regressed none.
+When additionally restricted to CMUdict-backed words it left the generated
+unknown spellings untouched. This small coverage and limited target gain do
+not establish a generally reliable accent rule, and no new automatic accent
+selection was added. `tools/audit_independent_kana_accent_confidence.py`
+reproduces the source-confidence and target comparisons with the pinned NAIST
+and VOICEVOX data and the separately built batch probe.
 
 A further source-only selector study compares the VOICEVOX-source and
 English-phone candidates using general spelling, English-phone and Kana
