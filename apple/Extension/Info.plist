@@ -31,8 +31,6 @@
 				<dict>
 					<key>description</key>
 					<string>ReLoq C speech synthesizer</string>
-					<key>factoryFunction</key>
-					<string>$(PRODUCT_MODULE_NAME).AudioUnitFactory</string>
 					<key>manufacturer</key>
 					<string>Rloq</string>
 					<key>name</key>
@@ -53,7 +51,7 @@
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
-		<string>com.apple.AudioUnit-UI</string>
+		<string>com.apple.AudioUnit</string>
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).AudioUnitFactory</string>
 	</dict>

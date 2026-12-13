@@ -5,24 +5,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AVFoundation
-import CoreAudioKit
 
-#if os(macOS)
-import AppKit
-private typealias PlatformView = NSView
-#else
-import UIKit
-private typealias PlatformView = UIView
-#endif
-
-public final class AudioUnitFactory: AUViewController, AUAudioUnitFactory {
+/// The extension has no user interface, so it registers on the plain
+/// com.apple.AudioUnit extension point, which speech synthesis providers use.
+public final class AudioUnitFactory: NSObject, AUAudioUnitFactory {
     private var audioUnit: AUAudioUnit?
 
-    public override func loadView() {
-        view = PlatformView()
-    }
+    public func beginRequest(with context: NSExtensionContext) {}
 
-    public func createAudioUnit(with componentDescription: AudioComponentDescription) throws -> AUAudioUnit {
+    @objc public func createAudioUnit(with componentDescription: AudioComponentDescription) throws -> AUAudioUnit {
         let unit = try ReLoqAudioUnit(componentDescription: componentDescription, options: [])
         audioUnit = unit
         return unit

@@ -69,7 +69,6 @@ targets:
       - target: ReLoqCore
       - framework: ../build/apple/ReLoq.xcframework
         embed: false
-      - sdk: CoreAudioKit.framework
     settings:
       base:
         PRODUCT_NAME: ReLoqVoices
