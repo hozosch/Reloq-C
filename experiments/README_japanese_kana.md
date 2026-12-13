@@ -474,6 +474,16 @@ does not assert that every natural F0 fall is removed. The production
 Japanese/Chinese speech and inline switches to English. The independent Kana
 experiments do not change this policy.
 
+On the current Linux x64 production core, the CJK declination test passed all
+228 checks, including different output rates, gender settings, mixed Japanese/Latin
+text and language switches. It compares settings within the same build; it
+does not prove an absolute F0 contour against an external recording. The
+production Japanese Latin test also passed 31 checks. A separate phoneme-only
+comparison of the production core with the pinned OpenEVV probe found the
+same `he` output, while `Windows`/`windows` share ReLoq's canonical form and
+the pinned OpenEVV's lowercase form has the extra vowel. These checks do not
+measure F0 or replace a listening test.
+
 A separate exploratory phone-context model, trained from the independently
 documented English and VOICEVOX sources, also matched some held JMdict-derived
 written forms that both letter-context models missed. It missed many others
