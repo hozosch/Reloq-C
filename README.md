@@ -72,6 +72,10 @@ The Android app targets **ARM64 and x86-64 devices running Android 8 or later**.
 
 The [Android instructions](android/README.md) explain installation, building and validation limits. Android's live settings and speech engine have been confirmed in practical use. Automated host tests complement device testing; they do not establish audible performance on every device.
 
+## iOS and macOS
+
+ReLoq C runs on iPhone, iPad and Mac as a system speech voice for VoiceOver, Spoken Content and apps that use `AVSpeechSynthesizer`. It's an Audio Unit speech synthesis extension with a companion settings app. All 16 language variants come with the eight voice presets. iOS 17 or later and macOS 14 or later are recommended; Intel Macs are supported. See the [Apple instructions](apple/README.md) for setup and building with Xcode.
+
 ## Linux
 
 On 64-bit Intel, AMD and ARM Linux systems, ReLoq C is available as a **Speech Dispatcher module** named `reloq`, for Orca and every other program that speaks through Speech Dispatcher, and as an add-on for **[Linda](https://github.com/Mudb0y/linda)**, the NVDA port to Linux. The Linda add-on is the NVDA add-on with the engine built for Linux, so it offers the same voices, settings, dictionaries and update checks. Both need the GNU C library 2.35 or later; the module needs Speech Dispatcher 0.11 or later.

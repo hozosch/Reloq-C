@@ -1,0 +1,82 @@
+// Command-line check of the Swift engine wrapper and SSML reader on macOS.
+// Built by .github/workflows/apple-app.yml together with apple/Shared.
+//
+// ReLoq C
+// Copyright (C) 2026 Karl Eick and ReLoq C contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+
+var failures = 0
+func check(_ condition: Bool, _ message: String) {
+    if !condition {
+        failures += 1
+        FileHandle.standardError.write("FAIL: \(message)\n".data(using: .utf8)!)
+    }
+}
+
+// SSML as iOS and macOS deliver it to a speech provider.
+let ssml = """
+<?xml version="1.0" encoding="UTF-8"?>
+<speak version="1.1" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">\
+<prosody rate="200%" pitch="+10%">Hello &amp; welcome.<break time="300ms"/>\
+<say-as interpret-as="characters">ABC</say-as> <sub alias="doctor">Dr.</sub></prosody></speak>
+"""
+let pieces = ReLoqSSMLReader.pieces(from: ssml)
+let fast = ReLoqProsody(rate: 2, pitch: 1.1, volume: 1)
+check(pieces.first == .text("Hello & welcome.", characters: false, prosody: fast), "SSML text and prosody: \(pieces)")
+check(pieces.contains(.pause(seconds: 0.3)), "SSML break")
+check(pieces.contains(.text("ABC", characters: true, prosody: fast)), "SSML say-as characters")
+check(pieces.contains { if case let .text(text, _, _) = $0 { return text.contains("doctor") && !text.contains("Dr.") }; return false },
+      "SSML sub alias")
+check(ReLoqSSMLReader.pieces(from: "plain <b>text</b>") == [.text("plain  text ", characters: false, prosody: ReLoqProsody())],
+      "plain text fallback")
+
+let (resolvedLanguage, resolvedPreset) = ReLoqCatalog.resolve(
+    voiceIdentifier: ReLoqCatalog.voiceIdentifier(ReLoqCatalog.languages[6], ReLoqCatalog.presets[3]))
+check(resolvedLanguage.locale == "de-DE" && resolvedPreset.name == "Rocko", "voice identifier round trip")
+
+let samples: [String: String] = [
+    "en": "Hello world.", "es": "Hola mundo.", "fr": "Bonjour le monde.", "de": "Hallo Welt.",
+    "it": "Ciao mondo.", "zh": "你好世界。", "pt": "Olá mundo.", "ja": "こんにちは世界。",
+    "fi": "Hei maailma.", "ko": "안녕하세요 세계.", "el": "Γεια σου κόσμε.", "an": "Hola mundo.",
+]
+for rate in [ReLoqCatalog.sampleRate(hertz: 11025), ReLoqCatalog.sampleRate(hertz: 22050), ReLoqCatalog.sampleRate(hertz: 48000)] {
+    let engine = ReLoqEngine(sampleRate: rate)
+    for language in ReLoqCatalog.languages {
+        let text = samples[String(language.locale.prefix(2))] ?? "Hello."
+        var count = 0
+        let ok = engine.speak([.text(text, characters: false, prosody: ReLoqProsody())],
+                              language: language, preset: ReLoqCatalog.presets[1],
+                              settings: ReLoqSettings()) { count += $0.count }
+        check(ok && count > rate.hertz / 4, "\(language.locale) at \(rate.hertz) Hz: ok=\(ok) samples=\(count)")
+    }
+}
+
+// Full SSML request, then cancellation from inside the audio callback.
+let engine = ReLoqEngine(sampleRate: ReLoqCatalog.sampleRate(hertz: 22050))
+var normal = 0
+check(engine.speak(pieces, language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
+                   settings: ReLoqSettings()) { normal += $0.count } && normal > 6615,
+      "SSML request synthesized \(normal) samples")
+var cancelled = 0
+let long = String(repeating: "This sentence keeps the engine busy for a while. ", count: 20)
+let completed = engine.speak([.text(long, characters: false, prosody: ReLoqProsody())],
+                             language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
+                             settings: ReLoqSettings()) { buffer in
+    cancelled += buffer.count
+    engine.cancel()
+}
+check(!completed && cancelled <= ReLoqEngine.bufferSamples, "cancel stops synthesis (\(cancelled) samples)")
+var after = 0
+check(engine.speak([.text("Again.", characters: false, prosody: ReLoqProsody())],
+                   language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
+                   settings: ReLoqSettings()) { after += $0.count } && after > 0,
+      "speech after cancel")
+
+if failures == 0 {
+    print("ReLoq Apple engine smoke test passed.")
+    exit(0)
+}
+print("ReLoq Apple engine smoke test: \(failures) failure(s).")
+exit(1)

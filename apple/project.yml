@@ -1,0 +1,81 @@
+# XcodeGen specification for the ReLoq C iOS and macOS apps.
+# Generate the Xcode project with:  cd apple && xcodegen
+name: ReLoq
+options:
+  bundleIdPrefix: org.reloq.tts
+  deploymentTarget:
+    iOS: "16.0"
+    macOS: "13.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+configFiles:
+  Debug: Base.xcconfig
+  Release: Base.xcconfig
+settings:
+  base:
+    MARKETING_VERSION: 2.4.1
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    "RELOQ_APP_GROUP[sdk=iphoneos*]": group.$(RELOQ_BUNDLE_ID)
+    "RELOQ_APP_GROUP[sdk=iphonesimulator*]": group.$(RELOQ_BUNDLE_ID)
+    "RELOQ_APP_GROUP[sdk=macosx*]": $(TeamIdentifierPrefix)$(RELOQ_BUNDLE_ID)
+    SWIFT_OBJC_BRIDGING_HEADER: Shared/ReLoq-Bridging-Header.h
+    HEADER_SEARCH_PATHS: $(SRCROOT)/../include
+    OTHER_LDFLAGS: -liconv
+    DEAD_CODE_STRIPPING: YES
+
+aggregateTargets:
+  ReLoqCore:
+    buildScripts:
+      - name: Build ReLoq C core XCFramework
+        script: '"$SRCROOT/build-core.sh"'
+        basedOnDependencyAnalysis: false
+
+targets:
+  ReLoq:
+    type: application
+    platform: [iOS, macOS]
+    sources:
+      - path: App
+      - path: Shared
+    dependencies:
+      - target: ReLoqCore
+      - target: ReLoqVoices_${platform}
+      - framework: ../build/apple/ReLoq.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: ReLoq C
+        PRODUCT_BUNDLE_IDENTIFIER: $(RELOQ_BUNDLE_ID)
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: Entitlements/App-${platform}.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        "INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]": YES
+        "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]": YES
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone[sdk=iphone*]": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad[sdk=iphone*]": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    scheme: {}
+
+  ReLoqVoices:
+    type: app-extension
+    platform: [iOS, macOS]
+    sources:
+      - path: Extension
+      - path: Shared
+    dependencies:
+      - target: ReLoqCore
+      - framework: ../build/apple/ReLoq.xcframework
+        embed: false
+      - sdk: CoreAudioKit.framework
+    settings:
+      base:
+        PRODUCT_NAME: ReLoqVoices
+        PRODUCT_BUNDLE_IDENTIFIER: $(RELOQ_BUNDLE_ID).voices
+        INFOPLIST_FILE: Extension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Entitlements/Extension-${platform}.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES

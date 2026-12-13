@@ -43,3 +43,8 @@ eci/test_reloq_text_peaks
 eci/test_reloq_hearing_profiles
 
 /eci/sd_reloq
+
+/build/
+/apple/Local.xcconfig
+/apple/*.xcodeproj/xcuserdata/
+/apple/*.xcodeproj/project.xcworkspace/xcuserdata/
