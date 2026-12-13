@@ -462,3 +462,14 @@ that the letter models matched. A small source-trained selector showed some
 potential but also made incorrect switches; the study is not evidence that
 the phone model can safely replace either candidate. No phone selector or
 additional model is included in the frontend.
+
+In a further local prototype, the 3:1 source weighting was retained, but a
+winning context was required to have two actual observations instead of
+allowing a single weighted observation to satisfy the repetition threshold.
+That reduced the rule count from 622,871 to 552,367. In the same held source
+lists the direct Python predictions changed from 65 to 67 exact JTCA written
+forms, but from 968 to 954 exact JMdict-derived forms. These prototype scores
+do not include the C candidate's fallback or final-vowel refinements, so they
+are not directly comparable to the counts above. This is a tradeoff on two
+limited, development-observed samples, not evidence that the stricter rule
+improves pronunciation; it has not replaced the checked-in model generator.
