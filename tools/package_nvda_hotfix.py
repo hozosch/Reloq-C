@@ -7,6 +7,7 @@ byte for byte. This keeps the original tested Windows and Linda binaries.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -79,7 +80,9 @@ def package(baseline: Path, destination: Path) -> None:
                 result.comment = original.comment
                 for entry in entries:
                     data = replacements[entry.filename] if entry.filename in replacements else original.read(entry)
-                    result.writestr(entry, data)
+                    # zipfile updates header offsets in the ZipInfo it gets;
+                    # keep the original directory usable for verification.
+                    result.writestr(copy.copy(entry), data)
             with zipfile.ZipFile(new) as result:
                 if result.testzip() is not None or result.namelist() != names:
                     raise ValueError(f'Invalid resulting add-on: {new}')
