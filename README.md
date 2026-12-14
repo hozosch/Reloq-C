@@ -25,7 +25,7 @@ question intonation for German and American English.
 
 ## Download and install
 
-The [latest release](https://github.com/hozosch/Reloq-C/releases/latest) provides installable packages for Windows, Android and Linux:
+The [latest release](https://github.com/hozosch/Reloq-C/releases/latest) provides the NVDA and Linda add-ons. The current Android, SAPI5 and Linux Speech Dispatcher packages remain available in the [2.4.1 release](https://github.com/hozosch/Reloq-C/releases/tag/v2.4.1):
 
 | Platform | Package | Requirements |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ The [latest release](https://github.com/hozosch/Reloq-C/releases/latest) provide
 | Linux Speech Dispatcher | `-linux-x64-*.tar.gz` or `-linux-arm64-*.tar.gz` | x86-64 or ARM64, glibc 2.35+, Speech Dispatcher 0.11+ |
 | Linda on Linux | `-synth-linux-x64-*.nvda-addon` or `-synth-linux-arm64-*.nvda-addon` | x86-64 or ARM64, glibc 2.35+ and Linda |
 
-Release **2.4.1** updates existing Windows and Android installations. For Linux installation instructions, see the [Linux guide](linux/README.md). If you are upgrading directly from the published 1.1 NVDA or Android package, consult the [1.1.1 transition notes](docs/releases/1.1.1.md) for the one-time identity change. See the [2.4.1 release notes](docs/releases/2.4.1.md) for this update. Source archives are for developers and are not installable packages.
+Release **2.4.2** fixes audio ducking in the direct NVDA and Linda driver and refreshes the bundled community dictionaries; see the [release notes](docs/releases/2.4.2.md). For Linux installation instructions, see the [Linux guide](linux/README.md). If you are upgrading directly from the published 1.1 NVDA or Android package, consult the [1.1.1 transition notes](docs/releases/1.1.1.md) for the one-time identity change. Source archives are for developers and are not installable packages.
 
 ## Current features
 
