@@ -110,6 +110,24 @@ def stale_callbacks_do_not_unduck_new_speech():
         assert transport.shutdown()
 
 
+def silent_job_keeps_previous_drain_request():
+    player, done, errors = DuckingPlayer(), [], []
+    transport = EciTextTransport(Engine, player, lambda value: None, done.append, errors.append)
+    try:
+        transport.set_parameter(PAUSE_MODE, 1)
+        first = transport.submit(['A', EciIndex(1)])
+        until(lambda: first in done)
+        silent = transport.submit(['silent'])
+        until(lambda: silent in done)
+        assert player.wait_for_pcm(2) and player.ducked
+        player.finish_next()
+        player.finish_next()
+        assert player.idle_done.wait(1.5), 'silent job cancelled the pending audio drain'
+        assert not player.ducked and not errors
+    finally:
+        assert transport.shutdown()
+
+
 def earlier_missing_callback_uses_final_callback():
     class LostFirst(DuckingPlayer):
         def feed(self, pcm, onDone=None):
@@ -191,6 +209,7 @@ if __name__ == '__main__':
     tail_releases_ducking(2)
     missing_callback_falls_back_to_drain()
     stale_callbacks_do_not_unduck_new_speech()
+    silent_job_keeps_previous_drain_request()
     earlier_missing_callback_uses_final_callback()
     pause_resume_and_empty_resume_release_ducking()
     replacing_player_does_not_leave_ducking_or_old_callbacks()

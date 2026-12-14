@@ -1,0 +1,83 @@
+name: Publish verified NVDA-only 2.4.2
+on:
+  push:
+    branches: ['codex/nvda-ducking-stable-20261214']
+    paths: ['.github/nvda-hotfix-release.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tested candidate run
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          request = json.load(open('.github/nvda-hotfix-release.json'))
+          run_id = request['run_id']
+          assert type(run_id) is int and run_id > 0
+          run = json.loads(subprocess.check_output(['gh', 'api',
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}"]))
+          assert run['conclusion'] == 'success'
+          assert run['path'] == '.github/workflows/nvda-hotfix-candidate.yml'
+          assert run['head_sha'] == request['source_commit']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f'run_id={run_id}\n')
+          PY
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvda-hotfix-packages
+          path: release-packages
+          run-id: ${{ steps.candidate.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify source and every package
+        run: python3 tools/release_nvda_hotfix.py verify release-packages .github/nvda-hotfix-release.json
+      - name: Create draft, upload and verify, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" >/tmp/nvda-existing-releases.json
+          if python3 -c "import json,sys; sys.exit(0 if any(r['tag_name']=='v2.4.2' for r in json.load(open('/tmp/nvda-existing-releases.json'))) else 1)" || git rev-parse --verify refs/tags/v2.4.2 >/dev/null 2>&1; then
+            echo 'Release or tag v2.4.2 already exists; refusing to overwrite it.' >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          from release_packages import release_body
+          request = json.load(open('.github/nvda-hotfix-release.json'))
+          notes = Path('docs/releases/2.4.2.md').read_text()
+          json.dump({'tag_name': 'v2.4.2', 'target_commitish': request['source_commit'],
+                     'name': 'ReLoq C 2.4.2', 'draft': True,
+                     'body': release_body(notes, request['build_epoch'])},
+                    open('/tmp/nvda-hotfix-draft.json', 'w'))
+          PY
+          RELEASE_ID=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" --input /tmp/nvda-hotfix-draft.json --jq .id)
+          test -n "$RELEASE_ID"
+          gh release upload v2.4.2 release-packages/*.nvda-addon
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" >/tmp/nvda-hotfix-assets.json
+          python3 - <<'PY'
+          import json
+          wanted = json.load(open('.github/nvda-hotfix-release.json'))['assets']
+          actual = {asset['name']: asset for asset in json.load(open('/tmp/nvda-hotfix-assets.json'))['assets']}
+          assert set(actual) == set(wanted)
+          for name, metadata in wanted.items():
+              assert actual[name]['size'] == metadata['size']
+              assert actual[name]['digest'] == 'sha256:' + metadata['sha256']
+          PY
+          printf '%s\n' '{"draft":false,"make_latest":"true"}' >/tmp/nvda-hotfix-publish.json
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --input /tmp/nvda-hotfix-publish.json --jq .html_url

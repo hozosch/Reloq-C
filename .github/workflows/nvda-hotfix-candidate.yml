@@ -1,0 +1,78 @@
+name: Build and verify NVDA-only 2.4.2
+on:
+  push:
+    branches: ['codex/nvda-ducking-stable-20261214']
+    paths-ignore: ['.github/nvda-hotfix-release.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check direct driver, scheduling and updates
+        run: |
+          set -euo pipefail
+          for test in nvda/test_eci_ducking.py nvda/test_eci_transport.py nvda/test_eci_playback_queue.py nvda/test_eci_player_watchdog.py nvda/test_eci_sample_rates_transport.py nvda/test_updates.py addon/test_sayall_pause_boundary.py sapi/test_update_data.py; do
+            python3 -B "$test"
+          done
+      - name: Repackage the verified 2.4.1 add-ons
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.4.1 --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-synth-*-2.4.1.nvda-addon' --dir baseline
+          python3 -u -B tools/package_nvda_hotfix.py baseline candidate
+          for arch in x64 linux-x64 linux-arm64; do
+            python3 -B tools/test_nvda_upgrade.py --previous "baseline/reloq-c-synth-$arch-2.4.1.nvda-addon" --candidate "candidate/reloq-c-synth-$arch-2.4.2.nvda-addon"
+          done
+          python3 -B tools/release_nvda_hotfix.py collect candidate release-packages
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nvda-hotfix-packages
+          path: release-packages/
+          if-no-files-found: error
+          retention-days: 30
+  windows:
+    needs: candidate
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvda-hotfix-packages
+          path: candidate
+      - name: Verify the direct driver and native say-all on Windows
+        shell: pwsh
+        run: |
+          foreach ($test in @('nvda/test_eci_ducking.py', 'nvda/test_eci_transport.py', 'nvda/test_eci_playback_queue.py', 'nvda/test_eci_player_watchdog.py', 'nvda/test_eci_sample_rates_transport.py', 'addon/test_sayall_pause_boundary.py')) {
+            python -B $test
+            if ($LASTEXITCODE -ne 0) { throw "$test failed" }
+          }
+          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.4.2.nvda-addon'); z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
+          if ($LASTEXITCODE -ne 0) { throw 'Native core extraction failed' }
+          python -B nvda/test_eci_sayall_pause.py --library candidate/synthDrivers/reloqC/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Native say-all pause test failed' }
+      - name: Check continuous reading in real NVDA
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda'
+          $installer = (Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          foreach ($unit in @('sentence','paragraph')) {
+            python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2.nvda-addon --plugin "addon/test_nvda_sayall_${unit}_plugin.py" --work "sayall-${unit}-results"
+            if ($LASTEXITCODE -ne 0) { throw "Real NVDA $unit say-all pause probe failed" }
+          }

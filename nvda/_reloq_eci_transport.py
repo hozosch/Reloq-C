@@ -797,7 +797,10 @@ class EciTextTransport:
                 self._add_marker(job.generation, "index", index)
             self._wait_playback(batch)
             if self._pause_mode in (1, 2):
-                self._request_idle(job.generation, batch.last_serial)
+                # An index-only or otherwise silent job has no audio of its
+                # own. Preserve the previous job's outstanding drain.
+                if batch.last_serial:
+                    self._request_idle(job.generation, batch.last_serial)
                 if job.finish_sequence:
                     self._handoff(job)
                 return
@@ -824,7 +827,7 @@ class EciTextTransport:
             self._wait_playback(batch, errors=False)
             if batch.error is not None:
                 self._discard_queued_audio(job.generation)
-            if self._pause_mode in (1, 2):
+            if self._pause_mode in (1, 2) and batch.last_serial:
                 self._request_idle(job.generation, batch.last_serial)
             if job.finish_sequence and self._complete_on_error:
                 self._add_marker(job.generation, "done", job.number)
