@@ -1,0 +1,57 @@
+name: Validate NVDA ducking pause and cancel
+on:
+  push:
+    branches: ['codex/nvda-ducking-dev4-ci-20261214']
+permissions:
+  contents: read
+jobs:
+  windows-nvda:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch verified 2.4.1 add-ons
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin tag v2.4.1
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline source tag unavailable' }
+          gh release download v2.4.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-*-2.4.1.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline add-ons unavailable' }
+          python -B tools/package_nvda_hotfix.py baseline candidate --platform x64
+          if ($LASTEXITCODE -ne 0) { throw 'Hotfix package verification failed' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.4.1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.4.2-dev4.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA upgrade identity failed' }
+      - name: Exercise queue and playback handling on Windows
+        shell: pwsh
+        run: |
+          foreach ($test in @('nvda/test_eci_ducking.py', 'nvda/test_eci_transport.py', 'nvda/test_eci_playback_queue.py', 'nvda/test_eci_player_watchdog.py', 'nvda/test_eci_sample_rates_transport.py', 'addon/test_sayall_pause_boundary.py')) {
+            python -B $test
+            if ($LASTEXITCODE -ne 0) { throw "$test failed" }
+          }
+          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.4.2-dev4.nvda-addon'); z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
+          if ($LASTEXITCODE -ne 0) { throw 'Native core extraction failed' }
+          python -B nvda/test_eci_sayall_pause.py --library candidate/synthDrivers/reloqC/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Native say-all pause test failed' }
+      - name: Check continuous reading in real NVDA
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda'
+          $installer = (Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          foreach ($unit in @('sentence','paragraph')) {
+            python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2-dev4.nvda-addon --plugin "addon/test_nvda_sayall_${unit}_plugin.py" --work "sayall-${unit}-results"
+            if ($LASTEXITCODE -ne 0) { throw "Real NVDA $unit say-all pause probe failed" }
+            if (-not (Get-Content -Raw "sayall-${unit}-results/nvda.log").Contains("RELOQ_DUCK")) { throw "NVDA filtered the ducking diagnostics" }
+          }
+          python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2-dev4.nvda-addon --plugin addon/test_nvda_ducking_cancel_plugin.py --work ducking-cancel-results
+          if ($LASTEXITCODE -ne 0) { throw "Real NVDA pause/cancel and ducking probe failed" }
