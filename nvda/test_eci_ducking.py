@@ -23,6 +23,8 @@ class DuckingPlayer(Player):
 
     def stop(self):
         super().stop()
+        # NVDA's WavePlayer.stop() also clears its paused state.
+        self.pause_state = False
         self.ducked = False
 
     def pause(self, switch):
@@ -176,6 +178,99 @@ def pause_resume_and_empty_resume_release_ducking():
         assert transport.shutdown()
 
 
+def cancelled_pause_does_not_keep_later_speech_ducked():
+    player, done, errors = DuckingPlayer(), [], []
+    transport = EciTextTransport(Engine, player, lambda value: None, done.append, errors.append)
+    try:
+        transport.set_parameter(PAUSE_MODE, 2)
+        transport.pause(True)
+        assert player.pause_state is True
+        transport.cancel()
+        assert player.pause_state is False
+        job = transport.submit(['A', EciIndex(1)])
+        until(lambda: job in done)
+        assert player.ducked
+        player.finish_next()
+        player.finish_next()
+        assert player.idle_done.wait(1.5), 'cancel left transport paused and audio ducked'
+        assert not player.ducked and not errors
+    finally:
+        assert transport.shutdown()
+
+
+def cancelled_pause_and_missing_callbacks_still_drain():
+    class LostCallbacks(DuckingPlayer):
+        def feed(self, pcm, onDone=None):
+            self.ducked = True
+            with self.cv:
+                self.pcm.append(pcm)
+                self.cv.notify_all()
+
+    player, done, errors = LostCallbacks(), [], []
+    transport = EciTextTransport(Engine, player, lambda value: None, done.append,
+                                 errors.append, idle_fallback_slack=.03)
+    try:
+        transport.set_parameter(PAUSE_MODE, 2)
+        transport.pause(True)
+        transport.cancel()
+        job = transport.submit(['A', EciIndex(1)])
+        until(lambda: job in done)
+        assert player.wait_for_pcm(2) and player.ducked
+        assert player.idle_done.wait(1), 'lost callbacks left the resumed player ducked'
+        assert not player.ducked and not errors
+    finally:
+        assert transport.shutdown()
+
+
+def pause_after_cancel_waits_for_player_stop():
+    class SlowStop(DuckingPlayer):
+        def __init__(self):
+            super().__init__()
+            self.stop_started = threading.Event()
+            self.release_stop = threading.Event()
+
+        def stop(self):
+            if self.stops == 0:
+                self.stop_started.set()
+                assert self.release_stop.wait(2)
+            super().stop()
+
+    player, failures = SlowStop(), []
+    transport = EciTextTransport(Engine, player, lambda value: None, lambda value: None)
+    cancel_done, pause_done, pause_started = threading.Event(), threading.Event(), threading.Event()
+    def invoke(action, finished):
+        try:
+            action()
+        except Exception as error:
+            failures.append(error)
+        finally:
+            finished.set()
+    def pause_again():
+        pause_started.set()
+        transport.pause(True)
+    cancel_thread = threading.Thread(target=invoke, args=(transport.cancel, cancel_done))
+    pause_thread = threading.Thread(target=invoke, args=(pause_again, pause_done))
+    try:
+        transport.pause(True)
+        cancel_thread.start()
+        assert player.stop_started.wait(1)
+        pause_thread.start()
+        assert pause_started.wait(1)
+        assert not pause_done.wait(.05), 'pause raced with an unfinished player stop'
+        player.release_stop.set()
+        assert cancel_done.wait(1) and pause_done.wait(1)
+        assert not failures and transport._paused and player.pause_state is True
+        transport.pause(False)
+        assert player.idle_done.wait(1) and not player.ducked
+    finally:
+        player.release_stop.set()
+        if cancel_thread.ident is not None:
+            cancel_thread.join(2)
+        if pause_thread.ident is not None:
+            pause_thread.join(2)
+        assert transport.shutdown()
+
+
 def replacing_player_does_not_leave_ducking_or_old_callbacks():
     old, done, errors, changed, players = DuckingPlayer(), [], [], [], []
     transport = EciTextTransport(Engine, old, lambda value: None, done.append, errors.append)
@@ -212,5 +307,8 @@ if __name__ == '__main__':
     silent_job_keeps_previous_drain_request()
     earlier_missing_callback_uses_final_callback()
     pause_resume_and_empty_resume_release_ducking()
+    cancelled_pause_does_not_keep_later_speech_ducked()
+    cancelled_pause_and_missing_callbacks_still_drain()
+    pause_after_cancel_waits_for_player_stop()
     replacing_player_does_not_leave_ducking_or_old_callbacks()
-    print('Ducking: early handoff, overlap, lost callbacks, cancellation, pause and rate changes passed')
+    print('Ducking: early handoff, overlap, silent jobs, lost callbacks, cancel/pause races and rate changes passed')

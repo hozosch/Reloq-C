@@ -1000,8 +1000,11 @@ class EciTextTransport:
             self._played_out_of_order.clear()
             self._played_serial = self._last_audio_serial
             self._idle_request = None
+            # WavePlayer.stop() clears its paused state. Keep our scheduling
+            # state in sync so later speech can retire the player normally.
+            self._paused = False
+            self._paused_since = None
             self._estimated_playback_end = time.monotonic()
-            self._paused_since = self._estimated_playback_end if self._paused else None
             engine = self._engine
             player = self._player
             self._stops_in_flight += 1
@@ -1022,6 +1025,12 @@ class EciTextTransport:
 
     def pause(self, switch: bool) -> None:
         with self._condition:
+            # A stop clears WavePlayer's pause state. Apply a newer pause or
+            # resume only after all concurrent stops have actually finished.
+            while self._stops_in_flight and not self._closed:
+                self._condition.wait()
+            if self._closed or self._player_closed:
+                return
             now = time.monotonic()
             if switch and not self._paused:
                 self._paused_since = now
@@ -1035,12 +1044,11 @@ class EciTextTransport:
                         max(request.deadline, self._estimated_playback_end + self._idle_fallback_slack))
                 self._paused_since = None
             self._paused = switch
-            if not self._player_closed:
-                self._player.pause(switch)
-                # NVDA enables ducking on resume even if the player is
-                # already empty. Retire that state as soon as it is safe.
-                if not switch and self._idle_request is None:
-                    self._request_idle(self._generation, self._last_audio_serial)
+            self._player.pause(switch)
+            # NVDA enables ducking on resume even if the player is
+            # already empty. Retire that state as soon as it is safe.
+            if not switch and self._idle_request is None:
+                self._request_idle(self._generation, self._last_audio_serial)
             self._condition.notify_all()
 
     def shutdown(self, timeout: float = 3.0) -> bool:
