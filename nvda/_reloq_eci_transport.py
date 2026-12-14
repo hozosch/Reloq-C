@@ -22,6 +22,9 @@ else:  # Standalone development tests run from this directory.
 
 
 _log = logging.getLogger(__name__)
+# This temporary diagnostic uses NVDA's own logger: NVDA filters INFO records
+# from third-party Python loggers unless a separate debug option is enabled.
+_duck_test_log = logging.getLogger('nvda')
 
 
 class _EciEngine(Protocol):
@@ -556,13 +559,13 @@ class EciTextTransport:
             players = list(instances.values())
             active = sum(bool(getattr(getattr(p, '_audioDucker', None), '_enabled', False))
                          for p in players)
-            _log.info('RELOQ_DUCK stage=%s serial=%s state=%s nvda_mode=%s refcount=%s active_players=%s',
-                      stage, serial, state, getattr(audioDucking, '_audioDuckingMode', None),
-                      getattr(audioDucking, '_duckingRefCount', None), active)
+            _duck_test_log.warning('RELOQ_DUCK stage=%s serial=%s state=%s nvda_mode=%s refcount=%s active_players=%s',
+                                   stage, serial, state, getattr(audioDucking, '_audioDuckingMode', None),
+                                   getattr(audioDucking, '_duckingRefCount', None), active)
         except ImportError:
             pass
         except Exception as error:
-            _log.info('RELOQ_DUCK diagnostic_unavailable=%s', type(error).__name__)
+            _duck_test_log.warning('RELOQ_DUCK diagnostic_unavailable=%s', type(error).__name__)
 
     def _duck_test_schedule(self, generation: int, serial: int) -> None:
         try:
@@ -572,7 +575,7 @@ class EciTextTransport:
         except ImportError:
             pass
         except Exception as error:
-            _log.info('RELOQ_DUCK scheduling_unavailable=%s', type(error).__name__)
+            _duck_test_log.warning('RELOQ_DUCK scheduling_unavailable=%s', type(error).__name__)
 
     def _finish_idle(self, request: _IdleRequest) -> None:
         # This runs on the same worker as feed(), never on NVDA's playback
