@@ -1,0 +1,57 @@
+{
+  "kind": "nvda-only",
+  "version": "2.4.2",
+  "release_version": "2.4.2",
+  "source_commit": "e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e",
+  "run_id": 49399013975,
+  "build_epoch": 1797284249,
+  "dictionary_snapshot": {
+    "repository": "eigencrow/IBMTTSDictionaries",
+    "branch": "master",
+    "commit": "8e44c8b836aa9cb0fd606afbf9479f900890799e",
+    "files": {
+      "DEUmain.dic": {
+        "sha": "fb8c156bbd28f1dceeed53e2527ed5e0370c6fa7",
+        "size": 917
+      },
+      "DEURoot.dic": {
+        "sha": "a3dd101862ff7c70376ba6a617b8103a6ef2a75f",
+        "size": 3533
+      },
+      "DEUabbr.dic": {
+        "sha": "e6bf1e8cd1a40845c0bf6866d1fe03ed6596be8b",
+        "size": 254
+      },
+      "ENUmain.dic": {
+        "sha": "37209a22c3bc3f84f7ee6625dcf20e699f6c125a",
+        "size": 28549
+      },
+      "ENURoot.dic": {
+        "sha": "674b46c415986ca3cbb0000880ee987a3950264a",
+        "size": 2283447
+      },
+      "ENUabbr.dic": {
+        "sha": "1adf637b06496edfd18aa5c373d25e7ec49ddf85",
+        "size": 1508
+      },
+      "LICENSE.md": {
+        "sha": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+        "size": 7048
+      }
+    }
+  },
+  "assets": {
+    "reloq-c-synth-linux-arm64-2.4.2.nvda-addon": {
+      "size": 12560411,
+      "sha256": "e232e000933613d6c4c37cee5f9bb4a7183a01a5a253fafa83717bab6e0ed73d"
+    },
+    "reloq-c-synth-linux-x64-2.4.2.nvda-addon": {
+      "size": 13857256,
+      "sha256": "39918d3257af0a37b539f38a49b70a000d3f068638a4d227bf2094a381daa39b"
+    },
+    "reloq-c-synth-x64-2.4.2.nvda-addon": {
+      "size": 14328339,
+      "sha256": "3313e3193750bd28fb1943cbf67d4aae2b0b4f9948fdb679f46502ad18ff57ce"
+    }
+  }
+}
