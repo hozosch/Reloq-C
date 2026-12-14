@@ -76,3 +76,5 @@ jobs:
             python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2.nvda-addon --plugin "addon/test_nvda_sayall_${unit}_plugin.py" --work "sayall-${unit}-results"
             if ($LASTEXITCODE -ne 0) { throw "Real NVDA $unit say-all pause probe failed" }
           }
+          python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2.nvda-addon --plugin addon/test_nvda_ducking_cancel_plugin.py --work ducking-cancel-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA pause/cancel and ducking probe failed' }

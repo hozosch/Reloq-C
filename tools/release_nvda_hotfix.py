@@ -20,6 +20,7 @@ ASSETS = {f'reloq-c-synth-{arch}-{VERSION}.nvda-addon': digest
 ALLOWED_CHANGES = {
     'addon/synth/manifest.ini', 'nvda/_reloq_eci_transport.py',
     'nvda/test_eci_ducking.py', 'nvda/test_eci_player_watchdog.py',
+    'addon/test_nvda_ducking_cancel_plugin.py',
     'tools/package_nvda_hotfix.py', 'tools/release_nvda_hotfix.py',
     '.github/workflows/nvda-hotfix-candidate.yml',
     '.github/workflows/nvda-hotfix-publish.yml', 'docs/releases/2.4.2.md',
