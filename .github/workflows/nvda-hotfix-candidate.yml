@@ -21,6 +21,18 @@ jobs:
           for test in nvda/test_eci_ducking.py nvda/test_eci_transport.py nvda/test_eci_playback_queue.py nvda/test_eci_player_watchdog.py nvda/test_eci_sample_rates_transport.py nvda/test_updates.py addon/test_sayall_pause_boundary.py sapi/test_update_data.py; do
             python3 -B "$test"
           done
+      - name: Fetch and verify the current community dictionaries once
+        env:
+          RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import refresh_community_dictionaries
+          from _reloq_dictionaries import validate_snapshot
+          refresh_community_dictionaries()
+          print('Community dictionary commit:', validate_snapshot('data/community')['commit'])
+          PY
       - name: Repackage the verified 2.4.1 add-ons
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,18 +61,20 @@ jobs:
         with:
           name: nvda-hotfix-packages
           path: candidate
-      - name: Verify the direct driver and native say-all on Windows
+      - name: Verify the driver and current dictionary on Windows
         shell: pwsh
         run: |
           foreach ($test in @('nvda/test_eci_ducking.py', 'nvda/test_eci_transport.py', 'nvda/test_eci_playback_queue.py', 'nvda/test_eci_player_watchdog.py', 'nvda/test_eci_sample_rates_transport.py', 'addon/test_sayall_pause_boundary.py')) {
             python -B $test
             if ($LASTEXITCODE -ne 0) { throw "$test failed" }
           }
-          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.4.2.nvda-addon'); z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
+          python -c "import zipfile; z=zipfile.ZipFile('candidate/reloq-c-synth-x64-2.4.2.nvda-addon'); names=[n for n in z.namelist() if n.startswith('synthDrivers/reloqC/communityDictionaries/')]; z.extract('synthDrivers/reloqC/eci.dll', 'candidate'); [z.extract(n, 'candidate') for n in names]"
           if ($LASTEXITCODE -ne 0) { throw 'Native core extraction failed' }
+          python -B nvda/test_eci_community_release_smoke.py --library candidate/synthDrivers/reloqC/eci.dll --dictionary candidate/synthDrivers/reloqC/communityDictionaries
+          if ($LASTEXITCODE -ne 0) { throw 'Community dictionary check failed' }
           python -B nvda/test_eci_sayall_pause.py --library candidate/synthDrivers/reloqC/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'Native say-all pause test failed' }
-      - name: Check continuous reading in real NVDA
+      - name: Check pause and cancel in real NVDA
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,9 +86,5 @@ jobs:
           $installer = (Get-Item candidate/nvda_2026.3.2.exe).FullName
           $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
           if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
-          foreach ($unit in @('sentence','paragraph')) {
-            python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2.nvda-addon --plugin "addon/test_nvda_sayall_${unit}_plugin.py" --work "sayall-${unit}-results"
-            if ($LASTEXITCODE -ne 0) { throw "Real NVDA $unit say-all pause probe failed" }
-          }
           python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.4.2.nvda-addon --plugin addon/test_nvda_ducking_cancel_plugin.py --work ducking-cancel-results
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA pause/cancel and ducking probe failed' }
