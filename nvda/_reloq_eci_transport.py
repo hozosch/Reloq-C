@@ -118,12 +118,20 @@ class _PlaybackBatch:
     error: Exception | None = None
     first_feed_started: float | None = None
     characters: int = 0
+    last_serial: int = 0
 
 
 @dataclass(frozen=True)
 class _Playback:
     batch: _PlaybackBatch
     action: Callable[[], None]
+
+
+@dataclass(frozen=True)
+class _IdleRequest:
+    generation: int
+    serial: int
+    deadline: float
 
 
 @dataclass
@@ -158,11 +166,13 @@ class EciTextTransport:
                  pcm_batch_bytes: int = 1764,
                  final_pcm_min_bytes: int = 882,
                  player_stall_seconds: float = 5.0,
-                 playback_queue_size: int = 64) -> None:
+                 playback_queue_size: int = 64,
+                 idle_fallback_slack: float = 1.0) -> None:
         if (first_pcm_bytes <= 0 or pcm_batch_bytes < first_pcm_bytes or
                 final_pcm_min_bytes <= 0 or
                 final_pcm_min_bytes > pcm_batch_bytes or
-                player_stall_seconds <= 0 or playback_queue_size < 1):
+                player_stall_seconds <= 0 or playback_queue_size < 1 or
+                not 0 <= idle_fallback_slack < float('inf')):
             raise ValueError("PCM batch sizes must be positive and ordered")
         self._factory = engine_factory
         self._player = player
@@ -186,6 +196,7 @@ class EciTextTransport:
         # last few milliseconds of audio is fragile on some output devices.
         self._final_pcm_min_bytes = final_pcm_min_bytes
         self._player_stall_seconds = player_stall_seconds
+        self._idle_fallback_slack = idle_fallback_slack
         state_lock = threading.RLock()
         self._condition = threading.Condition(state_lock)
         # Share the state lock, not queue notifications. The watchdog has no
@@ -208,6 +219,12 @@ class EciTextTransport:
         self._last_audio_serial = 0
         self._played_serial = 0
         self._played_out_of_order: set[int] = set()
+        # In shortened-pause modes NVDA gets its done notification before
+        # the last audio finishes. Retire the WavePlayer separately once the
+        # actual tail has played, without delaying the next speech job.
+        self._idle_request: _IdleRequest | None = None
+        self._estimated_playback_end = time.monotonic()
+        self._paused_since: float | None = None
         self._engine: _EciEngine | None = None
         self._closed = False
         self._player_closed = False
@@ -261,7 +278,23 @@ class EciTextTransport:
         while True:
             with self._condition:
                 while not self._audio and not self._closed:
-                    self._condition.wait()
+                    request = self._idle_request
+                    if request is None:
+                        self._condition.wait()
+                    elif (request.generation != self._generation or
+                          request.serial != self._last_audio_serial):
+                        self._idle_request = None
+                    elif self._paused:
+                        self._condition.wait()
+                    elif (self._played_serial >= request.serial or
+                          request.serial in self._played_out_of_order or
+                          time.monotonic() >= request.deadline):
+                        self._idle_request = None
+                        batch = _PlaybackBatch(request.generation, pending=1)
+                        self._audio.append(_Playback(
+                            batch, lambda request=request: self._finish_idle(request)))
+                    else:
+                        self._condition.wait(max(0, request.deadline - time.monotonic()))
                 if self._closed:
                     return
                 item = self._audio.popleft()
@@ -411,15 +444,26 @@ class EciTextTransport:
                     self._condition.wait()
                 if self._closed:
                     return
-                next_player.pause(self._paused)
+                # A new WavePlayer starts unpaused. Calling pause(False) here
+                # would enable its ducking before it has played any speech.
+                if self._paused:
+                    next_player.pause(True)
                 engine.set_parameter(SAMPLE_RATE, job.code)
                 previous, self._player = self._player, next_player
                 next_player = None
+                # Closing the old player discards its pending audio and its
+                # callbacks, so don't carry its drain request or serial gap
+                # over to the new player.
+                self._idle_request = None
+                self._discard_queued_audio(self._generation)
+                self._estimated_playback_end = time.monotonic()
+                self._paused_since = self._estimated_playback_end if self._paused else None
                 self._sample_rate_code = job.code
                 sizes = tuple(max(2, 2 * round(size * hz / 22050))
                               for size in self._base_batch_sizes)
                 (self._first_pcm_bytes, self._pcm_batch_bytes,
                  self._final_pcm_min_bytes) = sizes
+                self._condition.notify_all()
             previous.close()
         finally:
             if next_player is not None:
@@ -478,7 +522,40 @@ class EciTextTransport:
                     self._played_serial += 1
                     self._played_out_of_order.remove(self._played_serial)
                 ready = self._ready_markers_locked()
+                self._condition.notify_all()
             self._emit_markers(ready)
+
+    def _request_idle(self, generation: int, serial: int) -> None:
+        with self._condition:
+            if self._closed or generation != self._generation:
+                return
+            deadline = max(time.monotonic(), self._estimated_playback_end) + self._idle_fallback_slack
+            self._idle_request = _IdleRequest(generation, serial, deadline)
+            self._condition.notify_all()
+
+    def _finish_idle(self, request: _IdleRequest) -> None:
+        # This runs on the same worker as feed(), never on NVDA's playback
+        # callback. A new feed invalidates the older request before idle.
+        with self._condition:
+            if (self._closed or request.generation != self._generation or
+                    request.serial != self._last_audio_serial):
+                return
+            if self._paused:
+                self._idle_request = request
+                self._condition.notify_all()
+                return
+        try:
+            self._player_call(request.generation, "idle", self._player.idle)
+        except _Discarded:
+            return
+        except Exception as error:
+            self._report_error(error, request.generation)
+            return
+        # idle() also covers a device that lost the final onDone callback.
+        self._settle_played_through(request.generation, request.serial)
+        with self._condition:
+            if request.generation == self._generation and request.serial == self._last_audio_serial:
+                self._estimated_playback_end = time.monotonic()
 
     def _settle_played_through(self, generation: int, serial: int) -> None:
         """A drained player can release marks when a last onDone is missed."""
@@ -609,10 +686,17 @@ class EciTextTransport:
                 raise _Discarded()
             self._last_audio_serial += 1
             serial = self._last_audio_serial
+            batch.last_serial = serial
+            sample_rate = SAMPLE_RATES[self._sample_rate_code]
         def send() -> None:
             try:
                 self._player_call(generation, "feed", lambda: self._player.feed(
                     pcm, onDone=lambda: self._mark_played(generation, serial)))
+                with self._condition:
+                    if not self._closed and generation == self._generation:
+                        self._estimated_playback_end = max(
+                            self._estimated_playback_end, time.monotonic()
+                        ) + len(pcm) / (2 * sample_rate)
                 if batch.first_feed_started is not None:
                     _log.info("Eloquence C first WavePlayer feed: %.1f ms from submit, characters=%d",
                         (time.monotonic() - batch.first_feed_started) * 1000, batch.characters)
@@ -713,6 +797,7 @@ class EciTextTransport:
                 self._add_marker(job.generation, "index", index)
             self._wait_playback(batch)
             if self._pause_mode in (1, 2):
+                self._request_idle(job.generation, batch.last_serial)
                 if job.finish_sequence:
                     self._handoff(job)
                 return
@@ -739,6 +824,8 @@ class EciTextTransport:
             self._wait_playback(batch, errors=False)
             if batch.error is not None:
                 self._discard_queued_audio(job.generation)
+            if self._pause_mode in (1, 2):
+                self._request_idle(job.generation, batch.last_serial)
             if job.finish_sequence and self._complete_on_error:
                 self._add_marker(job.generation, "done", job.number)
             self._report_error(error, job.generation)
@@ -849,6 +936,9 @@ class EciTextTransport:
             self._clear_audio_locked()
             self._played_out_of_order.clear()
             self._played_serial = self._last_audio_serial
+            self._idle_request = None
+            self._estimated_playback_end = time.monotonic()
+            self._paused_since = self._estimated_playback_end if self._paused else None
             engine = self._engine
             player = self._player
             self._stops_in_flight += 1
@@ -868,9 +958,26 @@ class EciTextTransport:
 
     def pause(self, switch: bool) -> None:
         with self._condition:
+            now = time.monotonic()
+            if switch and not self._paused:
+                self._paused_since = now
+            elif not switch and self._paused and self._paused_since is not None:
+                if self._estimated_playback_end > self._paused_since:
+                    self._estimated_playback_end += now - self._paused_since
+                if self._idle_request is not None:
+                    request = self._idle_request
+                    self._idle_request = _IdleRequest(
+                        request.generation, request.serial,
+                        max(request.deadline, self._estimated_playback_end + self._idle_fallback_slack))
+                self._paused_since = None
             self._paused = switch
             if not self._player_closed:
                 self._player.pause(switch)
+                # NVDA enables ducking on resume even if the player is
+                # already empty. Retire that state as soon as it is safe.
+                if not switch and self._idle_request is None:
+                    self._request_idle(self._generation, self._last_audio_serial)
+            self._condition.notify_all()
 
     def shutdown(self, timeout: float = 3.0) -> bool:
         if threading.current_thread() in (self._worker, self._audio_worker,
@@ -885,6 +992,7 @@ class EciTextTransport:
             self._jobs.clear()
             self._markers.clear()
             self._clear_audio_locked()
+            self._idle_request = None
             self._stops_in_flight += 1
             engine = self._engine
             player = self._player

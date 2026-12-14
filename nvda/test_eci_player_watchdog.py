@@ -37,7 +37,9 @@ def constant_threads_and_retired_deadlines():
             assert len(done) == 120 and not errors and player.stops == 0
             assert len(player.pcm) == 240
             assert len(starts) == 3, [t.name for t in starts]
-            assert player.idle_calls == 40
+            # Mode 0 drains each job. Modes 1/2 coalesce drains whenever
+            # the last completed tail has no newer audio waiting.
+            assert 41 <= player.idle_calls <= 120
         finally:
             assert transport.shutdown()
         assert not any(t.is_alive() for t in starts)
@@ -198,4 +200,4 @@ if __name__ == '__main__':
     failed_startup_releases_all_workers()
     ordinary_queue_changes_do_not_wake_watchdog()
     earlier_deadline_rearms_sleeping_watchdog()
-    print('Player watchdog: 120 jobs, 240 feeds, 40 drains, exactly 3 persistent threads; retired deadlines, paused recovery, stop/feed serialization, failed startup and shutdown passed')
+    print('Player watchdog: 120 jobs, 240 feeds, coalesced drains, exactly 3 persistent threads; retired deadlines, paused recovery, stop/feed serialization, failed startup and shutdown passed')
