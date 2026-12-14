@@ -532,6 +532,47 @@ class EciTextTransport:
             deadline = max(time.monotonic(), self._estimated_playback_end) + self._idle_fallback_slack
             self._idle_request = _IdleRequest(generation, serial, deadline)
             self._condition.notify_all()
+        self._duck_test_snapshot('request', generation, serial)
+        self._duck_test_schedule(generation, serial)
+
+    # Temporary test-build diagnostics: only counts and playback state are
+    # logged, never spoken text. Remove before the official release.
+    def _duck_test_snapshot(self, stage: str, generation: int, serial: int,
+                            only_latest: bool = False) -> None:
+        try:
+            import audioDucking
+            import nvwave
+            with self._condition:
+                if self._closed or (only_latest and
+                        (generation != self._generation or serial != self._last_audio_serial)):
+                    return
+                request = self._idle_request
+                ducker = getattr(self._player, '_audioDucker', None)
+                state = (self._generation, self._pause_mode, self._paused,
+                         self._last_audio_serial, self._played_serial,
+                         request.serial if request else None, len(self._audio),
+                         self._active_playback is not None, getattr(ducker, '_enabled', None))
+            instances = getattr(nvwave.WavePlayer, '_instances', {})
+            players = list(instances.values())
+            active = sum(bool(getattr(getattr(p, '_audioDucker', None), '_enabled', False))
+                         for p in players)
+            _log.info('RELOQ_DUCK stage=%s serial=%s state=%s nvda_mode=%s refcount=%s active_players=%s',
+                      stage, serial, state, getattr(audioDucking, '_audioDuckingMode', None),
+                      getattr(audioDucking, '_duckingRefCount', None), active)
+        except ImportError:
+            pass
+        except Exception as error:
+            _log.info('RELOQ_DUCK diagnostic_unavailable=%s', type(error).__name__)
+
+    def _duck_test_schedule(self, generation: int, serial: int) -> None:
+        try:
+            import core
+            core.callLater(5000, self._duck_test_snapshot,
+                           'after_5s', generation, serial, True)
+        except ImportError:
+            pass
+        except Exception as error:
+            _log.info('RELOQ_DUCK scheduling_unavailable=%s', type(error).__name__)
 
     def _finish_idle(self, request: _IdleRequest) -> None:
         # This runs on the same worker as feed(), never on NVDA's playback
@@ -545,7 +586,10 @@ class EciTextTransport:
                 self._condition.notify_all()
                 return
         try:
+            self._duck_test_snapshot('idle_before', request.generation, request.serial)
             self._player_call(request.generation, "idle", self._player.idle)
+            self._duck_test_snapshot('idle_after', request.generation, request.serial)
+            self._duck_test_schedule(request.generation, request.serial)
         except _Discarded:
             return
         except Exception as error:
@@ -797,7 +841,12 @@ class EciTextTransport:
                 self._add_marker(job.generation, "index", index)
             self._wait_playback(batch)
             if self._pause_mode in (1, 2):
-                self._request_idle(job.generation, batch.last_serial)
+                # An index-only or otherwise silent job has no audio of its
+                # own. Preserve the previous job's outstanding drain.
+                if batch.last_serial:
+                    self._request_idle(job.generation, batch.last_serial)
+                else:
+                    self._duck_test_snapshot('silent_job', job.generation, 0)
                 if job.finish_sequence:
                     self._handoff(job)
                 return
@@ -806,8 +855,12 @@ class EciTextTransport:
             # callback; indices inside the audio remain playback gated.
             with self._condition:
                 last_serial = self._last_audio_serial
-            self._queue_playback(batch, lambda: self._player_call(
-                job.generation, "idle", self._player.idle))
+            def normal_idle() -> None:
+                self._duck_test_snapshot('normal_idle_before', job.generation, last_serial)
+                self._player_call(job.generation, "idle", self._player.idle)
+                self._duck_test_snapshot('normal_idle_after', job.generation, last_serial)
+                self._duck_test_schedule(job.generation, last_serial)
+            self._queue_playback(batch, normal_idle)
             self._wait_playback(batch)
             if not self._is_current(job.generation):
                 return
@@ -824,7 +877,7 @@ class EciTextTransport:
             self._wait_playback(batch, errors=False)
             if batch.error is not None:
                 self._discard_queued_audio(job.generation)
-            if self._pause_mode in (1, 2):
+            if self._pause_mode in (1, 2) and batch.last_serial:
                 self._request_idle(job.generation, batch.last_serial)
             if job.finish_sequence and self._complete_on_error:
                 self._add_marker(job.generation, "done", job.number)
@@ -926,6 +979,7 @@ class EciTextTransport:
             engine.close()
 
     def cancel(self) -> None:
+        self._duck_test_snapshot('cancel_before', self._generation, self._last_audio_serial)
         with self._condition:
             if self._closed:
                 return
@@ -955,6 +1009,7 @@ class EciTextTransport:
             with self._condition:
                 self._stops_in_flight -= 1
                 self._condition.notify_all()
+        self._duck_test_snapshot('cancel_after', self._generation, self._last_audio_serial)
 
     def pause(self, switch: bool) -> None:
         with self._condition:
