@@ -551,10 +551,16 @@ class EciTextTransport:
                     return
                 request = self._idle_request
                 ducker = getattr(self._player, '_audioDucker', None)
-                state = (self._generation, self._pause_mode, self._paused,
-                         self._last_audio_serial, self._played_serial,
-                         request.serial if request else None, len(self._audio),
-                         self._active_playback is not None, getattr(ducker, '_enabled', None))
+                now = time.monotonic()
+                state = {'generation': self._generation, 'pause_mode': self._pause_mode,
+                         'paused': self._paused, 'last_serial': self._last_audio_serial,
+                         'played_serial': self._played_serial,
+                         'idle_serial': request.serial if request else None,
+                         'idle_wait_s': round(request.deadline - now, 2) if request else None,
+                         'estimate_wait_s': round(self._estimated_playback_end - now, 2),
+                         'queued_audio': len(self._audio), 'queued_jobs': len(self._jobs),
+                         'active_playback': self._active_playback is not None,
+                         'player_ducker': getattr(ducker, '_enabled', None)}
             instances = getattr(nvwave.WavePlayer, '_instances', {})
             players = list(instances.values())
             active = sum(bool(getattr(getattr(p, '_audioDucker', None), '_enabled', False))

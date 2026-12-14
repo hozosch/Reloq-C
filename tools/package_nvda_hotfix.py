@@ -35,7 +35,7 @@ def git(*args: str) -> bytes:
     return subprocess.check_output(['git', *args], cwd=ROOT)
 
 
-def package(baseline: Path, destination: Path) -> None:
+def package(baseline: Path, destination: Path, platforms=None) -> None:
     changed = git('status', '--porcelain', '--',
                   'nvda/_reloq_eci_transport.py', 'addon/synth/manifest.ini')
     if changed:
@@ -53,7 +53,8 @@ def package(baseline: Path, destination: Path) -> None:
     old_manifest = git('show', 'v2.4.1:addon/synth/manifest.ini')
     destination.mkdir(parents=True, exist_ok=True)
     stamp = int(time.time())
-    for platform, expected in BASE.items():
+    for platform in platforms or BASE:
+        expected = BASE[platform]
         old = baseline / f'reloq-c-synth-{platform}-2.4.1.nvda-addon'
         new = destination / f'reloq-c-synth-{platform}-{version}.nvda-addon'
         if sha256(old) != expected:
@@ -97,8 +98,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--platform', choices=tuple(BASE), action='append',
+                        help='package only this platform; may be repeated')
     args = parser.parse_args()
-    package(args.baseline, args.destination)
+    package(args.baseline, args.destination, args.platform)
 
 
 if __name__ == '__main__':
