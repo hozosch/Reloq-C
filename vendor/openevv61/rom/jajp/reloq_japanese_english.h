@@ -65,27 +65,33 @@ static inline int jp_part(struct jp_sounds *s, int consumed, const char *sound, 
 
 /* Dispatch only the relevant initial. The retained contexts are grouped
  * by initial, in their original precedence order within the group. */
-static inline int jp_exception(struct jp_sounds *s, char *p,
-                               const struct jp_context *list, int count)
+static inline int jp_context_start(const struct jp_context *list, int count, char initial)
 {
     int start = 0, end = count;
     while (start < end) {
         int mid = (start + end) / 2;
-        if (list[mid].key[0] < p[0]) start = mid + 1;
+        if (list[mid].key[0] < initial) start = mid + 1;
         else end = mid;
     }
+    return start;
+}
+
+static inline int jp_exception(struct jp_sounds *s, char *p,
+                               const struct jp_context *list, int count)
+{
+    int start = *p == '%' ? 0 : jp_context_start(list, count, p[0]);
     for (int i = start; i < count && list[i].key[0] == p[0]; ++i) {
         const struct jp_context *item = list + i;
+        if (item->key[1] != p[1]) continue;
         char captured = 0;
-        int n = 1;
+        int n = 2;
         for (; item->key[n]; ++n) {
             if (item->key[n] == '@' && jp_among(p[n], "bcdfgjklmnpstvz#"))
                 captured = p[n];
             else if (item->key[n] != p[n]) break;
         }
         if (item->key[n]) continue;
-        /* Most resumption strings just preserve lookahead. A small
-         * number substitute one letter, e.g. sch leaves a hard k. */
+        /* Resume at the following syllable, retaining matched lookahead. */
         int used = n - (int)strlen(item->resume);
         for (int j = 0; item->resume[j]; ++j)
             p[used+j] = item->resume[j] == '@' ? captured : item->resume[j];
@@ -127,6 +133,8 @@ static inline const char *jp_long_spelling(char c)
     default: return "o-";
     }
 }
+
+#include "reloq_japanese_patterns.h"
 
 /* Long spellings survive inflection. Emit just the vowel and leave the
  * consonant for the next syllable, except in syllabic -le. */
@@ -186,12 +194,9 @@ static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
 {
     int used = jp_long_nucleus(s, p, n);
     if (used) return used;
-    if (n <= 2 && p[n-1] == 'e') {
-        if (n == 1) return 1;
-        if (!jp_vowel(*p)) {
-            char c = *p == 'c' ? 's' : *p == 's' ? 'z' : *p == 'g' ? 'j' : *p;
-            return jp_part(s, n, jp_closed_sound(c), 0);
-        }
+    if (n == 2 && p[1] == 'e' && !jp_vowel(*p)) {
+        char c = *p == 'c' ? 's' : *p == 's' ? 'z' : *p == 'g' ? 'j' : *p;
+        return jp_part(s, n, jp_closed_sound(c), 0);
     }
     if (n >= 2 && n <= 5 && p[n-2] == 'e' && p[n-1] == 'd') {
         used = jp_past(s, p, n);
@@ -209,10 +214,14 @@ static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
         jp_emit(s, "a-", 1);
         return jp_part(s, n, jp_closed_sound('d'), 0);
     }
-    if (n == 1 && *p == 'y') return jp_part(s, n, "i-", 1);
     if (n == 3 && !memcmp(p, "ing", 3)) {
         jp_emit(s, "iN", -3);
         return jp_part(s, n, jp_closed_sound('g'), 0);
+    }
+    /* -ic is the shortest derivational ending. */
+    if (n >= 3 || *p == 'i') {
+        used = jp_derived_end(s, p, n);
+        if (used) return used;
     }
     used = jp_exception(s, p, jp_end_exceptions,
                         sizeof jp_end_exceptions / sizeof *jp_end_exceptions);
@@ -226,7 +235,6 @@ static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
         return jp_part(s, n, jp_closed_sound(p[1]), 0);
     }
     if (p[n-1] != 's') return 0;
-    if (n == 1) return jp_part(s, n, "zu", 0);
     if (n == 2) {
         if (*p == 'd') return jp_part(s, n, "zu", 0);
         if (*p == 't') return jp_part(s, n, "tsu", 0);
@@ -247,7 +255,7 @@ static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
 static inline int jp_nucleus(struct jp_sounds *s, const char *p)
 {
     char v = *p;
-    if (p[1] == 'h' && v != 'i' && jp_among(p[2], "bcdfgjklmnpstvz#")) {
+    if (p[1] == 'h' && v != 'i' && jp_checked(p[2])) {
         char held[] = {v, '-', 0};
         return jp_part(s, 2, held, 5);
     }
@@ -280,7 +288,7 @@ static inline int jp_nucleus(struct jp_sounds *s, const char *p)
     }
     if (next == 'y' && jp_among(v, "ie")) {
         if (v == 'i') return jp_part(s, 2, "i-", 5);
-        if (jp_among(p[2], "bcdfgjklmnpstvz#")) return jp_part(s, 3, "i-", 2);
+        if (jp_checked(p[2])) return jp_part(s, 3, "i-", 2);
     }
     if (next == 'w' && v == 'i') return jp_part(s, 2, "a-", 5);
     if (jp_among(v, "eo") && jp_vowel(next)) {
@@ -290,7 +298,7 @@ static inline int jp_nucleus(struct jp_sounds *s, const char *p)
         return jp_part(s, 2, pair, 3);
     }
     char unit[] = {v, 0};
-    if (p[1] == 's' && p[2] == 'h' && jp_among(p[3], "bcdfgjklmnpstvz#")) {
+    if (p[1] == 's' && p[2] == 'h' && jp_checked(p[3])) {
         jp_emit(s, unit, 2);
         return jp_part(s, 3, "Qshu", 0);
     }
@@ -328,7 +336,7 @@ static inline int jp_cluster(struct jp_sounds *s, const char *p)
     if (c == 'm') {
         if (d == 'p') return jp_part(s, 1, "N", 0);
         if (d == 'm' || d == 'b') {
-            if (jp_among(v, "bcdfgjklmnpstvz#")) return jp_part(s, 2, "mu", 0);
+            if (jp_checked(v)) return jp_part(s, 2, "mu", 0);
             char nasal[] = {'N', d, 0};
             return jp_part(s, 2, nasal, 0);
         }
@@ -413,7 +421,7 @@ static inline int jp_english_word(const uint8_t *input, int n, uint8_t *out,
         /* Detach derivational endings before reading the stem. A stem of
          * one letter may still be part of a word-initial exception. */
         size_t j = 0;
-        while (pos <= 1 && j < JP_COUNT(jp_suffix_exceptions)) {
+        while ((pos == 0 || (pos == 1 && end <= 8)) && j < JP_COUNT(jp_suffix_exceptions)) {
             const struct jp_context *item = jp_suffix_exceptions + j++;
             int width = (int)strlen(item->key) - 2;
             if (end <= width || (end <= width+2 && end != pos+width+1)) continue;
@@ -428,17 +436,28 @@ static inline int jp_english_word(const uint8_t *input, int n, uint8_t *out,
         char *p = word + pos;
         int left = end - pos;
         if (left <= 0) break;
-        int used = pos && left <= 8 ? jp_word_end(&s, p, left) : 0;
+        if (pos && left == 1) {
+            /* No multi-letter pattern can match the last letter. */
+            if (*p == 's') jp_emit(&s, "zu", 0);
+            else if (*p == 'y') jp_emit(&s, "i-", 1);
+            else if (*p != 'e') {
+                if (jp_vowel(*p)) jp_nucleus(&s, p);
+                else jp_single(&s, p);
+            }
+            break;
+        }
+        int used = pos && left <= 6 ? jp_word_end(&s, p, left) : 0;
         if (!used && p[2] == 'r' && jp_vowel(p[3]) &&
             ((*p == 'a' && p[1] == 'i') || (*p == 'e' && p[1] == 'e')))
             used = jp_part(&s, 3, *p == 'a' ? "air" : "iar", 5);
         if (!used && !memcmp(p, "ear", 3) && jp_among(p[3], "aeiouy"))
             used = jp_part(&s, 2, "ia", 3);
         if (!used) used = jp_exception(&s, p, jp_context_exceptions, JP_COUNT(jp_context_exceptions));
-        if (!used) {
-            if (!pos) used = 1;
-            else used = jp_vowel(*p) ? jp_nucleus(&s, p) : jp_cluster(&s, p);
-        }
+        if (!used && !pos) used = 1 + jp_initial(&s, p+1);
+        if (!used) used = jp_inflect_head(&s, p, left);
+        if (!used && left >= 4) used = jp_palatal_ending(&s, p);
+        if (!used) used = jp_spelling_group(&s, p);
+        if (!used) used = jp_vowel(*p) ? jp_nucleus(&s, p) : jp_cluster(&s, p);
         pos += used;
         if (s.size > JP_WORD_LIMIT) return 20;
     }

@@ -47,11 +47,28 @@ def inflections():
             yield ''.join(rng.choices(string.ascii_letters, k=length))
 
 
+def combinations():
+    # The same stem can lose or keep its stress when a suffix is detached.
+    for prefix, root, ending in product(
+            ('', 're', 'pre', 'trans', 'under', 'un', 'up', 'bi', 'ab', 'inter'),
+            ('player', 'academic', 'machine', 'science', 'technician', 'class',
+             'case', 'land', 'house', 'graph', 'girl', 'meter', 'gram', 'boy',
+             'quick', 'sci', 'conscious', 'scio', 'end', 'copy', 'press',
+             'wand', 'wang', 'wash', 'upper', 'air', 'sun', 'call', 'occup'),
+            ('', 's', 'ed', 'er', 'es', 'y', 'ing', 'ly', 'fully', 'ness', 'ic',
+             'ally', 'ically', 'sion', 'tion', 'able', 'ive', 'ian', 'ial')):
+        word = prefix + root + ending
+        if len(word) <= 17:
+            yield word
+    yield from ('academician', 'acoustic', 'uplift', 'scious', 'swanger', 'wanna',
+                'swann', 'your', 'unify', 'qualified', 'identifies', 'activity')
+
+
 def check_dependencies(root, library):
     source = root / 'vendor/openevv61/rom/jajp/rom_tables_jajp.c'
     reference = dict(arrays(source, 'dictman_tables'))['dictman_tables']
     rows = english_exceptions(reference)
-    assert len(rows) == 352
+    assert len(rows) == 149
     if library:
         image = library.read_bytes()
         assert reference[0xae90:] not in image
@@ -104,3 +121,4 @@ if __name__ == '__main__':
         check(before, after, words)
         check(before, after, [s.encode('ascii') for s in generated()])
         check(before, after, [s.encode('ascii') for s in inflections()])
+        check(before, after, [s.encode('ascii') for s in combinations()])

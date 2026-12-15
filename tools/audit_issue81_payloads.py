@@ -52,18 +52,34 @@ def english_exceptions(reference):
                        vector(12680, 970), vector(14624, 970)))
     path = Path(__file__).resolve().parents[1] / 'vendor/openevv61/rom/jajp/legacy_english_context.inc'
     rows = []
+    group = None
+    counts = {}
     for line in path.read_bytes().splitlines():
+        declaration = re.search(rb'jp_(suffix|end|context)_exceptions\[\]', line)
+        if declaration:
+            group = declaration[1]
+            counts[group] = 0
+            initial = b''
+            continue
         if not line.lstrip().startswith(b'{'):
             continue
         match = re.fullmatch(rb'    \{"([^"]+)", "([^"]*)", "([^"]*)", (\d+), (-?\d+)\},', line)
         if not match:
             raise ValueError('Malformed English exception')
         key, sounds, resume, weight, previous = match.groups()
+        counts[group] += 1
+        if group != b'suffix' and (key[:1] < initial or b'@' in key[:2] or len(key) < 2):
+            raise ValueError('Exception order or literal prefix changed')
+        if group == b'end' and (not key.endswith(b'#') or not 3 <= len(key) <= 7):
+            raise ValueError('Word ending outside reader bounds')
+        initial = key[:1]
         row = (key, sounds, resume, int(weight), int(previous))
         if row not in original or not (len(resume) < len(key) <= 8 and
                                        len(sounds) <= 8 and len(resume) <= 2):
             raise ValueError('Unexpected English exception or field width')
         rows.append(struct.pack('<9s9s3sbb', *row))
+    if counts != {b'suffix': 18, b'end': 24, b'context': 107}:
+        raise ValueError('Unexpected Japanese exception inventory')
     if len(rows) != len(set(rows)):
         raise ValueError('Repeated English exception')
     return rows
@@ -122,7 +138,7 @@ def audit(source, libraries):
         group['bytes'] += len(block)
         for i, image in enumerate(binaries):
             group['hits'][i] += block in image
-    expected = {'english_context_records': 352, 'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
+    expected = {'english_context_records': 149, 'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
                 'dictionary_Tankan': 389, 'dictionary_TankanKana': 140,
                 'dictionary_SuppD': 1, 'dictionary_SuppI': 1, 'supplement_latin_records': 45,
                 'klatt_tables': 9, 'xml_scanner': 8, 'chinese_strings': 1}
