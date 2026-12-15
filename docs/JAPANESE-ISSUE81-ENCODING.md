@@ -8,12 +8,12 @@ Windows and hello) but zero new differences from the width normalization
 change. The release-compatible port therefore does not include unrelated
 Latin experiments, changes to other languages or common rule migrations.
 
-The independent Unicode/JIS conversion, hiragana-to-katakana conversion
-and width normalization from that branch are applied here without changing
-the general word analysis. See [the Unicode data provenance](../data/unicode/README.md).
+The first port covered Unicode/JIS conversion, hiragana-to-katakana conversion
+and width normalization. Subsequent work below also changes Latin analysis. See [the Unicode data provenance](../data/unicode/README.md).
 The original 129,160-byte encoding block and 492-byte hiragana conversion
-block have been removed from the source; the former 342-byte width slice
-is zero padding and the duplicate 126-byte halfwidth table is gone. Other
+block have been removed from the source. The complete 896-byte reading
+block, including the former 342-byte width slice, and a duplicate 126-byte
+halfwidth table are gone. Other
 original-derived Japanese tables and rules remain. The observed legacy
 analyzer behavior for halfwidth voiced u, historically pronounced kana,
 and ASCII aliases is kept because this is a compatibility change, not a
@@ -23,10 +23,9 @@ The focused Linux x64 workflow verifies all converter digests, independently
 derived Unicode/width expectations, absence of the removed exact blocks
 with the release as a positive control, phoneme and indexed audio
 comparisons with the actual 2.4.2 source build, and the CJK pitch-decline
-exclusion. It is not a native-speaker or all-platform sign-off. The general
-Latin words, Japanese dictionary/morphology, pitch and acoustic rules and
-other languages remain outside this replacement; the complete product
-cannot yet be described as freely redistributable.
+exclusion. It is not a native-speaker or all-platform sign-off. General English word formation, Japanese dictionary and morphology,
+pitch and acoustic rules and other languages remain in scope for issue 81.
+The current work does not establish free redistribution for the product.
 
 ## Verified encoding-only release comparison
 
@@ -63,5 +62,134 @@ an o mora with a vowel length mark. There must be a unique such pair.
 The native Japanese planner still assigns the phrase accent. Thus hello
 retains its long final o, now and how keep their a + u, and the change does
 not apply to arbitrary Latin strings or ambiguous readings. Existing English
-lookup and conversion rules still supply the base readings outside the
-Window family. This work does not replace those dependencies or close #81.
+lookup and conversion rules still supply many base readings. The OW
+correction by itself does not replace those dependencies or close #81.
+
+## Shared mora encoder and user dictionary
+
+[The mora encoder](../vendor/openevv61/rom/jajp/reloq_japanese_mora.h)
+maps the kana syllabary and Japanese letter names to the existing planner's
+consonant and vowel interface. It uses Unicode kana order, Japanese voicing,
+small vowel and glide combinations, moraic nasal and consonant length, and
+written Japanese letter names. The Japanese input reader, spelling fallback
+and user dictionary share this code. It was developed with access to the
+older implementation. Existing coding conventions and compatibility quirks
+were checked against that implementation, including the small vowels
+that affect a dictionary caret. The code does not require the former
+serialized reading block. A 25-mora user dictionary reading now ends inside
+its field, preserving the adjacent accent byte even at full capacity.
+
+[The comparison](../tests/test_japanese_mora.py) builds separate probes for
+2.4.2 and the candidate. It checks 52 letter entries, 2,752 small-kana
+combinations and 15,236 readings and caret positions. A boundary sentinel
+checks the 25-mora fix on the candidate.
+
+## Independent regular Latin fallback
+
+[The direct generator](../vendor/openevv61/rom/jajp/reloq_japanese_latin.h)
+adapts the project's earlier [CV and nasal research](https://github.com/hozosch/Reloq-C/blob/cf3417bc5ebf732bc627c0e509985ffd321561a1/docs/JAPANESE-ISSUE81-PLAN.md).
+It works at the point where a rule candidate is constructed. Ordinary
+dictionary selection takes place separately. This preserves existing word
+boundaries, dictionary alternatives, annotations and spelling mode. The
+generator emits the same internal mora representation as the kana encoder.
+It handles two to four regular open syllables and bounded nasal codas in
+two- and three-syllable words. It accounts for short u before p, si, and
+the expanded diphthong in ind. The diphthong can move the accent. Ambiguous
+patterns, including leading no, or, some u environments and potential short
+acronyms, stay outside this path.
+
+The [regular spelling test](../tests/test_japanese_regular_latin.c) links
+the release converter into a separate test executable. The exhaustive
+lowercase comparison covers 676,568 accepted spellings with their accents,
+including 78,111 with a nasal and 980 with later stress. It includes synthetic
+words. To measure overlap with CMUdict, run the following against Linux cores
+using the pinned input from the OW generator.
+
+```sh
+python3 tools/audit_japanese_regular_latin.py cmudict.dict --release release.so --candidate candidate.so
+```
+
+Of 117,215 unique lowercase alphabetic keys of length 3 through 17, 574
+satisfy this rule. This measures eligibility only. The word dictionary can
+win even on these keys. In the Linux x64 build, all 1,722 phoneme comparisons matched 2.4.2
+for each word on its own and before の and を. The
+reference is used for testing only. No pronunciation output from this test
+is stored as replacement data.
+
+## Source and binary scope
+
+The four obsolete Japanese lookup families (normal words, kana, single
+kanji and single-kanji kana) had 1,616 arrays occupying 2,553,852 bytes
+of raw data. Their old lookup code and declarations are now removed.
+The 2.4.2 Linux linker already discarded these arrays. The packed analysis
+array still contained their hash and variant indexes, so those 12,704
+bytes were removed along with the 896-byte reading block. Its new size
+is 47,654 bytes. The width test compares all surviving ranges against
+2.4.2 and checks the removed ranges in the candidate binary.
+
+For a reproducible check of selected remaining payloads, point this command
+at a checkout of `e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e` and the
+little-endian libraries. Each hits array follows the input library order.
+
+```sh
+python3 tools/audit_issue81_payloads.py --reference-source release-source release.so candidate.so
+```
+
+This checks exact byte sequences. Missing matches can result from linking,
+optimization or different representation. They do not prove independent
+origin. Exact matches identify what still needs investigation and cannot
+determine licensing status.
+
+The Linux x64 comparison against 2.4.2 for `c3fbb019eaf4b0cf589e9929727fda8955e6ec45`
+found the full English dictionary, supplement, two substitution groups,
+function word and number data, all 22 packed Japanese word banks and the
+Chinese string block in both libraries. The removed Japanese reading and
+index sequences were present only in 2.4.2. Neither library contained
+exact copies of any of the nine tested Klatt or eight XML scanner arrays.
+Those sources remain in the tree. The audit reports matches for these
+specific blocks only and does not check the whole synthesizer.
+
+### Remaining work for issue 81
+
+1. Replace general English word formation in Japanese. The old English to
+   romaji and romaji to kana groups together occupy 19,854 bytes. In a
+   development diagnostic, forcing the letter fallback in place of these
+   groups changed 1,008 of 1,038 sampled CMUdict spellings. Suppressing
+   English dictionary lookup alone changed 30. The sample took every 113th
+   key in sorted order before the regular generator was enabled. The purpose
+   was to locate dependencies, not to estimate real speech frequency.
+2. Replace the 105 English word blocks, their index, and the supplemental
+   dictionary and index. In the 2.4.2 path, both hello and he depend on
+   dictionary lookup. Keep the final vowel of hello and the accepted
+   treatment of Window and Windows as regression cases. Use independently
+   sourced candidates with their original attribution and pronunciation
+   alternatives. Retain the source positions and phrase joins when evaluating
+   context, user dictionaries and mixed text.
+3. Establish the provenance of the 22 packed Japanese word banks
+   (2,043,248 bytes) or replace them. Independently address the grammar,
+   numbers, function words, word selection and sentence accent code.
+   The research branch contains a separate lexicon and lattice prototype.
+   Direct substitution has not demonstrated release-compatible speech.
+4. Review the language rules and shared voice data separately. The tree
+   contains 15 language directories under `vendor/openevv61/lang`. The
+   selected binary checks also include the Chinese string data, XML scanner
+   and Klatt tables named in the provider sources. Check source archives
+   and actual build inputs on every shipped platform. Preserve the component
+   notices and record which inputs are independently authored or have
+   verifiable permission before making a distribution claim.
+
+## Combined verification
+
+[Linux x64 verification](https://github.com/hozosch/Reloq-C/actions/runs/49564668622)
+passed at `c3fbb019eaf4b0cf589e9929727fda8955e6ec45`.
+The 906 general phoneme comparisons included 78 expected changes. Each of the
+three OW cohorts changed 773 of 966 lowercase words. At phrase end 43 of the
+changed words also lost the separate final accent marker when the vowel
+became long. Before の and を the merged vowel retains the accent, including
+the case where u itself bore the accent in wheelbarrow.
+
+There were 108 audio and 108 indexed audio comparisons at three sample
+rates, each with 12 intended differences for Window and Windows. All other
+selected audio, including hello, matched byte for byte. All 228 pitch decline
+and language switching checks passed. These checks cover Linux x64 and do
+not include listening tests on NVDA, SAPI or Android.
