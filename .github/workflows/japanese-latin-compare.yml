@@ -1,0 +1,34 @@
+name: Compare Japanese Latin readings
+on:
+  push:
+    branches: ['codex/japanese-reading-check-20261215']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: 49554746874
+          github-token: ${{ github.token }}
+          pattern: japanese-width-*
+          path: cores
+      - name: Observe input, accent and word joins
+        run: |
+          PYTHONPATH=nvda python3 -B - <<'PY'
+          import re
+          from pathlib import Path
+          from _reloq_eci_direct import DirectEciEngine, PROCESS_TAGS
+          for label in ('release','candidate'):
+              engine=DirectEciEngine(Path('cores/japanese-width-'+label+'/libreloq_eci.so').resolve(),dialect=0x80000,encoding='utf8',native_voice=True)
+              engine.set_parameter(PROCESS_TAGS,1)
+              for word in ('Windows','windows','window','Window','WINDOWS','Windowsの音です。','windowsを使います。','hello','Hello','HELLO','Ｈｅｌｌｏ','helloの音です。','これはhelloを使います。','"hello"','hello!','hello?','hello world','say hello','he says hello','screen reader','ハロー','ヘロー','ハロウ','ヘロウ','NVDAの音声','he','helloworld','yellow','world'):
+                  print(label,word,' '.join(re.findall(r'`\[[^]]+\]',engine._phonemes_for_probe(word))))
+              engine.close()
+          PY
