@@ -1,0 +1,52 @@
+name: Clarify 1.1 German planner history
+on:
+  push:
+    branches: ['codex/correct-1-1-description-20261215']
+permissions:
+  contents: write
+jobs:
+  update-release-notes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Update only the verified 1.1 release text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          if repo != 'hozosch/Reloq-C':
+              raise SystemExit('Unexpected repository')
+          endpoint = f'repos/{repo}/releases/434186519'
+          before = json.loads(subprocess.check_output(['gh', 'api', endpoint]))
+          if (before['tag_name'] != 'v1.1' or before['draft'] or
+                  before['prerelease'] or before.get('immutable')):
+              raise SystemExit('Unexpected release identity or status')
+          desired = Path('.github/release-note-edits/1.1-body.md').read_text(encoding='utf-8')
+          sha = lambda text: hashlib.sha256(text.encode('utf-8')).hexdigest()
+          if sha(desired) != 'e489334f2768abba6e564bd68b14ee088ac80870a14467c1a3e0bea103f82683':
+              raise SystemExit('Unexpected replacement text')
+          if before['body'] == desired:
+              print('The 1.1 release text is already corrected.')
+              raise SystemExit(0)
+          if sha(before['body']) != '461c46fe8367bb90e7afaf16c5b14067a4672e12254236d7a52acf656170caff':
+              raise SystemExit('The release text changed; refusing to overwrite it')
+          fields = ('id', 'tag_name', 'name', 'target_commitish', 'draft',
+                    'prerelease', 'published_at', 'html_url', 'immutable')
+          assets = lambda release: sorted((a['id'], a['name'], a['size'], a['digest'])
+                                          for a in release['assets'])
+          response = subprocess.run(['gh', 'api', '--method', 'PATCH', endpoint, '--input', '-'],
+                                    input=json.dumps({'body': desired}, ensure_ascii=False),
+                                    text=True, capture_output=True, check=True)
+          after = json.loads(response.stdout)
+          if after['body'] != desired or any(before.get(k) != after.get(k) for k in fields):
+              raise SystemExit('Release metadata differs after the text update')
+          if assets(before) != assets(after):
+              raise SystemExit('Release assets differ after the text update')
+          print('Updated only the 1.1 release description:', after['html_url'])
+          PY
