@@ -86,6 +86,8 @@ jobs:
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/cmudict.dict
           python3 -B tools/generate_japanese_ow.py build/cmudict.dict --check
+      - name: Compare Japanese romanized sound projection and automatic spelling
+        run: python3 -B tests/test_japanese_romaji.py --reference release-source --cmudict build/cmudict.dict
       - name: Strict phoneme, PCM and index comparison
         run: |
           python3 -B tests/test_japanese_width_integration.py --release build/release/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --report build/width-report.json

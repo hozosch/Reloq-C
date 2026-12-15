@@ -99,11 +99,10 @@ extern const ConverterVtbl JRZ_VTBL;
    they are used; the block is aligned so that the cast is sound. */
 #include "rom_tables_jajp.h"
 
-/* The remaining English banks and the two supplement arrays. */
+/* The remaining English banks and the Latin supplement. */
 extern const uint8_t *const jajp_s_apszEng[];
 extern const int32_t        jajp_s_apszEng_n;
-extern const uint8_t *const jajp_s_apszSuppD[];
-extern const uint8_t *const jajp_s_apszSuppI[];
+extern const uint8_t jajp_latin_supplement[1017];
 
 /* ---- RomInstParam ---------------------------------------------------- */
 
@@ -205,12 +204,8 @@ typedef struct DictManRules {
 } DictManRules;
 
 extern DictManRules dm_EngToRomanRule;
-extern DictManRules dm_RomanToKanaRule;
-extern const uint8_t *dm_paUserDict;
-extern const uint8_t *dm_paUserDictIdx;
 
 void dm_EngRulesInit(void);
-void dm_InitSupplementDictionary(void);
 
 const uint8_t *dm_GetFuncDict(void);
 const uint8_t *dm_GetFuncDictEx(void);
@@ -227,7 +222,6 @@ const uint8_t *dm_GetNumYomiPtrAt(uint8_t i);
 uint8_t        dm_GetNumJMDAt(uint16_t i);
 const uint8_t *dm_GetNumJMDPtr(void);
 uint8_t        dm_GetNumJCCAt(uint16_t i);
-const uint8_t *dm_GetEDictHashAt(uint16_t i);
 
 /* ---- JpnUtil --------------------------------------------------------- */
 
@@ -326,9 +320,6 @@ void    ds_ProcessKatakana(void *d, int16_t at, void *e);
 int16_t ds_ErrorDummy(void *d, int16_t slot, int16_t at);
 int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
                          int16_t at);
-int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
-                          int16_t slot, const uint8_t *index, int16_t at,
-                          int16_t unused);
 int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                              int16_t at, int16_t want, int32_t mark);
 int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at);
@@ -340,12 +331,9 @@ int16_t ds_SearchFuncWordDict(void *d, const uint8_t *vec, int16_t at,
                               int16_t slot, const uint8_t *dict,
                               int16_t flag);
 int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at);
-int16_t ds_EngRulesUppercase(void *d, const uint8_t *in, uint8_t *out);
-int16_t ds_EngRulesNormalize(void *d, const uint8_t *in, uint8_t *out);
 int16_t ds_EngRulesApplyRule(void *d, const uint8_t *in, uint8_t *out,
                              DictManRules *r, int16_t *accent);
 int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
-                           DictManRules *eng, DictManRules *kana,
                            int16_t *outLen, int16_t *count);
 void    ds_SetDummySymbol(void *d, int16_t at, void *e);
 void    ds_SetDummyRomanAlphabet(void *d, int16_t at, void *e);

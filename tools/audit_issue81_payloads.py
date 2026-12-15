@@ -50,6 +50,19 @@ def payloads(provider):
     for name, body in arrays(jp / 'rom_dict_jajp.c', r'jajp_s_sz\w+\d+'):
         key = re.sub(r'\d+$', '', name.removeprefix('jajp_s_sz'))
         yield 'dictionary_' + key, body
+        # The compact supplement keeps original records even though the
+        # complete padded pages are gone. Count them separately (overlap).
+        if key == 'SuppD':
+            for start in range(0, len(body), 1000):
+                pos = start
+                while pos < start + 1000 and body[pos]:
+                    end = pos + body[pos]
+                    if end > start + 1000 or end < pos + 6:
+                        raise ValueError('Unexpected supplement record')
+                    first = int.from_bytes(body[pos+4:pos+6], 'big')
+                    if 0x8260 <= first <= 0x8279 or 0x8281 <= first <= 0x829a:
+                        yield 'supplement_latin_records', body[pos:end]
+                    pos = end
     for group, source, pattern in (
             ('packed_japanese', 'rom/jajp/japanese_words.inc', r'japanese_words_\d+'),
             ('chinese_strings', 'rom/cjk/reloq_cjk_data.inc', 'chinese_strings'),
@@ -70,7 +83,7 @@ def audit(source, libraries):
             group['hits'][i] += block in image
     expected = {'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
                 'dictionary_Tankan': 389, 'dictionary_TankanKana': 140,
-                'dictionary_SuppD': 1, 'dictionary_SuppI': 1,
+                'dictionary_SuppD': 1, 'dictionary_SuppI': 1, 'supplement_latin_records': 45,
                 'klatt_tables': 9, 'xml_scanner': 8, 'chinese_strings': 1}
     for key, count in expected.items():
         if groups[key]['blocks'] != count:

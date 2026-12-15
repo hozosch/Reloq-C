@@ -64,16 +64,18 @@ def run(reference, library, header_root):
     baseline = analysis_data(reference, 61254)
     old = baseline[FIRST:END]
     assert hashlib.sha256(old).hexdigest() == REFERENCE_SHA, 'Unexpected reference width slice'
-    candidate = analysis_data(ROOT / REL, 47654)
+    candidate = analysis_data(ROOT / REL, 44126)
     # The entire former reading block, including the width slice, is gone.
-    kept = baseline[:0x62d8] + baseline[0x84d8:0x85c8] + baseline[0x9568:0x9838] + baseline[0x9bb8:]
+    kept = (baseline[:0x62d8] + baseline[0x9568:0x9838] +
+            baseline[0x9bb8:0xa1b8] + baseline[0xae90:])
     assert candidate == kept, 'Unexpected analysis data changes'
     dictionary = (ROOT / REL).with_name('rom_dict_jajp.c').read_text(encoding='ascii')
-    assert not re.search(r'jajp_s_(?:sz|apsz)(?:Tankan|Normal|Kana)', dictionary)
+    assert not re.search(r'jajp_s_(?:sz|apsz)(?:Tankan|Normal|Kana|Supp)', dictionary)
     if library:
         image = library.read_bytes()
-        for start, stop in ((0x62d8, 0x84d8), (0x85c8, 0x9568)):
-            assert baseline[start:stop] not in image, 'Obsolete dictionary index'
+        for start, stop in ((0x62d8, 0x84d8), (0x84d8, 0x85c8),
+                            (0x85c8, 0x9568), (0xa1b8, 0xae90)):
+            assert baseline[start:stop] not in image, f'Obsolete dictionary or conversion data at {start:#x}'
         for start, stop in ((0, 88), (88, 244), (244, 548)):
             assert baseline[0x9838+start:0x9838+stop] not in image, 'Legacy reading block'
         assert old not in image, 'Complete extracted width slice still present'
