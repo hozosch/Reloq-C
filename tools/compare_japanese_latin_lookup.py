@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Compare two Japanese builds with the same OW policy. Use 2.4.2 for keys only."""
+import argparse
+from pathlib import Path
+import sys
+import unicodedata
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tests'))
+from audit_issue81_payloads import arrays
+from test_japanese_width_integration import (
+    AUDIO, EciIndex, PROCESS_TAGS, SAMPLE_RATE, engine, extract, render,
+)
+
+
+def keys(source):
+    path = source / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
+    english, supplement = set(), set()
+    for name, body in arrays(path, r'jajp_s_sz(?:Eng|SuppD)\d+'):
+        for start in range(0, len(body), 1000):
+            pos = start
+            while pos < start + 1000 and body[pos]:
+                size, chars = body[pos:pos+2]
+                if not 4 + 2 * chars <= size <= start + 1000 - pos:
+                    raise ValueError(f'Invalid record in {name}')
+                raw = body[pos+4:pos+4+2*chars]
+                pos += size
+                word = raw.decode('cp932')
+                if 'SuppD' in name:
+                    if not ('Ａ' <= word[0] <= 'Ｚ' or 'ａ' <= word[0] <= 'ｚ'):
+                        continue
+                    target = supplement
+                else:
+                    target = english
+                target.add(unicodedata.normalize('NFKC', word))
+    assert len(english) == 3243 and len(supplement) == 45
+    return sorted(english), sorted(supplement)
+
+
+def compare(cores, groups):
+    for core in cores:
+        core.set_parameter(PROCESS_TAGS, 1)
+    for group in groups:
+        for word in group:
+            for suffix in ('', 'の音です。', 'を使います。'):
+                text = word + suffix
+                a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
+                if not a or a != b:
+                    raise AssertionError((text, a, b))
+        print(f'{len(group) * 3} matching phoneme comparisons', flush=True)
+    total = 0
+    for rate in (1, 3, 6):
+        for core in cores:
+            core.set_parameter(SAMPLE_RATE, rate)
+        for text in AUDIO + ('NASAの音です。', 'FUJITSUを使います。', 'nVDAの音声', 'WXYZ'):
+            for indexed in (False, True):
+                parts = [EciIndex(1), text, EciIndex(2)] if indexed else [text]
+                a, b = [render(core, parts) for core in cores]
+                if not a[0] or a != b or (indexed and [i for i, _ in a[1]] != [1, 2]):
+                    raise AssertionError((rate, text, indexed))
+                total += 1
+    print(f'{total} matching audio comparisons including {total // 2} with indices')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference-source', type=Path, required=True)
+    parser.add_argument('approved', type=Path)
+    parser.add_argument('candidate', type=Path)
+    args = parser.parse_args()
+    groups = keys(args.reference_source)
+    cores = []
+    try:
+        for path in (args.approved, args.candidate):
+            cores.append(engine(path))
+        compare(cores, groups)
+    finally:
+        for core in cores:
+            core.close()

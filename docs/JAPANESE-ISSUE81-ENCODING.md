@@ -123,8 +123,8 @@ kanji and single-kanji kana) had 1,616 arrays occupying 2,553,852 bytes
 of raw data. Their old lookup code and declarations are now removed.
 The 2.4.2 Linux linker already discarded these arrays. The packed analysis
 array still contained their hash and variant indexes, so those 12,704
-bytes were removed along with the 896-byte reading block. Its new size
-is 47,654 bytes. The width test compares all surviving ranges against
+bytes were removed along with the 896-byte reading block. This initially reduced it to 47,654 bytes. Removing the English
+index and romaji conversion data brought it down to 44,126 bytes. The width test compares all surviving ranges against
 2.4.2 and checks the removed ranges in the candidate binary.
 
 For a reproducible check of selected remaining payloads, point this command
@@ -149,17 +149,72 @@ exact copies of any of the nine tested Klatt or eight XML scanner arrays.
 Those sources remain in the tree. The audit reports matches for these
 specific blocks only and does not check the whole synthesizer.
 
+## Native romaji conversion and Latin lookup
+
+In `6ce0654262c5`, ReLoq consumes the intermediate
+romanized sounds directly. The reader selects a consonant row and vowel,
+handles glides, closed syllables and vowel length, and maps the stressed
+input position to a mora. Automatic spelling uses the shared Japanese letter
+names directly, retaining the longer W and the previous cutoff for long
+clusters. Neither route needs the old 3,288-byte romaji conversion group.
+The first stage for unresolved English words still requires its original
+spelling rules and stress data. This work used the existing source and
+observed behavior for compatibility. It does not claim clean-room isolation.
+
+The English lookup now searches the sorted page starts, then checks records
+in order, including readings that span adjacent pages. The separate
+supplement is only queried at Latin initials. Of 311 records in its ten pages,
+45 begin with a full-width Latin letter in the actual input encoding. They
+are retained verbatim (1,017 bytes) and scanned in order. The remaining
+records, padding and both 240-byte lookup indexes are gone. The user-editable
+dictionary is separate. The audit reports `supplement_latin_records` as a
+subset of the old supplement, so these two totals must not be added.
+
+To repeat the direct comparison, supply the previous OW-enabled build from
+`c3fbb019eaf4b0cf589e9929727fda8955e6ec45` as approved.so and the new
+build as candidate.so. The 2.4.2 source supplies test spellings only.
+The conversion probe uses the pinned CMUdict file from the workflow.
+
+```sh
+python3 tests/test_japanese_romaji.py --reference release-source --cmudict cmudict.dict
+python3 tools/compare_japanese_latin_lookup.py --reference-source release-source approved.so candidate.so
+```
+
+### Verification of the new conversion and lookup
+
+The [Linux x64 run](https://github.com/hozosch/Reloq-C/actions/runs/49572073044)
+tested `6ce0654262c581280f080e5012b8316cf91a303f`. The isolated English converter
+matched 2.4.2 on 117,432 CMUdict spellings and 155,132 generated cases,
+including status, mora sequence and accent. These tests bypass dictionary
+selection. They exercise the converter even for words usually read from
+the dictionary. The integration checks against 2.4.2 reproduced the OW
+differences reported below. All 228 CJK pitch and switching checks passed.
+
+In the direct check against the previous OW-enabled build, all 3,243
+distinct English dictionary spellings and 45 Latin supplement spellings
+matched as standalone words and before の and を (9,864 phoneme comparisons).
+All 240 audio comparisons matched byte for byte, including 120 with index
+callbacks. This includes mixed Japanese, NVDA, nVDA, he, hello, Window and
+Windows. This check covers Linux x64 only and does not include a listening test.
+
+The exact-block audit of the downloaded Linux library (SHA-256
+`cc02d7e5bf2175f4b33d49c043a7dee96b0edc978c20a10f079d108409b52451`)
+found no matches for the old romaji conversion group, English index,
+padded supplement or supplement index. It still found all 45 original
+Latin supplement records, 105 English pages, the English spelling group,
+function word and number data, and all 22 packed Japanese word banks.
+
 ### Remaining work for issue 81
 
-1. Replace general English word formation in Japanese. The old English to
-   romaji and romaji to kana groups together occupy 19,854 bytes. In a
-   development diagnostic, forcing the letter fallback in place of these
-   groups changed 1,008 of 1,038 sampled CMUdict spellings. Suppressing
+1. Replace the remaining 16,566-byte English spelling to romaji group,
+   including stress selection. In an earlier diagnostic, forcing the
+   letter fallback in place of both original substitution groups
+   changed 1,008 of 1,038 sampled CMUdict spellings. Suppressing
    English dictionary lookup alone changed 30. The sample took every 113th
    key in sorted order before the regular generator was enabled. The purpose
    was to locate dependencies, not to estimate real speech frequency.
-2. Replace the 105 English word blocks, their index, and the supplemental
-   dictionary and index. In the 2.4.2 path, both hello and he depend on
+2. Replace the 105 English word blocks and the 45 remaining original
+   supplement records. In the 2.4.2 path, both hello and he depend on
    dictionary lookup. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently
    sourced candidates with their original attribution and pronunciation
@@ -178,7 +233,7 @@ specific blocks only and does not check the whole synthesizer.
    notices and record which inputs are independently authored or have
    verifiable permission before making a distribution claim.
 
-## Combined verification
+## Previous combined verification
 
 [Linux x64 verification](https://github.com/hozosch/Reloq-C/actions/runs/49564668622)
 passed at `c3fbb019eaf4b0cf589e9929727fda8955e6ec45`.
