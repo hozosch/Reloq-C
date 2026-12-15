@@ -37,7 +37,16 @@ def keys(source):
     return sorted(english), sorted(supplement)
 
 
-def compare(cores, groups):
+# Include ordinary dictionary hits alongside productive and synthetic spellings.
+CONTEXT_WORDS = (
+    'nVDA he hello Window Windows windows armed player academic musician technician '
+    'science conscious sender ending controller identifies qualification press preparation '
+    'swan swanger wanger uplink uplifts watch your houses graphs girls meters friendship '
+    'useful technical electrically identify Japanese computer ReLoq'
+).split()
+
+
+def compare(cores, groups, contexts=False):
     for core in cores:
         core.set_parameter(PROCESS_TAGS, 1)
     for group in groups:
@@ -48,11 +57,20 @@ def compare(cores, groups):
                 if not a or a != b:
                     raise AssertionError((text, a, b))
         print(f'{len(group) * 3} matching phoneme comparisons', flush=True)
+    extra = ()
+    if contexts:
+        extra = tuple(text for word in CONTEXT_WORDS
+                      for text in (word + 'の音です。', 'これは' + word + 'を使います。'))
+        for text in (*CONTEXT_WORDS, *extra):
+            a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
+            if not a or a != b:
+                raise AssertionError((text, a, b))
+        print(f'{len(CONTEXT_WORDS) + len(extra)} further matching phoneme comparisons')
     total = 0
     for rate in (1, 3, 6):
         for core in cores:
             core.set_parameter(SAMPLE_RATE, rate)
-        for text in AUDIO + ('NASAの音です。', 'FUJITSUを使います。', 'nVDAの音声', 'WXYZ'):
+        for text in AUDIO + ('NASAの音です。', 'FUJITSUを使います。', 'nVDAの音声', 'WXYZ') + extra:
             for indexed in (False, True):
                 parts = [EciIndex(1), text, EciIndex(2)] if indexed else [text]
                 a, b = [render(core, parts) for core in cores]
@@ -67,13 +85,15 @@ if __name__ == '__main__':
     parser.add_argument('--reference-source', type=Path, required=True)
     parser.add_argument('approved', type=Path)
     parser.add_argument('candidate', type=Path)
+    parser.add_argument('--contexts', action='store_true',
+                        help='also test spelling patterns inside Japanese phrases')
     args = parser.parse_args()
     groups = keys(args.reference_source)
     cores = []
     try:
         for path in (args.approved, args.candidate):
             cores.append(engine(path))
-        compare(cores, groups)
+        compare(cores, groups, args.contexts)
     finally:
         for core in cores:
             core.close()

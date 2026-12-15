@@ -221,17 +221,16 @@ This includes 26 uppercase entries bypassed by automatic spelling, duplicate
 and unreachable cases, and groups now handled by common algorithms.
 The old 16,566-byte group and its initialization code are gone.
 
-[The 352 retained exceptions](../vendor/openevv61/rom/jajp/legacy_english_context.inc)
-are original-derived data. They are listed explicitly to make review and
-further removal possible. They consist of 18 detachable suffixes, 66 word
-endings and 268 other contexts. The conversion test checks each record
+The [352 retained exceptions](https://github.com/hozosch/Reloq-C/blob/048b49a953a46de1dd623a91c2a674707993b145/vendor/openevv61/rom/jajp/legacy_english_context.inc)
+at that stage were original-derived data. They consisted of 18 detachable
+suffixes, 66 word endings and 268 other contexts. The conversion test checks each record
 against the original spelling, output, continuation and stress fields.
 The binary audit counts these records separately from the packed group.
 A missing packed group alone says nothing about the remaining exceptions.
 Development used the existing source and compatibility comparisons. This
 work makes no claim of clean-room isolation or redistribution clearance.
 
-### Measuring the remaining dependence
+### Measuring dependence at 352 exceptions
 
 Run the following command using CMUdict at the revision pinned in the
 workflow. Only temporary copies are modified. The tool disables each
@@ -276,7 +275,94 @@ on 87 phoneme comparisons and 174 indexed audio comparisons before の and を
 at three sample rates. No listening test or other platform build was run
 for this change.
 
+## Shared spelling patterns at 149 exceptions
+
+Commit `1d6279503dba8656a62c61c8020f958de18140c5` adds [shared spelling
+patterns](../vendor/openevv61/rom/jajp/reloq_japanese_patterns.h) for
+initial syllables, vowel and consonant groups, derivation and inflection.
+For example, re- and pre- share a vowel decision, and related endings
+such as -tion and -sion share stress handling. Some plurals use the
+retained singular as input. Those stems still count as dependencies.
+
+The [remaining records](../vendor/openevv61/rom/jajp/legacy_english_context.inc)
+include 18 detachable suffixes, 24 endings and 107 other contexts.
+This removes 203 individual records. Source-informed rules can still
+encode compatibility decisions from the earlier reader. The count measures
+retained records only, without establishing independent provenance.
+
+The same isolation command above now gives the following results.
+
+| Exceptions disabled | Changed results | Of which only stress changed |
+| --- | ---: | ---: |
+| Detachable suffixes | 2,240 | 378 |
+| Word endings | 2,958 | 938 |
+| Other contexts | 10,546 | 1,387 |
+| All three groups | 15,574 | 2,556 |
+
+With all retained records disabled, 101,858 of 117,432 spellings now
+match the complete reader, up from 77,469. The enabled reader remains
+the production path. This experiment excludes dictionary selection.
+
+### Which records affect the most spellings?
+
+Run `python3 tools/measure_japanese_english.py cmudict.dict --rank` for
+a second experiment. A temporary copy masks one key at a time, keeping
+its position, first character and length. Every other record stays active.
+The top five results and a stress-sensitive ending are shown below.
+
+| Key | Changed results | Stress only |
+| --- | ---: | ---: |
+| `%mc` | 966 | 0 |
+| `ore` | 690 | 0 |
+| `is#` | 665 | 0 |
+| `!ly#` | 592 | 79 |
+| `ier@` | 554 | 0 |
+| `ity#` | 383 | 383 |
+
+These are spelling counts, without frequency weighting. Names that start
+with Mc are common in this corpus. The ending -ity shows why comparing
+morae alone would miss changes. Two endings (`nger#` and `oress#`) produced
+zero differences here. That is insufficient evidence to delete them.
+
+### Verification with the remaining records enabled
+
+The [Linux x64 run](https://github.com/hozosch/Reloq-C/actions/runs/49672192573)
+matched the 2.4.2 converter on all 326,866 cases, including 5,448 new
+combinations. The separate regular Latin check matched 676,568 spellings.
+The integration test reproduced the expected OW differences below,
+and all 228 CJK pitch and switching checks passed. An additional local
+probe of 1,061,344 combined spelling patterns matched the preceding reader.
+
+The downloaded library (SHA-256
+`50bdc24df890ca72166294899a2018f0926d0be0779a689120b5fcebad7b22b1`)
+contains the 149 retained records, 105 English pages, 45 Latin supplement
+records, 22 Japanese word banks, grammar and Chinese strings. Neither
+packed English spelling nor the old romaji group matched.
+
+All 9,864 phoneme and 240 audio comparisons with the preceding reader
+(`048b49a953a46de1dd623a91c2a674707993b145`) matched. Against the earlier
+OW-enabled `6ce0654262c581280f080e5012b8316cf91a303f` library, the
+extended suite below matched all 9,981 phoneme and 708 byte-exact PCM
+comparisons. These include the base cases plus 39 words tested on their
+own for phonemes and before の and を for both phonemes and audio.
+All 354 indexed audio comparisons also matched the index positions.
+The audio tests use three sample rates. There was no listening test.
+
+```sh
+python3 tools/compare_japanese_latin_lookup.py --contexts --reference-source release-source approved.so candidate.so
+```
+
+In ten local runs per version, alternating order, median time for the
+117,432-key isolated C probe including input and output was 139.5 ms
+before this change and 142.6 ms after it. Run times overlapped. This
+microbenchmark does not measure NVDA response time.
+
 ## Remaining work for issue 81
+
+See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
+for Windows, Linux and Android. The Windows scanner matches need
+separate verification even when Linux results are clear.
+
 
 1. Replace the remaining English contexts in groups with independently
    justified rules and data. Prioritize internal and initial spelling

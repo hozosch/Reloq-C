@@ -2,7 +2,8 @@
 """Measure inherited English exceptions in isolation from dictionary lookup.
 
 Only builds temporary probes. Each experiment masks one exception group
-or all three. No generated pronunciation is saved as replacement data.
+or all three. --rank additionally masks each record in isolation.
+No generated pronunciation is saved as replacement data.
 """
 import argparse
 import hashlib
@@ -19,6 +20,34 @@ GROUPS = ('suffix', 'end', 'context')
 CMU_SHA256 = '81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22'
 
 
+def build(folder, sources):
+    dirs = [folder, JP, PROVIDER / 'include', PROVIDER / 'src']
+    dirs.extend(p for p in (PROVIDER / 'src').rglob('*') if p.is_dir())
+    exe = folder / 'readings'
+    subprocess.run(['cc', '-std=c11', '-O2', '-Wno-attributes', '-fno-strict-aliasing',
+                    '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                    *('-I'+str(d) for d in dirs), *sources, JP / 'reloq_japanese_encoding.c',
+                    JP / 'dictman.c', JP / 'rom_tables_jajp.c', '-o', exe], check=True)
+    return exe
+
+
+def rank(folder, words):
+    # The temporary probe includes dictsearch.c so it can mask static records.
+    name = 'legacy_english_context.inc'
+    text = (JP / name).read_text(encoding='ascii')
+    (folder / name).write_text(text.replace('static const struct jp_context',
+                                            'static struct jp_context'), encoding='ascii')
+    exe = build(folder, [ROOT / 'tools/japanese_english_impact.c'])
+    data = b'\n'.join(words) + b'\n'
+    rows = subprocess.run([exe, str(len(words))], input=data, stdout=subprocess.PIPE,
+                          check=True).stdout.decode('ascii').splitlines()
+    if len(rows) != len(re.findall(r'^\s*\{"', text, re.M)):
+        raise ValueError('Incomplete exception ranking')
+    print('changed stress_only group key')
+    for row in sorted(rows, key=lambda x: -int(x.split()[0])):
+        print(row)
+
+
 def probe(folder, words, disabled):
     exceptions = 'legacy_english_context.inc'
     text = (JP / exceptions).read_text(encoding='ascii')
@@ -32,14 +61,7 @@ def probe(folder, words, disabled):
         if changes != 1:
             raise ValueError(f'Cannot isolate {group} exceptions')
     (folder / exceptions).write_text(text, encoding='ascii')
-    dirs = [JP, PROVIDER / 'include', PROVIDER / 'src']
-    dirs.extend(p for p in (PROVIDER / 'src').rglob('*') if p.is_dir())
-    exe = folder / 'readings'
-    subprocess.run(['cc', '-std=c11', '-O2', '-Wno-attributes', '-fno-strict-aliasing',
-                    '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
-                    *('-I'+str(d) for d in dirs), str(ROOT / 'tests/japanese_roman_probe.c'),
-                    str(folder / 'dictsearch.c'), str(JP / 'reloq_japanese_encoding.c'),
-                    str(JP / 'dictman.c'), str(JP / 'rom_tables_jajp.c'), '-o', str(exe)], check=True)
+    exe = build(folder, [ROOT / 'tests/japanese_roman_probe.c', folder / 'dictsearch.c'])
     data = b'\n'.join(words) + b'\n'
     values = subprocess.run([exe], input=data, stdout=subprocess.PIPE, check=True).stdout.splitlines()
     if len(values) != len(words):
@@ -50,6 +72,7 @@ def probe(folder, words, disabled):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cmudict', type=Path)
+    parser.add_argument('--rank', action='store_true', help='also measure individual records')
     args = parser.parse_args()
     data = args.cmudict.read_bytes()
     if hashlib.sha256(data).hexdigest() != CMU_SHA256:
@@ -73,6 +96,8 @@ def main():
                         and left[3:] == right[3:]):
                     stress_only += 1
             print(f'{label} disabled, {changed} differences including {stress_only} in stress only')
+        if args.rank:
+            rank(folder, words)
 
 
 if __name__ == '__main__':
