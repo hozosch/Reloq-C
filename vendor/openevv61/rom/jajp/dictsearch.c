@@ -48,6 +48,7 @@
 #include "reloq_japanese_encoding.h"
 #include "reloq_english_ow.inc"
 #include "reloq_japanese_mora.h"
+#include "reloq_japanese_latin.h"
 #include "dictsearch.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
@@ -2832,8 +2833,13 @@ void ds_ProcessRomanAlphabet(void *d, int16_t at, void *e)
         return;
     }
 
-    rc = ds_EngRulesConvert(d, word, kana, &dm_EngToRomanRule,
-                            &dm_RomanToKanaRule, &outLen, &count);
+    /* A regular reading is already in native morae. Only unresolved
+     * candidates still use the two legacy substitution stages. */
+    outLen = (int16_t)jp_latin_morae(word, len, kana, &count);
+    rc = 0;
+    if (!outLen)
+        rc = ds_EngRulesConvert(d, word, kana, &dm_EngToRomanRule,
+                                &dm_RomanToKanaRule, &outLen, &count);
     if (rc != 0 || outLen > room) {
         ds_SetDummyRomanAlphabet(d, at, e);
         return;

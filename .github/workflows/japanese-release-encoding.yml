@@ -74,6 +74,14 @@ jobs:
           done
       - name: Compare kana, letter spelling, and user dictionary against 2.4.2
         run: python3 -B tests/test_japanese_mora.py --reference release-source
+      - name: Exhaustive comparison of regular Latin morae and accents
+        run: |
+          source=release-source/vendor/openevv61
+          refjp="$source/rom/jajp"
+          cc -std=c11 -O2 -Wno-attributes -ffunction-sections -fdata-sections -fno-strict-aliasing -Wl,--gc-sections \
+            -I"$refjp" -Ivendor/openevv61/rom/jajp -I"$source/include" $(find "$source/src" -type d -printf '-I%p ') \
+            tests/test_japanese_regular_latin.c "$refjp/dictsearch.c" "$refjp/dictman.c" "$refjp/rom_tables_jajp.c" -o build/regular
+          build/regular
       - name: Reproduce English OW keys
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/cmudict.dict
