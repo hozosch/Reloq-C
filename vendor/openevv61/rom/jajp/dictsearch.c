@@ -8,7 +8,7 @@
 #include "reloq_english_ow.inc"
 #include "reloq_japanese_mora.h"
 #include "reloq_japanese_latin.h"
-#include "reloq_japanese_romaji.h"
+#include "reloq_japanese_english.h"
 #include "dictsearch.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
@@ -411,10 +411,10 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
     DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
     DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
 
-    if (DE_B(e, DE_KANALEN) > KANA_INLINE) {
-        ds_SetLongWord(d, (int16_t)DE_B(e, DE_KANALEN), e, buf);
+    if (n > KANA_INLINE) {
+        ds_SetLongWord(d, n, e, buf);
     } else {
-        for (j = 0; j < DE_B(e, DE_KANALEN); j++)
+        for (j = 0; j < n; j++)
             DE_B(e, DE_KANA + j) = buf[j];
     }
 }
@@ -1050,217 +1050,22 @@ int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at)
 
 /* ---- English spelling into romaji ------------------------------------ */
 
-/* Only the English spelling-to-romaji stage uses the remaining substitution
- * data. Native mora generation and alphabetic spelling are independent.
- *
- * A rule is five parallel arrays with one entry each: what to match, what to
- * put in its place, what to leave behind for the next pass to see, and two
- * that say where the accent goes. The position arrays give each entry's start,
- * so an entry's length is the next start less its own -- which is why every
- * loop here reads two of them.
- *
- * Three characters in a rule are not literal. `!' anchors the match to the end
- * of the word; `@' matches any consonant and remembers which; `*' marks, in
- * the replacement, where the accent may fall.
- */
-
-/* The consonants `@' stands for, and the end of the word, which it also
-   matches. */
-static const char ENG_CONSONANTS[] = "bcdfgjklmnpstvz#";
-
-/* What a rule may not exceed, and the sentinel in front of the word so that a
-   rule matching at the start has something to look back at. */
-#define ENG_MOST        0x1b
-#define ENG_GUARD       '%'
-
-/* Run one table of substitutions over a word.
- *
- * The word is walked from the left, and at each position every rule is tried
- * in turn until one matches. What the rule says to put in its place is
- * appended to the output, what it says to leave behind is written back over
- * the input so the next position sees it, and the walk moves on by however
- * much the match consumed less what was left behind.
- *
- * The accent is carried along beside it. A rule may name a weight and a way of
- * choosing: minus one takes the last place a vowel was seen, nought takes the
- * place this rule's own star marked, and one carries the weight forward to the
- * next rule instead of settling anything. The heaviest rule wins, and a tie is
- * broken in favour of the later one only above a weight of eight.
- *
- * Answers nought, twenty for a word longer than the buffer, or sixteen where
- * no rule matched at all. */
-int16_t ds_EngRulesApplyRule(void *d, const uint8_t *in, uint8_t *out,
-                             DictManRules *r, int16_t *accent)
-{
-    const int16_t *fromPos = (const int16_t *)r->fromPos;
-    const int16_t *toPos = (const int16_t *)r->toPos;
-    const int16_t *remainPos = (const int16_t *)r->remainPos;
-    const int16_t *accentValue = (const int16_t *)r->accentValue;
-    const int16_t *accentPos = (const int16_t *)r->accentPos;
-    uint8_t  buf[128];
-    uint8_t  tail[80];
-    uint8_t  capture = 0;
-    int16_t  i = 0;
-    int16_t  o = 0;
-    int16_t  tailLen = 0;
-    int16_t  len;
-    int16_t  best = 0;
-    int16_t  carry = 0;
-    int16_t  where = -1;
-    int16_t  lastVowel = -1;
-    int16_t  matched = 0;
-    int16_t  j;
-
-    (void)d;
-    buf[0] = ENG_GUARD;
-    while (in[i] != '#') {
-        buf[i + 1] = in[i];
-        i++;
-        if (i == ENG_MOST)
-            return 0x14;
-    }
-    len = (int16_t)(i + 1);
-    buf[i + 1] = '#';
-    buf[i + 2] = '#';
-
-    i = 0;
-    while (buf[i] != '#') {
-        int16_t rule;
-
-        matched = 0;
-        for (rule = 0; rule < (int16_t)r->count - 1 && !matched; rule++) {
-            int16_t flen = (int16_t)(fromPos[rule + 1] - fromPos[rule]);
-            int16_t saved = i;
-            int16_t tlen;
-            int16_t star = 0;
-            int16_t starAt = -1;
-
-            matched = 1;
-
-            /* An anchored rule matches against the end of the word rather
-               than against where the walk has got to. */
-            if (r->from[fromPos[rule]] == '!' && len > flen)
-                i = (int16_t)(len - flen + 1);
-
-            for (j = 0; j < flen; j++) {
-                uint8_t c = r->from[fromPos[rule] + j];
-
-                if (c == '@') {
-                    uint8_t k = buf[i + j];
-
-                    if (strchr(ENG_CONSONANTS, (int)k) != NULL && k != 0)
-                        capture = k;
-                    else
-                        matched = 0;
-                } else if (c != buf[i + j] && c != '!') {
-                    matched = 0;
-                }
-            }
-            i = saved;
-            if (matched != 1)
-                continue;
-
-            if (r->from[fromPos[rule]] == '!') {
-                /* The word ends here: cut it short and keep the replacement
-                   to be laid down last of all, after everything in front. */
-                len = (int16_t)(len - (flen - 2));
-                buf[len] = '#';
-                buf[len + 1] = '#';
-                tlen = (int16_t)(toPos[rule + 1] - toPos[rule]);
-                for (j = 1; j < tlen; j++)
-                    tail[tailLen++] = r->to[toPos[rule + 1] - j];
-                goto leave;
-            }
-
-            if (i - 1 <= *accent && *accent < i + flen - 1)
-                where = o;
-            i = (int16_t)(i + flen);
-
-            tlen = (int16_t)(toPos[rule + 1] - toPos[rule]);
-            for (j = 0; j < tlen; j++) {
-                uint8_t c = r->to[toPos[rule] + j];
-
-                if (c == '*') {
-                    starAt = (int16_t)(o - 1);
-                    star = 1;
-                } else {
-                    out[o++] = c;
-                }
-            }
-
-            if (accentValue[rule] != 0) {
-                /* No star of its own: the last vowel it wrote will do. */
-                if (starAt == -1)
-                    for (j = 0; j < tlen; j++) {
-                        uint8_t c = out[o - j - 1];
-
-                        if (c == 'a' || c == 'i' || c == 'u' || c == 'e'
-                            || c == 'o') {
-                            starAt = (int16_t)(o - j - 1);
-                            star = 1;
-                        }
-                    }
-
-                if (star == 1 || r->accentPos != NULL) {
-                    int16_t w = accentValue[rule];
-
-                    if (carry > w)
-                        w = carry;
-                    if (w > best || (w == best && w > 8)) {
-                        best = w;
-                        switch (accentPos[rule]) {
-                        case -1: where = lastVowel; carry = 0; break;
-                        case 0:  where = starAt;    carry = 0; break;
-                        case 1:  carry = accentValue[rule]; break;
-                        default: break;
-                        }
-                    }
-                }
-            }
-            if (starAt != -1)
-                lastVowel = starAt;
-
-        leave:
-            /* And what the rule leaves behind, written back over the input so
-               that the next position sees it. */
-            {
-                int16_t rlen = (int16_t)(remainPos[rule + 1]
-                                         - remainPos[rule]);
-
-                i = (int16_t)(i - rlen);
-                for (j = 0; j < rlen; j++) {
-                    uint8_t c = r->remain[remainPos[rule] + j];
-
-                    buf[i + j] = c == '@' ? capture : c;
-                }
-            }
-        }
-        if (matched == 0)
-            return 0x10;
-    }
-
-    for (j = 0; j < tailLen; j++)
-        out[o++] = tail[tailLen - j - 1];
-    out[o++] = '#';
-    out[o++] = '#';
-    *accent = where;
-    return 0;
-}
-
-/* Only unresolved word spellings require the English substitution data.
+/* Resolve ordinary Latin words through the Japanese spelling reader.
  * Short acronyms and strings without a vowel use Japanese letter names. */
 int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
                            int16_t *outLen, int16_t *count)
 {
-    uint8_t lower[ENG_MOST + 2], roman[256];
+    (void)d;
+    uint8_t lower[JP_WORD_LIMIT + 2];
     int n = 0, hasVowel = 0, hasY = 0, internalCapital = 0;
     while (in[n] != '#') {
-        if (n >= ENG_MOST-1) return 20;
+        if (n >= JP_WORD_LIMIT) return 20;
         uint8_t c = in[n];
         if (c >= 'A' && c <= 'Z') {
             if (n) internalCapital = 1;
             c += 'a' - 'A';
         }
+        if (c < 'a' || c > 'z') return 16;
         lower[n++] = c;
         if (jp_roman_vowel(c) >= 0) hasVowel = 1;
         if (c == 'y') hasY = 1;
@@ -1269,10 +1074,7 @@ int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
     if (n <= 1 || (internalCapital && n <= 4) || (!hasVowel && !(hasY && n <= 3)))
         return jp_roman_spell(lower, n, out, outLen, count);
 
-    int16_t stress = -1;
-    int16_t rc = ds_EngRulesApplyRule(d, lower, roman, &dm_EngToRomanRule, &stress);
-    if (rc) return rc;
-    return jp_roman_reading(roman, stress, out, outLen, count);
+    return jp_english_word(lower, n, out, outLen, count);
 }
 
 /* ---- what happens when nothing was found ----------------------------- */
@@ -1423,7 +1225,7 @@ void ds_ProcessRomanAlphabet(void *d, int16_t at, void *e)
     }
 
     /* A regular reading is already in native morae. Only unresolved
-     * candidates still use the remaining English spelling stage. */
+     * candidates still use the general English spelling reader. */
     outLen = (int16_t)jp_latin_morae(word, len, kana, &count);
     rc = 0;
     if (!outLen)

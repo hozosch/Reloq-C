@@ -6,7 +6,9 @@
 int main(void)
 {
     char word[20];
+#ifdef RELEASE_PROBE
     dm_EngRulesInit();
+#endif
     while (scanf("%17s", word) == 1) {
         uint8_t out[256] = {0};
         int16_t n = 0, accent = -1;

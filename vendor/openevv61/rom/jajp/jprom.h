@@ -188,25 +188,6 @@ uint32_t          ucs2len(const uint16_t *s);
 
 /* ---- DictMan --------------------------------------------------------- */
 
-/* One substitution rule as DictMan lays it out: eight tables and a count.
-   The positions and the accent tables are read as sixteen-bit values; what a
-   row of each means is the business of whichever class reads them. */
-typedef struct DictManRules {
-    const uint8_t *from;         /* +0x00 */
-    const uint8_t *to;           /* +0x04 */
-    const uint8_t *remain;       /* +0x08 */
-    const uint8_t *fromPos;      /* +0x0c */
-    const uint8_t *toPos;        /* +0x10 */
-    const uint8_t *remainPos;    /* +0x14 */
-    const uint8_t *accentValue;  /* +0x18 */
-    const uint8_t *accentPos;    /* +0x1c */
-    uint16_t       count;        /* +0x20 */
-} DictManRules;
-
-extern DictManRules dm_EngToRomanRule;
-
-void dm_EngRulesInit(void);
-
 const uint8_t *dm_GetFuncDict(void);
 const uint8_t *dm_GetFuncDictEx(void);
 const uint8_t *dm_GetAccentAt(uint16_t i);
@@ -331,8 +312,6 @@ int16_t ds_SearchFuncWordDict(void *d, const uint8_t *vec, int16_t at,
                               int16_t slot, const uint8_t *dict,
                               int16_t flag);
 int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at);
-int16_t ds_EngRulesApplyRule(void *d, const uint8_t *in, uint8_t *out,
-                             DictManRules *r, int16_t *accent);
 int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
                            int16_t *outLen, int16_t *count);
 void    ds_SetDummySymbol(void *d, int16_t at, void *e);

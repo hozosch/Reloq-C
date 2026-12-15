@@ -43,24 +43,6 @@ extern const uint8_t *const jajp_s_aPhraseDataTable;
 extern const int32_t jajp_s_aPhraseDataTable_n;
 extern const uint8_t *const jajp_s_aNumberDataTable;
 extern const int32_t jajp_s_aNumberDataTable_n;
-extern const uint8_t *const jajp_s_szFromStringOfEng2Roman;
-extern const int32_t jajp_s_szFromStringOfEng2Roman_n;
-extern const uint8_t *const jajp_s_szToStringOfEng2Roman;
-extern const int32_t jajp_s_szToStringOfEng2Roman_n;
-extern const uint8_t *const jajp_s_szRemainStringOfEng2Roman;
-extern const int32_t jajp_s_szRemainStringOfEng2Roman_n;
-extern const uint8_t *const jajp_s_anFromPositionOfEng2Roman;
-extern const int32_t jajp_s_anFromPositionOfEng2Roman_n;
-extern const uint8_t *const jajp_s_anToPositionOfEng2Roman;
-extern const int32_t jajp_s_anToPositionOfEng2Roman_n;
-extern const uint8_t *const jajp_s_anRemainPositionOfEng2Roman;
-extern const int32_t jajp_s_anRemainPositionOfEng2Roman_n;
-extern const uint8_t *const jajp_s_anAccentValueOfEng2Roman;
-extern const int32_t jajp_s_anAccentValueOfEng2Roman_n;
-extern const uint8_t *const jajp_s_anAccentPositionOfEng2Roman;
-extern const int32_t jajp_s_anAccentPositionOfEng2Roman_n;
-extern const uint8_t *const jajp_s_nEng2Roman;
-extern const int32_t jajp_s_nEng2Roman_n;
 
 /* jpnutil.obj */
 extern const uint8_t *const jajp_k_gyo;

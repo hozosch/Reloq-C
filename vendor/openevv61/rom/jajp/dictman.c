@@ -1,23 +1,7 @@
-/* Accessors for retained Japanese grammar, numeric and Latin data.
+/* Accessors for retained Japanese grammar and numeric data.
  * The former Japanese lexical banks and their indexes are no longer used. */
 
 #include "jprom.h"
-
-/* Remaining English spelling rules. */
-DictManRules dm_EngToRomanRule;
-
-void dm_EngRulesInit(void)
-{
-    dm_EngToRomanRule.from = jajp_s_szFromStringOfEng2Roman;
-    dm_EngToRomanRule.to = jajp_s_szToStringOfEng2Roman;
-    dm_EngToRomanRule.remain = jajp_s_szRemainStringOfEng2Roman;
-    dm_EngToRomanRule.fromPos = jajp_s_anFromPositionOfEng2Roman;
-    dm_EngToRomanRule.toPos = jajp_s_anToPositionOfEng2Roman;
-    dm_EngToRomanRule.remainPos = jajp_s_anRemainPositionOfEng2Roman;
-    dm_EngToRomanRule.accentValue = jajp_s_anAccentValueOfEng2Roman;
-    dm_EngToRomanRule.accentPos = jajp_s_anAccentPositionOfEng2Roman;
-    dm_EngToRomanRule.count = 0x3ca;
-}
 
 /* ---- the function-word dictionaries -------------------------------- */
 

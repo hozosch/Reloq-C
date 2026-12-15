@@ -32,6 +32,43 @@ def arrays(source, pattern):
         yield name, struct.pack(f'<{length}{CODE[kind]}', *values)
 
 
+def english_exceptions(reference):
+    """Check retained records against 2.4.2, including both stress fields.
+
+    Only used by the audit. No spelling or pronunciation data are written.
+    """
+    if len(reference) != 61254:
+        raise ValueError('Expected the 2.4.2 English spelling group')
+    base = 0xae90
+
+    def vector(start, count):
+        return struct.unpack_from(f'<{count}h', reference, base + start)
+
+    def segments(start, offsets):
+        points = vector(offsets, 971)
+        return [reference[base+start+a:base+start+b] for a, b in zip(points, points[1:])]
+
+    original = set(zip(segments(0, 6848), segments(3384, 8792), segments(6216, 10736),
+                       vector(12680, 970), vector(14624, 970)))
+    path = Path(__file__).resolve().parents[1] / 'vendor/openevv61/rom/jajp/legacy_english_context.inc'
+    rows = []
+    for line in path.read_bytes().splitlines():
+        if not line.lstrip().startswith(b'{'):
+            continue
+        match = re.fullmatch(rb'    \{"([^"]+)", "([^"]*)", "([^"]*)", (\d+), (-?\d+)\},', line)
+        if not match:
+            raise ValueError('Malformed English exception')
+        key, sounds, resume, weight, previous = match.groups()
+        row = (key, sounds, resume, int(weight), int(previous))
+        if row not in original or not (len(resume) < len(key) <= 8 and
+                                       len(sounds) <= 8 and len(resume) <= 2):
+            raise ValueError('Unexpected English exception or field width')
+        rows.append(struct.pack('<9s9s3sbb', *row))
+    if len(rows) != len(set(rows)):
+        raise ValueError('Repeated English exception')
+    return rows
+
+
 def payloads(provider):
     jp = provider / 'rom/jajp'
     tables = dict(arrays(jp / 'rom_tables_jajp.c', 'dictman_tables'))['dictman_tables']
@@ -47,6 +84,10 @@ def payloads(provider):
             ('roman_to_kana', 0xa1b8, 0xae90),
             ('english_to_roman', 0xae90, 61254)):
         yield group, tables[start:end]
+    # Overlaps the English group semantically. Count the retained
+    # original exceptions separately in the new record layout.
+    for row in english_exceptions(tables):
+        yield 'english_context_records', row
     for name, body in arrays(jp / 'rom_dict_jajp.c', r'jajp_s_sz\w+\d+'):
         key = re.sub(r'\d+$', '', name.removeprefix('jajp_s_sz'))
         yield 'dictionary_' + key, body
@@ -81,7 +122,7 @@ def audit(source, libraries):
         group['bytes'] += len(block)
         for i, image in enumerate(binaries):
             group['hits'][i] += block in image
-    expected = {'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
+    expected = {'english_context_records': 352, 'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
                 'dictionary_Tankan': 389, 'dictionary_TankanKana': 140,
                 'dictionary_SuppD': 1, 'dictionary_SuppI': 1, 'supplement_latin_records': 45,
                 'klatt_tables': 9, 'xml_scanner': 8, 'chinese_strings': 1}

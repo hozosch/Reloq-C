@@ -6,9 +6,12 @@ import random
 import re
 import string
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from audit_issue81_payloads import arrays, english_exceptions
 
 
 def generated():
@@ -25,6 +28,35 @@ def generated():
             ('', 'y', 'w', 'h', 's', 't', 'c', 'z'),
             ('', 's', 'ly', 'ing', 'ation', 'ed', 'er')):
         yield prefix + c + d + v + end
+
+
+def inflections():
+    yield from ('armed', 'player', 'prayerful', 'medically', 'ghe', 'he', 'hello',
+                'Window', 'windows', 'Windows', 'nVDA', 'NVDA', 'WWW', 'WXYZ')
+    for prefix, v, c, ending in product(
+            ('', 'a', 'w', 'end'), 'aeiou', string.ascii_lowercase,
+            ('e', 'ed', 'es', 'ing', 'er', 'or', 'ers', 'le', 'en', 'r', 's', 'ly', 'ally', 'less')):
+        yield prefix + v + c + ending
+    for initial, stem, ending in product(
+            string.ascii_lowercase, ('', 'a', 'e', 'un', 'land', 'play'),
+            ('man', 'men', 'ly', 'ment', 'hood', 'less', 'fully', 'woman', 'ically', 'ness')):
+        yield initial + stem + ending
+    rng = random.Random(81)
+    for length in range(2, 18):
+        for _ in range(2500):
+            yield ''.join(rng.choices(string.ascii_letters, k=length))
+
+
+def check_dependencies(root, library):
+    source = root / 'vendor/openevv61/rom/jajp/rom_tables_jajp.c'
+    reference = dict(arrays(source, 'dictman_tables'))['dictman_tables']
+    rows = english_exceptions(reference)
+    assert len(rows) == 352
+    if library:
+        image = library.read_bytes()
+        assert reference[0xae90:] not in image
+        assert all(row in image for row in rows)
+    print(f'{len(rows)} retained original English contexts accounted for')
 
 
 def build(root, binary, release):
@@ -60,7 +92,9 @@ if __name__ == '__main__':
     parser = ArgumentParser()
     parser.add_argument('--reference', type=Path, required=True)
     parser.add_argument('--cmudict', type=Path, required=True)
+    parser.add_argument('--library', type=Path)
     args = parser.parse_args()
+    check_dependencies(args.reference, args.library)
     words = sorted(set(re.findall(rb'^([a-z]{2,17}) ', args.cmudict.read_bytes(), re.M)))
     assert len(words) == 117432
     with tempfile.TemporaryDirectory() as tmp:
@@ -69,3 +103,4 @@ if __name__ == '__main__':
         build(ROOT, after, False)
         check(before, after, words)
         check(before, after, [s.encode('ascii') for s in generated()])
+        check(before, after, [s.encode('ascii') for s in inflections()])
