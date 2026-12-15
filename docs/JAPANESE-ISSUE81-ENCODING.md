@@ -27,3 +27,18 @@ exclusion. It is not a native-speaker or all-platform sign-off. The general
 Latin words, Japanese dictionary/morphology, pitch and acoustic rules and
 other languages remain outside this replacement; the complete product
 cannot yet be described as freely redistributable.
+
+## Verified release comparison
+
+The [Linux x64 verification run](https://github.com/hozosch/Reloq-C/actions/runs/49556448611)
+passed on the candidate commit `bc31a6fa2e4d7d1ad53d8e6c877332b0dc573058`. All 146,494
+legacy encoding results, 65,536 hiragana conversion byte pairs, 256 ASCII and
+65,536 Unicode width/mark combinations matched their expectations; the
+legacy width and cursor checks also passed. The two exact original encoding
+and hiragana blocks were present once each in the unmodified reference
+library and absent from the candidate. The selected speech suite produced
+zero differences from 2.4.2 across 300 phoneme comparisons, 39 byte-exact PCM
+comparisons and 39 indexed PCM/callback comparisons. All 228 CJK
+declination/exemption and switching checks passed using the release reference.
+These are finite automated tests on Linux x64; no Windows/Android listening or
+device test was performed.
