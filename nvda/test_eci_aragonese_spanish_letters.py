@@ -17,7 +17,7 @@ def main():
     for language, names in (
         (0x130000, {'g':'gue', 'j':'i larga', 'v':'ve baixa',
                     'w':'ve dople', 'x':'xe', 'y':'ye'}),
-        (0x20001, {'v':'ve chica', 'w':'doble u'}),
+        (0x20001, {'v':'uve', 'w':'doble uve'}),
         (0x20000, {'v':'uve', 'w':'doble uve'}),
     ):
         engine = DirectEciEngine(args.library.resolve(), dialect=language,

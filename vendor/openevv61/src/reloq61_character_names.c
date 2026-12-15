@@ -1,5 +1,7 @@
 /* Language-specific letter names within the provider's character rule.
- * Keep its original token boundaries, punctuation and dictionary precedence. */
+ * Keep its original token boundaries, punctuation and dictionary precedence.
+ * Restrict overrides to derived/non-original languages (e.g. Aragonese);
+ * official original Eloquence languages must keep their native letter names. */
 #include <stdint.h>
 #include "delta.h"
 #include "delta_lang.h"
@@ -22,10 +24,6 @@ static const struct letter_name aragonese[] = {
     {29,50,2,{29,2}},                    /* X: xe */
     {30,51,2,{30,2}},                    /* Y: ye */
 };
-static const struct letter_name mexican_spanish[] = {
-    {27,48,8,{27,2,72,12,16,3,12,1}},   /* V: ve chica */
-    {28,49,7,{13,4,11,19,2,72,5}},      /* W: doble u */
-};
 
 int32_t reloq61_character_insert_name(void *state,const delta_token *left,
     const delta_token *right,uint8_t projection,uint8_t length,
@@ -35,7 +33,6 @@ int32_t reloq61_character_insert_name(void *state,const delta_token *left,
     int language=delta_lang_now()->id;
     const struct letter_name *table=NULL;size_t count=0;
     if(language==RELOQ61_ARAGONESE){table=aragonese;count=sizeof aragonese/sizeof *aragonese;}
-    else if(language==0x20001){table=mexican_spanish;count=sizeof mexican_spanish/sizeof *mexican_spanish;}
     if(table&&projection==1&&left&&right) {
         int32_t at=EVV_REF(vmover(d,EVV_AT(int32_t *,left->value),1));
         int32_t end=EVV_REF(vmover(d,EVV_AT(int32_t *,right->value),1));
