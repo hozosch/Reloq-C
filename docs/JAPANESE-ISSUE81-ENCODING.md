@@ -23,7 +23,7 @@ The focused Linux x64 workflow verifies all converter digests, independently
 derived Unicode/width expectations, absence of the removed exact blocks
 with the release as a positive control, phoneme and indexed audio
 comparisons with the actual 2.4.2 source build, and the CJK pitch-decline
-exclusion. It is not a native-speaker or all-platform sign-off. General English word formation, Japanese dictionary and morphology,
+exclusion. It is not a native-speaker or all-platform sign-off. The remaining English exceptions, Japanese dictionary and morphology,
 pitch and acoustic rules and other languages remain in scope for issue 81.
 The current work does not establish free redistribution for the product.
 
@@ -124,7 +124,9 @@ of raw data. Their old lookup code and declarations are now removed.
 The 2.4.2 Linux linker already discarded these arrays. The packed analysis
 array still contained their hash and variant indexes, so those 12,704
 bytes were removed along with the 896-byte reading block. This initially reduced it to 47,654 bytes. Removing the English
-index and romaji conversion data brought it down to 44,126 bytes. The width test compares all surviving ranges against
+index and romaji conversion data brought it down to 44,126 bytes.
+Removing the packed English group leaves 27,560 bytes. The width test
+compares all surviving ranges against
 2.4.2 and checks the removed ranges in the candidate binary.
 
 For a reproducible check of selected remaining payloads, point this command
@@ -157,8 +159,8 @@ handles glides, closed syllables and vowel length, and maps the stressed
 input position to a mora. Automatic spelling uses the shared Japanese letter
 names directly, retaining the longer W and the previous cutoff for long
 clusters. Neither route needs the old 3,288-byte romaji conversion group.
-The first stage for unresolved English words still requires its original
-spelling rules and stress data. This work used the existing source and
+At that point the first stage for unresolved English words still required
+its original spelling rules and stress data. This work used the existing source and
 observed behavior for compatibility. It does not claim clean-room isolation.
 
 The English lookup now searches the sorted page starts, then checks records
@@ -180,7 +182,7 @@ python3 tests/test_japanese_romaji.py --reference release-source --cmudict cmudi
 python3 tools/compare_japanese_latin_lookup.py --reference-source release-source approved.so candidate.so
 ```
 
-### Verification of the new conversion and lookup
+### Verification of the romaji conversion and lookup
 
 The [Linux x64 run](https://github.com/hozosch/Reloq-C/actions/runs/49572073044)
 tested `6ce0654262c581280f080e5012b8316cf91a303f`. The isolated English converter
@@ -204,15 +206,82 @@ padded supplement or supplement index. It still found all 45 original
 Latin supplement records, 105 English pages, the English spelling group,
 function word and number data, and all 22 packed Japanese word banks.
 
-### Remaining work for issue 81
+## Productive English spelling and stress
 
-1. Replace the remaining 16,566-byte English spelling to romaji group,
-   including stress selection. In an earlier diagnostic, forcing the
-   letter fallback in place of both original substitution groups
-   changed 1,008 of 1,038 sampled CMUdict spellings. Suppressing
-   English dictionary lookup alone changed 30. The sample took every 113th
-   key in sorted order before the regular generator was enabled. The purpose
-   was to locate dependencies, not to estimate real speech frequency.
+[The Japanese spelling reader](../vendor/openevv61/rom/jajp/reloq_japanese_english.h)
+at `048b49a953a46de1dd623a91c2a674707993b145` replaces the mutable English
+rule interpreter. It analyzes long vowels with silent e and inflection,
+closed syllables, spelling pairs, consonant doubling, vocalic r and past
+tense forms. Stress is selected alongside the sounds. Spelling fallback,
+the regular CV path and dictionary selection stay separate.
+
+The previous group had 970 slots. The last was an empty end marker.
+Of the 969 nonempty entries, 617 no longer exist as individual table entries.
+This includes 26 uppercase entries bypassed by automatic spelling, duplicate
+and unreachable cases, and groups now handled by common algorithms.
+The old 16,566-byte group and its initialization code are gone.
+
+[The 352 retained exceptions](../vendor/openevv61/rom/jajp/legacy_english_context.inc)
+are original-derived data. They are listed explicitly to make review and
+further removal possible. They consist of 18 detachable suffixes, 66 word
+endings and 268 other contexts. The conversion test checks each record
+against the original spelling, output, continuation and stress fields.
+The binary audit counts these records separately from the packed group.
+A missing packed group alone says nothing about the remaining exceptions.
+Development used the existing source and compatibility comparisons. This
+work makes no claim of clean-room isolation or redistribution clearance.
+
+### Measuring the remaining dependence
+
+Run the following command using CMUdict at the revision pinned in the
+workflow. Only temporary copies are modified. The tool disables each
+group separately, then all three together. It compares converter status,
+morae and accent across 117,432 distinct spellings of length 2–17.
+
+```sh
+python3 tools/measure_japanese_english.py cmudict.dict
+```
+
+| Exceptions disabled | Changed results | Of which only stress changed |
+| --- | ---: | ---: |
+| Detachable suffixes | 2,240 | 378 |
+| Word endings | 6,808 | 1,750 |
+| Other contexts | 32,925 | 1,495 |
+| All three groups | 39,963 | 3,127 |
+
+The effects overlap. Each result compares with the full reader.
+This deliberately bypasses English word lookup and the direct CV path.
+These counts do not estimate how often a listener will hear a difference.
+
+### Verification of English word formation
+
+[Linux x64 verification](https://github.com/hozosch/Reloq-C/actions/runs/49665872310)
+compared the converter against 2.4.2 on 117,432 CMUdict keys, 155,132
+generated cases and 48,854 extra inflection and casing cases. All 321,418
+matched on status and, for successful results, morae and stress. Additional
+local differential probes covered every lowercase four-letter string.
+All four-letter strings matched the preceding reader. The integration
+checks reproduced the expected OW differences against 2.4.2, and all 228
+pitch-decline and switching checks passed.
+
+The downloaded Linux x64 library (SHA-256
+`e03dd59493e66d76c11fbdd704b2e8c07c49bad00cf863ba903bf5cdd8505486`)
+contained all 352 exception records and neither old substitution block.
+The audit still detected 105 English dictionary pages, 45 supplement records
+and 22 packed Japanese word banks. To repeat the direct comparison above,
+use the preceding build at `6ce0654262c581280f080e5012b8316cf91a303f` as
+approved.so. All 9,864 phoneme and 240 audio comparisons matched. An
+additional local sample of 29 words including armed and player matched
+on 87 phoneme comparisons and 174 indexed audio comparisons before の and を
+at three sample rates. No listening test or other platform build was run
+for this change.
+
+## Remaining work for issue 81
+
+1. Replace the remaining English contexts in groups with independently
+   justified rules and data. Prioritize internal and initial spelling
+   patterns, which produced the most differences in the isolation test.
+   Check stress separately even when the sequence of sounds matches.
 2. Replace the 105 English word blocks and the 45 remaining original
    supplement records. In the 2.4.2 path, both hello and he depend on
    dictionary lookup. Keep the final vowel of hello and the accepted
