@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
 #include "dictsearch.h"
 #include "txtanal.h"
 
@@ -70,10 +71,6 @@ static const char *const NOT_ACCENTED[] = {
     NULL
 };
 
-/* Where in the yomi table the letters and digits are, and where the
-   half-width kana are. */
-#define YOMI_ASCII      0x229    /* two bytes each, from 0x21 */
-#define YOMI_HALFKANA   0x2e7    /* two bytes each, from 0xa1 */
 #define YOMI_CHOON      0x224
 #define YOMI_SOKUON     0xfd
 
@@ -137,11 +134,9 @@ int32_t rud_makeKey(RomUserDict *u, uint8_t *in, int32_t n, char *out,
         }
 
         if (ju_IsAlphaNumSym((char)in[i])) {
-            const uint8_t *p = dm_GetYomiDataPtr() + YOMI_ASCII
-                               + (uint8_t)(in[i] - 0x21) * 2;
-
-            out[o++] = (char)p[0];
-            out[o++] = (char)p[1];
+            uint16_t pair = reloq_jp_widen_ascii(in[i]);
+            out[o++] = (char)(pair >> 8);
+            out[o++] = (char)pair;
             continue;
         }
 
@@ -154,10 +149,11 @@ int32_t rud_makeKey(RomUserDict *u, uint8_t *in, int32_t n, char *out,
             ju_DbCpy(&out[o], IDEO_COMMA);
         else if (in[i] == 0xa1)
             ju_DbCpy(&out[o], IDEO_STOP);
-        else
-            ju_DbCpy(&out[o],
-                     (const char *)(dm_GetYomiDataPtr() + YOMI_HALFKANA
-                                    + (uint8_t)(in[i] - 0xa1) * 2));
+        else {
+            uint16_t pair = reloq_jp_widen_halfwidth(in[i], 0);
+            out[o] = (char)(pair >> 8);
+            out[o+1] = (char)pair;
+        }
         o += 2;
     }
 

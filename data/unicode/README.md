@@ -22,3 +22,11 @@ replace the Japanese dictionary, other Japanese tables or language rules.
 old converter's observable results for all non-NUL UCS-2 values in both
 backslash modes, all accepted lead/trail-byte combinations and kana bytes.
 Those digests check compatibility; they are not input to the generator.
+
+The width-normalization helpers also use Unicode compatibility character
+identities described by [Unicode Standard Annex #15](https://www.unicode.org/reports/tr15/),
+with spacing dakuten/handakuten and explicit legacy interface aliases. No
+former width table is an input to the implementation or converter generator.
+The standalone test compares Unicode NFKC results and the separately
+supplied 2.4.2 reference slice. The Japanese analyzer-specific voiced-u
+compatibility case is intentionally separate from standard Unicode VU.

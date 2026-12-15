@@ -1,0 +1,82 @@
+name: Japanese width conversion against 2.4.2
+on:
+  push:
+    branches: ['codex/japanese-width-2.4.2-20261215']
+    paths:
+      - '.github/workflows/japanese-width-release-reference.yml'
+      - 'vendor/openevv61/rom/jajp/**'
+      - 'tests/*japanese_width*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Linux x64 core (${{ matrix.core }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: release
+            ref: e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e
+          - core: parent
+            ref: 113ef91fb1e4c2d3707dfa32c83e6a748d2c1b81
+          - core: candidate
+            ref: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-width-${{ matrix.core }}
+          path: eci/libreloq_eci.so
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    name: Unicode, speech, and release comparison
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e
+          path: release-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-width-release
+          path: build/release
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-width-parent
+          path: build/parent
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-width-candidate
+          path: build/candidate
+      - name: Unicode conversion and removed data
+        run: |
+          python3 -B tests/test_japanese_width_normalization.py --reference-tables release-source/vendor/openevv61/rom/jajp/rom_tables_jajp.c --library build/candidate/libreloq_eci.so
+      - name: Compare with the branch parent and ReLoq 2.4.2
+        run: |
+          python3 -B tests/test_japanese_width_integration.py --release build/release/libreloq_eci.so --parent build/parent/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --report build/width-report.json
+      - name: Check Japanese word behavior and CJK pitch exclusion
+        run: |
+          python3 -B nvda/test_eci_japanese_latin.py --library build/candidate/libreloq_eci.so
+          python3 -B nvda/test_eci_japanese_he.py --library build/candidate/libreloq_eci.so --baseline build/parent/libreloq_eci.so
+          python3 -B nvda/test_eci_declination_cjk.py --library build/candidate/libreloq_eci.so --reference build/parent/libreloq_eci.so
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: japanese-width-comparison
+          path: build/width-report.json
+          if-no-files-found: warn
+          retention-days: 14

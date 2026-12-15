@@ -305,6 +305,39 @@ for a trailing incomplete lead byte and passed with address/undefined-behavior
 sanitizers on the new implementation. This is one small, genuinely removed block;
 it does not replace the Japanese dictionaries or fulfill issue 81 by itself.
 
+## Width normalization and release 2.4.2 regression gate
+
+The new behavioral reference is the published ReLoq 2.4.2 source tag
+(`e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e`). The earlier accepted
+research branch diverged from that tag, so comparisons now distinguish a
+new change from a difference already present in the branch parent. A
+difference from 2.4.2 is not automatically considered acceptable.
+
+The input analyzer, user-dictionary conversion and codeset converter now
+share width normalization based on Unicode character identities and the
+existing independently sourced JIS X 0208 mapping. The old 342-byte
+width/voicing section of the original-derived Yomi data is zeroed in place
+to keep unrelated legacy offsets unchanged. The separate 63-entry
+Shift-JIS halfwidth mapping in `codeconv.c` was removed. Normalization uses
+Unicode's compatibility forms and voicing composition, with documented
+input-interface aliases for the old quote, yen, macron and hyphen choices.
+In the analyzer-specific path, halfwidth voiced u retains the previous
+nonstandard mapping instead of silently changing speech; the codeset
+converter uses standard VU. This compatibility choice is deliberately
+separate from the general Unicode rules.
+
+Local standalone tests passed 256 ASCII values and 65,536 halfwidth/mark
+pairs against Python's Unicode NFKC and Shift-JIS mapping, 95 ASCII, 63
+kana and 126 voiced-analyzer comparisons against the byte slice identical
+to the 2.4.2 source, and 32,256 codeset cursor cases. The original slice
+is used only as a regression oracle, not to supply runtime rules. The
+new focused Linux x64 workflow checks actual builds of the release,
+branch parent and candidate, including mixed Latin/Japanese, particles,
+halfwidth kana, PCM, index callbacks, and pitch-decline exclusion. Its
+results are separate from the local primitive tests. This work still
+uses the legacy reading data for unrelated analysis and does not replace
+the general English-to-romaji rules or establish unrestricted redistribution.
+
 ## Acceptance corpus and audit tools
 
 `tools/compare_japanese_accepted_corpus.py` deterministically samples fixed

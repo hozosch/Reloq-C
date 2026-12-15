@@ -45,16 +45,6 @@ static const char DELIM_WIDE_STOP[]  = "\x81\x44";
 #define KANJI_NUM_AT 0x307
 #define KANJI_NUM_N  0x13
 
-/* Where the reading data holds what a voicing mark does to a kana. Each is a
-   run of five, except the last two, which are one each. */
-#define VOICED_K_AT   0x365   /* ka to ko */
-#define VOICED_S_AT   0x36a   /* sa to so */
-#define VOICED_T_AT   0x36f   /* ta to to */
-#define VOICED_H_AT   0x374   /* ha to ho */
-#define SEMI_H_AT     0x379   /* ha to ho, the half mark */
-#define VOICED_U_AT   0x37e   /* u, which becomes vu */
-#define KANA_PAIRS_AT 0x2e7   /* every half-width kana as two bytes */
-
 /* ---- files ---------------------------------------------------------- */
 
 FILE *ju_ttsOpen(char *name, const char *mode)
@@ -361,34 +351,13 @@ int32_t ju_WriteRomajiStrBuf(uint8_t code, uint8_t *out)
    kana it already was. */
 void ju_ConvertDakuten(char *out, uint8_t kana, uint8_t mark)
 {
-    const uint8_t *yomi;
-
-    out[0] = (char)KATAKANA_LEAD;
-
-    if (mark == 0xde) {
-        yomi = dm_GetYomiDataPtr();
-        if (kana >= 0xb6 && kana <= 0xba)
-            out[1] = (char)yomi[VOICED_K_AT + (kana - 0xb6)];
-        else if (kana >= 0xbb && kana <= 0xbf)
-            out[1] = (char)yomi[VOICED_S_AT + (kana - 0xbb)];
-        else if (kana >= 0xc0 && kana <= 0xc4)
-            out[1] = (char)yomi[VOICED_T_AT + (kana - 0xc0)];
-        else if (kana >= 0xca && kana <= 0xce)
-            out[1] = (char)yomi[VOICED_H_AT + (kana - 0xca)];
-        else if (kana == 0xb3)
-            out[1] = (char)yomi[VOICED_U_AT];
-        else
-            ju_DbCpy(out, (const char *)(yomi + KANA_PAIRS_AT
-                                         + (kana - 0xa1) * 2));
-        return;
-    }
-
-    yomi = dm_GetYomiDataPtr();
-    if (kana >= 0xca && kana <= 0xce)
-        out[1] = (char)yomi[SEMI_H_AT + (kana - 0xca)];
-    else
-        ju_DbCpy(out, (const char *)(yomi + KANA_PAIRS_AT
-                                     + (kana - 0xa1) * 2));
+    /* Preserve the established analyzer-specific voiced-u behavior. The
+     * codeset converter separately uses the standard katakana VU. */
+    uint16_t pair = kana == 0xb3 && mark == 0xde
+        ? reloq_jp_unicode_to_sjis(0x30ee, 0)
+        : reloq_jp_widen_halfwidth(kana, mark == 0xde ? 0xde : 0xdf);
+    out[0] = (char)(pair >> 8);
+    out[1] = (char)pair;
 }
 
 /* ---- hiragana into katakana ---------------------------------------- */
