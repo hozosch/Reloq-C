@@ -28,7 +28,7 @@ Latin words, Japanese dictionary/morphology, pitch and acoustic rules and
 other languages remain outside this replacement; the complete product
 cannot yet be described as freely redistributable.
 
-## Verified release comparison
+## Verified encoding-only release comparison
 
 The [Linux x64 verification run](https://github.com/hozosch/Reloq-C/actions/runs/49556448611)
 passed on the candidate commit `bc31a6fa2e4d7d1ad53d8e6c877332b0dc573058`. All 146,494
@@ -42,3 +42,26 @@ comparisons and 39 indexed PCM/callback comparisons. All 228 CJK
 declination/exemption and switching checks passed using the release reference.
 These are finite automated tests on Linux x64; no Windows/Android listening or
 device test was performed.
+
+## Latin OW in Japanese text
+
+The project reading of Window is ウインドー with accent on the second mora.
+Windows adds ズ. A complete Latin token, including ordinary case and width
+variants, enters the Japanese candidate search through the kana interface.
+Explicit spelling and caller-supplied readings retain their own paths.
+Japanese writing such as ウィンドウズ or おう is outside this rule.
+
+For other English words, [the generator](../tools/generate_japanese_ow.py)
+selects spelling keys from the CMUdict revision credited in [NOTICE](../NOTICE).
+Every listed pronunciation must contain one OW and no AW. The spelling must
+also contain a single ow or ou, with no competing written o for ou. To
+reproduce the list, run `python3 tools/generate_japanese_ow.py cmudict.dict --check`
+against the pinned source. The build uses the checked-in keys offline.
+
+For an eligible English candidate, the rule replaces one separate u after
+an o mora with a vowel length mark. There must be a unique such pair.
+The native Japanese planner still assigns the phrase accent. Thus hello
+retains its long final o, now and how keep their a + u, and the change does
+not apply to arbitrary Latin strings or ambiguous readings. Existing English
+lookup and conversion rules still supply the base readings outside the
+Window family. This work does not replace those dependencies or close #81.

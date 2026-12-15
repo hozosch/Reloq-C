@@ -103,45 +103,7 @@ def main():
                 # The native planner suppresses a final accent on a long vowel
                 # at phrase end. Before particles the length retains its accent.
                 if not suffix and expected != old:
-                    expected, count = re.subn(r'\.1([^.\]]*O)\]
-                if old == new:
-                    valid = word not in required and expected == old
-                    check('ow' + suffix, [text, old, new], valid)
-                else:
-                    check('ow' + suffix, [text, old, new], new == expected, True)
-
-        for rate in (1, 3, 6):
-            for core in cores:
-                core.set_parameter(SAMPLE_RATE, rate)
-            for text in AUDIO:
-                for indexed in (False, True):
-                    def sample(core, value):
-                        parts = [EciIndex(1), value, EciIndex(2)] if indexed else [value]
-                        return render(core, parts)
-
-                    old, new = [sample(core, text) for core in cores]
-                    if is_window(text):
-                        other = text.lower() if text != text.lower() else text.capitalize()
-                        valid = new[0] != old[0] and new == sample(candidate, other)
-                    else:
-                        valid = new == old
-                    if indexed:
-                        valid = valid and [i for i, _ in new[1]] == [1, 2]
-                    check('indexed_pcm' if indexed else 'pcm', [rate, text],
-                          valid and bool(new[0]), old != new)
-    finally:
-        for core in cores:
-            core.close()
-    output = json.dumps(report, ensure_ascii=False, indent=2) + '\n'
-    args.report.write_text(output, encoding='utf8')
-    print(output, end='')
-    if report['failures']:
-        raise SystemExit('Unexpected Japanese pronunciation or audio changes')
-
-
-if __name__ == '__main__':
-    main()
-, r'.0\1]', expected)
+                    expected, count = re.subn(r'\.1([^.\]]*O)\]$', r'.0\1]', expected)
                     if count:
                         check('final_long_o_accent', word, new == expected, old != new)
                 if old == new:
