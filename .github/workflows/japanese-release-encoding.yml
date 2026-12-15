@@ -6,6 +6,7 @@ on:
       - '.github/workflows/japanese-release-encoding.yml'
       - 'vendor/openevv61/rom/jajp/**'
       - 'tests/**japanese**'
+      - 'tools/generate_japanese_ow.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -71,9 +72,13 @@ jobs:
             python3 -B "$script" build/release/libreloq_eci.so --expect-present
             python3 -B "$script" build/candidate/libreloq_eci.so
           done
+      - name: Reproduce English OW keys
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict -o build/cmudict.dict
+          python3 -B tools/generate_japanese_ow.py build/cmudict.dict --check
       - name: Strict phoneme, PCM and index comparison
         run: |
-          python3 -B tests/test_japanese_width_integration.py --release build/release/libreloq_eci.so --parent build/release/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --report build/width-report.json
+          python3 -B tests/test_japanese_width_integration.py --release build/release/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --report build/width-report.json
       - name: Pitch-decline exemption
         run: python3 -B nvda/test_eci_declination_cjk.py --library build/candidate/libreloq_eci.so --reference build/release/libreloq_eci.so
       - uses: actions/upload-artifact@v7

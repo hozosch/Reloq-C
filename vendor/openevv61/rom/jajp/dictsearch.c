@@ -45,6 +45,8 @@
 
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
+#include "reloq_english_ow.inc"
 #include "dictsearch.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
@@ -1590,6 +1592,102 @@ int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
     return written;
 }
 
+/* Adapt only a separate, unstressed U after an O mora in a confirmed
+ * English OW reading. Long O still occupies two morae. The same number
+ * of positions keeps source indices and the existing accent in place. */
+static void jp_english_ow_length(const uint8_t *input, int16_t at, int16_t length,
+                                 uint8_t *kana, int16_t n, int16_t accent)
+{
+    char word[18];
+    int target = -1;
+    if (length < 2 || length > 17 || at < 0 || at + length > IC_COUNT_AT(input))
+        return;
+    for (int i = 1; i < n; ++i) {
+        /* The native mora format has five vowel columns a,i,u,e,o.
+         * Row 31 encodes a bare vowel and row 30 marks its length. */
+        if (kana[i] == 31*8+2 && kana[i-1] % 8 == 4 && kana[i-1] / 8 != 30) {
+            if (target >= 0) return;
+            target = i;
+        }
+    }
+    if (target < 0 || accent == target + 1) return;
+    for (int i = 0; i < length; ++i) {
+        const unsigned char *p = (const unsigned char *)IC_CHAR(input, at+i);
+        uint16_t cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+        if (cp >= 0xff21 && cp <= 0xff3a) word[i] = (char)('a' + cp - 0xff21);
+        else if (cp >= 0xff41 && cp <= 0xff5a) word[i] = (char)('a' + cp - 0xff41);
+        else return;
+    }
+    word[length] = 0;
+    size_t lo = 0, hi = sizeof jp_english_ow / sizeof *jp_english_ow;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        int cmp = strcmp(word, jp_english_ow[mid]);
+        if (cmp == 0) {
+            kana[target] = 30*8+4;
+            return;
+        }
+        if (cmp < 0) hi = mid;
+        else lo = mid + 1;
+    }
+}
+
+/* Read a complete window stem with optional s from the original source
+ * span. Check width and case without altering neighboring Japanese text.
+ * Caller-supplied readings and spelling retain their existing priority. */
+static int jp_window_span(void *d, int16_t at)
+{
+    static const char name[] = "windows";
+    uint8_t *in = DS_INPUT(d);
+    int end = IC_COUNT_AT(in);
+    if (at < 0 || at + 6 > end || DS_L(d, DS_USERDICT_MODE) != 0 ||
+        (at > 0 && IC_KIND_AT(in, at-1) == KIND_LATIN)) return 0;
+    for (int i = 0; i < 7; ++i) {
+        if (at+i >= end || (IC_KIND_AT(in, at+i) != KIND_LATIN &&
+                           IC_KIND_AT(in, at+i) != KIND_ENGWORD))
+            return i == 6 ? 6 : 0;
+        const unsigned char *p = (const unsigned char *)IC_CHAR(in, at+i);
+        uint16_t cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+        if (cp >= 0xff21 && cp <= 0xff3a) cp += 0x20;
+        if (cp != (uint16_t)(0xfee0 + name[i])) return 0;
+        if (IC_KIND_AT(in, at+i) == KIND_ENGWORD) return i >= 5 ? i+1 : 0;
+    }
+    if (at+7 < end && (IC_KIND_AT(in, at+7) == KIND_LATIN ||
+                       IC_KIND_AT(in, at+7) == KIND_ENGWORD)) return 0;
+    return 7;
+}
+
+/* Project reading of ウインドー with optional ズ, accent on イ.
+ * Use the ordinary Japanese kana interface to retain native phrase joins. */
+static int jp_window_reading(void *d, uint8_t *entry, int16_t at, int length)
+{
+    static const uint16_t syllables[] = {0x30a6,0x30a4,0x30f3,0x30c9,0x30fc,0x30ba};
+    uint8_t *in = DS_INPUT(d);
+    int mark = IC_KIND_AT(in, at + length - 1) == KIND_ENGWORD;
+    char kana[14] = {0};
+    uint8_t reading[28];
+    for (int i = 0; i < length-1; ++i) {
+        uint16_t pair = reloq_jp_unicode_to_sjis(syllables[i], 0);
+        kana[2*i] = (char)(pair >> 8);
+        kana[2*i+1] = (char)pair;
+    }
+    uint8_t n = rud_transKatakana2Yomi(ds_getPtrOfUserDict(d), kana, reading);
+    if (!n || n > KANA_INLINE) return 0;
+    DE_W(entry, DE_ACCENT) = 2;
+    DE_B(entry, DE_CHARS) = (uint8_t)length;
+    DE_B(entry, DE_KANALEN) = n;
+    DE_B(entry, DE_HIRAGANA) = 0;
+    DE_B(entry, DE_POS) = mark ? 0x0e : 0;
+    DE_B(entry, DE_ATTR) = 0x18;
+    DE_B(entry, DE_ATTR2) = 0;
+    memcpy(entry + DE_KANA, reading, n);
+    DE_W(entry, DE_AT) = at;
+    DE_L(entry, DE_MARK) = IC_MARK_AT(in, at);
+    DE_W(entry, DE_OFFSET) = IC_OFFSET_AT(in, at);
+    DE_L(entry, DE_COST) = 9;
+    return 1;
+}
+
 /* Every word of the English dictionary that the romaji in `roman' spells.
  *
  * The mark argument is what says the word ran up to a character of the kind
@@ -1667,8 +1765,13 @@ int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
             if (n == want
                 && (!incontext || DS_CONTEXT(d)[SN_CHARS] == p[UH_CHARS])
                 && ds_WriteUserData(d, p, slot, at) == 1) {
+                uint8_t *entry = DS_ENTRY_AT(d, slot);
+                int16_t size = DE_B(entry, DE_KANALEN);
+                if (!incontext && size <= KANA_INLINE)
+                    jp_english_ow_length(DS_INPUT(d), at, want, entry + DE_KANA,
+                                         size, DE_W(entry, DE_ACCENT));
                 if (mark)
-                    DE_B(DS_ENTRY_AT(d, slot), DE_POS) = 0xe;
+                    DE_B(entry, DE_POS) = 0xe;
                 written++;
                 slot++;
             }
@@ -2820,6 +2923,8 @@ void ds_ProcessRomanAlphabet(void *d, int16_t at, void *e)
         return;
     }
 
+    if (!DS_INCONTEXT(d))
+        jp_english_ow_length(in, at, len, kana, outLen, count);
     DE_B(e, DE_KANALEN) = (uint8_t)outLen;
     if (DE_B(e, DE_KANALEN) > 9)
         ds_SetLongWord(d, (int16_t)DE_B(e, DE_KANALEN), e, kana);
@@ -3668,6 +3773,7 @@ int16_t ds_Do(void *d)
             || ju_DbCmp(IC_CHAR(in, at), want))
             continue;
 
+        int window_added = 0;
         dummy = 0;
         if (at == 0)
             n = ds_SetDummyWord(d, slot, 0);
@@ -3686,6 +3792,10 @@ int16_t ds_Do(void *d)
 
             udict = ds_getPtrOfUserDict(d);
             kind = IC_KIND_AT(in, at);
+            int window_length = 0;
+            if ((kind == KIND_LATIN || kind == KIND_ENGWORD) &&
+                *(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
+                window_length = jp_window_span(d, at);
             if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0
                 || (kind != KIND_LATIN && kind != KIND_ENGWORD)) {
                 if (udict->dict != NULL) {
@@ -3695,7 +3805,7 @@ int16_t ds_Do(void *d)
                         return rc;
                     n = (int16_t)(n + rc);
                 }
-                if (dm_paUserDict != NULL &&
+                if (!window_length && dm_paUserDict != NULL &&
                     (kind==KIND_LATIN||kind==KIND_ENGWORD))
                     n = (int16_t)(n + ds_LookupUserDict(d, dm_paUserDict,
                                                         IC_CHAR(in, at),
@@ -3711,7 +3821,11 @@ int16_t ds_Do(void *d)
                                                         at));
             if(kind!=KIND_LATIN&&kind!=KIND_ENGWORD)
                 n=(int16_t)(n+japanese_word_candidates(d,(int16_t)(slot+n),at));
-            if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
+            if (window_length && slot + n < DS_ENTRY_N &&
+                jp_window_reading(d, DS_ENTRY_AT(d, slot+n), at, window_length)) {
+                window_added = 1;
+                ++n;
+            } else if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
                 n = (int16_t)(n
                               + ds_LookupEngWordDictFromText(d,
                                                     (int16_t)(slot + n), at));
@@ -3804,7 +3918,8 @@ int16_t ds_Do(void *d)
             return n;
         }
 
-        if (DS_L(d, DS_USERDICT_MODE) == 0)
+        /* Avoid submitting a competing substitution for the same word. */
+        if (!window_added && DS_L(d, DS_USERDICT_MODE) == 0)
             n = ds_HandleError(d, at, n, slot, want);
 
         DS_W(d, DS_COUNT) = (int16_t)(slot + n);

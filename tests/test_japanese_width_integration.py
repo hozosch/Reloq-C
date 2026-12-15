@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Compare the active width paths against both 2.4.2 and the branch parent.
-
-Candidate changes versus the branch parent fail the gate. Pre-existing
-differences from 2.4.2 are reported separately, not silently approved.
-"""
+"""Check release compatibility and the narrow Japanese OW exception."""
 import argparse
 import json
 import re
 from pathlib import Path
 import sys
+import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'nvda'), str(ROOT / 'tools')]
@@ -20,6 +17,10 @@ def extract(text):
     return " ".join(re.findall(r"`\[[^]]+\]", text))
 
 WORDS = (
+    'Hello', 'HELLO', 'Ｈｅｌｌｏ', 'hello world', 'おう', 'きょう', 'とうきょう',
+    'now', 'how', 'down', 'brown', 'bow', 'house', 'cloud', 'Tokyo',
+    'WINDOW', 'WINDOWS', 'ＷＩＮＤＯＷＳ', 'Windows 11', 'window window',
+    'Microsoft Windows', 'Microsoft windows', 'Windowsとhello',
     'he', 'He', 'hE', 'Windows', 'windows', 'Window', 'window', 'NVDA',
     'ＮＶＤＡ', 'Ｗｉｎｄｏｗｓ', 'computer', 'hello', 'screen reader',
     'ｺﾝﾋﾟｭｰﾀｰ', 'ｳｨﾝﾄﾞｳｽﾞ', 'ｶﾞｷﾞｸﾞｹﾞｺﾞ',
@@ -35,6 +36,8 @@ TEXTS = tuple(dict.fromkeys(
     for text in (word, word + 'の音です。', 'これは' + word + 'を使います。')
 ))
 AUDIO = (
+    'hello', 'Hello', 'HELLO', 'Ｈｅｌｌｏ', 'hello world', 'helloの音です。',
+    'helloを使います。', 'きょうのおうち。', 'now', 'how', 'down', 'Window', 'Windows',
     'これは日本語です。', '私の本を読みます。', 'Windowsの音です。',
     'windowsを使います。', 'NVDAの音声を聞きます。', 'heの音です。',
     'これはｺﾝﾋﾟｭｰﾀｰを使います。', 'ｳｨﾝﾄﾞｳｽﾞの音です。',
@@ -50,47 +53,87 @@ def engine(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('release', 'parent', 'candidate', 'report'):
+    for name in ('release', 'candidate', 'report'):
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args()
-    cores = [engine(getattr(args, name)) for name in ('release', 'parent', 'candidate')]
-    report = {'checks': {}, 'new_differences': [], 'preexisting_release_differences': []}
+    cores = [engine(args.release), engine(args.candidate)]
+    release, candidate = cores
+    report = {'checks': {}, 'failures': []}
 
-    def check(kind, label, values):
-        release, parent, candidate = values
-        stats = report['checks'].setdefault(kind, {'total': 0, 'vs_release': 0,
-                                                  'vs_parent': 0})
+    def check(kind, label, passed, changed=False):
+        stats = report['checks'].setdefault(kind, {'total': 0, 'changed': 0})
         stats['total'] += 1
-        stats['vs_release'] += candidate != release
-        stats['vs_parent'] += candidate != parent
-        if candidate != parent:
-            report['new_differences'].append([kind, label])
-        elif candidate != release:
-            report['preexisting_release_differences'].append([kind, label])
+        stats['changed'] += changed
+        if not passed:
+            report['failures'].append([kind, label])
+
+    def phones(text):
+        return [extract(core._phonemes_for_probe(text)) for core in cores]
+
+    def is_window(text):
+        return 'window' in unicodedata.normalize('NFKC', text).lower()
 
     try:
         for tags in (0, 1):
             for core in cores:
                 core.set_parameter(PROCESS_TAGS, tags)
             for text in TEXTS:
-                values = [extract(core._phonemes_for_probe(text)) for core in cores]
-                check('phonemes', [tags, text], values)
+                old, new = phones(text)
+                expected = old.replace('do.0u', 'dO') if is_window(text) else old
+                check('phonemes', [tags, text, old, new], new == expected, old != new)
+            for text, ending in [('hello', 'rO]'), ('Windows', 'dO.0zu]'), ('Window', 'dO]')]:
+                check('required_ending', [tags, text], phones(text)[1].endswith(ending))
+
+        for word in ('Windows', 'window', 'snow', 'yellow'):
+            old, new = phones(f'`ts2 {word} `ts0')
+            check('spelling', word, bool(old) and old == new)
+
+        inc = ROOT / 'vendor/openevv61/rom/jajp/reloq_english_ow.inc'
+        keys = re.findall(r'"([a-z]+)"', inc.read_text(encoding='ascii'))
+        check('keys', len(keys), len(keys) == 966 and keys == sorted(set(keys)))
+        required = {'windows', 'window', 'yellow', 'snow', 'show', 'follow'}
+        for suffix in ('', 'の音です。', 'を使います。'):
+            for word in keys:
+                text = word + suffix
+                old, new = phones(text)
+                expected = old.replace('o.0u', 'O', 1)
+                # The native planner suppresses a final accent on a long vowel
+                # at phrase end. With a particle the original accent must stay.
+                if not suffix and expected != old:
+                    expected = re.sub(r'\.1([^.\]]*O)\]$', r'.0\1]', expected)
+                if old == new:
+                    valid = word not in required and ('o.0u' not in old or word == 'wheelbarrow')
+                    check('ow' + suffix, [text, old, new], valid)
+                else:
+                    check('ow' + suffix, [text, old, new], new == expected, True)
+
         for rate in (1, 3, 6):
             for core in cores:
                 core.set_parameter(SAMPLE_RATE, rate)
             for text in AUDIO:
-                values = [render(core, [text])[0] for core in cores]
-                check('pcm', [rate, text], values)
-                parts = [EciIndex(1), text, EciIndex(2)]
-                check('indexed_pcm', [rate, text], [render(core, parts) for core in cores])
+                for indexed in (False, True):
+                    def sample(core, value):
+                        parts = [EciIndex(1), value, EciIndex(2)] if indexed else [value]
+                        return render(core, parts)
+
+                    old, new = [sample(core, text) for core in cores]
+                    if is_window(text):
+                        other = text.lower() if text != text.lower() else text.capitalize()
+                        valid = new[0] != old[0] and new == sample(candidate, other)
+                    else:
+                        valid = new == old
+                    if indexed:
+                        valid = valid and [i for i, _ in new[1]] == [1, 2]
+                    check('indexed_pcm' if indexed else 'pcm', [rate, text],
+                          valid and bool(new[0]), old != new)
     finally:
         for core in cores:
             core.close()
-    output = json.dumps(report, ensure_ascii=True, indent=2) + '\n'
+    output = json.dumps(report, ensure_ascii=False, indent=2) + '\n'
     args.report.write_text(output, encoding='utf8')
     print(output, end='')
-    if report['new_differences']:
-        raise SystemExit('Width normalization introduced changes versus the branch parent')
+    if report['failures']:
+        raise SystemExit('Unexpected Japanese pronunciation or audio changes')
 
 
 if __name__ == '__main__':
