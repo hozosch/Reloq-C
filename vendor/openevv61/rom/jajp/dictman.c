@@ -1,6 +1,6 @@
 /* Where the romanizer's tables are, and nothing more.
  *
- * Twenty-six accessors over the tables lifted out of IBM's own dictman.obj by
+ * Accessors over the tables lifted out of IBM's own dictman.obj by
  * tools/rom/tables.py: the hashes that index four dictionaries, the
  * penalty and phrase vectors the path search scores with, the number and
  * reading tables, the variant-kanji tables, and the two substitution tables
@@ -113,11 +113,6 @@ const uint8_t *dm_GetTGAt(uint8_t row)
 }
 
 /* ---- readings, phrases and numbers --------------------------------- */
-
-const uint8_t *dm_GetYomiDataPtr(void)
-{
-    return jajp_s_aYomiDataTable;
-}
 
 const uint8_t *dm_GetPhraseDataPtr(void)
 {

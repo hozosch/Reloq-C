@@ -232,7 +232,6 @@ uint8_t        dm_GetPhrVectorAt(uint16_t i);
 uint8_t        dm_GetPenaltyAt(uint16_t i);
 uint8_t        dm_GetTGAt2(uint8_t row, uint8_t col);
 const uint8_t *dm_GetTGAt(uint8_t row);
-const uint8_t *dm_GetYomiDataPtr(void);
 const uint8_t *dm_GetPhraseDataPtr(void);
 const uint8_t *dm_GetNumberDataPtr(void);
 uint8_t        dm_GetNumMDAt(uint16_t i);
@@ -480,8 +479,7 @@ int32_t     an_Flush(Annotation *a, int32_t escape, DynaBuf *out,
    the layout is IBM's because Translation keeps it as opaque bytes and
    writeData reads it back field by field.
  *
- * The reading may overrun into the two bytes after it -- see
- * rud_transKatakana2Yomi -- so nothing may be put between `kana' and `attr'. */
+ * kanaLen bounds the reading. The next byte stores the accent. */
 typedef struct UserDictData {
     uint8_t chars;      /* +0x00, characters of written form */
     uint8_t kanaLen;    /* +0x01, yomi codes in the reading */

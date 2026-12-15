@@ -31,7 +31,7 @@
  * in the sentence, copies the run of text that starts there into a buffer, and
  * asks GenerateKanaString to turn it into readings. That walk goes character by
  * character: katakana and hiragana it spells out itself, through the two
- * Process methods and the yomi table; a kanji it looks up in the kana
+ * Process methods and the mora encoder; a kanji it looks up in the kana
  * dictionary, which may answer with several readings at once, and every
  * reading already being built is duplicated so that each can carry each
  * answer. What comes out is up to thirty candidate readings for the same run of
@@ -47,6 +47,7 @@
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
 #include "reloq_english_ow.inc"
+#include "reloq_japanese_mora.h"
 #include "dictsearch.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
@@ -104,29 +105,6 @@ static const char CASE_MARKER[] = "\x82\xf0";
    the walk over letters has to name it rather than test a class. */
 static const char ENG_ROMAN_MARK[] = "\xfa\x56";
 
-/* The small kana, which are the ones that do not stand alone: a small vowel or
-   a small ya, yu or yo joins the sound in front of it, and a small tsu doubles
-   the consonant after it. Their order is the whole of the interface -- the code
-   that reads an index out of this table then tests it against a number -- so it
-   is IBM's order and not a tidier one.
- *
- * Nought to nine are hiragana and ten to eighteen katakana, and the katakana
- * half is one short because the long-vowel bar at index eight belongs to
- * neither script and is not repeated. That off-by-one is visible in
- * ConvertYoonDict, which folds a katakana index onto a hiragana one by taking
- * ten off it: the small katakana tsu at eighteen lands on the bar rather than
- * on the small hiragana tsu. Faithful, and left alone. */
-static const char *const YOON[] = {
-    "\x82\x9f", "\x82\xa1", "\x82\xa3", "\x82\xa5", "\x82\xa7",  /* small aiueo */
-    "\x82\xe1", "\x82\xe3", "\x82\xe5",                          /* ya yu yo */
-    "\x81\x5b",                                                  /* the bar */
-    "\x82\xc1",                                                  /* small tsu */
-    "\x83\x40", "\x83\x42", "\x83\x44", "\x83\x46", "\x83\x48",
-    "\x83\x83", "\x83\x85", "\x83\x87",
-    "\x83\x62",
-    NULL
-};
-
 /* How many characters one lookup may take. */
 #define TEXT_MOST       5
 
@@ -139,18 +117,13 @@ static const char *const YOON[] = {
 #define HIRAGANA_BASE   0x9f
 #define KATAKANA_BASE   0x40
 
-/* Where the yomi table keeps the doubled vowels the long-vowel bar becomes,
-   and where it keeps the name of each Roman letter, six bytes to a row. */
-#define YOMI_CHOON      0x224
-#define YOMI_LETTER     0x58
-
 /* The code that stands for a doubled consonant, which is what a small tsu
    becomes when there is nothing for it to double. */
 #define YOMI_SOKUON     0xfd
 
 /* A Japanese word is found by its written characters. Each level contains
    sorted character records and the next level's bounded range. Reading data
-   is immutable; Latin words keep the independent English-to-kana rules. */
+   is immutable; Latin analysis still includes legacy dictionaries and rules. */
 static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span)
 {
@@ -240,13 +213,9 @@ int32_t ds_IsOnin(uint8_t code)
 /* Which small kana this is, or minus one for anything else. */
 int16_t ds_GetYoonIndex(void *d, char *s)
 {
-    int16_t i;
-
     (void)d;
-    for (i = 0; YOON[i] != NULL; i++)
-        if (ju_DbCmp(s, YOON[i]))
-            return i;
-    return -1;
+    if (!s || !s[0]) return -1;
+    return jp_small_kana(reloq_jp_sjis_pair_to_unicode((uint8_t)s[0], (uint8_t)s[1]));
 }
 
 /* Put a reading too long for the entry into the owner's store.
@@ -399,59 +368,17 @@ int32_t ds_GetTextBuf(void *d, int16_t from)
 
 /* ---- spelling a kana out --------------------------------------------- */
 
-/* A kana followed by a small one, as one sound.
- *
- * The pair is looked up in the yomi table, whose rows are the kana that can
- * take a small one after them and whose columns are the small kana; `base' is
- * the first kana's yomi index and picks the row. A katakana index is folded
- * onto its hiragana twin by taking ten off it. Answers minus one where there
- * is no such row, which means the caller has to spell the two out separately.
- *
- * Two rows are worth noticing. 0x05 answers only when the flag is set, which
- * is how the caller says that what came before makes the combination possible;
- * and 0x21 reads the same row as 0x17, which is IBM's own arithmetic and not a
- * copying mistake here. */
+/* Shared with user dictionary kana and Japanese letter names. */
 int16_t ds_ConvertYoonDict(void *d, int16_t base, int16_t yoon, uint8_t flag)
 {
-    const uint8_t *yomi = dm_GetYomiDataPtr();
-    int32_t        row;
-
     (void)d;
-    if (yoon >= 10)
-        yoon = (int16_t)(uint8_t)(yoon - 10);
-
-    switch (base) {
-    case 0x05: row = flag == 1 ? 0x214 : -1; break;
-    case 0x0c: row = 0x0f4; break;
-    case 0x0d: row = 0x104; break;
-    case 0x16: row = 0x114; break;
-    case 0x17: row = 0x124; break;
-    case 0x20: row = 0x134; break;
-    case 0x21: row = 0x124; break;
-    case 0x23: row = 0x144; break;
-    case 0x25: row = 0x154; break;
-    case 0x26: row = 0x164; break;
-    case 0x27: row = 0x174; break;
-    case 0x28: row = 0x184; break;
-    case 0x2a: row = 0x194; break;
-    case 0x31: row = 0x1a4; break;
-    case 0x32: row = 0x1b4; break;
-    case 0x33: row = 0x1c4; break;
-    case 0x34: row = 0x1d4; break;
-    case 0x3e: row = 0x1e4; break;
-    case 0x4a: row = 0x1f4; break;
-    case 0x54: row = 0x204; break;
-    default:   row = -1; break;
-    }
-    if (row < 0)
-        return -1;
-    return *(const int16_t *)(yomi + row + yoon * 2);
+    return jp_join_mora(base, yoon, flag == 1);
 }
 
 /* Spell a run of hiragana out as one candidate.
  *
  * One character, and whatever joins it: a small kana after it makes one sound
- * if the table has that pair and two sounds if it has not, a small tsu becomes
+ * if the kana can join and two sounds if it has not, a small tsu becomes
  * the doubling code unless a kana follows it, in which case it is spelt out as
  * itself, and a long-vowel bar after any of that doubles the vowel just
  * written. The entry
@@ -489,12 +416,12 @@ void ds_ProcessHiragana(void *d, int16_t at, void *e)
         int16_t v = ds_ConvertYoonDict(d, (int16_t)c, y1, 0);
 
         if (v < 0) {
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
             i++;
             c = (uint8_t)((int8_t)IC_CHAR(in, i)[1] - HIRAGANA_BASE);
             if ((uint8_t)IC_CHAR(in, i)[1] >= 0xde)
                 c++;
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
         } else {
             buf[n++] = (uint8_t)v;
             i++;
@@ -502,11 +429,11 @@ void ds_ProcessHiragana(void *d, int16_t at, void *e)
     } else if (y0 == 9) {
         if (y1 < 0 && (IC_KIND_AT(in, i + 1) == KIND_KATAKANA
                        || IC_KIND_AT(in, i + 1) == KIND_HIRAGANA))
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
         else
             buf[n++] = YOMI_SOKUON;
     } else {
-        buf[n++] = dm_GetYomiDataPtr()[c];
+        buf[n++] = jp_plain_mora(c);
     }
 
     y1 = ds_GetYoonIndex(d, IC_CHAR(in, i + 1));
@@ -515,7 +442,7 @@ void ds_ProcessHiragana(void *d, int16_t at, void *e)
 
         if (col > 4)
             col = 0;
-        buf[n++] = dm_GetYomiDataPtr()[YOMI_CHOON + col];
+        buf[n++] = jp_length(col);
         i++;
     }
     i++;
@@ -605,10 +532,10 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
             int16_t v = ds_ConvertYoonDict(d, (int16_t)c, y1, flag);
 
             if (v < 0) {
-                buf[n++] = dm_GetYomiDataPtr()[c];
+                buf[n++] = jp_plain_mora(c);
                 i++;
                 c = (uint8_t)((int8_t)IC_CHAR(in, i)[1] - KATAKANA_BASE);
-                buf[n++] = dm_GetYomiDataPtr()[c];
+                buf[n++] = jp_plain_mora(c);
             } else {
                 buf[n++] = (uint8_t)v;
                 i++;
@@ -616,11 +543,11 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
         } else if (y0 == 0x12) {
             if (y1 < 0 && (IC_KIND_AT(in, i + 1) == KIND_KATAKANA
                            || IC_KIND_AT(in, i + 1) == KIND_HIRAGANA))
-                buf[n++] = dm_GetYomiDataPtr()[c];
+                buf[n++] = jp_plain_mora(c);
             else
                 buf[n++] = YOMI_SOKUON;
         } else {
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
         }
 
         y1 = ds_GetYoonIndex(d, IC_CHAR(in, i + 1));
@@ -629,7 +556,7 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
 
             if (col > 4)
                 col = 0;
-            buf[n++] = dm_GetYomiDataPtr()[YOMI_CHOON + col];
+            buf[n++] = jp_length(col);
             i++;
         }
     }
@@ -1605,7 +1532,8 @@ static void jp_english_ow_length(const uint8_t *input, int16_t at, int16_t lengt
     for (int i = 1; i < n; ++i) {
         /* The native mora format has five vowel columns a,i,u,e,o.
          * Row 31 encodes a bare vowel and row 30 marks its length. */
-        if (kana[i] == 31*8+2 && kana[i-1] % 8 == 4 && kana[i-1] / 8 != 30) {
+        if (kana[i] == jp_mora(JP_VOWEL, JP_U) &&
+            kana[i-1] % 8 == JP_O && kana[i-1] / 8 != JP_LONG) {
             if (target >= 0) return;
             target = i;
         }
@@ -1624,7 +1552,7 @@ static void jp_english_ow_length(const uint8_t *input, int16_t at, int16_t lengt
         size_t mid = lo + (hi - lo) / 2;
         int cmp = strcmp(word, jp_english_ow[mid]);
         if (cmp == 0) {
-            kana[target] = 30*8+4;
+            kana[target] = jp_length(JP_O);
             return;
         }
         if (cmp < 0) hi = mid;
@@ -2809,25 +2737,14 @@ void ds_SetDummySymbol(void *d, int16_t at, void *e)
     DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
 }
 
-/* A single letter as its own name -- ay, bee, see -- which is what an English
-   word gets when the rules refuse it. The yomi table carries the name of each
-   letter, six bytes to a row: how long it is and then the codes. */
+/* A named letter is a normal Japanese reading with its own source span. */
 void ds_SetDummyRomanAlphabet(void *d, int16_t at, void *e)
 {
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *yomi;
-    uint8_t        c;
-    int16_t        n;
-    int16_t        i;
-
-    c = (uint8_t)((int8_t)IC_CHAR(in, at)[1] - 0x60);
-    if (c > 0x19)
-        c = (uint8_t)(c - 0x21);
-
-    yomi = dm_GetYomiDataPtr();
-    n = (int16_t)(uint8_t)yomi[YOMI_LETTER + c * 6];
-    for (i = 1; i <= n; i++)
-        DE_B(e, DE_KANA + i - 1) = dm_GetYomiDataPtr()[YOMI_LETTER + c * 6 + i];
+    uint8_t *in = DS_INPUT(d);
+    const uint8_t *p = (const uint8_t *)IC_CHAR(in, at);
+    unsigned cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+    unsigned letter = cp >= 0xff41 ? cp - 0xff41 : cp - 0xff21;
+    unsigned n = jp_spell_letter(letter, (uint8_t *)e + DE_KANA);
 
     DE_W(e, DE_ACCENT) = 1;
     DE_B(e, DE_KANALEN) = (uint8_t)n;

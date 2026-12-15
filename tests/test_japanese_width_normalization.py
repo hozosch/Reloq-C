@@ -19,13 +19,13 @@ FIRST, END = 0x9838 + 0x229, 0x9838 + 0x37f
 REFERENCE_SHA = '609e3866a24a6f3c26990ad0da95b5b4ae58f972bf06954cec090be3275c5c45'
 
 
-def width_slice(path):
+def analysis_data(path, length):
     text = path.read_text(encoding='utf8')
-    match = re.search(r'dictman_tables\[61254\][^{]*\{(.*?)\};', text, re.S)
+    match = re.search(r'dictman_tables\[\d+\][^{]*\{(.*?)\};', text, re.S)
     values = bytes(map(int, re.findall(r'\b\d+\b', match[1])))
-    if len(values) != 61254:
+    if len(values) != length:
         raise ValueError('Unexpected Japanese table layout')
-    return values[FIRST:END]
+    return values
 
 
 def sjis(text):
@@ -61,11 +61,16 @@ def wide_kana(byte, mark):
 
 
 def run(reference, library, header_root):
-    old = width_slice(reference)
+    baseline = analysis_data(reference, 61254)
+    old = baseline[FIRST:END]
     assert hashlib.sha256(old).hexdigest() == REFERENCE_SHA, 'Unexpected reference width slice'
-    assert width_slice(ROOT / REL) == bytes(END - FIRST), 'Removed slice still contains data'
+    candidate = analysis_data(ROOT / REL, 61254 - 896)
+    # The entire former reading block, including the width slice, is gone.
+    assert candidate == baseline[:0x9838] + baseline[0x9bb8:], 'Unexpected analysis data changes'
     if library:
         image = library.read_bytes()
+        for start, stop in ((0, 88), (88, 244), (244, 548)):
+            assert baseline[0x9838+start:0x9838+stop] not in image, 'Legacy reading block'
         assert old not in image, 'Complete extracted width slice still present'
         assert old[190:316] not in image, 'Old 63-entry halfwidth mapping still present'
     provider = ROOT / 'vendor/openevv61'

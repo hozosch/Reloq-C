@@ -17,6 +17,8 @@ def extract(text):
     return " ".join(re.findall(r"`\[[^]]+\]", text))
 
 WORDS = (
+    *'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+    'テュデュフュ', 'きゃきゅきょ', 'ジェット', 'ぎゅうにゅう', 'ヴァイオリン',
     'Hello', 'HELLO', 'Ｈｅｌｌｏ', 'hello world', 'おう', 'きょう', 'とうきょう',
     'now', 'how', 'down', 'brown', 'bow', 'house', 'cloud', 'Tokyo',
     'WINDOW', 'WINDOWS', 'ＷＩＮＤＯＷＳ', 'Windows 11', 'window window',
@@ -36,6 +38,7 @@ TEXTS = tuple(dict.fromkeys(
     for text in (word, word + 'の音です。', 'これは' + word + 'を使います。')
 ))
 AUDIO = (
+    'ABC', 'NVDA', 'ジェット', 'きゃきゅきょ', 'テュデュフュ', 'ぎゅうにゅう',
     'hello', 'Hello', 'HELLO', 'Ｈｅｌｌｏ', 'hello world', 'helloの音です。',
     'helloを使います。', 'きょうのおうち。', 'now', 'how', 'down', 'Window', 'Windows',
     'これは日本語です。', '私の本を読みます。', 'Windowsの音です。',

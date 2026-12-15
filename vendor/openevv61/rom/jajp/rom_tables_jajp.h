@@ -55,8 +55,6 @@ extern const uint8_t *const jajp_s_aItaijiTable;
 extern const int32_t jajp_s_aItaijiTable_n;
 extern const uint8_t *const jajp_s_aTGTable;
 extern const int32_t jajp_s_aTGTable_n;
-extern const uint8_t *const jajp_s_aYomiDataTable;
-extern const int32_t jajp_s_aYomiDataTable_n;
 extern const uint8_t *const jajp_s_aPhraseDataTable;
 extern const int32_t jajp_s_aPhraseDataTable_n;
 extern const uint8_t *const jajp_s_aNumberDataTable;
