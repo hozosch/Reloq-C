@@ -1,23 +1,5 @@
-/* Where the romanizer's tables are, and nothing more.
- *
- * Accessors over the tables lifted out of IBM's own dictman.obj by
- * tools/rom/tables.py: the hashes that index four dictionaries, the
- * penalty and phrase vectors the path search scores with, the number and
- * reading tables, the variant-kanji tables, and the two substitution tables
- * that make romaji out of English and kana out of romaji. Six hundred bytes of
- * x86 over sixty thousand bytes of data, which is why the data is lifted and
- * only this is written.
- *
- * Every one of them is an index into a table with no bound test, which is the
- * original's arrangement: the caller knows the range because the table it came
- * out of says so. test/harness/romprims.sh sweeps each accessor over the whole range
- * its table can answer for and holds every answer against IBM's own.
- *
- * What the tables hold is not decided here and does not need to be. The
- * strides are: three bytes to an accent entry, four to a row of the TG table,
- * six to a number-reading entry, and two to a hash slot of most kinds. Those
- * come from the original's own arithmetic rather than from a header.
- */
+/* Accessors for retained Japanese grammar, numeric and Latin data.
+ * The former Japanese lexical banks and their indexes are no longer used. */
 
 #include "jprom.h"
 
@@ -152,45 +134,7 @@ uint8_t dm_GetNumJCCAt(uint16_t i)
 
 /* ---- the dictionary hashes ----------------------------------------- */
 
-const uint8_t *dm_GetNDictHashAt(uint16_t i, uint8_t j)
-{
-    return jajp_s_aHash4NDict + (uint32_t)i * 4 + j;
-}
-
-const uint8_t *dm_GetTDictHashAt(uint16_t i)
-{
-    return jajp_s_aHash4TDict + (uint32_t)i * 2;
-}
-
-const uint8_t *dm_GetKDictHashAt(uint16_t i)
-{
-    return jajp_s_aHash4KDict + (uint32_t)i * 2;
-}
-
-uint8_t dm_GetKNDictHashAt(uint16_t i, uint8_t j)
-{
-    return jajp_s_aHash4KNDict[(uint32_t)i * 3 + j];
-}
-
-uint8_t dm_GetKTDictHashAt(uint16_t i, uint8_t j)
-{
-    return jajp_s_aHash4KTDict[(uint32_t)i * 2 + j];
-}
-
 const uint8_t *dm_GetEDictHashAt(uint16_t i)
 {
     return jajp_s_aHash4EDict + (uint32_t)i * 2;
-}
-
-/* ---- variant kanji ------------------------------------------------- */
-
-uint8_t dm_GetItaijiHashAt(uint16_t i, uint8_t j)
-{
-    return jajp_s_aItaijiHashTable[(uint32_t)i * 2 + j];
-}
-
-/* 0x7a6 bytes to a row, which is 979 entries of two bytes. */
-const uint8_t *dm_GetItaijiAt(uint8_t row, uint16_t i)
-{
-    return jajp_s_aItaijiTable + (uint32_t)row * 0x7a6 + (uint32_t)i * 2;
 }

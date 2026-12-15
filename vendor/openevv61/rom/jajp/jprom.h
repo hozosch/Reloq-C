@@ -99,21 +99,9 @@ extern const ConverterVtbl JRZ_VTBL;
    they are used; the block is aligned so that the cast is sound. */
 #include "rom_tables_jajp.h"
 
-/* The static dictionary itself, which tools/rom/dictionary.py writes: the words, the
-   single kanji, the two tries that index them by reading, and the two
-   supplement blobs DictMan reaches for. Each array's own count comes with it,
-   because a lookup that has walked off the end of the hash has to be able to
-   tell. */
-extern const uint8_t *const jajp_s_apszNormal[];
-extern const int32_t        jajp_s_apszNormal_n;
-extern const uint8_t *const jajp_s_apszTankan[];
-extern const int32_t        jajp_s_apszTankan_n;
+/* The remaining English banks and the two supplement arrays. */
 extern const uint8_t *const jajp_s_apszEng[];
 extern const int32_t        jajp_s_apszEng_n;
-extern const uint8_t *const jajp_s_apszKana[];
-extern const int32_t        jajp_s_apszKana_n;
-extern const uint8_t *const jajp_s_apszTankanKana[];
-extern const int32_t        jajp_s_apszTankanKana_n;
 extern const uint8_t *const jajp_s_apszSuppD[];
 extern const uint8_t *const jajp_s_apszSuppI[];
 
@@ -239,14 +227,7 @@ const uint8_t *dm_GetNumYomiPtrAt(uint8_t i);
 uint8_t        dm_GetNumJMDAt(uint16_t i);
 const uint8_t *dm_GetNumJMDPtr(void);
 uint8_t        dm_GetNumJCCAt(uint16_t i);
-const uint8_t *dm_GetNDictHashAt(uint16_t i, uint8_t j);
-const uint8_t *dm_GetTDictHashAt(uint16_t i);
-const uint8_t *dm_GetKDictHashAt(uint16_t i);
-uint8_t        dm_GetKNDictHashAt(uint16_t i, uint8_t j);
-uint8_t        dm_GetKTDictHashAt(uint16_t i, uint8_t j);
 const uint8_t *dm_GetEDictHashAt(uint16_t i);
-uint8_t        dm_GetItaijiHashAt(uint16_t i, uint8_t j);
-const uint8_t *dm_GetItaijiAt(uint8_t row, uint16_t i);
 
 /* ---- JpnUtil --------------------------------------------------------- */
 
@@ -339,37 +320,10 @@ int16_t ds_FzkParsingReverse(void *d);
    rom/jajp/romanizer.h. */
 int32_t rz_GetParameter(void *rz, char *p);
 
-int32_t ds_CountHrgn(void *d, int32_t n);
-const uint8_t *ds_ReadGWDict(void *d, int16_t page, int16_t at,
-                             int16_t which);
-int32_t ds_CheckCaseMarker(void *d, int16_t at);
-void    ds_CheckCnvChoon(void *d, uint8_t code, uint8_t *next);
-int32_t ds_GetTextBuf(void *d, int16_t from);
 int16_t ds_ConvertYoonDict(void *d, int16_t base, int16_t yoon, uint8_t flag);
 void    ds_ProcessHiragana(void *d, int16_t at, void *e);
 void    ds_ProcessKatakana(void *d, int16_t at, void *e);
-int16_t ds_WriteKanaData(void *d, const uint8_t *head, int16_t chars,
-                         int16_t unused, int16_t base);
-int16_t ds_LookupKanaDict(void *d, int16_t at);
-int16_t ds_GenerateKanaString(void *d);
-int16_t ds_CompareKanji(void *d, const uint8_t *ent, int16_t which);
-int16_t ds_WriteGWDict(void *d, const uint8_t *word, int16_t which,
-                       int16_t base, int16_t at, int16_t mode);
-int16_t ds_WriteDictTableData(void *d, const uint8_t *head, int16_t which,
-                              int16_t mode, int16_t at, int16_t base);
-int16_t ds_GetDictEntry(void *d, int16_t which, int16_t at, int16_t base,
-                        const uint8_t *head, int16_t mode);
-int16_t ds_SearchTankanTable(void *d, int16_t which, int16_t at,
-                             int16_t base);
-int16_t ds_GenerateWord(void *d, int16_t at, int16_t base);
-int32_t ds_IsItaiji(void *d, uint16_t code);
-uint16_t ds_SwapKanji(void *d, uint16_t code);
 int16_t ds_ErrorDummy(void *d, int16_t slot, int16_t at);
-int16_t ds_WriteData(void *d, const uint8_t *head, int16_t chars,
-                     int16_t hiragana, int16_t base, int16_t last,
-                     int16_t at);
-int16_t ds_WriteTankanData(void *d, const uint8_t *head, int16_t chars,
-                           int16_t base, int16_t at);
 int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
                          int16_t at);
 int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
@@ -378,9 +332,6 @@ int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
 int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                              int16_t at, int16_t want, int32_t mark);
 int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at);
-int16_t ds_LookupTankanDict(void *d, int16_t base, int16_t at);
-int16_t ds_LookupNormalWordDict(void *d, int16_t base, int16_t at,
-                                int32_t swap);
 int16_t ds_HitFuncWordDict(void *d, const uint8_t *head, int16_t slot,
                            int16_t at, int16_t count, int16_t run,
                            int16_t hiragana, const uint8_t *vec,
