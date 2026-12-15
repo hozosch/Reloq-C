@@ -1,0 +1,85 @@
+name: Independent Japanese encoding on 2.4.2
+on:
+  push:
+    branches: ['codex/japanese-2.4.2-independent-encoding-20261215']
+    paths:
+      - '.github/workflows/japanese-release-encoding.yml'
+      - 'vendor/openevv61/rom/jajp/**'
+      - 'tests/**japanese**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    name: Linux x64 candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-release-encoding-candidate
+          path: eci/libreloq_eci.so
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    name: Strict comparison with 2.4.2
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e
+          path: release-source
+          persist-credentials: false
+      - name: Reuse the pinned release build, if available
+        id: reference
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: japanese-width-release
+          run-id: 49554746874
+          github-token: ${{ github.token }}
+          path: build/release
+      - name: Rebuild reference if the retained artifact expired
+        if: steps.reference.outcome != 'success'
+        run: |
+          make -C release-source/eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+          mkdir -p build/release
+          cp release-source/eci/libreloq_eci.so build/release/
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-release-encoding-candidate
+          path: build/candidate
+      - name: All encoding and kana conversion tests
+        run: |
+          python3 -B tests/run_reloq_japanese_encoding.py
+          jp=vendor/openevv61/rom/jajp
+          provider=vendor/openevv61
+          cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-attributes -ffunction-sections -fdata-sections -Wl,--gc-sections -I"$jp" -I"$provider/include" $(find "$provider/src" -type d -printf '-I%p ') tests/test_japanese_kana_conversion.c "$jp/jpnutil.c" "$jp/reloq_japanese_encoding.c" -o build/kana
+          build/kana
+          python3 -B tests/test_japanese_width_normalization.py --reference-tables release-source/vendor/openevv61/rom/jajp/rom_tables_jajp.c --library build/candidate/libreloq_eci.so
+          for script in tests/check_legacy_japanese_encoding_absent.py tests/check_legacy_japanese_kana_absent.py; do
+            python3 -B "$script" build/release/libreloq_eci.so --expect-present
+            python3 -B "$script" build/candidate/libreloq_eci.so
+          done
+      - name: Strict phoneme, PCM and index comparison
+        run: |
+          python3 -B tests/test_japanese_width_integration.py --release build/release/libreloq_eci.so --parent build/release/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --report build/width-report.json
+      - name: Pitch-decline exemption
+        run: python3 -B nvda/test_eci_declination_cjk.py --library build/candidate/libreloq_eci.so --reference build/release/libreloq_eci.so
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: japanese-release-encoding-report
+          path: build/width-report.json
+          if-no-files-found: warn
+          retention-days: 14

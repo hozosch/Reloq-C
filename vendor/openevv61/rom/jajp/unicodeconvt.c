@@ -2,8 +2,9 @@
  *
  * Japanese text reaches the engine as Shift-JIS or as UCS-2, and the analyser
  * behind this works in Shift-JIS, so a caller who sent UCS-2 has it converted
- * here first. The tables are IBM's, lifted whole; nothing here decides
- * anything about a character, it only looks it up.
+ * here first. The character mappings come from the Unicode JIS X 0208
+ * snapshot, with the old converter's documented compatibility choices kept
+ * in reloq_japanese_encoding.c. They do not use the former IBM tables.
  *
  * The converter keeps one buffer of each kind and grows it when a longer
  * string arrives, so what it answers is a pointer into itself and is good only
@@ -11,56 +12,29 @@
  * length asked for, which is the original's arithmetic and not a rounding of
  * mine.
  *
- * Three things about the original are written down here rather than smoothed
- * over. Its getMBCS2UCSTableIdx is private and nothing calls it, so it is left
- * out. A byte of 0x80, 0xfe or 0xff makes its MBCSToUCS2 walk forever. And a
- * pair beginning 0xfd is looked up past the end of the table it is looked up
- * in. Those last two are the only places this file does not do what IBM's
- * does, and each says why where it happens.
- *
- * test/harness/romprims.sh is what found the second of them and is what holds the rest
- * of this file to IBM's answer: every single byte, every two-byte pair, and all
- * sixty-five thousand code points in the other direction.
+ * The original's unused private table-index helper is omitted. Invalid lead
+ * bytes are skipped, and an incomplete final pair is stopped at the end of
+ * the input rather than reading beyond its terminator.
  */
 
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
 
-/* Where each table starts. The lead-byte tables are indexed by the whole
-   two-byte character with its lead byte brought down to nought, so each lead
-   byte owns 256 entries whether Shift-JIS uses them or not; the kana table is
-   indexed by the single byte, and the wide-character tables by the code point
-   itself. */
+/* Byte ranges accepted by the existing converter interface. */
 #define LEAD1_FIRST 0x81    /* 0x81 to 0x9f */
 #define LEAD1_LAST  0x9f
-/* The second lead-byte table holds 29 lead bytes, 0xe0 to 0xfc, and the
-   original's own test lets 0xfd through it as well -- so for any pair
-   beginning 0xfd it reads past the end of the table, into whichever object
-   the linker happened to put next. That is not an answer to reproduce: it is
-   not the same answer twice if anything about the link changes, and 0xfd is
-   not a Shift-JIS lead byte in the first place. The bound here is the one the
-   table can actually answer for, and a pair beginning 0xfd is dropped the way
-   any other unknown byte is. */
+/* 0xfd is not a supported lead byte; the old bound could read past its data. */
 #define LEAD2_FIRST 0xe0    /* 0xe0 to 0xfc */
 #define LEAD2_LAST  0xfc
 #define KANA_FIRST  0xa0    /* 0xa0 to 0xdf, one byte each */
 #define KANA_LAST   0xdf
-
-/* Above this a code point is not in the table that holds the low ones, and
-   above the second it is in the private-use range the R table covers. */
-#define WIDE_FIRST  0xa000
-#define R_FIRST     0xe000
 
 /* What a converter answers. Nought is well, and these are the two errors it
    can report. */
 #define OK          0
 #define ERR_MEMORY  ROM_ERR_MEMORY
 #define ERR_UNICODE ROM_ERR_UNICODE
-
-static uint16_t at16(const uint8_t *table, uint32_t i)
-{
-    return ((const uint16_t *)table)[i];
-}
 
 UnicodeConverter *uc_ctor(UnicodeConverter *c, RomInstParam *param)
 {
@@ -141,15 +115,15 @@ int32_t uc_MBCSToUCS2(UnicodeConverter *c, const char *in, uint16_t **out)
         if (*p < 0x80) {
             *q++ = *p++;
         } else if (*p >= LEAD1_FIRST && *p <= LEAD1_LAST) {
-            *q++ = at16(jajp_m_pLeadByteTable1,
-                        (uint32_t)((*p - LEAD1_FIRST) << 8) + p[1]);
+            if (p[1] == 0) break;
+            *q++ = reloq_jp_sjis_pair_to_unicode(*p, p[1]);
             p += 2;
         } else if (*p >= LEAD2_FIRST && *p <= LEAD2_LAST) {
-            *q++ = at16(jajp_m_pLeadByteTable2,
-                        (uint32_t)((*p - LEAD2_FIRST) << 8) + p[1]);
+            if (p[1] == 0) break;
+            *q++ = reloq_jp_sjis_pair_to_unicode(*p, p[1]);
             p += 2;
         } else if (*p >= KANA_FIRST && *p <= KANA_LAST) {
-            *q++ = at16(jajp_m_pKanaTable, (uint32_t)(*p - KANA_FIRST));
+            *q++ = reloq_jp_sjis_kana_to_unicode(*p);
             p++;
         } else {
             /* 0x80, 0xfe and 0xff reach here, and the original does not
@@ -185,18 +159,8 @@ static int32_t byteRoom(UnicodeConverter *c, uint32_t want)
     return 1;
 }
 
-/* Each character becomes the two bytes the table holds for it, appended with
-   strncat so that a table entry whose high byte is nought contributes one
-   byte and not two. That is how a one-byte character comes out of a table of
-   pairs, and why the walk asks strlen where it has got to rather than
-   counting.
- *
- * The backslash is the exception. U+005C is the yen sign in Shift-JIS, and
- * which of the two is meant is decided by the third argument: nought writes a
- * literal backslash and anything else lets the table decide as it would for
- * any other character. The manager passes its own count through to here, so
- * what arrives is a length being read as a flag; that is the original's doing
- * and it is left alone. */
+/* A result below 256 is one byte; all other results are a Shift-JIS pair.
+ * yenFlag preserves the existing backslash mode of this interface. */
 int32_t uc_UCS2ToMBCS(UnicodeConverter *c, const uint16_t *in, char **out,
                       int32_t yenFlag)
 {
@@ -216,23 +180,9 @@ int32_t uc_UCS2ToMBCS(UnicodeConverter *c, const uint16_t *in, char **out,
 
     q = c->mbcs;
     while (*in != 0) {
-        if (*in < WIDE_FIRST) {
-            if (*in == 0x5c && yenFlag == 0) {
-                strncat(q, "\\", 2);
-            } else {
-                uint16_t two = at16(jajp_m_pAITable, *in);
-
-                strncat(q, (const char *)&two, 2);
-            }
-            q += strlen(q);
-        } else if (*in < R_FIRST) {
-            *q++ = ' ';
-        } else {
-            uint16_t two = at16(jajp_m_pRTable, (uint32_t)*in - R_FIRST);
-
-            strncat(q, (const char *)&two, 2);
-            q += strlen(q);
-        }
+        uint16_t encoded = reloq_jp_unicode_to_sjis(*in, yenFlag != 0);
+        if (encoded > 0xff) *q++ = (char)(encoded >> 8);
+        *q++ = (char)encoded;
         in++;
     }
 

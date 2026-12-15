@@ -10,9 +10,8 @@
  * The interesting one is han2zen, which is not a codeset conversion at all:
  * it turns a half-width katakana character into the full-width one it stands
  * for, and joins a following voicing mark onto it where the pair has a
- * character of its own. Its table is sixty-three entries wide and lives on
- * the stack in the original, one pair of ints per half-width byte from 0xa1
- * to 0xdf; here it is static, since nothing writes it.
+ * character of its own. Width conversion is independently implemented from
+ * Unicode character identities and JIS X 0208, without the former stack table.
  *
  * Three things are IBM's and are kept. euc2shift reads the second byte of a
  * two-byte character without first asking whether there is one, so a text
@@ -26,47 +25,10 @@
 
 #include <stdint.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
 
-/* Half-width katakana 0xa1 to 0xdf as the Shift-JIS character it stands for.
-   Two bytes each, in the order the original's stack table had them. */
 #define HAN_FIRST 0xa1
 #define HAN_LAST  0xdf
-
-static const uint8_t han2zenTable[HAN_LAST - HAN_FIRST + 1][2] = {
-    { 0x81, 0x42 }, { 0x81, 0x75 }, { 0x81, 0x76 }, { 0x81, 0x41 },
-    { 0x81, 0x45 }, { 0x83, 0x92 }, { 0x83, 0x40 }, { 0x83, 0x42 },
-    { 0x83, 0x44 }, { 0x83, 0x46 }, { 0x83, 0x48 }, { 0x83, 0x83 },
-    { 0x83, 0x85 }, { 0x83, 0x87 }, { 0x83, 0x62 }, { 0x81, 0x5b },
-    { 0x83, 0x41 }, { 0x83, 0x43 }, { 0x83, 0x45 }, { 0x83, 0x47 },
-    { 0x83, 0x49 }, { 0x83, 0x4a }, { 0x83, 0x4c }, { 0x83, 0x4e },
-    { 0x83, 0x50 }, { 0x83, 0x52 }, { 0x83, 0x54 }, { 0x83, 0x56 },
-    { 0x83, 0x58 }, { 0x83, 0x5a }, { 0x83, 0x5c }, { 0x83, 0x5e },
-    { 0x83, 0x60 }, { 0x83, 0x63 }, { 0x83, 0x65 }, { 0x83, 0x67 },
-    { 0x83, 0x69 }, { 0x83, 0x6a }, { 0x83, 0x6b }, { 0x83, 0x6c },
-    { 0x83, 0x6d }, { 0x83, 0x6e }, { 0x83, 0x71 }, { 0x83, 0x74 },
-    { 0x83, 0x77 }, { 0x83, 0x7a }, { 0x83, 0x7d }, { 0x83, 0x7e },
-    { 0x83, 0x80 }, { 0x83, 0x81 }, { 0x83, 0x82 }, { 0x83, 0x84 },
-    { 0x83, 0x86 }, { 0x83, 0x88 }, { 0x83, 0x89 }, { 0x83, 0x8a },
-    { 0x83, 0x8b }, { 0x83, 0x8c }, { 0x83, 0x8d }, { 0x83, 0x8f },
-    { 0x83, 0x93 }, { 0x81, 0x4a }, { 0x81, 0x4b },
-};
-
-/* The two voicing marks as they arrive on their own in half width. */
-#define HAN_DAKUTEN     0xde
-#define HAN_HANDAKUTEN  0xdf
-
-/* Which half-width kana a dakuten may be joined to: the k, s, t and h rows,
-   the h row again, and u on its own, which becomes the vu nobody else has. */
-static int32_t takesDakuten(uint8_t c)
-{
-    return (c >= 0xb6 && c <= 0xc4) || (c >= 0xca && c <= 0xce) || c == 0xb3;
-}
-
-/* And which may take a handakuten, which is the h row alone. */
-static int32_t takesHandakuten(uint8_t c)
-{
-    return c >= 0xca && c <= 0xce;
-}
 
 /* One escape sequence stepped over, and whether it changed the mode.
  *
@@ -120,79 +82,18 @@ void ju_jis2sjis(uint8_t *lead, uint8_t *trail)
 void ju_han2zen(const char *text, long *at, uint8_t *lead, uint8_t *trail,
                 int32_t kind)
 {
-    uint8_t  was        = *lead;
-    int32_t  handakuten = 0;
-    int32_t  dakuten    = 0;
-
+    uint16_t pair = reloq_jp_widen_halfwidth(*lead, 0);
+    if (!pair) return;
     if (kind == 5) {
-        *trail = (uint8_t)text[*at];
-        (*at)++;
-        if (*trail == HAN_DAKUTEN) {
-            if (takesDakuten(*lead))
-                dakuten = 1;
-            else
-                (*at)--;
-        } else if (*trail == HAN_HANDAKUTEN) {
-            if (takesHandakuten(*lead))
-                handakuten = 1;
-            else
-                (*at)--;
-        } else {
-            (*at)--;
-        }
-    } else if (kind == 4) {
-        /* The single shift that introduces a half-width character in EUC.
-           IBM loads it as a signed byte and compares it against 0x8e as a
-           number, and 0x8e sign-extended is minus a hundred and fourteen, so
-           the two are never equal and everything below this test is dead.
-           The effect is that a half-width kana coming out of EUC is widened
-           but never has its voicing mark joined to it, which is the one thing
-           this arm existed to do. Written as IBM wrote it, sign extension and
-           all: the sweep cannot tell a branch that is never taken from one
-           that is not there, and the next reader should not have to work out
-           which of the two this was. */
-        int32_t shift = (signed char)text[*at];
-
-        (*at)++;
-        if (shift == 0x8e) {
-            *trail = (uint8_t)text[*at];
-            (*at)++;
-            if (*trail == HAN_DAKUTEN) {
-                if (takesDakuten(*lead))
-                    dakuten = 1;
-                else
-                    *at -= 2;
-            } else if (*trail == HAN_HANDAKUTEN) {
-                if (takesHandakuten(*lead))
-                    handakuten = 1;
-                else
-                    *at -= 2;
-            } else {
-                *at -= 2;
-            }
-        } else {
-            (*at)--;
+        uint16_t composed = reloq_jp_widen_halfwidth(*lead, (uint8_t)text[*at]);
+        if (composed != pair) {
+            pair = composed;
+            ++*at;
         }
     }
-
-    if (*lead >= HAN_FIRST && *lead <= HAN_LAST) {
-        *lead  = han2zenTable[was - HAN_FIRST][0];
-        *trail = han2zenTable[was - HAN_FIRST][1];
-    }
-
-    /* A voiced kana is the next character along in Shift-JIS, except in the
-       h row where it is two along, and except for u, whose voiced form is
-       nowhere near it. */
-    if (dakuten) {
-        if ((*trail >= 0x4a && *trail <= 0x67) ||
-            (*trail >= 0x6e && *trail <= 0x7a))
-            *trail = (uint8_t)(*trail + 1);
-        else if (*lead == 0x83 && *trail == 0x45)
-            *trail = 0x94;
-    } else if (handakuten) {
-        if (*trail >= 0x6e && *trail <= 0x7a)
-            *trail = (uint8_t)(*trail + 2);
-    }
+    /* The existing EUC interface leaves a following mark separate. */
+    *lead = (uint8_t)(pair >> 8);
+    *trail = (uint8_t)pair;
 }
 
 /* A whole text from EUC-JP to Shift-JIS, and how many bytes that came to.

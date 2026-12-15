@@ -14,9 +14,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Third-party files and separately licensed data retain their own notices and
 licenses. This project notice does not replace them. In particular:
-- vendor/openevv61: MIT; preserve its LICENSE and NOTICE.
+- vendor/openevv61: the MIT grant covers independently authored OpenEVV code;
+  it does not license original-derived third-party material. Preserve LICENSE
+  and NOTICE and consult the recorded provenance.
 - data/community: CC0 1.0; see LICENSE.md and manifest.json.
-- Unicode data: the Unicode license retained with the source data.
+- Unicode data: the Unicode license retained with the source data. Japanese
+  JIS X 0208 mappings are documented in data/unicode/README.md.
 - SCOWL data: its retained copyright and permission notice.
 - addon/testdata/nvda: NVDA's own license, for development tests only.
 - sapi/installer: the retained Inno Setup notice for its included files.

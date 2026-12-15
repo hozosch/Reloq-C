@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
 #include "inputchar.h"
 #include "txtanal.h"
 
@@ -60,10 +61,6 @@ static const char BRACKET_CLOSE[] = "\x81\x6e";
 static const char PARTICLE_WA[]   = "\x82\xcd";   /* the topic particle */
 static const char CRLF[]          = "\x0d\x0a";
 
-/* The tables this file indexes, at the offsets rom/jajp/userdict.c and
-   rom/jajp/jpnutil.c already name them by. */
-#define YOMI_ASCII      0x229    /* two bytes each, from 0x21 */
-#define YOMI_HALFKANA   0x2e7    /* two bytes each, from 0xa1 */
 #define KANJI_NUM_AT    0x307
 #define KANJI_NUM_N     0x13
 
@@ -615,8 +612,8 @@ void ic_ConvertDakuten(void *in, int16_t at, uint8_t c, uint8_t mark)
     IC_OFFSET_AT(in, at) = IC_W(in, IC_RAWPOS);
 }
 
-/* One single-byte letter, digit or symbol, written as the full-width form the
- * yomi table holds for it.
+/* One single-byte letter, digit or symbol, converted to its full-width
+ * representation using the Unicode/JIS width helper.
  *
  * A comma or a full stop at the very start of a sentence is not a character at
  * all: it is what the sentence before ended on, arriving late, so the reader
@@ -625,10 +622,8 @@ void ic_ConvertDakuten(void *in, int16_t at, uint8_t c, uint8_t mark)
  * is what the second copy is for. */
 int16_t ic_ProcessASCII(void *in, int16_t at, uint8_t *c0, uint8_t *c1)
 {
-    uint8_t i = (uint8_t)(*c0 - 0x21);
-
-    ju_DbCpy(IC_CHAR(in, at),
-             (const char *)(dm_GetYomiDataPtr() + YOMI_ASCII + i * 2));
+    uint16_t pair = reloq_jp_widen_ascii(*c0);
+    ju_DbSet(IC_CHAR(in, at), (char)(pair >> 8), (char)pair);
     IC_MARK_AT(in, at) = IC_L(in, IC_POS) - 1;
     IC_OFFSET_AT(in, at) = IC_W(in, IC_RAWPOS);
 
@@ -892,7 +887,8 @@ int16_t ic_ReadSentence(void *in)
             if(trail==0xde||trail==0xdf) {
                 ++IC_L(in,IC_POS);ic_ConvertDakuten(in,at,lead,trail);
             } else {
-                ju_DbCpy(IC_CHAR(in,at),(const char *)(dm_GetYomiDataPtr()+YOMI_HALFKANA+(lead-0xa1)*2));
+                uint16_t pair = reloq_jp_widen_halfwidth(lead, 0);
+                ju_DbSet(IC_CHAR(in,at),(char)(pair >> 8),(char)pair);
                 IC_MARK_AT(in,at)=IC_L(in,IC_POS)-1;IC_OFFSET_AT(in,at)=IC_W(in,IC_RAWPOS);
                 if(lead==0xa4||lead==0xa1)ju_TwoChCpy(IC_CHAR(in,at),(char *)&lead,(char *)&trail);
             }
