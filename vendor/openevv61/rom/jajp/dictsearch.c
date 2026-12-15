@@ -1592,11 +1592,11 @@ int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
     return written;
 }
 
-/* Adapt only a separate, unstressed U after an O mora in a confirmed
+/* Adapt only a separate U after an O mora in a confirmed
  * English OW reading. Long O still occupies two morae. The same number
- * of positions keeps source indices and the existing accent in place. */
+ * of positions preserves indices for the native Japanese phrase planner. */
 static void jp_english_ow_length(const uint8_t *input, int16_t at, int16_t length,
-                                 uint8_t *kana, int16_t n, int16_t accent)
+                                 uint8_t *kana, int16_t n)
 {
     char word[18];
     int target = -1;
@@ -1610,7 +1610,7 @@ static void jp_english_ow_length(const uint8_t *input, int16_t at, int16_t lengt
             target = i;
         }
     }
-    if (target < 0 || accent == target + 1) return;
+    if (target < 0) return;
     for (int i = 0; i < length; ++i) {
         const unsigned char *p = (const unsigned char *)IC_CHAR(input, at+i);
         uint16_t cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
@@ -1768,8 +1768,7 @@ int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                 uint8_t *entry = DS_ENTRY_AT(d, slot);
                 int16_t size = DE_B(entry, DE_KANALEN);
                 if (!incontext && size <= KANA_INLINE)
-                    jp_english_ow_length(DS_INPUT(d), at, want, entry + DE_KANA,
-                                         size, DE_W(entry, DE_ACCENT));
+                    jp_english_ow_length(DS_INPUT(d), at, want, entry + DE_KANA, size);
                 if (mark)
                     DE_B(entry, DE_POS) = 0xe;
                 written++;
@@ -2924,7 +2923,7 @@ void ds_ProcessRomanAlphabet(void *d, int16_t at, void *e)
     }
 
     if (!DS_INCONTEXT(d))
-        jp_english_ow_length(in, at, len, kana, outLen, count);
+        jp_english_ow_length(in, at, len, kana, outLen);
     DE_B(e, DE_KANALEN) = (uint8_t)outLen;
     if (DE_B(e, DE_KANALEN) > 9)
         ds_SetLongWord(d, (int16_t)DE_B(e, DE_KANALEN), e, kana);
