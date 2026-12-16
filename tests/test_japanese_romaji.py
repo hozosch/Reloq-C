@@ -64,11 +64,33 @@ def combinations():
                 'swann', 'your', 'unify', 'qualified', 'identifies', 'activity')
 
 
+def boundaries():
+    # Keep one-letter stems, alternative splits of -ally and -ically,
+    # stacked suffixes and vowel length next to weak word endings.
+    for stem, tail, outer in product(
+            ('', 'a', 'i', 's', 'bo', 'art', 'over', 'and', 'pre', 'fly', 'tech'),
+            ('ally', 'ically', 'lly', 'ly', 'fully', 'ful', 'like', 'some', 'hood',
+             'ship', 'less', 'ness', 'man', 'men', 'woman', 'women', 'ment', 'ments',
+             'ity', 'ogy', 'ish', 'ss', 'is', 'ess', 'ient', 'ian', 'sition', 'gine',
+             'geon', 'eer', 'iage', 'nger', 'oress', 'tler', 'ture', 'tre', 'our'),
+            ('', 'ly', 'less', 'ness', 'ment', 'fully', 'ship')):
+        yield stem + tail + outer
+    for start, group, last in product(
+            ('', 'a', 'de', 'super', 'land', 'mis'),
+            ('over', 'ind', 'end', 'ign', 'ore', 'are', 'ier', 'ors', 'ear', 'our',
+             'age', 'wood', 'wild', 'old', 'ealth', 'eather', 'sant', 'easant',
+             'gh', 'dh', 'kh', 'mbl', 'stle', 'zzle', 'accu', 'bui', 'brea',
+             'inter', 'ident', 'muni', 'cover', 'friend', 'down', 'how', 'great', 'ouble'),
+            ('', 'r', 's', 'd', 'a', 'u', 'y', 'ing', 'ed', 'able', 'ity')):
+        yield start + group + last
+    yield from ('ly' * 8, 'a' + 'ly' * 8, 'ab' + 'ly' * 7, 'bically', 'awoman')
+
+
 def check_dependencies(root, library):
     source = root / 'vendor/openevv61/rom/jajp/rom_tables_jajp.c'
     reference = dict(arrays(source, 'dictman_tables'))['dictman_tables']
     rows = english_exceptions(reference)
-    assert len(rows) == 149
+    assert len(rows) == 76
     if library:
         image = library.read_bytes()
         assert reference[0xae90:] not in image
@@ -122,3 +144,4 @@ if __name__ == '__main__':
         check(before, after, [s.encode('ascii') for s in generated()])
         check(before, after, [s.encode('ascii') for s in inflections()])
         check(before, after, [s.encode('ascii') for s in combinations()])
+        check(before, after, [s.encode('ascii') for s in boundaries()])

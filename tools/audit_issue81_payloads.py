@@ -70,6 +70,12 @@ def english_exceptions(reference):
         counts[group] += 1
         if group != b'suffix' and (key[:1] < initial or b'@' in key[:2] or len(key) < 2):
             raise ValueError('Exception order or literal prefix changed')
+        if group == b'suffix' and not (re.fullmatch(rb'![a-z]{4}#', key) and
+                                       sounds.startswith(b'!')):
+            raise ValueError('Lexical suffix length or marker changed')
+        if (not key.endswith(resume) or
+                (b'@' in key and (resume != b'@' or key.count(b'@') != 1))):
+            raise ValueError('Lookahead must preserve the input suffix')
         if group == b'end' and (not key.endswith(b'#') or not 3 <= len(key) <= 7):
             raise ValueError('Word ending outside reader bounds')
         initial = key[:1]
@@ -78,7 +84,7 @@ def english_exceptions(reference):
                                        len(sounds) <= 8 and len(resume) <= 2):
             raise ValueError('Unexpected English exception or field width')
         rows.append(struct.pack('<9s9s3sbb', *row))
-    if counts != {b'suffix': 18, b'end': 24, b'context': 107}:
+    if counts != {b'suffix': 4, b'end': 3, b'context': 69}:
         raise ValueError('Unexpected Japanese exception inventory')
     if len(rows) != len(set(rows)):
         raise ValueError('Repeated English exception')
@@ -138,7 +144,7 @@ def audit(source, libraries):
         group['bytes'] += len(block)
         for i, image in enumerate(binaries):
             group['hits'][i] += block in image
-    expected = {'english_context_records': 149, 'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
+    expected = {'english_context_records': 76, 'dictionary_Eng': 105, 'dictionary_Kana': 511, 'dictionary_Normal': 576,
                 'dictionary_Tankan': 389, 'dictionary_TankanKana': 140,
                 'dictionary_SuppD': 1, 'dictionary_SuppI': 1, 'supplement_latin_records': 45,
                 'klatt_tables': 9, 'xml_scanner': 8, 'chinese_strings': 1}

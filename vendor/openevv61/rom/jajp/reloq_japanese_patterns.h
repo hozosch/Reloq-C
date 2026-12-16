@@ -3,11 +3,6 @@
 #ifndef RELOQ_JAPANESE_PATTERNS_H
 #define RELOQ_JAPANESE_PATTERNS_H
 
-static inline int jp_checked(char c)
-{
-    return jp_among(c, "bcdfgjklmnpstvz#");
-}
-
 static inline int jp_begins(const char *p, const char *part)
 {
     return !strncmp(p, part, strlen(part));
@@ -23,10 +18,33 @@ static inline int jp_up_syllable(struct jp_sounds *s, int doubled, int onset)
     return 2 + onset;
 }
 
+/* Within a consonant cluster an initial short vowel can lose the
+ * long-vowel reading of the corresponding word-internal spelling. */
+static inline int jp_prefix_cluster(struct jp_sounds *s, const char *p)
+{
+    if (*p == 'i' && ((p[1] == 'n' && p[2] == 'd') || (p[1] == 'g' && p[2] == 'n'))) {
+        jp_emit(s, "i", 1);
+        return jp_part(s, 2, jp_closed_sound(p[1]), 0);
+    }
+    if (*p == 'c' && jp_begins(p+1, "omm")) return jp_part(s, 3, "ko", 1);
+    /* Productive negative and subordinate prefixes. The closing
+     * consonant has no independent stress. */
+    if ((*p == 'd' && jp_begins(p+1, "is")) ||
+        (*p == 'n' && jp_begins(p+1, "on")) ||
+        (*p == 's' && jp_begins(p+1, "ub") && jp_checked(p[3]))) {
+        char onset[] = {*p, p[1] == 'u' ? 'a' : p[1], 0};
+        jp_emit(s, onset, 1);
+        return jp_part(s, 3, jp_closed_sound(p[2]), 0);
+    }
+    return 0;
+}
+
 /* Initial vowel prefixes often share a consonant with the stem. Leave
  * that consonant in the input, so it can join the following nucleus. */
 static inline int jp_initial(struct jp_sounds *s, const char *p)
 {
+    int cluster = jp_prefix_cluster(s, p);
+    if (cluster) return cluster;
     char a = p[0], b = p[1], c = p[2];
     if (a == 'a' && b == 'c' && c == 'c' && jp_among(p[3], "ei"))
         return jp_part(s, 2, "aku", 2);
@@ -229,6 +247,12 @@ static inline int jp_liquid(struct jp_sounds *s, const char *p)
         if (next == 'k' && jp_among(first, "ao")) return jp_part(s, 2, "o-", 3);
         if (next == 't' && jp_among(first, "au")) return jp_part(s, 2, "aru", 2);
     }
+    if ((first == 's' && jp_begins(p+1, "tle")) ||
+        (first == 'z' && jp_begins(p+1, "zle"))) {
+        if (first == 's') jp_emit(s, "Q", 0);
+        jp_emit(s, jp_closed_sound(first), 0);
+        return jp_part(s, 4, jp_closed_sound('l'), 0);
+    }
     if (jp_among(first, "dt") && p[1] == 'l' && next == 'e') {
         jp_emit(s, jp_closed_sound(first), 0);
         return jp_part(s, 3, jp_closed_sound('l'), 0);
@@ -318,6 +342,7 @@ static inline int jp_s_cluster(struct jp_sounds *s, char *p)
         if (b == 'r' && doubled) return jp_part(s, 3, "sa", 1);
     }
     if (a == 'c') {
+        if (jp_begins(p+2, "ious")) return jp_part(s, 6, "shasu", 0);
         if (b == 'i') return jp_part(s, 3, "sai", 2);
         jp_emit(s, jp_closed_sound('s'), 0);
         if (b == 'h') {
@@ -356,8 +381,98 @@ static inline int jp_qu_group(struct jp_sounds *s, char *p)
     return jp_part(s, 2, jp_closed_sound('k'), 0);
 }
 
+/* Vowel plus r. A written e after r opens a second vowel in the
+ * Japanese reading. A preceding double vowel may instead supply it. */
+static inline int jp_r_vowel(struct jp_sounds *s, const char *p)
+{
+    if (p[1] == 'r') {
+        if (p[2] == 'e' && jp_among(*p, "ao")) {
+            jp_emit(s, *p == 'a' ? "e" : "o", *p == 'a' ? 5 : 2);
+            return jp_part(s, 3, *p == 'a' ? "a-" : "a", 0);
+        }
+        if (*p == 'o' && p[2] == 's' && p[3] == '#') {
+            jp_emit(s, "a-", -7);
+            return jp_part(s, 3, jp_closed_sound('z'), 0);
+        }
+        return 0;
+    }
+    if (p[2] != 'r') return 0;
+    if (*p == 'i' && p[1] == 'e' && jp_checked(p[3])) return jp_part(s, 3, "ia-", 2);
+    if (*p != 'o') return 0;
+    if (p[1] == 'a') return jp_part(s, 3, jp_long_spelling(*p), 5);
+    if (p[1] == 'o') return jp_part(s, 3, "ua", 3);
+    if (p[1] == 'u' && p[3] == 'y') {
+        jp_emit(s, "a", 3);
+        return jp_part(s, 4, "ri-", 0);
+    }
+    return 0;
+}
+
+/* Before d, adapt a nasal as one mora and an l as a supported liquid.
+ * Keep d available to a possible following vowel. */
+static inline int jp_before_d(struct jp_sounds *s, const char *p)
+{
+    if (p[2] == 'd') {
+        if (p[1] == 'n' && jp_among(*p, "ei")) {
+            int high = *p == 'i';
+            jp_emit(s, high ? jp_long_spelling(*p) : "e", high ? 5 : 7);
+            return jp_part(s, 2, jp_closed_sound('n'), 0);
+        }
+        if (*p == 'o' && p[1] == 'l') {
+            jp_emit(s, jp_long_spelling(*p), 3);
+            jp_emit(s, jp_closed_sound('l'), 0);
+            return jp_part(s, 3, jp_closed_sound('d'), 0);
+        }
+        if (*p == 'e' && p[1] == 'a') return jp_part(s, 2, "eQ", 3);
+    }
+    if (p[0] == 'w' && p[3] == 'd') {
+        if (p[1] == 'i' && p[2] == 'l') {
+            jp_emit(s, "w", 0);
+            jp_emit(s, jp_long_spelling('i'), 2);
+            return jp_part(s, 3, jp_closed_sound('l'), 0);
+        }
+        if (p[1] == 'o' && p[2] == 'o') return jp_part(s, 3, "uQ", 2);
+    }
+    return 0;
+}
+
 static inline int jp_spelling_group(struct jp_sounds *s, char *p)
 {
+    if (*p == 'c') {
+        if (jp_begins(p+1, "omm")) return jp_part(s, 3, "ko", 5);
+        if (jp_begins(p+1, "ast")) return jp_part(s, 2, "kya", 2);
+    }
+    if (*p == 't' && p[1] == 'u' && p[2] == 'a') return jp_part(s, 2, "chu", 2);
+    /* Silent b before t. A short e closes the syllable, whereas the
+     * diphthong leaves t to start the next syllable. */
+    if (*p == 'e' && p[1] == 'b' && p[2] == 't') {
+        jp_emit(s, "eQ", 2);
+        return jp_part(s, 3, jp_closed_sound('t'), 0);
+    }
+    if (*p == 'o' && jp_begins(p+1, "ubt")) return jp_part(s, 3, "au", 5);
+    /* Short ea before a voiced s or th. Preserve the final consonant
+     * for the next syllable. */
+    int lead = *p == 'e' && p[1] == 'a' ? 2 : 0;
+    if (jp_begins(p+lead, "sant")) {
+        if (lead) jp_emit(s, "e", 3);
+        return jp_part(s, lead+3, "zaN", lead ? 0 : 3);
+    }
+    if (lead) {
+        if (jp_begins(p+2, "ther")) return jp_part(s, 4, "ez", 2);
+        if (jp_begins(p+2, "lth")) {
+            jp_emit(s, "e", 2);
+            return jp_part(s, 3, jp_closed_sound('l'), 0);
+        }
+    }
+    if (p[2] == 'd' || (*p == 'w' && p[3] == 'd')) {
+        int used = jp_before_d(s, p);
+        if (used) return used;
+    }
+    if (*p == 'm' && p[1] == 'b' && p[2] == 'l') {
+        p[2] = 'r';
+        jp_emit(s, jp_closed_sound('n'), 0);
+        return jp_part(s, 2, jp_closed_sound('b'), 0);
+    }
     if (*p == 'w') {
         /* Round a in a closed wa- syllable. */
         if (p[1] == 'a' && jp_among(p[2], "rn") && jp_checked(p[3])) {
@@ -378,12 +493,13 @@ static inline int jp_spelling_group(struct jp_sounds *s, char *p)
         jp_emit(s, "yu", 2);
         return jp_part(s, 3, "ri", 0);
     }
-    if (p[1] == 'l') {
+    if (p[1] == 'l' || p[2] == 'l') {
         int used = jp_liquid(s, p);
         if (used) return used;
     }
     if (jp_vowel(*p)) {
-        int used = jp_vowel_cluster(s, p);
+        int used = jp_r_vowel(s, p);
+        if (!used) used = jp_vowel_cluster(s, p);
         if (used) return used;
         return *p == 'u' ? jp_short_u(s, p) : 0;
     }

@@ -24,6 +24,11 @@ static inline int jp_among(char letter, const char *set)
     return letter && strchr(set, letter) != NULL;
 }
 
+static inline int jp_checked(char c)
+{
+    return jp_among(c, "bcdfgjklmnpstvz#");
+}
+
 static inline int jp_vowel(char c)
 {
     return jp_roman_vowel((uint8_t)c) >= 0;
@@ -76,26 +81,23 @@ static inline int jp_context_start(const struct jp_context *list, int count, cha
     return start;
 }
 
-static inline int jp_exception(struct jp_sounds *s, char *p,
+/* All remaining lookahead belongs to the literal spelling or tests
+ * the following consonant. Leave the unmatched tail for the next syllable. */
+static inline int jp_exception(struct jp_sounds *s, const char *p,
                                const struct jp_context *list, int count)
 {
     int start = *p == '%' ? 0 : jp_context_start(list, count, p[0]);
     for (int i = start; i < count && list[i].key[0] == p[0]; ++i) {
         const struct jp_context *item = list + i;
         if (item->key[1] != p[1]) continue;
-        char captured = 0;
         int n = 2;
-        for (; item->key[n]; ++n) {
-            if (item->key[n] == '@' && jp_among(p[n], "bcdfgjklmnpstvz#"))
-                captured = p[n];
-            else if (item->key[n] != p[n]) break;
+        while (item->key[n] && item->key[n] == p[n]) ++n;
+        if (item->key[n]) {
+            if (item->key[n] != '@' || !jp_checked(p[n])) continue;
+        } else if (item->resume[0]) {
+            n -= item->resume[1] ? 2 : 1;
         }
-        if (item->key[n]) continue;
-        /* Resume at the following syllable, retaining matched lookahead. */
-        int used = n - (int)strlen(item->resume);
-        for (int j = 0; item->resume[j]; ++j)
-            p[used+j] = item->resume[j] == '@' ? captured : item->resume[j];
-        return jp_part(s, used, item->sounds, item->previous ? -item->weight : item->weight);
+        return jp_part(s, n, item->sounds, item->previous ? -item->weight : item->weight);
     }
     return 0;
 }
@@ -190,7 +192,68 @@ static inline int jp_past(struct jp_sounds *s, const char *p, int n)
     return jp_part(s, n, past, -3);
 }
 
-static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
+/* Unstressed final s preserves the preceding vowel. In -ess a doubled
+ * s represents one sound, even when the stem ends in a written or. */
+static inline int jp_weak_end(struct jp_sounds *s, const char *p, int n)
+{
+    if (p[n-1] == 's') {
+        int length = n;
+        if (n == 5 && jp_begins(p, "or")) {
+            p += 2;
+            length -= 2;
+        }
+        if (length == 3 && jp_begins(p, "ess")) {
+            jp_emit(s, length == n ? "e" : "ore", length == n ? 1 : 2);
+            return jp_part(s, n, jp_closed_sound('s'), 0);
+        }
+        if (n == 2 && jp_among(*p, "is")) {
+            if (*p == 'i') jp_emit(s, "i", 1);
+            return jp_part(s, n, jp_closed_sound('s'), 0);
+        }
+    }
+    if (n == 2 && *p == 'u' && p[1] == 'm') {
+        jp_emit(s, "a", 1);
+        return jp_part(s, n, jp_closed_sound('m'), 0);
+    }
+    /* Final liquid with a support vowel after t, or palatalized t
+     * before u. Weak final r lengthens the vowel in all three forms. */
+    if (*p == 't' && ((n == 3 && jp_begins(p+1, "re")) ||
+                      (n == 4 && (jp_begins(p+1, "ler") || jp_begins(p+1, "ure"))))) {
+        if (p[1] == 'l') jp_emit(s, jp_closed_sound('t'), 1);
+        jp_emit(s, p[1] == 'l' ? "r" : p[1] == 'u' ? "ch" : "t", 0);
+        return jp_part(s, n, "a-", p[1] == 'l' ? 0 : 1);
+    }
+    /* Hiatus before a nasal, with an optional final stop. */
+    if (*p == 'i' && ((n == 3 && jp_begins(p+1, "an")) ||
+                      (n == 4 && jp_begins(p+1, "ent")))) {
+        jp_emit(s, p[1] == 'a' ? "ia" : "ie", p[1] == 'a' ? 2 : 1);
+        jp_emit(s, jp_closed_sound('n'), 0);
+        if (n == 4) jp_emit(s, jp_closed_sound('t'), 0);
+        return n;
+    }
+    /* -ity and -ogy end with a lengthened i and stress the preceding
+     * nucleus. The soft g supplies the affricate. */
+    if (n == 3 && p[2] == 'y' && ((*p == 'i' && p[1] == 't') || (*p == 'o' && p[1] == 'g'))) {
+        char base[] = {*p, p[1] == 'g' ? 'j' : 't', 0};
+        jp_emit(s, base, -9);
+        return jp_part(s, n, "i-", 0);
+    }
+    /* Final affricates and short checked vowels take a closure before
+     * the consonant. A bare -dge has no vowel to bear stress. */
+    if (n == 3 && jp_begins(p, "dge")) {
+        jp_emit(s, "Q", 0);
+        return jp_part(s, n, jp_closed_sound('j'), 0);
+    }
+    if ((n == 4 && (jp_begins(p, "iage") || jp_begins(p, "ette"))) ||
+        (n == 3 && jp_begins(p, "ish"))) {
+        char vowel[] = {*p, 'Q', 0};
+        jp_emit(s, vowel, n == 3 ? -5 : *p == 'e' ? 3 : 1);
+        return jp_part(s, n, n == 3 ? "shu" : jp_closed_sound(*p == 'e' ? 't' : 'j'), 0);
+    }
+    return 0;
+}
+
+static inline int jp_word_end(struct jp_sounds *s, const char *p, int n)
 {
     int used = jp_long_nucleus(s, p, n);
     if (used) return used;
@@ -206,9 +269,15 @@ static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
         char nasal[] = {*p == 'l' ? 'r' : *p == 'v' ? 'b' : *p, 'u', 'n', 0};
         return jp_part(s, n, nasal, 1);
     }
+    if (n == 4 && *p == 'g' && (jp_begins(p+1, "ine") || jp_begins(p+1, "eon"))) {
+        jp_emit(s, "j", 0);
+        return jp_part(s, n, p[1] == 'i' ? "iN" : "on", 2);
+    }
     /* Weak final R after a, e or o has the same nucleus. Inflection
      * preserves it in -ered and -ored. */
-    if (n == 2 && p[1] == 'r' && jp_among(p[0], "aeo"))
+    if (n == 3 && jp_begins(p, "eer")) return jp_part(s, n, "ia", 3);
+    if ((n == 2 && p[1] == 'r' && jp_among(p[0], "aeo")) ||
+        (n == 3 && jp_begins(p, "our")))
         return jp_part(s, n, "a-", 1);
     if (n == 4 && jp_among(*p, "eo") && !memcmp(p+1, "red", 3)) {
         jp_emit(s, "a-", 1);
@@ -223,6 +292,8 @@ static inline int jp_word_end(struct jp_sounds *s, char *p, int n)
         used = jp_derived_end(s, p, n);
         if (used) return used;
     }
+    used = jp_weak_end(s, p, n);
+    if (used) return used;
     used = jp_exception(s, p, jp_end_exceptions,
                         sizeof jp_end_exceptions / sizeof *jp_end_exceptions);
     if (used) return used;
@@ -281,6 +352,10 @@ static inline int jp_nucleus(struct jp_sounds *s, const char *p)
         return jp_part(s, 2, jp_long_spelling('u'), 5);
     if ((v == 'o' && next == 'o') || (v == 'u' && next == 'i'))
         return jp_part(s, 2, "u-", 5);
+    if (v == 'a' && p[2] == 'e') {
+        if (next == 'g') return jp_part(s, 1, jp_long_spelling(v), 3);
+        if (next == 'y') return jp_part(s, 3, "ei", 2);
+    }
     if (v == 'a' && jp_among(next, "ioyu")) {
         if (next == 'u') return jp_part(s, 2, "o-", 5);
         if (next == 'o') return jp_part(s, 2, "eio", 5);
@@ -333,6 +408,10 @@ static inline int jp_cluster(struct jp_sounds *s, const char *p)
     if ((c == 'c' || c == 'x') && d == 'c' && glide)
         return jp_part(s, 2, "kus", 0);
     if (c == 'x' && d == 'h' && open) return jp_part(s, 2, "kus", 0);
+    /* GH outside vowel groups is silent. The established reader
+     * neutralizes both DH and KH to a voiced dental. */
+    if (d == 'h' && jp_among(c, "dgk"))
+        return jp_part(s, 2, c == 'g' ? "" : "d", 0);
     if (c == 'm') {
         if (d == 'p') return jp_part(s, 1, "N", 0);
         if (d == 'm' || d == 'b') {
@@ -359,6 +438,10 @@ static inline int jp_cluster(struct jp_sounds *s, const char *p)
             return jp_part(s, 2, c == 'r' && v == 'u' ? "ry" : "r", 0);
     }
     if (c == 'n' && d == 'g' && open) return jp_part(s, 2, "Ng", 0);
+    if (c == 'g' && d == 'u' && v == 'i') {
+        jp_emit(s, "g", 0);
+        return jp_part(s, 3, jp_long_spelling(v), 5);
+    }
     if (c == 'g' && d == 'u' && open && v != 'u') return jp_part(s, 2, "g", 0);
     if (c == 'w' && d == 'h' && glide) {
         if (v == 'o' || v == 'u') return jp_part(s, 3, "fu-", 0);
@@ -406,31 +489,100 @@ static inline int jp_cluster(struct jp_sounds *s, const char *p)
 
 #define JP_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
+/* Suffixes are read after the stem and do not participate in its accent.
+ * Keep the two parts separate so inflection can share a base. */
+struct jp_tail {
+    const char *base, *ending;
+};
+
+static inline int jp_can_detach(int letters, int width, int initial)
+{
+    /* A one-letter stem gets a chance at the word-initial rules first.
+     * With the initial guard consumed, retain at least one stem letter. */
+    return initial ? (letters == width || letters >= width + 2) : letters > width;
+}
+
+static inline int jp_detach(const char *word, int n, int initial, struct jp_tail *tail)
+{
+    const char *end = word + n;
+    tail->base = "";
+    char final = end[-1];
+    if (final == 'y' && n >= 2 && end[-2] == 'l') {
+        int width = 2;
+        if (n >= 3 && end[-3] == 'l') {
+            if (n >= 6 && !memcmp(end-6, "ica", 3) && jp_can_detach(n, 6, initial)) {
+                width = 6;
+                tail->base = "ika";
+            } else if (n >= 4 && end[-4] == 'a' && jp_can_detach(n, 4, initial)) {
+                width = 4;
+                tail->base = "a";
+            } else if (n >= 5 && end[-5] == 'f' && end[-4] == 'u' && jp_can_detach(n, 5, initial)) {
+                width = 5;
+                tail->base = jp_closed_sound('f');
+            } else if (jp_can_detach(n, 3, initial)) width = 3;
+        }
+        tail->ending = "ri-";
+        return jp_can_detach(n, width, initial) ? width : 0;
+    }
+    if (final == 'n' && n >= 3 && end[-3] == 'm' && jp_among(end[-2], "ae")) {
+        int compound = n >= 5 && end[-5] == 'w' && end[-4] == 'o' && jp_can_detach(n, 5, initial);
+        if (!compound && !jp_can_detach(n, 3, initial)) return 0;
+        if (compound) tail->base = "u-";
+        tail->ending = end[-2] == 'a' ? "maN" : "meN";
+        return compound ? 5 : 3;
+    }
+    if (final == 's' && jp_can_detach(n, 4, initial) &&
+        jp_among(end[-4], "ln") && !memcmp(end-3, "ess", 3)) {
+        tail->base = end[-4] == 'l' ? "re" : "ne";
+        tail->ending = jp_closed_sound('s');
+        return 4;
+    }
+    int plural = final == 's';
+    if ((plural || final == 't') && jp_can_detach(n, 4+plural, initial) &&
+        !memcmp(end-4-plural, "ment", 4)) {
+        tail->base = "meN";
+        tail->ending = plural ? "tsu" : jp_closed_sound('t');
+        return 4+plural;
+    }
+    if (final == 'l' && jp_can_detach(n, 3, initial) && !memcmp(end-3, "ful", 3)) {
+        tail->base = jp_closed_sound('f');
+        tail->ending = jp_closed_sound('l');
+        return 3;
+    }
+    /* The four remaining lexical suffixes have equal width. */
+    if (jp_can_detach(n, 4, initial)) {
+        for (size_t j = 0; j < JP_COUNT(jp_suffix_exceptions); ++j) {
+            const struct jp_context *item = jp_suffix_exceptions + j;
+            if (!memcmp(end-4, item->key+1, 4)) {
+                tail->ending = item->sounds + 1;
+                return 4;
+            }
+        }
+    }
+    return 0;
+}
+
 static inline int jp_english_word(const uint8_t *input, int n, uint8_t *out,
                                   int16_t *length, int16_t *accent)
 {
     struct jp_sounds s = {.stress = -1, .last = -1};
     /* One guard byte plus zero padding for up to eight bytes of lookahead. */
     char word[JP_WORD_LIMIT + 10] = {'%'};
-    const char *suffix[JP_WORD_LIMIT];
+    /* Each extraction consumes at least two letters. */
+    struct jp_tail suffix[JP_WORD_LIMIT / 2];
     int pending = 0, pos = 0, end = n + 1;
     if (n < 1 || n > JP_WORD_LIMIT) return 20;
     memcpy(word + 1, input, (size_t)n);
     word[end] = '#';
     while (pos < end) {
-        /* Detach derivational endings before reading the stem. A stem of
-         * one letter may still be part of a word-initial exception. */
-        size_t j = 0;
-        while ((pos == 0 || (pos == 1 && end <= 8)) && j < JP_COUNT(jp_suffix_exceptions)) {
-            const struct jp_context *item = jp_suffix_exceptions + j++;
-            int width = (int)strlen(item->key) - 2;
-            if (end <= width || (end <= width+2 && end != pos+width+1)) continue;
-            if (!memcmp(word+end-width, item->key+1, width)) {
-                suffix[pending++] = item->sounds + 1;
+        if (pos == 0 || (pos == 1 && end <= 8)) {
+            while (end > pos+1) {
+                int width = jp_detach(word+1, end-1, !pos, suffix+pending);
+                if (!width) break;
+                ++pending;
                 end -= width;
                 word[end] = '#';
                 word[end+1] = 0;
-                j = 0;
             }
         }
         char *p = word + pos;
@@ -461,7 +613,11 @@ static inline int jp_english_word(const uint8_t *input, int n, uint8_t *out,
         pos += used;
         if (s.size > JP_WORD_LIMIT) return 20;
     }
-    while (pending) jp_emit(&s, suffix[--pending], 0);
+    while (pending) {
+        const struct jp_tail *tail = suffix + --pending;
+        jp_emit(&s, tail->base, 0);
+        jp_emit(&s, tail->ending, 0);
+    }
     if (s.size > JP_WORD_LIMIT) return 20;
     s.text[s.size] = '#';
     return jp_roman_reading(s.text, s.stress, out, length, accent);
