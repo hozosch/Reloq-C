@@ -43,6 +43,15 @@ and dictionaries shipped outside the selected native files.
   bytes before accounting for any overlap. The Spanish pair and Chinese
   pair each share four identical sequences. [Greek](../vendor/openevv61/lang/elgr61/delta_lang_elgr61.c)
   shares Castilian tables. These counts are a sample of the data to review.
+- Excluding the Japanese directory leaves **44 distinct sequences**
+  (1,478,428 bytes) under 13 other directories. These cover German, both
+  English variants, both Spanish variants, Finnish, both French variants,
+  Italian, Korean, Brazilian Portuguese and both Chinese variants.
+  The Chinese string block above is additional. The provider notice
+  describes the origins of the language modules, including those in
+  sections 0.2.147 and 0.2.148. For each input, record its source and
+  applicable permission or track an independent replacement. A raw match
+  does not imply a separate rewrite is required for every table.
 - All eight XML tables were found in the Windows cores. A Linux-only
   comparison would miss this dependency in the shipped Windows files.
   Check the Windows build inputs and the supported XML paths before
@@ -77,3 +86,38 @@ Each image matches the union of common_matches and its own entry in
 additional_matches, if present. The tool verifies both the probe set
 and archive digests. It is specific to these files. For comparisons of
 Japanese development builds use [the core audit](../tools/audit_issue81_payloads.py).
+
+## Apple development packages
+
+The [Apple build before dictionary support](https://github.com/hozosch/Reloq-C/actions/runs/50134799676)
+at `708c429a7bd00acb0dacf2da19fb5b12737ce310` produced the
+`reloq-apple-apps` Actions archive with SHA-256
+`0c8ec6ac784322afc1ab2a7184b944fe66282c2d32acdb308e7ba181ee82c625`.
+
+The [build with dictionary support](https://github.com/hozosch/Reloq-C/actions/runs/50147934942)
+at `94c38478285dde546693c132b46c8719f6765afd` produced archive SHA-256
+`acaff029d3401ca3d7710246a25c289036d52a76a530b09346abf84bb8aecad9`.
+The separate community resources in the two apps and extensions
+were checked against their manifests at
+[revision 6150b68](https://github.com/eigencrow/IBMTTSDictionaries/commit/6150b6817c69e4497c6856f26c23b8f581494ca1).
+
+These are development artifacts outside the published baseline. Both
+executables (the app and its speech provider) were checked separately
+for macOS x86_64, macOS arm64 and iOS arm64. Each of the six images per build
+contains 45/45 language sequences, both overlapping Japanese probes
+and the entire Chinese string probe. None contains a complete match
+for any of the eight XML or nine Klatt probes. These Apple builds use
+the release Japanese code. Track the newer Japanese work separately.
+The scan excludes dictionary resources, notices and project files.
+
+To repeat the scan, keep the full Actions ZIP with its nested macOS
+archive and iOS IPA. Use the same reference checkout as above.
+
+```sh
+python3 -B tools/audit_issue81_apple.py --reference-source release-source reloq-apple-apps.zip > apple-inventory.json
+```
+
+Check the reported archive SHA-256 against the matching build. The
+script checks the reference probe fingerprint and architecture sets.
+Each result includes the slice digest and the matched sequence digests
+for cross-reference with the published inventory.
