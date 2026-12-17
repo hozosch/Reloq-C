@@ -1292,13 +1292,47 @@ static int context_formula(const unsigned char *a,size_t n)
     }
     return atoms>=2&&digits>0&&nonunit;
 }
+/* In English the native reader treats s + apostrophe as a possessive,
+ * even at the end of a multiword quotation. Identify a matching close
+ * before segmentation. Without an opener, Charles' car must keep /iz/.
+ * The input is CP1252, including curly and low single quotes. */
+static size_t english_single_close(const unsigned char *a,size_t n,size_t at)
+{
+    if(at+1>=n||!context_ascii_word(a[at+1])||
+       (at&&!context_space(a[at-1])&&!strchr("([{\"=:;",a[at-1])&&a[at-1]!=0xa0))return n;
+    /* Leading elisions such as 'tis and '90s can precede a possessive. */
+    size_t end=at+1;
+    while(end<n&&end-at<=6&&context_ascii_word(a[end]))++end;
+    size_t len=end-at-1;
+    if(end<n&&context_space(a[end])&&
+       ((len==3&&a[at+1]>='0'&&a[at+1]<='9'&&a[at+2]>='0'&&a[at+2]<='9'&&
+         context_lower(a[at+3])=='s')||context_equal(a+at+1,len,"tis")||
+        context_equal(a+at+1,len,"twas")||context_equal(a+at+1,len,"cause")||
+        context_equal(a+at+1,len,"em")))return n;
+    size_t limit=n-at>4096?at+4096:n,first=n;
+    for(size_t p=at+1;p<limit;++p) {
+        if(strchr("\r\n!?.`",a[p]))break;
+        /* The US Unicode pass folds U+2018/U+2019 to ASCII but preserves
+         * a low opening quote. British English can retain both bytes. */
+        if(!german_quote_close(a[at],a[p])&&!(a[at]==0x82&&a[p]=='\''))continue;
+        if(context_space(a[p-1]))break; /* a new opening quote */
+        if(p+1<n&&context_ascii_word(a[p+1]))continue; /* don't, Charles's */
+        if(context_lower(a[p-1])!='s')return p;
+        /* In 'I saw Charles' car' the later, unambiguous close wins.
+         * With two s' endings keep the first ('illness' and Charles' car). */
+        if(first!=n)break;
+        if(p+1==n||!context_space(a[p+1]))return p;
+        first=p;
+    }
+    return first;
+}
 static int context_before_wordseg(unsigned char **text,size_t **source,size_t *length,int language,
     const struct wordseg_marks *marks)
 {
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
     struct reloq_wordseg_options options=reloq_wordseg_current();
     int family=language>>16,english=family==1,utf8=family==6||family==8||family==10||family==18;
-    int spelling=0,disabled=options.abbreviations_disabled;size_t copied=0;
+    int spelling=0,disabled=options.abbreviations_disabled;size_t copied=0,closing=n;
     struct german_shared_buffer b={0};
     for(size_t i=0;i<n;) {
         struct reloq_inline_tag tag=reloq_inline_tag_read(a+i,n-i,1);
@@ -1307,6 +1341,9 @@ static int context_before_wordseg(unsigned char **text,size_t **source,size_t *l
             if(tag.kind==RELOQ_TAG_DICTIONARY)disabled=!tag.value;
             i+=tag.length;continue;
         }
+        if(english&&!spelling&&(closing==n||i>closing)&&
+           (a[i]=='\''||a[i]==0x91||a[i]==0x82))
+            closing=english_single_close(a,n,i);
         if(!context_ascii_word(a[i])||(i&&context_ascii_word(a[i-1]))) {++i;continue;}
         size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
         /* Chinese already spells many formulas in its own voice; splitting
@@ -1335,6 +1372,15 @@ static int context_before_wordseg(unsigned char **text,size_t **source,size_t *l
                 replacement[used++]=a[j];
             }
             if(context_replace(&b,a,map,&copied,i,end,replacement,used))goto fail;
+        }
+        /* An ordinary plural initialism already includes its spoken s.
+         * A trailing possessive mark must not turn PMs into P M S apostrophe. */
+        if(english&&!spelling&&end<n&&context_lower(a[end-1])=='s'&&
+           (end==closing||((a[end]=='\''||a[end]==0x92)&&
+            (end+1==n||!context_ascii_word(a[end+1]))&&wordseg_plural_acronym(a,i,end,0)))&&
+           !context_protected(a,map,n,i,end+1,marks,options,1,0,disabled)) {
+            if(context_replace(&b,a,map,&copied,end,end+1,(const unsigned char *)"",0))goto fail;
+            ++end;
         }
         i=end;
     }
