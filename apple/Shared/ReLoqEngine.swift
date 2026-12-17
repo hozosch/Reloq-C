@@ -56,6 +56,8 @@ final class ReLoqEngine {
     static let bufferSamples = 2048
 
     let sampleRate: ReLoqSampleRate
+    private let dictionaryRoot: URL?
+    private var applied: [Int32: UUID] = [:]
     private var handles: [Int32: UnsafeMutableRawPointer] = [:]
     private let buffer: UnsafeMutablePointer<Int16>
     private let stateLock = NSLock()
@@ -63,7 +65,8 @@ final class ReLoqEngine {
     private var activeGeneration: UInt64 = 0
     private var output: ((UnsafeBufferPointer<Int16>) -> Void)?
 
-    init(sampleRate: ReLoqSampleRate) {
+    init(sampleRate: ReLoqSampleRate, dictionaryRoot: URL? = DictionarySnapshot.sharedRoot) {
+        self.dictionaryRoot = dictionaryRoot
         self.sampleRate = sampleRate
         buffer = .allocate(capacity: Self.bufferSamples)
         buffer.initialize(repeating: 0, count: Self.bufferSamples)
@@ -102,6 +105,7 @@ final class ReLoqEngine {
         }
         guard current else { return false }
         guard let handle = handle(for: language) else { return false }
+        refreshDictionaries(handle, language.dialect)
         configure(handle, language: language, settings: settings)
         var limiter = settings.volumeGainDb > 0
             ? ReLoqVolumeGain(decibels: settings.volumeGainDb, sampleRate: sampleRate.hertz) : nil
@@ -185,6 +189,25 @@ final class ReLoqEngine {
         }
         handles[language.dialect] = handle
         return handle
+    }
+
+    // Never download or merge on the synthesis queue. A failed atomic
+    // native load keeps the previous worker and will be retried next time.
+    private func refreshDictionaries(_ handle: UnsafeMutableRawPointer, _ dialect: Int32) {
+        guard let root = dictionaryRoot, let prefix = DictionarySnapshot.prefixes[dialect],
+              let snapshot = try? DictionarySnapshot.read(root) else { return }
+        let needed = snapshot.volumes.filter { $0.hasPrefix(prefix) }
+        if needed.isEmpty {
+            if applied[dialect] != nil && eciSetDictionaryPath(handle, nil) != 0 {
+                applied[dialect] = nil
+            }
+        } else if applied[dialect] != snapshot.id {
+            let folder = snapshot.directory(root)
+            guard needed.allSatisfy({ FileManager.default.isReadableFile(atPath: folder.appendingPathComponent($0).path) }) else { return }
+            if folder.path.withCString({ eciSetDictionaryPath(handle, $0) }) != 0 {
+                applied[dialect] = snapshot.id
+            }
+        }
     }
 
     private func configure(_ handle: UnsafeMutableRawPointer, language: ReLoqLanguage,

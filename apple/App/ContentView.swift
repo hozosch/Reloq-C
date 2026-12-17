@@ -56,6 +56,7 @@ struct ContentView: View {
                 Section("Settings") {
                     NavigationLink("Voice settings") { VoiceSettingsView(store: store) }
                     NavigationLink("Output and reading") { OutputSettingsView(store: store) }
+                    NavigationLink("Pronunciation dictionaries") { DictionaryView() }
                     NavigationLink("Equalizer") { EqualizerView(store: store) }
                     NavigationLink("Back up and restore settings") { BackupView(store: store) }
                 }

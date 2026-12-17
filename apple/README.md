@@ -52,8 +52,34 @@ A new sample rate takes effect when the system loads the voice again, for
 example after you switch voices or restart VoiceOver.
 
 The Android app's number reading modes, symbol and emoji summaries,
-automatic language detection, pronunciation dictionaries and update checks
+automatic language detection and app update checks
 aren't part of the Apple build yet.
+
+## Pronunciation dictionaries
+
+Open **Pronunciation dictionaries** in the app. Shared dictionaries start
+disabled. Choose **Community** for German and US English. This set is
+included for offline use. The **Alternative** source provides US English
+and Spanish (Spain) and needs internet access on first use. Both the
+app and the extension must be signed with access to the same App Group.
+
+Use **Check for updates and install** to refresh the selected source.
+The app reads the current master revision from GitHub and checks each
+file against the size and Git blob ID recorded in that tree. It checks
+the native volumes before publishing the new set. A failed update keeps
+the previous set. The system voice reads only local files.
+
+* Community comes from [eigencrow/IBMTTSDictionaries](https://github.com/eigencrow/IBMTTSDictionaries).
+  Its license accompanies the bundled files.
+* Alternative comes from [Mohamed00/AltIBMTTSDictionaries](https://github.com/Mohamed00/AltIBMTTSDictionaries).
+
+To add a personal ECI dictionary, select the language and Main, Root or
+Abbreviations, then choose a native .dic file with tab-separated words and
+pronunciations, up to 8 MiB. The app copies one file per language and type.
+Import again to replace that copy. Personal entries take precedence in
+the same volume and remain active with shared dictionaries off.
+Changes apply on the next utterance. Dictionary files are separate from
+the JSON settings backup. NVDA regular expression dictionaries are unsupported.
 
 ## Build
 

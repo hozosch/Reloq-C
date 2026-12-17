@@ -22,6 +22,20 @@ on:
 permissions:
   contents: read
 jobs:
+  check-swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Type-check the settings app and dictionary tests
+        run: |
+          xcrun swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-macos13.0 \
+            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
+            apple/Shared/*.swift apple/App/*.swift
+          xcrun swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-macos13.0 \
+            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
+            apple/Shared/*.swift apple/App/DictionaryStore.swift apple/Tests/DictionaryTests.swift
   shared-engine:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -43,7 +57,7 @@ jobs:
   apple-app:
     concurrency:
       group: apple-app-${{ github.ref }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -106,6 +120,13 @@ jobs:
             apple/Shared/*.swift apple/Tests/main.swift \
             build/apple/macos/libreloq.a -liconv -o "$RUNNER_TEMP/engine-smoke"
           "$RUNNER_TEMP/engine-smoke"
+      - name: Test dictionary updates and rollback with the Apple library
+        run: |
+          xcrun --sdk macosx swiftc -O -swift-version 5 -parse-as-library \
+            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
+            apple/Shared/*.swift apple/App/DictionaryStore.swift apple/Tests/DictionaryTests.swift \
+            build/apple/macos/libreloq.a -liconv -o "$RUNNER_TEMP/dictionaries"
+          "$RUNNER_TEMP/dictionaries"
       - name: Generate the Xcode project
         working-directory: apple
         run: xcodegen generate
