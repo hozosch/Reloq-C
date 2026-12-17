@@ -1,7 +1,7 @@
 """Generate Japanese loanword readings from pinned CMUdict pronunciations.
 
 The converter does not read the release lexicon or English exception list.
-The subset selected for use in ReLoq is compatibility-dependent.
+The choice of keys and adaptation rules depends on release compatibility.
 """
 from collections import defaultdict
 import hashlib
@@ -39,10 +39,47 @@ def pronunciations(path):
             for key, options in groups.items()}
 
 
-def adapt(phones, word=None):
+SHORT = ('AA', 'AE', 'AH', 'AO', 'EH', 'IH', 'UH')
+DOUBLED = {'K': 'ck', 'G': 'gg', 'P': 'pp', 'B': 'bb', 'T': 'tt', 'D': 'dd'}
+
+
+def vowel_spellings(word, units):
+    """Align vowel groups one-to-one, allowing a silent final e."""
+    groups = re.findall('[aeiouy]+', word)
+    indices = [i for i, unit in enumerate(units) if unit in VOWEL]
+    if len(groups) == len(indices) + 1 and word.endswith('e') and groups[-1] == 'e':
+        groups.pop()
+    return dict(zip(indices, groups)) if len(groups) == len(indices) else {}
+
+
+def written_vowel(vowel, phone, spelling, after, word):
+    # Recover vowels obscured by reduction or the American LOT vowel.
+    unit = phone.rstrip('012')
+    if unit in ('AH', 'AA') and spelling == 'o' and vowel == 'a':
+        return 'o'
+    if phone == 'AH0' and spelling in ('e', 'i') and vowel == 'a':
+        return spelling
+    if unit == 'AO' and (after == 'L' or spelling in ('aw', 'au')):
+        return 'o-'
+    if unit == 'EY' and spelling in ('ei', 'ey'):
+        return 'ei'
+    if unit == 'ER' and after in VOWEL:
+        return 'ar'
+    if unit == 'OW':
+        # The dictionary interface precedes the existing OW length rule.
+        # Leave explicit annotations and normal text to that same caller.
+        if word.endswith(('ow', 'ows')) and after in (None, 'Z'):
+            return 'ou'
+        if spelling == 'o' and (after is None or after in VOWEL):
+            return 'o'
+    return vowel
+
+
+def adapt(phones, word=None, *, written=False):
     sounds = ''
     accent = -1
     units = [symbol.rstrip('012') for symbol in phones]
+    nuclei = vowel_spellings(word, units) if written else {}
     i = 0
     while i < len(units):
         unit = units[i]
@@ -57,9 +94,9 @@ def adapt(phones, word=None):
                 # sound sequence alone. No spelling lookup at this stage.
                 if i == 1 and units[0] == 'K' and after in ('M', 'N') and following not in VOWEL:
                     vowel = 'o'
-            if after == 'R' and following not in VOWEL:
+            coda_r = after == 'R' and following not in VOWEL
+            if coda_r:
                 vowel = {'EH': 'ea', 'IH': 'ia', 'UH': 'ua'}.get(unit, vowel[0] + '-')
-                i += 1
             if word:
                 # Supply the spelling of unstressed vowels in final closed
                 # syllables. A syllabic l reuses the preceding stop's
@@ -89,6 +126,14 @@ def adapt(phones, word=None):
                     # the accent to the preceding short syllable.
                     if len(phones) == 4 and phones[1].endswith('0') and len(sounds) == 3:
                         accent = 1
+            if written:
+                vowel = written_vowel(vowel, phones[i], nuclei.get(i), after, word)
+                if unit == 'AW' and after == 'ER':
+                    vowel = 'aw'
+                if unit == 'AH' and i and units[i-1] == 'Y' and after == 'L':
+                    vowel = 'u'
+            if coda_r:
+                i += 1
             sounds += vowel
         elif unit == 'NG':
             sounds += 'N' if after in ('G', 'K') else 'Ngu'
@@ -98,6 +143,13 @@ def adapt(phones, word=None):
                 onset = {'S': 'sh', 'Z': 'j'}.get(unit, onset)
             if unit == 'W' and after in ('IH', 'IY', 'EH'):
                 onset = 'u'
+            if written:
+                if unit in ('K', 'G') and after == 'AE':
+                    onset += 'y'
+                # A doubled stop following a stressed short vowel.
+                if (i and units[i-1] in SHORT and phones[i-1].endswith('1')
+                        and unit in DOUBLED and DOUBLED[unit] in word):
+                    sounds += 'Q'
             sounds += onset
         else:
             # Close nasals as a single mora and supply a vowel to stops.
@@ -106,8 +158,13 @@ def adapt(phones, word=None):
                 sounds += 'N'
             else:
                 if (after is None and unit in ('K', 'P', 'T', 'D', 'G', 'CH')
-                        and i and units[i-1] in ('AA', 'AE', 'AH', 'AO', 'EH', 'IH', 'UH')
+                        and i and units[i-1] in SHORT
                         and (phones[i-1].endswith('1') or word and unit in ('T', 'K', 'P'))):
+                    sounds += 'Q'
+                elif (written and after and after not in VOWEL and i
+                       and unit in ('K', 'G', 'T', 'D', 'P', 'B', 'CH')
+                       and units[i-1] in SHORT and phones[i-1].endswith('1')
+                       and after not in ('R', 'W', 'Y')):
                     sounds += 'Q'
                 support = 'o' if c in ('t', 'd') else 'i' if c in ('ch', 'j') else 'u'
                 sounds += c + support
@@ -130,31 +187,49 @@ def candidates(folder, lexicon, keys, *, spelling=False):
     return result
 
 
-def render_loans(lexicon, keys):
-    """Produce the C table from plain spelling keys and CMUdict only."""
-    if not keys or keys != sorted(set(keys)):
-        raise ValueError('Expected distinct sorted spellings')
+KEYS = Path(__file__).with_name('japanese_loan_keys.txt')
+
+
+def selection(path):
+    """Read compatibility choices separately from the generated table."""
+    entries = {}
+    for line in path.read_text(encoding='ascii').splitlines():
+        fields = line.partition('#')[0].split()
+        if not fields:
+            continue
+        key, *options = fields
+        if key in entries or options not in ([], ['written'], ['native-accent'],
+                                             ['written', 'native-accent']):
+            raise ValueError(f'Invalid or repeated loan selection: {line}')
+        entries[key] = options
+    if not entries or list(entries) != sorted(entries):
+        raise ValueError('Expected sorted spellings')
+    return entries
+
+
+def render_loans(lexicon, entries):
+    """Produce readings using the selected CMUdict adaptation rules."""
     lines = [
         '/* Generated with tools/japanese_loan_trial.py from CMUdict. See NOTICE.',
-        ' * Key selection is based on compatibility with 2.4.2 (issue 81).',
-        ' * Each row contains an ASCII key, romanized sounds and a stress offset. */',
+        ' * Compatibility choices in tools/japanese_loan_keys.txt (issue 81).',
+        ' * ASCII key, romanized sounds and stress offset or Japanese accent rule. */',
         'static const struct jp_loan jp_loans[] = {',
     ]
-    for key in keys:
-        sounds, stress = adapt(lexicon[key], key)
+    for key, options in entries.items():
+        sounds, stress = adapt(lexicon[key], key, written='written' in options)
         if len(key) > 12 or len(sounds) > 15 or not 0 <= stress < len(sounds)-1:
             raise ValueError(f'Unsupported loan dimensions for {key}')
-        lines.append(f'    {{"{key}", "{sounds}", {stress}}},')
+        accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
+        lines.append(f'    {{"{key}", "{sounds}", {accent}}},')
     return '\n'.join(lines + ['};', ''])
 
 
 def check_loans(cmudict):
     path = JP / 'reloq_japanese_loans.inc'
-    source = path.read_text(encoding='ascii')
-    keys = re.findall(r'^    \{"([a-z]+)",', source, re.M)
-    if source != render_loans(pronunciations(cmudict), keys):
+    entries = selection(KEYS)
+    if path.read_text(encoding='ascii') != render_loans(pronunciations(cmudict), entries):
         raise ValueError('Loan table differs from CMUdict generation')
-    return keys
+    return list(entries)
 
 
 if __name__ == '__main__':
@@ -163,10 +238,10 @@ if __name__ == '__main__':
     parser.add_argument('cmudict', type=Path)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check', action='store_true')
-    group.add_argument('--keys', type=Path, help='sorted spelling keys, one per line')
+    group.add_argument('--keys', type=Path, help='sorted keys and optional adaptation rules')
     args = parser.parse_args()
     if args.check:
         print(f'{len(check_loans(args.cmudict))} CMUdict readings verified')
     else:
-        words = args.keys.read_text(encoding='ascii').splitlines()
+        words = selection(args.keys)
         print(render_loans(pronunciations(args.cmudict), words), end='')

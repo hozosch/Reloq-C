@@ -22,8 +22,9 @@ def corpus(reference, cmudict):
         records[row[4:4+2*row[1]]].append(row)
     assert len(records) == 3243 and sum(map(len, records.values())) == 3254
     keys = {fullwidth(k.encode('ascii')) for k in check_loans(cmudict)}
-    assert len(keys) == 845 and keys <= records.keys()
-    assert {fullwidth(k) for k in (b'he', b'hello')} <= keys
+    assert len(keys) == 1294 and keys <= records.keys()
+    required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'bookshelf')
+    assert all(fullwidth(k) in keys for k in required)
     assert all(len(records[k]) == 1 for k in keys)
     # Include misses, longer prefixes, unnormalized capitals, and both
     # sides of the length guard. Only the exact folded key may match.
@@ -39,7 +40,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, probes = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 2409 and blob == b''.join(residual)
+    assert len(residual) == 1960 and blob == b''.join(residual)
     if library:
         image = library.read_bytes()
         assert blob in image

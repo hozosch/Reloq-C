@@ -434,7 +434,7 @@ the 2.4.2 English records for evaluation. Of 3,243 normalized keys,
 3,193 are lowercase alphabetic words of length 2–17. Eleven have multiple
 records. A match with any alternative counts once. On these 3,193 keys
 the isolated spelling reader matches both morae and accent on 43 and
-only morae on a further 573. The original dictionary is still active.
+only morae on a further 573. This measurement preceded the first dictionary replacements.
 
 The [experimental generator](../tools/japanese_loan_trial.py) reads
 the pinned CMUdict pronunciations credited in [NOTICE](../NOTICE). It
@@ -469,9 +469,53 @@ closure and nasal markers. Primary stress produces more exact matches
 overall. For he the primary-stress trial matches the original. For hello
 it preserves the long final o but puts the accent on mora two instead
 of one. Window and Windows produce the approved long o and second-mora
-accent. These intentionally differ from the raw dictionary. No automatic
-replacement is enabled. Phrase selection, alternative readings, case,
-width, user dictionaries and indices still require separate verification.
+accent. These intentionally differ from the raw dictionary.
+
+## Active English word lookup
+
+The [first migration](https://github.com/hozosch/Reloq-C/actions/runs/49942661963)
+moved 845 single-reading words, including he and hello, to CMUdict.
+The second adds 449 for a total of 1,294 out of 3,254 records. The
+[remaining 1,960 records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
+occupy 52,468 bytes before the offset index. This includes every alternative
+of all eleven ambiguous spellings. The 45 Latin supplement entries still
+have their own lookup. Counting page matches alone misses this dependency.
+The audit now also checks individual English records against the binary.
+
+The [selection file](../tools/japanese_loan_keys.txt) lists words and the
+rules to apply. It contains no kana strings or numeric accent positions.
+Both the word list and the choice of rules were selected by comparison
+with 2.4.2. This remains relevant to provenance review. Regenerating the
+readings uses these choices, the pinned CMUdict and ReLoq code. Neither
+Python nor a CMUdict installation is required at runtime.
+
+| Adaptation | English stress with loan adjustments | Japanese accent rule |
+| --- | ---: | ---: |
+| Initial rules | 845 | 149 |
+| Extra spelling cues | 225 | 75 |
+
+The extra spelling cues recover reduced vowels from aligned vowel groups
+and account for doubled stops, clusters and glides. The Japanese rule
+counts three morae from the end, moving left past length marks, closures
+and nasals. It runs only for selected entries, before phrase selection.
+Window and Windows retain the two vowel positions at the raw dictionary
+interface for annotation compatibility. The existing normal-text path
+keeps the approved long o and the accent on the second mora. No changes
+were made to the user dictionary, word boundaries or phrase planner.
+
+To reproduce the table and compare all ordered candidates, run
+
+```sh
+python3 tools/japanese_loan_trial.py cmudict.dict --keys tools/japanese_loan_keys.txt > generated.inc
+cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
+python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
+```
+
+The test checks all 3,243 spellings and 118,947 misses. It verifies
+the entire candidate, including reading, accent and grammatical attributes.
+It also checks which lookup supplied each result. The binary check verifies
+that the selected original records are absent and the retained block is
+present. These checks do not establish redistribution rights.
 
 ## Remaining work for issue 81
 
@@ -483,9 +527,9 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the 105 English word blocks and the 45 remaining original
-   supplement records. In the 2.4.2 path, both hello and he depend on
-   dictionary lookup. Keep the final vowel of hello and the accepted
+2. Replace the remaining 1,960 English records and 45 original
+   supplement records. Review the compatibility selection for generated
+   readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently
    sourced candidates with their original attribution and pronunciation
    alternatives. Retain the source positions and phrase joins when evaluating

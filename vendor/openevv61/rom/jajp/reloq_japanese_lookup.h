@@ -7,6 +7,7 @@
 #include "dictsearch.h"
 #include "reloq_japanese_romaji.h"
 
+enum { JP_LOAN_NATIVE_ACCENT = -1 };
 struct jp_loan {
     char word[13];
     char sounds[16];
@@ -51,6 +52,15 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     int16_t n, accent;
     if (jp_roman_reading((const uint8_t *)loan->sounds, loan->stress, reading, &n, &accent)
         || n < 1 || n > 9) return 0;
+    if (loan->stress == JP_LOAN_NATIVE_ACCENT) {
+        /* Third mora from the end. Move to the preceding syllable head
+         * when that position is a length mark, closure or nasal. */
+        int pos = n > 3 ? n - 3 : 0;
+        while (pos && (reading[pos] / 8 == JP_LONG ||
+                       reading[pos] == 0xfd || reading[pos] == 0xfe))
+            --pos;
+        accent = (int16_t)(pos + 1);
+    }
     record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
     record[UH_CHARS] = (uint8_t)chars;
     record[UH_KANALEN] = (uint8_t)n;

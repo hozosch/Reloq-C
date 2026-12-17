@@ -46,7 +46,9 @@ CONTEXT_WORDS = (
     'muni community communication ammunition beautifully ability biology '
     'assembly young younger forecast shortage affection performer woodland '
     'earthly achievement statements woman women womenfolk carefully '
-    'classless childish musicianly sciencefiction'
+    'classless childish musicianly sciencefiction '
+    'apple Apple keyboard keyboardInput bookshelf database microphone '
+    'window Ｗｉｎｄｏｗｓ Ｈｅｌｌｏ helloWorld'
 ).split()
 
 

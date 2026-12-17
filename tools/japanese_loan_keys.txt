@@ -1,0 +1,1296 @@
+# Compatibility selection for issue 81. See docs/JAPANESE-ISSUE81-ENCODING.md.
+# CMUdict spelling, optionally followed by written and/or native-accent.
+abbey
+able
+above
+absence
+absent
+abundant
+accept
+accommodate written native-accent
+accustom
+ache
+acquire
+acre
+acrobat written native-accent
+acropolis written native-accent
+across
+adapt
+add
+admit
+adult
+advance
+adventure
+affect
+aged
+ago written
+aisle
+akimbo written
+alas native-accent
+alaskan
+alike
+allow
+almighty written
+along
+alphabet native-accent
+already written
+altogether written
+ambassador
+ambulance written
+american
+amusing
+analysis native-accent
+anchor
+annoy
+another
+answer
+antique
+anxiety
+anyone
+appendix
+apple written
+apply
+approval
+approve
+april written
+architect written
+argue
+arrival written
+arrow written
+artist
+ashamed
+assemble
+assembly
+astronomy written
+atlantis
+attach
+autumn written
+avoid
+axe written
+axes written
+aztec
+backhand written native-accent
+bacon
+badminton native-accent
+bag
+bakery written
+bald written
+bandwagon native-accent
+bank
+base
+baseball written native-accent
+bases
+basic
+basis
+basket written native-accent
+bathtub
+battle
+be
+beauty
+become
+becoming
+beethoven native-accent
+beg
+began written
+begin
+beginner
+beginning
+behave
+behind
+being
+belch
+bell
+bellhop written native-accent
+belly
+beloved
+best
+bet
+better
+bible
+bicycle
+big
+bigger written
+biggest written
+bishop written native-accent
+bitter
+bitterly
+blackberry written native-accent
+bled
+bless
+blizzard native-accent
+blood
+bloody
+blouse
+blue
+blueberry
+bluebird
+blueprint native-accent
+bonus
+bookseller written native-accent
+bookshelf written native-accent
+bookshop written native-accent
+boot
+booth
+bow
+bread
+breadth written
+break
+breast
+breath
+briefs
+brighten
+bring
+brother
+brown
+brutal
+brutus
+bubble
+bulb
+bullpen
+bunny
+burden
+burial
+bury
+busier
+bustle
+busy
+but
+butter
+buttercup native-accent
+button
+buzz
+by
+cab
+cable
+cadillac written
+caesar
+cage
+cake
+caler
+call written
+came
+campaign written
+can
+canada
+canal native-accent
+candidate written
+cane
+canned
+cannon
+canoe native-accent
+canon written
+canvas
+cap
+capable
+cape
+caravan written
+card
+carol written
+carpenter written native-accent
+carrier written
+carroll written
+carrot written
+carry written
+case
+cassette
+cat written
+catsup native-accent
+cattle
+cave
+caveman
+cavern native-accent
+cello written
+cereal
+challenge written
+champion
+charcoal native-accent
+chase
+chef
+chemical
+chemist
+chemistry
+cheque
+chestnut
+child
+chile
+chimpanzee
+china
+chosen
+christmas
+circumstance
+climb
+climber
+climbing
+cling
+clinic native-accent
+cloakroom native-accent
+closely
+closing
+clothe
+clown
+club
+clutch
+cockpit written native-accent
+collar
+colour
+coloured
+column written
+coma
+comb
+come
+comes
+coming
+committee written
+common written
+commonly written
+company
+compaq written
+compel
+composer
+concert written
+condemn
+confess
+connecticut written native-accent
+considering written native-accent
+consult
+contempt
+continental written
+continue
+continuous
+control
+convince
+cookbook written native-accent
+cornfield native-accent
+correspond written
+cosy
+cougar
+could
+countries
+country
+countryside native-accent
+course
+court
+cover
+cow
+coward written
+cowgirl
+cozy
+crazy
+crew
+cried
+cries
+crossword native-accent
+crowd
+crown
+crumb
+crutch
+cry
+crystal
+cuba
+cucumber
+cuff
+curie native-accent
+curious
+curry
+curse
+custom
+customer written
+cut
+cutter written
+cutting written
+cylinder native-accent
+cymbals
+cynical
+daisy
+database native-accent
+deaf
+dealt
+death
+decrease
+definite written
+deliver
+dell
+demand
+democracy written native-accent
+dense
+dentist
+deny native-accent
+deposit written
+desert native-accent
+deserve
+design
+designer
+dessert
+determine written
+detroit
+develop written
+diagram
+dialogue
+diana native-accent
+die
+difference written
+different written
+differently written
+dig
+digestion
+disco written
+discover
+diskette
+dislike
+disneyland native-accent
+distance
+distant
+district
+does
+dog
+doghouse written native-accent
+dollar
+done
+doughnut
+dove
+dovecote native-accent
+down
+downtown
+doyle
+dozen
+drag
+drama native-accent
+dreamt
+dress native-accent
+dried
+drown
+drug
+druggist written
+drummer
+dry
+dublin
+dumb
+dumbo written
+dutch
+dutchman written
+dye
+dying
+dynamite native-accent
+eager
+eagerly
+earl
+earlier
+early
+earn
+earth
+easel written
+easier
+easy
+echo
+eclipse
+economy written
+efficient
+egg
+eggplant written native-accent
+egyptian
+eight written
+eighteen written
+eighteenth written
+eighth written
+eighty written
+einstein native-accent
+elect
+electrician
+element written
+else
+email
+employ
+employment
+enemy written
+engine written
+england
+enjoyable
+entrance
+envelope written
+environment written
+epoch written
+exactly
+example
+exhaust written
+expand
+expect
+expense
+expensive
+experiment written
+express
+extent
+eye
+eyeball written native-accent
+eyeglasses native-accent
+eyesight native-accent
+fairly
+false
+farmhouse
+fasten
+fastener
+fatal
+favorable written
+favorite written
+favour
+favourite written
+fax written
+fed
+feminine written
+ferryboat native-accent
+fibre
+final
+finally
+find
+fingerprint native-accent
+finland
+firefly
+firehouse native-accent
+fireplace native-accent
+fireproof native-accent
+fireside
+five
+fixed written
+flag
+flattery written
+fled
+flies
+fling
+flood
+flower written
+flowerpot written native-accent
+flu
+flutter written
+fly native-accent
+flying
+fog written
+folding
+football written native-accent
+footprint written native-accent
+for
+fourteen native-accent
+fourteenth native-accent
+fourth
+framework
+fried
+frighten
+fringe
+frisbee
+frozen
+fry
+fulfil
+fulfill
+fulfillment
+fundamental
+funny
+future
+gable
+gale
+gallery written
+gallon
+game
+gap written
+garden
+gate
+gathering written
+gave
+gaze
+gear
+geese
+george
+get
+getting written
+ghost
+giant
+gift
+giggle
+gild
+ginger
+girlfriend
+give
+giver
+giving
+global
+go
+goalkeeper native-accent
+golden
+good
+goose
+gorgeous
+govern native-accent
+gown
+gracious
+gram
+grammar
+grand
+grandma
+grandmother native-accent
+grandpa
+grandson
+grapefruit native-accent
+grapevine native-accent
+graph
+gravy
+greenhouse
+grey
+greyhound written
+grimm native-accent
+grocery written
+group
+guidebook native-accent
+guilt
+guilty
+guitar native-accent
+guitarist native-accent
+gutter
+gym
+gypsy
+hamburger native-accent
+handcuffs native-accent
+handsome
+happening
+happier written
+happily written
+happy written
+harden
+harpist
+harvard native-accent
+haste
+hastily written
+hasty
+have
+having
+hawaiian
+hazy
+he
+heard
+hearn
+heavily written
+heavy
+hello
+helmet written native-accent
+hey written
+hi
+hijack native-accent
+hilltop written native-accent
+hinder
+hinge
+hippopotamus written native-accent
+his
+historian
+hog written
+holder
+holy
+home
+homer
+hometown native-accent
+honest written
+honestly written
+honesty written
+honey
+honeycomb native-accent
+honor written
+honour written
+horizontal written
+horse
+horseback native-accent
+horseman
+horsepower written native-accent
+hothouse written native-accent
+hour written
+hourglass written native-accent
+household native-accent
+housekeeper native-accent
+housewife native-accent
+housework native-accent
+houston
+hovercraft written native-accent
+however
+hudson
+hum
+human
+humble
+hump
+hunger
+hungrily written
+hurray native-accent
+hurricane written native-accent
+hurried written
+hurriedly written
+hurry written
+hydrogen written native-accent
+hygiene native-accent
+iceberg native-accent
+iceland native-accent
+icicle
+icy
+idea
+idol written
+imaginative written native-accent
+imagine written
+immigrate written native-accent
+immigration written
+imprint
+improve
+improvement
+incapable
+income
+increase
+incredible written
+indefinite written
+india
+indifference written
+industrial
+industrious
+infinitive
+influenza
+inhabit written
+inhabitant
+inherit written
+inheritance written
+injury written
+injustice
+inland
+input native-accent
+inspect
+inspector
+instinctive
+intelligence written
+intelligent written
+intent
+intercourse native-accent
+internal
+interval native-accent
+into
+invent
+inventor
+involve written
+iris
+irony written
+is
+island
+isolate written native-accent
+item written
+ivy
+janitor written
+japan
+java
+jazz
+jealousy
+jelly
+jesus
+journal
+journalist native-accent
+journey
+june
+justice
+keyboard native-accent
+keyhole native-accent
+kidnap written native-accent
+kindergarten native-accent
+kindle
+kiosk native-accent
+kiwi
+korea native-accent
+laborer written
+lala
+lan
+latest written
+laugh
+laughter
+lazy
+leader
+leadership
+leading
+learn
+learned
+learner
+learning
+learnt
+led
+leg
+legal
+leisure
+letter
+lettuce
+liar
+licence
+license written
+lie
+lifeboat native-accent
+lifetime native-accent
+lighthouse
+likewise
+limelight native-accent
+lipstick written native-accent
+liquor
+listener
+little
+liver
+liverpool native-accent
+living
+local
+londoner written
+loosen
+lose
+loser
+lotus
+love
+lovely
+lover
+loving
+low written
+lullaby
+lying
+lyric
+mac
+madame
+madrid
+magician
+maiden
+maintain
+malice
+mamma
+mansion
+many
+march
+marine written
+mary
+mascot written native-accent
+masterpiece native-accent
+matter
+may
+mcafee
+me
+meadow written
+meant
+measure
+membership native-accent
+menu
+metropolis written native-accent
+metropolitan written
+michigan
+microphone written native-accent
+midnight written native-accent
+migrate native-accent
+mild native-accent
+minority written
+misprint native-accent
+mistaken
+mole
+moment
+mommy
+monitor written
+monopoly written
+month
+monthly
+moose
+mosquito written
+most
+mostly
+motel native-accent
+mother
+motive
+motorcar native-accent
+mourn
+mouse
+move
+movement
+movie
+moving
+much
+mud
+muddy
+muffler
+multiply written
+mummy
+murderer written
+museum
+mutter
+mutton
+myth
+native
+nature
+naval
+navel written
+navy
+nearby
+nebraska written
+necktie
+neighbor written
+neighboring written
+neighbour written
+neighbouring written
+nephew
+netscape written native-accent
+nevertheless
+next
+nickname written native-accent
+nightingale native-accent
+nineteen native-accent
+nineteenth native-accent
+ninety
+ninth
+no
+nobel native-accent
+noble
+nobody written
+none
+nonsense
+norman
+northwestern
+notable
+notebook native-accent
+notice
+notify written
+notorious
+now
+nurse
+nursery written
+nut
+oatmeal native-accent
+observe written
+observer written
+occasion written
+occur written
+ocean
+odd written
+of written
+offense written
+offensive written
+office
+officer
+okay native-accent
+once
+one
+oneself
+onto written
+opponent written
+oppose written
+opposition written
+oppress written
+oregon written
+orient native-accent
+oriental
+othello written native-accent
+other
+otherwise native-accent
+outbreak native-accent
+outcome
+outer
+oval
+oyster
+palette written
+pansy
+panther
+parttime native-accent
+password native-accent
+patience
+patient
+patrol
+patrolman
+pattern native-accent
+peanut
+pearl
+pen
+pension
+pentium
+people
+peppermint native-accent
+percent
+perform
+performance
+perhaps written
+permit
+perplex written
+petty
+pharmacist
+phenomenon written
+philosopher written
+philosophy written
+photographer written native-accent
+photography written native-accent
+physical
+pig
+piggyback native-accent
+pilot written native-accent
+pincers
+pitfall written native-accent
+pixie
+plastic native-accent
+platform written native-accent
+pleasure
+pliers
+pluto written
+poland
+polar
+politician written
+poll
+popcorn written native-accent
+popeye written
+possess written
+powder
+power written
+powerless written
+practice
+practise
+precise
+prefer
+prejudice
+presence
+prettier
+pretty
+prevent
+prey written
+prisoner
+privacy
+pro written native-accent
+product written
+profitable written
+project written native-accent
+promise written
+promising written
+proper written
+properly written
+prospect written native-accent
+prove
+proverb written native-accent
+prune
+psychology written
+puddle
+puff
+pull
+pumpkin
+purpose
+purposely
+purse
+puzzle
+queue
+quicken written
+racial
+railroad native-accent
+raincoat native-accent
+rainstorm native-accent
+rally
+raspberry
+reader
+readily written
+ready
+realize native-accent
+recess
+reckless written
+recognise written native-accent
+recognize written native-accent
+recover
+recreation
+rectangle native-accent
+red
+region
+regular written
+regularly written
+regulate written native-accent
+regulation written
+rehearsal
+relative
+relatively
+rely
+remedy written
+render
+rent
+repetition written
+rescue
+resemblance
+residence
+resident
+resign
+rest
+restless written
+result
+reverse
+revival
+rhythmic native-accent
+rich
+rinse
+risen
+rising
+rival
+rivet written native-accent
+rogue
+roland
+roll
+roller
+root
+rosy
+rotary written
+rotate native-accent
+route
+ruin
+rule
+rumor
+rumour
+safety
+said
+sailboat native-accent
+salaried written
+salt
+salty
+satisfy
+says
+scald written
+scandal written
+scatter written
+scholarship native-accent
+schooling
+scooter
+scotland written native-accent
+search
+searchlight native-accent
+seattle
+secondhand written native-accent
+semester written
+sense
+sentimental written
+september
+series native-accent
+serious
+seriously
+service
+sew
+sewing
+sewn
+shaken
+shall
+shampoo native-accent
+shed
+shiny
+shiver
+shoe
+shoelace native-accent
+shoemaker native-accent
+shoestring
+shoot
+shopkeeper written native-accent
+shortcut native-accent
+shower written
+shrug
+shut
+shutter written
+shuttle
+shy
+signal
+signature
+significance
+significant
+silence
+silent
+silently written
+silo written
+siren
+site
+skateboard native-accent
+ski
+skiing
+sky
+skylark native-accent
+skyline native-accent
+sled
+sleigh written
+smog written
+smooth
+smoothly
+snapshot written native-accent
+social
+soda
+softbank native-accent
+soho
+solar
+someday
+somehow
+someone
+somersault written native-accent
+sometime
+sometimes
+son
+soup
+sour written
+source
+southwestern
+soybean native-accent
+specialist native-accent
+specialize native-accent
+species
+speech
+spoken
+spotlight written native-accent
+spring
+spy
+stable
+stagecoach native-accent
+stammer
+steamship native-accent
+stepladder written native-accent
+stomach written
+stony
+stood
+strawberry native-accent
+streetcar native-accent
+string
+stroller
+stubborn
+studied
+studies
+study
+substance
+such
+suffering written
+sufficient
+sugar
+sugarcane native-accent
+suggest
+suggestion
+summary written
+summer
+summit native-accent
+sun
+sunday
+sunflower written native-accent
+sunny
+sunrise native-accent
+super
+superman native-accent
+superstar
+superstition
+surfboard native-accent
+survey written native-accent
+suspect native-accent
+suspension
+suspicion
+swan
+sybase native-accent
+sympathetic native-accent
+synonym written native-accent
+taken
+target written
+taste
+tasty
+teapot written native-accent
+teaspoon native-accent
+telegram written
+telegraph written
+ten
+tense
+thai
+thailand
+than
+thanksgiving
+that
+the
+their
+there
+thermos written
+they written
+thirteen native-accent
+thirteenth native-accent
+those
+threat
+threw
+thrill native-accent
+through
+thumb
+thunderstorm native-accent
+thursday
+tighten
+tipo written
+to
+token
+tonight
+tooth
+toothpaste native-accent
+top written
+tortoise
+total
+touch
+touchdown written native-accent
+tower written
+town
+trademark native-accent
+tragedy written
+transistor native-accent
+treasure
+triangle native-accent
+tried
+tries
+trivial
+trousers
+troy native-accent
+true
+truly
+try
+tub
+tummy
+twilight native-accent
+tying
+typhoon
+typical
+typist
+unanimous written
+uncover
+understood
+undone
+undress
+unhappy written
+unimportant
+unless
+unlike
+unlikely
+untie
+unusual
+unusually
+upon written
+usual
+utter
+vacuum native-accent
+value
+van
+vegetable
+vehicle
+vein written
+venice
+vibrate native-accent
+victoria
+vienna
+view
+visit
+visiting
+visitor
+vital
+vocal
+vomit written native-accent
+vowel written
+we
+weapon
+weasel written
+welcome
+western
+westminster
+westward native-accent
+whole
+wholly
+wildcat written native-accent
+window written
+windows written
+windy
+wired
+wisdom
+with
+won
+wonder
+workshop written native-accent
+worried written native-accent
+worry written
+worse
+wrestler
+wrestling
+yak
+yew
+yodel written
+young
