@@ -64,6 +64,20 @@ targets:
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]": YES
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone[sdk=iphone*]": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad[sdk=iphone*]": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    postBuildScripts:
+      - name: Include component notices
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          cd "$SRCROOT/.."
+          dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses"
+          mkdir -p "$dst"
+          cp vendor/openevv61/LICENSE "$dst/OpenEVV-LICENSE.txt"
+          cp vendor/openevv61/NOTICE "$dst/OpenEVV-NOTICE.txt"
+          cp nvda/wordseg-data/LICENSE "$dst/OpenEVV-wordseg-LICENSE.txt"
+          cp nvda/wordseg-data/NOTICE "$dst/OpenEVV-wordseg-NOTICE.txt"
+          cp reference-apple/behavior-0.2.82/unicode-input/LICENSE.txt "$dst/Unicode-LICENSE.txt"
+          cp reference-apple/behavior-0.2.83/input/SCOWL-Copyright.txt "$dst/SCOWL-Copyright.txt"
     scheme: {}
 
   ReLoqVoices:

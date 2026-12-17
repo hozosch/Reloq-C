@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import CryptoKit
 
 @main
 struct DictionaryTests {
@@ -74,6 +75,29 @@ struct DictionaryTests {
         precondition(removed.volumes.isEmpty && pcm("Zorvex") == original)
         let cached = try await store.apply(source: .community)
         precondition(cached.revision == sha)
+        let alternative = Data("Zorvex\t`[.1tEst]\n".utf8)
+        let hash = Insecure.SHA1.hash(data: Data("blob \(alternative.count)\0".utf8) + alternative)
+            .map { String(format: "%02x", $0) }.joined()
+        let names = ["enumain.dic", "enuroot.dic", "espmain.dic"]
+        let otherRows: [[String: Any]] = names.map { name in
+            ["path": name, "type": "blob", "size": alternative.count, "sha": hash]
+        }
+        let otherTree = try JSONSerialization.data(withJSONObject: ["tree": otherRows, "truncated": false])
+        let switched = try await store.apply(source: .alternative) { url, limit in
+            precondition(url.contains("Mohamed00/AltIBMTTSDictionaries/"))
+            if url.hasSuffix("/branches/master") { return try await fetch(url, limit) }
+            if url.hasSuffix("/git/trees/" + sha) { return otherTree }
+            precondition(names.contains(URL(string: url)!.lastPathComponent))
+            return alternative
+        }
+        precondition(switched.volumes == ["ENURoot.dic", "ENUmain.dic", "ESPmain.dic"])
+        precondition(pcm("Zorvex") == personal)
+        do {
+            _ = try await store.apply(update: true) { _, _ in throw URLError(.notConnectedToInternet) }
+            fatalError("offline update succeeded")
+        } catch let error as URLError { precondition(error.code == .notConnectedToInternet) }
+        let offline = try await store.current()
+        precondition(offline == switched)
         let converted = DictionaryVolume.alternative(Data("café\tcoffee\n".utf8))
         precondition(converted.contains(0xe9))
         print("Offline bundle, live ECI reload, user priority, update, rollback, encoding and disable passed")
