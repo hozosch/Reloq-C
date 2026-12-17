@@ -91,6 +91,34 @@ def english_exceptions(reference):
     return rows
 
 
+def english_records(source):
+    """Unpadded 2.4.2 rows, including all alternatives and duplicates."""
+    for _, page in arrays(source, r'jajp_s_szEng\d+'):
+        for start in range(0, len(page), 1000):
+            pos = start
+            while pos < start + 1000 and page[pos]:
+                size, chars, count = page[pos:pos+3]
+                if not chars or size != 7 + 2*chars + count or pos + size > start + 1000:
+                    raise ValueError('Unexpected English record')
+                yield page[pos:pos+size]
+                pos += size
+
+
+def matched_english_records(image, rows):
+    """Find exact records in one scan. The first letter begins at byte 4."""
+    if any(row[4] != 0x82 for row in rows):
+        raise ValueError('Unexpected English key encoding')
+    wanted = set(rows)
+    found = set()
+    for match in re.finditer(rb'\x82', image):
+        start = match.start() - 4
+        if start >= 0 and image[start] >= 9:
+            row = image[start:start+image[start]]
+            if row in wanted:
+                found.add(row)
+    return found
+
+
 def payloads(provider):
     jp = provider / 'rom/jajp'
     tables = dict(arrays(jp / 'rom_tables_jajp.c', 'dictman_tables'))['dictman_tables']
@@ -151,6 +179,16 @@ def audit(source, libraries):
     for key, count in expected.items():
         if groups[key]['blocks'] != count:
             raise ValueError(f'Unexpected v2.4.2 data for {key}')
+    # The page match above cannot track individual entries after repacking.
+    # Count reference rows with a match, including repeated identical rows.
+    rows = list(english_records(source / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'))
+    if len(rows) != 3254:
+        raise ValueError('Unexpected English dictionary inventory')
+    hits = []
+    for image in binaries:
+        found = matched_english_records(image, rows)
+        hits.append(sum(row in found for row in rows))
+    groups['english_records'] = {'blocks': len(rows), 'bytes': sum(map(len, rows)), 'hits': hits}
     return {'libraries': [{'file': p.name, 'sha256': hashlib.sha256(image).hexdigest()}
                           for p, image in zip(libraries, binaries)],
             'blocks': groups}

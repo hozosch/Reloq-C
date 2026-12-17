@@ -1,0 +1,74 @@
+"""Verify every English dictionary candidate and the CMUdict/legacy split."""
+from collections import defaultdict
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from audit_issue81_payloads import arrays, english_records, matched_english_records
+from japanese_loan_trial import JP, check_loans
+
+
+def fullwidth(key):
+    return b''.join(bytes([0x82, c + 0x20]) for c in key)
+
+
+def corpus(reference, cmudict):
+    records = defaultdict(list)
+    for row in english_records(reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'):
+        records[row[4:4+2*row[1]]].append(row)
+    assert len(records) == 3243 and sum(map(len, records.values())) == 3254
+    keys = {fullwidth(k.encode('ascii')) for k in check_loans(cmudict)}
+    assert len(keys) == 845 and keys <= records.keys()
+    assert {fullwidth(k) for k in (b'he', b'hello')} <= keys
+    assert all(len(records[k]) == 1 for k in keys)
+    # Include misses, longer prefixes, unnormalized capitals, and both
+    # sides of the length guard. Only the exact folded key may match.
+    probes = {fullwidth(w) for w in re.findall(rb'^([a-z]{2,17}) ', cmudict.read_bytes(), re.M)}
+    probes.update(records)
+    probes.update(k + fullwidth(b'x') for k in records)
+    probes.update(bytes(c-0x21 if i % 2 else c for i, c in enumerate(k)) for k in keys)
+    probes.update((b'', fullwidth(b'a'*18)))
+    return records, keys, sorted(probes)
+
+
+def check(reference, cmudict, library=None, binary=None):
+    records, keys, probes = corpus(reference, cmudict)
+    residual = [r for k in sorted(records) if k not in keys for r in records[k]]
+    blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
+    assert len(residual) == 2409 and blob == b''.join(residual)
+    if library:
+        image = library.read_bytes()
+        assert blob in image
+        removed = [records[k][0] for k in keys]
+        assert not matched_english_records(image, removed), 'Original loan entries still present'
+    with tempfile.TemporaryDirectory() as name:
+        if binary is None:
+            binary = Path(name) / 'lookup'
+            subprocess.run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                            '-I'+str(JP), ROOT / 'tests/japanese_loan_lookup.c',
+                            JP / 'rom_dict_jajp.c', '-o', binary], check=True)
+        payload = b''.join(bytes([len(k)//2]) + k for k in probes)
+        output = subprocess.run([binary], input=payload, stdout=subprocess.PIPE,
+                                check=True).stdout.splitlines()
+    assert len(output) == len(probes)
+    for key, actual in zip(probes, output):
+        source = b'C' if key in keys else b'L' if key in records else b'-'
+        expected = b''.join(records.get(key, ()))
+        if actual[:1] != source or bytes.fromhex(actual[1:].decode('ascii')) != expected:
+            raise AssertionError((key, source, expected.hex(), actual))
+    print(f'{len(keys)} CMUdict readings, {len(residual)} retained records, '
+          f'{len(probes)-len(records)} negative keys, all candidate fields matched')
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference', type=Path, required=True)
+    parser.add_argument('--cmudict', type=Path, required=True)
+    parser.add_argument('--library', type=Path)
+    args = parser.parse_args()
+    check(args.reference, args.cmudict, args.library)

@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from audit_issue81_payloads import arrays, english_exceptions
+from test_japanese_loan_lookup import check as check_loans
 
 
 def generated():
@@ -134,6 +135,7 @@ if __name__ == '__main__':
     parser.add_argument('--library', type=Path)
     args = parser.parse_args()
     check_dependencies(args.reference, args.library)
+    check_loans(args.reference, args.cmudict, args.library)
     words = sorted(set(re.findall(rb'^([a-z]{2,17}) ', args.cmudict.read_bytes(), re.M)))
     assert len(words) == 117432
     with tempfile.TemporaryDirectory() as tmp:

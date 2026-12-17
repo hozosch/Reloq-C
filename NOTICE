@@ -38,8 +38,9 @@ IBM, Apple or other third-party software, data or trademarks.
 
 
 CMU Pronouncing Dictionary (CMUdict)
-The English compound data in src/reloq_wordseg_compounds.inc and the spelling
-keys in vendor/openevv61/rom/jajp/reloq_english_ow.inc were derived using
+The English compound data in src/reloq_wordseg_compounds.inc, spelling
+keys in vendor/openevv61/rom/jajp/reloq_english_ow.inc and Japanese loan
+readings in vendor/openevv61/rom/jajp/reloq_japanese_loans.inc were derived using
 CMUdict revision 74790861f652b15e4ac49015a90074ad62a27690:
 https://github.com/cmusphinx/cmudict
 

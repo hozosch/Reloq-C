@@ -1,7 +1,7 @@
 /* Japanese candidate search. The active Japanese lexical path is
  * japanese_word_candidates. The previous normal, kana, single-kanji and
  * single-kanji kana dictionaries and their access paths have been removed.
- * English word banks and the supplement still serve Latin input. */
+ * Latin input uses CMUdict loans, remaining English records and the supplement. */
 #include <string.h>
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
@@ -10,6 +10,7 @@
 #include "reloq_japanese_latin.h"
 #include "reloq_japanese_english.h"
 #include "dictsearch.h"
+#include "reloq_japanese_lookup.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
 
@@ -638,51 +639,25 @@ static int jp_window_reading(void *d, uint8_t *entry, int16_t at, int length)
     return 1;
 }
 
-/* The remaining word pages are sorted by full-width spelling, including
- * across page boundaries. Compare only the key bytes, omitting metadata. */
-static int jp_compare_key(const uint8_t *record, const uint8_t *key, int chars)
-{
-    int n = record[UH_CHARS];
-    int cmp = memcmp(record + UH_TEXT, key, (size_t)(n < chars ? n : chars) * 2);
-    return cmp ? cmp : n - chars;
-}
-
-/* Start one page before the first page whose initial key is >= the word.
- * This retains all readings of a key that straddles a page boundary. */
 int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                              int16_t at, int16_t want, int32_t mark)
 {
     if (slot < 0 || slot >= DS_ENTRY_N || want <= 0) return 0;
     int context = DS_INCONTEXT(d);
     if (context && DS_CONTEXT(d)[SN_CHARS] != want) return 0;
-    int lo = 0, hi = jajp_s_apszEng_n;
-    while (lo < hi) {
-        int mid = lo + (hi-lo)/2;
-        if (jp_compare_key(jajp_s_apszEng[mid], roman, want) < 0) lo = mid + 1;
-        else hi = mid;
-    }
-
+    uint8_t temporary[JP_LOAN_BYTES];
+    int count;
+    const uint8_t *p = jp_english_records(roman, want, temporary, &count);
     int16_t written = 0;
-    for (int page = lo ? lo-1 : 0; page < jajp_s_apszEng_n; ++page) {
-        const uint8_t *p = jajp_s_apszEng[page];
-        const uint8_t *end = p + 1000;
-        while (p < end && p[UH_LEN]) {
-            int size = p[UH_LEN];
-            if (size > end-p || size < UH_TEXT || size < UH_TEXT + 2*p[UH_CHARS])
-                return written;
-            int cmp = jp_compare_key(p, roman, want);
-            if (cmp > 0 || slot >= DS_ENTRY_N) return written;
-            if (cmp == 0 && ds_WriteUserData(d, p, slot, at) == 1) {
-                uint8_t *entry = DS_ENTRY_AT(d, slot);
-                int16_t n = DE_B(entry, DE_KANALEN);
-                if (!context && n <= KANA_INLINE)
-                    jp_english_ow_length(DS_INPUT(d), at, want, entry + DE_KANA, n);
-                if (mark) DE_B(entry, DE_POS) = 0xe;
-                ++written;
-                ++slot;
-            }
-            p += size;
-        }
+    for (int i = 0; i < count && slot < DS_ENTRY_N; ++i, p += p[UH_LEN]) {
+        if (ds_WriteUserData(d, p, slot, at) != 1) continue;
+        uint8_t *entry = DS_ENTRY_AT(d, slot);
+        int16_t n = DE_B(entry, DE_KANALEN);
+        if (!context && n <= KANA_INLINE)
+            jp_english_ow_length(DS_INPUT(d), at, want, entry + DE_KANA, n);
+        if (mark) DE_B(entry, DE_POS) = 0xe;
+        ++written;
+        ++slot;
     }
     return written;
 }

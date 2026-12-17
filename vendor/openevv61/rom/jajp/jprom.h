@@ -99,9 +99,6 @@ extern const ConverterVtbl JRZ_VTBL;
    they are used; the block is aligned so that the cast is sound. */
 #include "rom_tables_jajp.h"
 
-/* The remaining English banks and the Latin supplement. */
-extern const uint8_t *const jajp_s_apszEng[];
-extern const int32_t        jajp_s_apszEng_n;
 extern const uint8_t jajp_latin_supplement[1017];
 
 /* ---- RomInstParam ---------------------------------------------------- */

@@ -1,0 +1,22 @@
+/* Report the source and complete ordered matches for each test key. */
+#include <stdio.h>
+#include "reloq_japanese_lookup.h"
+
+int main(void)
+{
+    uint8_t key[36], buffer[JP_LOAN_BYTES];
+    int chars;
+    while ((chars = getchar()) != EOF) {
+        size_t bytes = 2u * chars;
+        if (bytes > sizeof key || fread(key, 1, bytes, stdin) != bytes) return 1;
+        int n;
+        const uint8_t *p = jp_english_records(key, chars, buffer, &n);
+        putchar(!p ? '-' : p == buffer ? 'C' : 'L');
+        for (int i = 0; i < n; ++i, p += p[UH_LEN]) {
+            if (!p[UH_LEN]) return 2;
+            for (int j = 0; j < p[UH_LEN]; ++j) printf("%02x", p[j]);
+        }
+        putchar('\n');
+    }
+    return ferror(stdin) || ferror(stdout);
+}
