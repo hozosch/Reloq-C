@@ -1,13 +1,15 @@
 # Compatibility selection for issue 81. See docs/JAPANESE-ISSUE81-ENCODING.md.
-# A rules key stores no pronunciation or accent. Other spellings use
-# CMUdict with optional written and native-accent flags. Prefix is last.
+# Rules keys use only spelling. The others use CMUdict, optionally with
+# written vowels. Adapted-accent selects a shared loan accent pattern.
+# Native-accent is the CMUdict alternative. Prefix is last.
 abbey
 able
 above
 absence
 absent rules
-abundant
+abundant rules adapted-accent
 acacia rules
+academy rules adapted-accent
 accept rules
 accommodate rules
 accommodation rules
@@ -27,6 +29,7 @@ adult
 advance rules
 adventure rules
 aera rules
+aerogram rules adapted-accent
 affect rules
 africa rules
 african rules
@@ -38,21 +41,27 @@ alabama rules
 alas native-accent
 alaska rules
 alaskan
+album rules adapted-accent
 alexander rules
+alibi written adapted-accent
 alike rules
 allow
-almighty written
+almighty rules adapted-accent
+almost rules adapted-accent
 along rules
 alphabet rules
 already written
+also rules adapted-accent
 altogether written
-ambassador
+ambassador rules adapted-accent
 ambulance written
 america rules
 american rules
+amiable rules adapted-accent
 amphibian rules
 amusing
 analysis rules
+ancestor rules adapted-accent
 anchor
 annoy
 anorak rules
@@ -60,9 +69,12 @@ another
 answer
 antenna rules
 antique
+antonym rules adapted-accent
 anxiety
 anyone
+apparent rules adapted-accent
 appendix
+appetite rules adapted-accent
 apple rules
 apply
 approval
@@ -71,7 +83,9 @@ apricot rules
 april written
 aqualung rules
 arabia rules
+arabian rules adapted-accent
 architect written
+architecture written adapted-accent
 argue
 arizona rules
 arrival written
@@ -81,21 +95,26 @@ artist rules
 ashamed
 asparagus rules
 assemble rules
-assembly
-astronomy written
+assembly rules adapted-accent
+assistance rules adapted-accent
+assistant rules adapted-accent
+astronomy rules adapted-accent
 atlantis rules
 attach
+attitude rules adapted-accent
+august rules adapted-accent
 aurora rules
 australia rules
 australian rules
 austria rules
 austrian rules
 autumn written
+average rules adapted-accent
 avoid rules
 award rules
 axe written
 axes written
-aztec
+aztec rules adapted-accent
 backhand rules
 backward rules
 bacon
@@ -104,6 +123,7 @@ badminton rules
 bag rules
 bagdad rules
 bakery written
+balance rules adapted-accent
 bald rules
 bandwagon rules
 bank rules
@@ -116,6 +136,7 @@ basket rules
 bathtub
 battle
 be rules
+beautiful rules adapted-accent
 beauty rules
 become
 becoming
@@ -135,6 +156,7 @@ bell rules
 bellhop rules
 belly rules
 beloved
+belt rules adapted-accent
 best rules
 bet rules
 better
@@ -165,6 +187,8 @@ bookshop written native-accent
 boot rules
 booth rules
 bow
+box rules adapted-accent
+brazil rules adapted-accent
 bread
 breadth written
 break
@@ -175,6 +199,7 @@ brighten rules
 bring rules
 brother
 brown
+browser adapted-accent
 brutal
 brutus
 bubble
@@ -193,20 +218,22 @@ buttercup native-accent
 button
 buzz rules
 by
+bypass adapted-accent
 cab
 cable
-cadillac written
+cadillac rules adapted-accent
 caesar
 cage rules
 cake rules
 caler
 call written
+cals rules adapted-accent
 came rules
 campaign written
 can
 canada
 canal native-accent
-candidate written
+candidate rules adapted-accent
 cane rules
 canned
 cannon
@@ -230,14 +257,18 @@ case rules
 cash rules
 cassette
 cat rules
+catalogue adapted-accent
 catchup rules
 catsup native-accent
 cattle
 cave rules
 caveman
 cavern native-accent
+ceiling adapted-accent
 cello written
+cement rules adapted-accent
 cereal
+ceremony rules adapted-accent
 challenge written
 champion
 charcoal native-accent
@@ -270,8 +301,10 @@ clown
 club
 clutch rules
 cockpit rules
+coconut rules adapted-accent
 collar
 collect rules
+collector rules adapted-accent
 colour
 coloured
 column written
@@ -281,21 +314,28 @@ come
 comedian rules
 comes
 coming
+comment rules adapted-accent
 committee rules
 common rules
 commonly rules
+compac rules adapted-accent
+companion rules adapted-accent
 company
 compaq written
+comparative rules adapted-accent
 compel
 complex rules
 composer
-concert written
+concert rules adapted-accent
+concise adapted-accent
 condemn
+condense rules adapted-accent
 confess
 connect rules
 connecticut written native-accent
 considering written native-accent
 consult rules
+contemporary rules adapted-accent
 contempt rules
 continental rules
 continue
@@ -307,6 +347,7 @@ cookbook written native-accent
 cornfield rules
 correct rules
 correspond rules
+correspondent rules adapted-accent
 cosy
 cougar
 could
@@ -342,6 +383,7 @@ curse rules
 custom
 customer written
 cut rules
+cutlet rules adapted-accent
 cutter rules
 cutting rules
 cylinder native-accent
@@ -370,6 +412,7 @@ desert native-accent
 deserve
 design
 designer
+desirable adapted-accent
 dessert
 determine written
 detroit rules
@@ -382,10 +425,13 @@ difference written
 different written
 differently written
 dig rules
+digest adapted-accent
 digestion
+director rules adapted-accent
 disco written
 discover
 dish rules
+disk rules adapted-accent
 diskette rules
 dislike rules
 dismal rules
@@ -393,8 +439,9 @@ disneyland native-accent
 display rules
 distance
 distant rules
-district
+district rules adapted-accent
 document rules
+documentary rules adapted-accent
 does
 dog rules
 doghouse written native-accent
@@ -405,6 +452,7 @@ dove
 dovecote native-accent
 down
 downtown
+downward rules adapted-accent
 doyle rules
 dozen
 drag rules
@@ -438,11 +486,15 @@ easier
 easy
 echo
 eclipse rules
-economy written
+economy rules adapted-accent
 eden rules
+edit rules adapted-accent
+editor rules adapted-accent
+edrin rules adapted-accent
 efficient
 egg rules
 eggplant written native-accent
+egypt rules adapted-accent
 egyptian
 eight written
 eighteen written
@@ -456,23 +508,25 @@ electrical rules
 electrician
 electron rules
 element rules prefix
+elementary rules adapted-accent
 elizabeth rules
 else rules
 email
 embarrass rules
 employ
-employment
+employment rules adapted-accent
 encina rules
 enemy rules
 engine written
 england
 enicom rules
-enjoyable
+enjoyable rules adapted-accent
 entrance
-envelope written
+envelope rules adapted-accent
 environment written
 epoch written
 eskimo rules
+etiquette rules adapted-accent
 everest rules
 exactly
 example
@@ -488,10 +542,11 @@ eye
 eyeball written native-accent
 eyeglasses native-accent
 eyesight native-accent
+faculty adapted-accent
 fairly
 falling rules
 false
-farmhouse
+farmhouse rules adapted-accent
 fasten
 fastener
 fatal
@@ -502,14 +557,16 @@ favourite written
 fax rules
 fear rules
 fed rules
+feeling rules adapted-accent
 feminine written
 ferryboat native-accent
 fibre
+files adapted-accent
 final
 finally
 find
 fingerprint native-accent
-finland
+finland rules adapted-accent
 firefly
 firehouse native-accent
 fireplace native-accent
@@ -521,6 +578,7 @@ flag rules
 flattery written
 fled rules
 flies
+flight rules adapted-accent
 fling rules
 flood
 florida rules
@@ -533,6 +591,7 @@ flying
 fog rules
 folding
 following rules
+font rules adapted-accent
 football written native-accent
 footprint written native-accent
 for rules
@@ -541,15 +600,18 @@ fourteen native-accent
 fourteenth native-accent
 fourth
 framework
+france rules adapted-accent
 fried
 frighten rules
 fringe rules
 frisbee rules
+fro rules adapted-accent
 frozen
 fry
 fulfil rules
 fulfill rules
-fulfillment
+fulfillment rules adapted-accent
+fulfilment rules adapted-accent
 fundamental rules
 funny rules
 future
@@ -618,18 +680,22 @@ guilt
 guilty
 guitar native-accent
 guitarist native-accent
+gunpowder adapted-accent
 gutter
 gym rules
 gypsy
 hamburger native-accent
 handbag rules
 handcuffs rules
+handle rules adapted-accent
 handsome
 happening
 happier written
+happiest rules adapted-accent
 happily rules
 happy rules
 harden rules
+harmonica rules adapted-accent
 harpist rules
 harvard rules
 haste
@@ -640,11 +706,13 @@ having rules
 hawaiian
 hazy
 he rules
+headmaster written adapted-accent
 heard
 hearn
 heavily written
 heavy
 hedgehog rules
+helicopter rules adapted-accent
 hello rules
 helmet rules
 hey rules
@@ -692,6 +760,7 @@ hum rules
 human
 humble rules
 hump rules
+hundred rules adapted-accent
 hunger
 hungrily written
 hurray rules
@@ -705,15 +774,20 @@ iceberg native-accent
 iceland native-accent
 icicle
 icy
+idaho written adapted-accent
 idea
+idiot rules adapted-accent
 idol written
+illinois written adapted-accent
 imaginative rules
 imagine written
 immigrate rules
 immigration rules
+imperial rules adapted-accent
 imprint rules
 improve
 improvement
+impulse rules adapted-accent
 inax rules
 incapable
 income
@@ -726,23 +800,26 @@ indifference written
 indonesia rules
 industrial
 industrious
-infinitive
+inferior rules adapted-accent
+infinitive rules adapted-accent
 influenza rules
 inhabit written
-inhabitant
+inhabitant rules adapted-accent
 inherit written
-inheritance written
+inheritance rules adapted-accent
 injury rules
 injustice
-inland
+inland rules adapted-accent
 input native-accent
 inspect rules
-inspector
-instinctive
-intelligence written
-intelligent written
+inspector rules adapted-accent
+instinctive rules adapted-accent
+intelligence rules adapted-accent
+intelligent rules adapted-accent
+intense rules adapted-accent
 intent
 intercourse native-accent
+interior rules adapted-accent
 internal rules
 interval rules
 into
@@ -816,8 +893,10 @@ lighthouse
 likewise
 lilac rules
 limelight native-accent
+limited rules adapted-accent
 lindburg rules
 linux rules
+lion adapted-accent
 lipstick written native-accent
 liquor
 listener
@@ -843,21 +922,27 @@ lullaby
 lying
 lyric rules
 mac rules
+macaroni rules adapted-accent
 madame
 madrid rules
 magician
 magnet rules
 maiden rules
+maidservant rules adapted-accent
 mailbag rules
 mailbox rules
 maintain rules
 malice
 mamma rules
 mammy rules
+manchester rules adapted-accent
+mandolin rules adapted-accent
 mania rules
 mansion
+manual adapted-accent
 many
 maori rules
+marathon rules adapted-accent
 march rules
 marine written
 marionette rules
@@ -865,6 +950,7 @@ mary
 mascot rules
 masterpiece native-accent
 matchbox rules
+material rules adapted-accent
 matter
 may rules
 mcafee
@@ -872,7 +958,9 @@ me rules
 meadow written
 meant
 measure
+medal rules adapted-accent
 media rules
+melancholy written adapted-accent
 membership native-accent
 menu
 metropolis rules
@@ -883,7 +971,9 @@ midi rules
 midnight written native-accent
 migrate native-accent
 mild native-accent
+miniature adapted-accent
 minority written
+minus adapted-accent
 misprint rules
 mississippi rules
 mistaken
@@ -892,7 +982,7 @@ mole rules
 moment
 mommy
 monitor rules
-monopoly written
+monopoly rules adapted-accent
 montana rules
 month
 monthly
@@ -905,6 +995,8 @@ mother
 motive
 motorcar native-accent
 motto rules
+mound rules adapted-accent
+mount rules adapted-accent
 mourn
 mouse rules
 move
@@ -921,8 +1013,10 @@ murderer written
 museum
 mutter
 mutton
+my adapted-accent
 mystery rules
 myth rules
+napoleon rules adapted-accent
 native
 nature
 naval
@@ -967,6 +1061,7 @@ nursery written
 nut rules
 nymph rules
 oatmeal rules
+objective rules adapted-accent
 oblong rules
 observe written
 observer written
@@ -976,6 +1071,7 @@ ocean
 odd written
 odor rules
 of written
+offence rules adapted-accent
 offense written
 offensive rules
 office
@@ -1005,6 +1101,7 @@ otherwise native-accent
 outbreak native-accent
 outcome
 outer rules
+outing rules adapted-accent
 oval
 oxford rules
 oyster
@@ -1022,18 +1119,23 @@ patriot rules
 patrol
 patrolman
 pattern native-accent
-peanut
+peanut rules adapted-accent
 pearl
+pedal rules adapted-accent
 pedestrian rules
+pelican rules adapted-accent
 pen rules
+penalty adapted-accent
+penholder rules adapted-accent
+penicillin rules adapted-accent
 penmanship rules
 pension
-pentium
+pentium rules adapted-accent
 people
 peppermint native-accent
 percent
 perform rules
-performance
+performance rules adapted-accent
 perhaps written
 permit rules
 perplex rules
@@ -1041,7 +1143,8 @@ petty
 pharmacist
 phenomenon written
 philosopher written
-philosophy written
+philosophy rules adapted-accent
+photograph rules adapted-accent
 photographer rules
 photography rules
 physical
@@ -1050,6 +1153,8 @@ piggyback native-accent
 pillarbox rules
 pilot written native-accent
 pincers rules
+pipe rules adapted-accent
+pistol rules adapted-accent
 pitapat rules
 pitfall written native-accent
 pixie
@@ -1063,6 +1168,7 @@ poem rules
 poet rules
 poetic rules
 poetly rules
+point rules adapted-accent
 poisoning rules
 poland
 polar
@@ -1071,6 +1177,7 @@ polka rules
 poll
 popcorn written native-accent
 popeye written
+pos rules adapted-accent
 possess written
 postbag rules
 postbox rules
@@ -1085,10 +1192,12 @@ prefer
 prejudice
 premier rules
 presence
+presently written adapted-accent
 prettier
 pretty
 prevent
 prey rules
+printer rules adapted-accent
 prisoner
 privacy
 pro written native-accent
@@ -1096,6 +1205,7 @@ product written
 profitable written
 programme rules
 project rules
+projector rules adapted-accent
 promise written
 promising rules
 proper rules
@@ -1103,6 +1213,7 @@ properly written
 prospect rules
 protect rules
 protest rules
+protestant rules adapted-accent
 prove
 proverb rules
 prune
@@ -1124,16 +1235,19 @@ railroad rules
 raincoat rules
 rainstorm rules
 rally
+ram rules adapted-accent
 raspberry
 raven rules
 reader rules
 readily written
+reading rules adapted-accent
 ready
 realize native-accent
+reasonable adapted-accent
 rebellion rules
 receptionist rules
 recess
-reckless written
+reckless rules adapted-accent
 recognise written native-accent
 recognize rules
 record rules
@@ -1164,8 +1278,9 @@ resident
 resign
 respond rules
 response rules
+responsible rules adapted-accent
 rest rules
-restless written
+restless rules adapted-accent
 result
 reverse
 revival
@@ -1181,6 +1296,7 @@ rogue
 roland
 roll
 roller
+rom rules adapted-accent
 root rules
 rosy
 rotary written
@@ -1192,12 +1308,16 @@ rumor
 rumour
 russia rules
 russian rules
+rye adapted-accent
+saddle rules adapted-accent
 safety
 said
 sailboat rules
+sakura adapted-accent
 salaried written
 salt
 salty
+sandal rules adapted-accent
 sandbox rules
 sandglass rules
 sandpit rules
@@ -1219,6 +1339,7 @@ searchlight native-accent
 seattle
 secondhand rules
 sega rules
+seiko rules adapted-accent
 select rules
 semester written
 sense rules
@@ -1253,12 +1374,13 @@ shuttle
 shy
 signal rules
 signature
-significance
-significant
+significance rules adapted-accent
+significant rules adapted-accent
 silence
 silent
 silently written
 silo written
+simm rules adapted-accent
 singapore rules
 siren
 site
@@ -1287,16 +1409,19 @@ somersault rules
 sometime
 sometimes
 son
+soprano written adapted-accent
 soup
 sour written
 source
 southwestern
 soybean rules
+spade rules adapted-accent
 specialist native-accent
 specialize native-accent
 species
 speech rules
 spoken
+sponge rules adapted-accent
 spotlight written native-accent
 spring rules
 spy
@@ -1305,6 +1430,7 @@ stadium rules
 stagecoach native-accent
 stammer rules
 starfish rules
+stationmaster rules adapted-accent
 steamship native-accent
 stepladder written native-accent
 stickpin rules
@@ -1344,12 +1470,16 @@ superstition
 surfboard rules
 survey rules
 suspect rules
+suspense rules adapted-accent
 suspension
 suspicion
+swahili rules adapted-accent
 swan rules
 sybase native-accent
 sympathetic native-accent
 synonym written native-accent
+table adapted-accent
+tablet rules adapted-accent
 taken
 tanzania rules
 target written
@@ -1359,8 +1489,8 @@ teakettle rules
 teapot rules
 tearoom rules
 teaspoon rules
-telegram written
-telegraph written
+telegram rules adapted-accent
+telegraph rules adapted-accent
 ten rules
 tense rules
 thai
@@ -1384,10 +1514,12 @@ through
 thumb
 thunderstorm rules
 thursday
+tiff rules adapted-accent
 tighten rules
 tipo written
 to
 token
+tollgate rules adapted-accent
 tongue rules
 tonight
 tooth rules
@@ -1400,8 +1532,10 @@ touch
 touchdown written native-accent
 tower written
 town
+toyshop rules adapted-accent
 trademark native-accent
 tragedy rules
+transfer rules adapted-accent
 transistor native-accent
 traveling rules
 travelling rules
@@ -1419,6 +1553,7 @@ tub
 tummy
 twilight native-accent
 tying
+typewriter adapted-accent
 typhoon
 typical rules
 typist
@@ -1429,10 +1564,11 @@ undone
 undress
 unfold rules
 unhappy rules
-unimportant
+unimportant rules adapted-accent
 unless
 unlike rules
 unlikely
+unreasonable rules adapted-accent
 untie
 unusual
 unusually
@@ -1440,24 +1576,30 @@ upon written
 usual
 utter
 vacuum native-accent
+vague adapted-accent
 value
 van rules
+vatican rules adapted-accent
 vegetable
 vehicle
 vein rules
 venice
+versatile rules adapted-accent
 vesa rules
+veteran rules adapted-accent
 vibrate native-accent
 victoria
 videocassette rules
 vienna
 view
+viola rules adapted-accent
 virginia rules
 visit
 visiting
 visitor
 vital
 vocal
+voluntary rules adapted-accent
 vomit written native-accent
 vowel written
 war rules
@@ -1467,9 +1609,10 @@ warship rules
 we rules
 weapon
 weasel written
+web rules adapted-accent
 welcome
 western
-westminster
+westminster rules adapted-accent
 westward rules
 whole
 wholly
@@ -1492,7 +1635,11 @@ worse
 wrestler
 wrestling
 yak rules
+yamaha rules adapted-accent
 yew
 yodel written
 young
 zamenhof rules
+zigzag adapted-accent
+zip rules adapted-accent
+zodiac rules adapted-accent

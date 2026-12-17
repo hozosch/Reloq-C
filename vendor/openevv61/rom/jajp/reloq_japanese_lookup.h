@@ -7,8 +7,8 @@
 #include "dictsearch.h"
 #include "reloq_japanese_loan_rules.h"
 
-enum { JP_LOAN_NATIVE_ACCENT = -1 };
-enum { JP_LOAN_FROM_LETTERS = -1 };
+enum { JP_LOAN_NATIVE_ACCENT = -1, JP_LOAN_ADAPTED_ACCENT = -2 };
+enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2 };
 struct jp_loan {
     char word[14];
     int16_t reading;
@@ -54,15 +54,18 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
 {
     uint8_t *reading = record + UH_TEXT + 2*chars;
     int16_t n, accent;
-    if (loan->reading == JP_LOAN_FROM_LETTERS) {
+    int adapted = loan->reading == JP_LOAN_ADAPTED_LETTERS;
+    if (adapted || loan->reading == JP_LOAN_FROM_LETTERS) {
         if (!jp_loan_from_letters(loan->word, chars, reading, &n, &accent)) return 0;
     } else {
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
         if (jp_roman_reading((const uint8_t *)source->sounds, source->stress,
                              reading, &n, &accent) || n < 1 || n > 9) return 0;
+        adapted = source->stress == JP_LOAN_ADAPTED_ACCENT;
         if (source->stress == JP_LOAN_NATIVE_ACCENT)
             accent = (int16_t)jp_loan_accent(reading, n);
     }
+    if (adapted) accent = (int16_t)jp_adapted_accent(loan->word, chars, reading, n);
     record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
     record[UH_CHARS] = (uint8_t)chars;
     record[UH_KANALEN] = (uint8_t)n;

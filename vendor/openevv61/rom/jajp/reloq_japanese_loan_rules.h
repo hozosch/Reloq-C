@@ -31,6 +31,36 @@ static inline int jp_loan_ends(const char *word, int len, const char *suffix)
     return n <= len && !memcmp(word + len - n, suffix, n);
 }
 
+static inline int jp_loan_suffix_in(const char *word, int len, const char *const *suffixes)
+{
+    for (; *suffixes; ++suffixes)
+        if (jp_loan_ends(word, len, *suffixes)) return 1;
+    return 0;
+}
+
+/* A second accent pattern for established borrowings. Short loans
+ * can be unaccented. In longer loans a weak ending shifts the count
+ * towards the stem. Reuse the syllable-head check for both lengths.
+ * Apply only to candidates selected for this pattern. */
+static inline int jp_adapted_accent(const char *word, int len, const uint8_t *m, int n)
+{
+    static const char *const long_tail[] = {
+        "ance", "ence", "ant", "ent", "ist", "ly", "ful", "ous", "able", "ible", "ary", NULL
+    };
+    static const char *const short_tail[] = {
+        "ive", "ion", "ian", "or", "er", "al", "ic", "ia", "y", "ure", NULL
+    };
+    if (n <= 4) return 0;
+    if (n == 5 && (word[len-1] == 'a' || word[len-1] == 'n' ||
+                   jp_loan_ends(word, len, "ing") || jp_loan_ends(word, len, "er")))
+        return 0;
+    if (jp_loan_suffix_in(word, len, long_tail))
+        return jp_loan_accent(m, n - (n >= 7 ? 2 : 1));
+    if (jp_loan_suffix_in(word, len, short_tail))
+        return jp_loan_accent(m, n - 1);
+    return 1;
+}
+
 /* Treat weak prefixes separately from unstressed suffixes. The suffix
  * occupies morae but the stem can still carry the original accent. */
 static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m,

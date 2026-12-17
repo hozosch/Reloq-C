@@ -200,7 +200,10 @@ def selection(path):
         key, *options = fields
         if not re.fullmatch('[a-z]{2,13}', key):
             raise ValueError(f'Unsupported loan spelling: {key}')
-        allowed = ['rules', 'prefix'] if 'rules' in options else ['written', 'native-accent', 'prefix']
+        allowed = ['rules'] if 'rules' in options else ['written', 'native-accent']
+        if 'native-accent' not in options:
+            allowed.append('adapted-accent')
+        allowed.append('prefix')
         if key in entries or options != [flag for flag in allowed if flag in options]:
             raise ValueError(f'Invalid or repeated loan selection: {line}')
         entries[key] = options
@@ -222,12 +225,16 @@ def render_loans(lexicon, entries):
     readings = []
     for key, options in entries.items():
         if 'rules' in options:
-            lines.append(f'    {{"{key}", JP_LOAN_FROM_LETTERS}},')
+            marker = ('JP_LOAN_ADAPTED_LETTERS' if 'adapted-accent' in options
+                      else 'JP_LOAN_FROM_LETTERS')
+            lines.append(f'    {{"{key}", {marker}}},')
             continue
         sounds, stress = adapt(lexicon[key], key, written='written' in options)
         if len(sounds) > 15 or not 0 <= stress < len(sounds)-1:
             raise ValueError(f'Unsupported loan dimensions for {key}')
         accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
+        if 'adapted-accent' in options:
+            accent = 'JP_LOAN_ADAPTED_ACCENT'
         lines.append(f'    {{"{key}", {len(readings)}}},')
         readings.append(f'    {{"{sounds}", {accent}}},')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])

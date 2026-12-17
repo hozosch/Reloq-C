@@ -19,7 +19,9 @@ int main(void)
         if (p == buffer) {
             const struct jp_loan *loan = jp_find_loan(key, chars);
             if (!loan) return 3;
-            putchar(loan->reading == JP_LOAN_FROM_LETTERS ? 'R' : 'C');
+            if (loan->reading == JP_LOAN_ADAPTED_LETTERS) putchar('A');
+            else if (loan->reading == JP_LOAN_FROM_LETTERS) putchar('R');
+            else putchar(jp_cmu_readings[loan->reading].stress == JP_LOAN_ADAPTED_ACCENT ? 'D' : 'C');
         } else putchar(p ? 'L' : '-');
         for (int i = 0; i < n; ++i, p += p[UH_LEN]) {
             if (!p[UH_LEN]) return 2;

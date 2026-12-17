@@ -85,15 +85,22 @@ def score_rules(folder, keys, records):
     source = Path(__file__).with_name('japanese_loan_rules_probe.c')
     subprocess.run(['cc', '-std=c11', '-O2', '-I'+str(JP), source, '-o', exe], check=True)
     data = ('\n'.join(keys) + '\n').encode('ascii')
-    results = subprocess.run([exe], input=data, stdout=subprocess.PIPE,
-                             check=True).stdout.splitlines()
-    score('Loan spelling rules alone', keys, results, records)
-    exact = {k for k, row in zip(keys, results)
-             if classify(row, records[k]) == 'morae and accent match'}
-    active = {k for k, options in selection(KEYS).items() if 'rules' in options}
-    if not active <= exact:
-        raise ValueError('Selected spelling no longer matches release')
-    print(f'{len(active)} active rule spellings, {len(exact-active)} other matches')
+    entries = selection(KEYS)
+    total = set()
+    for adapted in (False, True):
+        command = [exe, '--adapted'] if adapted else [exe]
+        results = subprocess.run(command, input=data, stdout=subprocess.PIPE,
+                                 check=True).stdout.splitlines()
+        score('Adapted loan accent' if adapted else 'Default loan accent', keys, results, records)
+        exact = {k for k, row in zip(keys, results)
+                 if classify(row, records[k]) == 'morae and accent match'}
+        active = {k for k, flags in entries.items()
+                  if 'rules' in flags and ('adapted-accent' in flags) == adapted}
+        if not active <= exact:
+            raise ValueError('Selected spelling no longer matches release')
+        print(f'{len(active)} active rule spellings with this pattern')
+        total.update(exact)
+    print(f'{len(total)} spellings match with at least one accent pattern')
 
 
 def main():

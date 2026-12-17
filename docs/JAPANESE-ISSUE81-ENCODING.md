@@ -493,6 +493,8 @@ with 2.4.2. This remains relevant to provenance review. Regenerating the
 readings uses these choices, the pinned CMUdict and ReLoq code. Neither
 Python nor a CMUdict installation is required at runtime.
 
+The first CMUdict migration used these strategies before the spelling reader was added.
+
 | Adaptation | English stress with loan adjustments | Japanese accent rule |
 | --- | ---: | ---: |
 | Initial rules | 845 | 149 |
@@ -519,13 +521,18 @@ or the 76 remaining English contexts.
 
 | Input to the candidate search | Records | Stored pronunciation |
 | --- | ---: | --- |
-| Spelling rules | 533 | None |
-| CMUdict | 962 | Adapted sounds and stress policy |
-| Retained English records | 1,759 | Original candidates including alternatives |
+| Spelling rules | 686 | None |
+| CMUdict | 955 | Adapted sounds and stress policy |
+| Retained English records | 1,613 | Original candidates including alternatives |
 
-Of the 533 rule keys, 332 previously used CMUdict and 201 used the
-[original records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c).
-The remaining English records occupy 47,306 bytes before the offset index.
+The second accent pattern applies to 153 spelling keys and 31 CMUdict
+keys. It accounts for unaccented short loans and shifts the count towards
+the stem for weak endings on longer loans. Both patterns use the same
+mora sequence. This pass replaces 146 more original records (115 spelling,
+31 CMUdict) and moves 38 CMUdict keys to spelling. The selection still
+encodes which accent pattern to apply. No external kana data are used.
+The [remaining records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
+occupy 43,527 bytes before the offset index.
 The rule keys include he, hello, keyboard, apple, reader, window and windows.
 Element shares the same rule between exact and prefix lookup.
 
@@ -538,12 +545,14 @@ on unseen text.
 The [standalone probe](../tools/japanese_loan_rules_probe.c) links neither
 dictionary. The audit command above checks all 3,193 alphabetic spellings
 of length 2–17 before word selection or the OW adjustment. The original
-general reader matches both morae and accent on 43. The new loan reader
-matches both on 535, matches only the morae on 313, differs in morae on
-2,332 and declines 13. Two matches stay in the original data. Fizz carries
-different grammar attributes and Sony has multiple records. The two
-readers are tested separately on a dictionary sample. These rates are
-not estimates for running text.
+general reader matches both morae and accent on 43. The new reader
+matches the morae on 848, differs on 2,332 and declines 13. The default
+accent matches on 535 of the 848 and the adapted accent on 214. Their
+union covers 690. This upper bound assumes the right choice of pattern.
+The active selection excludes four matches. Fizz carries different
+grammar attributes, Sony and Impress have multiple records, and
+Correspondence exceeds the 13-letter loan index limit. These counts
+measure dictionary compatibility, not prediction on unseen text.
 
 To reproduce the table and compare all ordered candidates, run
 
@@ -553,11 +562,36 @@ cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
 python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
 ```
 
-The test checks all 3,243 spellings and 119,148 misses. It verifies
+The test checks all 3,243 spellings and 119,294 misses. It verifies
 the entire candidate, including reading, accent and grammatical attributes.
 It also checks which lookup supplied each result. The binary check verifies
 that the selected original records are absent and the retained block is
 present. These checks do not establish redistribution rights.
+
+## Separate Katakana dictionary evaluation
+
+The [offline comparison](../tools/audit_japanese_katakana.py) reads
+two JSON files from an external checkout of
+[EnglishToKanaConverter](https://github.com/actlaboratory/englishToKanaConverter/tree/d79080e263bbc97af148783fc0d67710d70ec9e3).
+It verifies their hashes and tests exact keys with the ReLoq kana encoder.
+The converter's compound rules, case logic and spelling fallback are outside
+this test. Its README identifies GPL version 2 for the program and credits
+the Bilingual Emacspeak Project and HISS for the data. Distribution terms
+for including the data in ReLoq have not been established. Neither the
+converter nor its dictionaries are part of the build.
+
+```sh
+python3 tools/audit_japanese_katakana.py --reference-source release-source --dictionaries /path/to/englishToKanaConverter/dictionaries
+```
+
+Of 1,602 retained spellings, 1,207 have a direct entry and 458 match
+the mora sequence. Counting only those matches, 202 agree with the
+third-from-end accent and 111 with the adapted accent. The union covers
+295, including 283 that fit the current single-reading noun interface.
+These are potential matches before accent selection and phrase testing.
+Pass the selection file from commit 15b5930 via `--keys` for the preceding
+1,748 spellings. That comparison gives 1,332 direct hits, 535 matching
+mora sequences and 372 matches with either accent pattern.
 
 ## Remaining work for issue 81
 
@@ -569,7 +603,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,759 English records and 44 original
+2. Replace the remaining 1,613 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

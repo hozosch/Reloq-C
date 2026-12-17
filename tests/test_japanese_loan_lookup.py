@@ -24,7 +24,11 @@ def corpus(reference, cmudict):
     entries = check_loans(cmudict)
     keys = {fullwidth(k.encode('ascii')) for k in entries}
     rules = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'rules' in flags}
-    assert len(rules) == 533 and len(keys - rules) == 962 and keys <= records.keys()
+    adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
+    assert len(rules) == 686 and len(keys - rules) == 955 and keys <= records.keys()
+    assert len(adapted & rules) == 153 and len(adapted - rules) == 31
+    assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
+    assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
     assert all(fullwidth(k) in rules for k in required)
     assert all(len(records[k]) == 1 for k in keys)
@@ -35,14 +39,14 @@ def corpus(reference, cmudict):
     probes.update(k + fullwidth(b'x') for k in records)
     probes.update(bytes(c-0x21 if i % 2 else c for i, c in enumerate(k)) for k in keys)
     probes.update((b'', fullwidth(b'a'*18)))
-    return records, keys, rules, sorted(probes)
+    return records, keys, rules, adapted, sorted(probes)
 
 
 def check(reference, cmudict, library=None, binary=None):
-    records, keys, rules, probes = corpus(reference, cmudict)
+    records, keys, rules, adapted, probes = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1759 and blob == b''.join(residual)
+    assert len(residual) == 1613 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -81,6 +85,8 @@ def check(reference, cmudict, library=None, binary=None):
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))
         source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'
+        if key in adapted:
+            source = b'A' if key in rules else b'D'
         expected = b''.join(records.get(key, ()))
         if actual[:1] != source or bytes.fromhex(actual[1:].decode('ascii')) != expected:
             raise AssertionError((key, source, expected.hex(), actual))
