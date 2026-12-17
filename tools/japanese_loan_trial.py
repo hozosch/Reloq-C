@@ -76,11 +76,12 @@ def written_vowel(vowel, phone, spelling, after, word):
 
 
 def adapt(phones, word=None, *, written=False, restore=False, compact=False,
-          open_syllables=False, secondary=False):
+          open_syllables=False, secondary=False, diphthong=False,
+          reduced=False, glides=False, orthographic=False):
     sounds = ''
     accent = -1
     units = [symbol.rstrip('012') for symbol in phones]
-    nuclei = vowel_spellings(word, units) if written or restore else {}
+    nuclei = vowel_spellings(word, units) if written or restore or orthographic else {}
     i = 0
     while i < len(units):
         unit = units[i]
@@ -161,6 +162,41 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
                     vowel = 'o'
                 if unit == 'ER' and after in VOWEL:
                     vowel = 'ar'
+            # Keep two vowel positions in diphthongs and a long open o.
+            if diphthong:
+                if unit == 'EY':
+                    vowel = 'ei'
+                elif unit == 'OW' and not coda_r:
+                    vowel = 'ou'
+                elif after == 'R' and following in VOWEL and unit in ('EH', 'IH', 'UH'):
+                    vowel = vowel[0] + 'a'
+                elif unit == 'ER' and after in VOWEL:
+                    vowel = 'ar'
+                elif unit == 'AO' and not coda_r:
+                    vowel = 'o-'
+            # Shorten weak nuclei, including final vowels. For a syllabic
+            # nasal or liquid, use the preceding consonant's support vowel.
+            if reduced:
+                if unit in ('IY', 'UW', 'ER', 'OW') and not coda_r:
+                    vowel = vowel[0]
+                if phones[i] == 'AH0' and after in ('N', 'L') and following not in VOWEL:
+                    vowel = 'o' if i and units[i-1] in ('T', 'D') else 'u'
+            if glides and phones[i] == 'AH0' and i and units[i-1] == 'Y':
+                vowel = 'u'
+            # Allow the spelling to supply even a stressed single vowel.
+            # Intervocalic ER becomes a separate vowel and r onset.
+            if orthographic:
+                if unit == 'AA' and not coda_r and phones[i].endswith('1'):
+                    vowel = 'a-'
+                group = nuclei.get(i)
+                if group == 'o' and unit in ('AO', 'AA', 'AH', 'OW') and not coda_r:
+                    vowel = 'o'
+                if group == 'u' and unit in ('AH', 'UH', 'UW'):
+                    vowel = 'u'
+                if group in ('a', 'i', 'e') and unit in ('IH', 'AH', 'EH', 'IY'):
+                    vowel = group
+                if unit == 'ER' and group in ('o', 'e') and after in VOWEL:
+                    vowel = group + 'r'
             if coda_r:
                 i += 1
             sounds += vowel
@@ -184,6 +220,12 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
                 if (i and units[i-1] in SHORT and phones[i-1].endswith('1')
                         and unit in DOUBLED and DOUBLED[unit] in word):
                     sounds += 'Q'
+            # Fold /du:/ into zu and let ku/gu supply the glide in /kw, gw/.
+            if glides:
+                if unit == 'D' and after == 'UW':
+                    onset = 'z'
+                if unit == 'W' and i and units[i-1] in ('K', 'G'):
+                    onset = ''
             sounds += onset
         else:
             # Close nasals as a single mora and supply a vowel to stops.
@@ -201,6 +243,8 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
                        and after not in ('R', 'W', 'Y')):
                     sounds += 'Q'
                 support = 'o' if c in ('t', 'd') else 'i' if c in ('ch', 'j') else 'u'
+                if orthographic and unit == 'JH' and i and units[i-1] in SHORT:
+                    sounds += 'Q'
                 sounds += c + support
         i += 1
     if open_syllables:
@@ -275,6 +319,8 @@ def selection(path):
         else:
             allowed = ['rules'] if 'rules' in options else ['written', 'restore', 'compact', 'open']
             if 'rules' not in options:
+                if len(parts) == 1:
+                    allowed.extend(['diphthong', 'reduced', 'glides', 'orthographic'])
                 allowed.append('left' if len(parts) == 2 else 'secondary')
                 if 'left' not in options and 'secondary' not in options:
                     allowed.append('native-accent')
@@ -303,7 +349,9 @@ def cmu_reading(lexicon, parts, options):
     for part in parts:
         units, stress = adapt(lexicon[part], part, written='written' in options,
                               restore='restore' in options, compact='compact' in options,
-                              open_syllables='open' in options, secondary='secondary' in options)
+                              open_syllables='open' in options, secondary='secondary' in options,
+                              diphthong='diphthong' in options, reduced='reduced' in options,
+                              glides='glides' in options, orthographic='orthographic' in options)
         if stress < 0:
             raise ValueError(f'No requested stress in {part}')
         if not sounds or 'left' not in options:

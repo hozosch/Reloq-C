@@ -522,9 +522,9 @@ or the 76 remaining English contexts.
 | Input to the candidate search | Records | Stored pronunciation |
 | --- | ---: | --- |
 | Spelling rules | 772 | None |
-| CMUdict | 1,117 | Adapted sounds and stress policy |
+| CMUdict | 1,229 | Adapted sounds and stress policy |
 | HISS | 20 | Katakana with accent marks |
-| Retained English records | 1,345 | Original candidates including alternatives |
+| Retained English records | 1,233 | Original candidates including alternatives |
 
 The first use of the second accent pattern covered 153 spelling keys
 and 31 CMUdict keys. It accounts for unaccented short loans and shifts the count towards
@@ -533,7 +533,7 @@ mora sequence. That pass replaced 146 more original records (115 spelling,
 31 CMUdict) and moved 38 CMUdict keys to spelling. The selection still
 encodes which accent pattern to apply. Neither accent pattern uses external kana data.
 The [remaining records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
-occupy 36,072 bytes before the offset index.
+occupy 33,248 bytes before the offset index.
 The rule keys include he, hello, keyboard, apple, reader, window and windows.
 Element shares the same rule between exact and prefix lookup.
 
@@ -563,7 +563,7 @@ cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
 python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
 ```
 
-The test checks all 3,243 spellings and 119,562 misses. It verifies
+The test checks all 3,243 spellings and 119,674 misses. It verifies
 the entire candidate, including reading, accent and grammatical attributes.
 It also checks which lookup supplied each result. The binary check verifies
 that the selected original records are absent and the retained block is
@@ -571,7 +571,7 @@ present. These checks do not establish redistribution rights.
 
 ## Components within a single loan
 
-The current pass retires 248 more original records. Of these, 54 now
+The compound pass retired 248 more original records. Of these, 54 now
 use the spelling reader and 194 use CMUdict. Another 32 CMUdict words
 move to spelling. All 20 HISS entries are unchanged.
 
@@ -599,6 +599,27 @@ This selection does not change word boundaries in input text or attempt
 arbitrary splits on unknown words. The compatibility index still depends
 on the release comparison for word selection, splits and adaptation
 choices.
+
+## CMUdict vowel and glide variants
+
+Another 112 records now come from the same pinned CMUdict. The generator
+applies four optional policies to single words before converting stressed
+byte offsets to mora positions.
+
+* `diphthong` preserves two vowel positions in EY and OW, handles vowels
+  before intervocalic r and lengthens open o, as in baby and story.
+* `reduced` permits short final vowels and supplies a support vowel before
+  syllabic n or l, as in Fuji and heaven.
+* `glides` handles reduced vowels following y, removes a redundant w after
+  ku or gu and adapts du to zu, as in frequent and undo.
+* `orthographic` recovers vowels from aligned spelling groups, including
+  intervocalic ER in camera. It allows a long stressed AA and a closure
+  before a coda affricate, as in palm and Cambridge.
+
+The generator uses neither the converter dictionaries nor BEP. Word
+selection and policy choices still depend on comparison with 2.4.2.
+Only the generated index and readings change at runtime. Previous
+selections and the handling of unknown input remain unchanged.
 
 ## HISS loanword readings
 
@@ -639,7 +660,12 @@ converter nor its dictionaries are part of the build.
 python3 tools/audit_japanese_katakana.py --reference-source release-source --dictionaries /path/to/englishToKanaConverter/dictionaries
 ```
 
-Of 1,334 retained spellings, 1,048 have a direct entry and 381 match
+The current selection leaves 1,222 distinct spellings. Of 947 direct
+matches, 324 match the mora sequence. Of those, 139 agree with the
+third-from-end accent and 79 with the adapted accent. The union covers
+204, including 192 that fit the single-reading noun interface.
+
+With the 1,334 spellings retained at 6043797, 1,048 have a direct entry and 381 match
 the mora sequence. Counting only those matches, 167 agree with the
 third-from-end accent and 94 with the adapted accent. The union covers
 244, including 232 that fit the current single-reading noun interface.
@@ -652,7 +678,7 @@ To compare the spelling and kana strings with the
 [BEP copy in NVDA Japanese](https://github.com/nvdajp/nvdajp/blob/64482bf2496f5165f54b0c6180ac5cc19c06bc72/miscDepsJp/jptools/jtalk/bep-eng.dic),
 append `--bep /path/to/bep-eng.dic` to the audit command. With the
 selection from 0cd1a77, 252 of the 270 potential matches also occur in
-BEP with identical kana. The current counts are 219 of 232. The BEP
+BEP with identical kana. At 6043797 the counts were 219 of 232. The BEP
 header says GPL without a version. This comparison checks overlap only.
 Neither external dictionary is used to generate the new readings.
 
@@ -693,7 +719,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,345 English records and 44 original
+2. Replace the remaining 1,233 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

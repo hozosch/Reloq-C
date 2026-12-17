@@ -3,6 +3,7 @@
 # HISS keys use marked kana, and all others use the pinned CMUdict.
 # See docs/JAPANESE-ISSUE81-ENCODING.md for adaptation and stress choices.
 abbey
+abbreviate reduced native-accent
 able
 above
 absence
@@ -29,6 +30,7 @@ adult
 advance rules
 adventure rules
 aera rules
+aerial diphthong
 aerogram rules adapted-accent
 aesop written compact
 affect rules
@@ -49,12 +51,14 @@ alike rules
 allow
 almanac open native-accent
 almighty rules adapted-accent
+almond orthographic
 almost rules adapted-accent
 aloha restore
 along rules
 alphabet rules
 already written
 also rules adapted-accent
+although diphthong
 altogether written
 always written restore
 ambassador rules adapted-accent
@@ -95,6 +99,7 @@ arabian rules adapted-accent
 architect written
 architecture written adapted-accent
 argue
+argument glides
 arizona rules
 arrange compact
 arrangement compact
@@ -112,6 +117,7 @@ astronomy rules adapted-accent
 atlantis rules
 attach
 attitude rules adapted-accent
+aug diphthong
 august rules adapted-accent
 aurora rules
 australia rules
@@ -127,6 +133,7 @@ away restore
 axe written
 axes written
 aztec rules adapted-accent
+baby diphthong
 backhand rules
 backward rules
 back+yard rules
@@ -248,6 +255,7 @@ busy
 but rules
 butter
 buttercup native-accent
+butterfly reduced
 button
 buzz rules
 by
@@ -261,12 +269,16 @@ caesar
 cafe compact native-accent
 cage rules
 cake rules
+calculate glides native-accent
 calender restore native-accent
 caler
 call written
 cals rules adapted-accent
 cambodia compact adapted-accent
+cambridge compact orthographic
 came rules
+camera orthographic
+cameraman orthographic
 campaign written
 can
 canada
@@ -288,12 +300,14 @@ caravan rules
 card
 carol rules
 carpenter written native-accent
+carriage written orthographic
 carrier rules
 carroll rules
 carrot rules
 carry rules
 case rules
 cash rules
+casio reduced
 cassette
 cat rules
 catalogue adapted-accent
@@ -328,6 +342,7 @@ child
 chile
 chimpanzee
 china
+chorus diphthong
 chosen
 christmas
 cinderella rules
@@ -353,6 +368,7 @@ collect rules
 collector rules adapted-accent
 collet restore
 colorado hiss
+colorful reduced
 colour
 coloured
 column written
@@ -394,9 +410,12 @@ control
 conv rules
 convince rules
 cookbook written native-accent
+coral diphthong
+corel diphthong native-accent
 cornfield rules
 corn+flakes
 correct rules
+correctly orthographic
 correspond rules
 correspondent rules adapted-accent
 cosy
@@ -407,6 +426,7 @@ country
 countryside native-accent
 course
 court
+cousin reduced
 cover
 cow
 coward written
@@ -443,11 +463,13 @@ cymbals
 cynical
 dairy rules
 daisy
+danger diphthong
 dangerous compact
 dangerously compact
 database native-accent
 daytona rules
 deaf
+deafen reduced
 dealt
 dear rules
 death
@@ -507,6 +529,7 @@ does
 dog rules
 dog+house rules
 dog+wood restore
+doing glides
 dollar
 done
 doughnut
@@ -520,6 +543,7 @@ dozen
 drag rules
 dragon+fly
 drama native-accent
+drawing diphthong
 dreamt
 dress native-accent
 dried
@@ -546,6 +570,7 @@ earlier
 early
 earn
 earth
+earthquake diphthong glides
 easel written
 easier
 easy
@@ -592,6 +617,7 @@ environment written
 epoch written
 epoch+making written
 eskimo rules
+esperanto orthographic
 etiquette rules adapted-accent
 eve compact
 evening compact
@@ -602,11 +628,13 @@ exactly
 exam restore
 examination restore
 example
+exercise reduced
 exhaust written
 expand
 expect
 expense
 expensive
+experience orthographic
 experiment written
 express
 expressway restore
@@ -621,11 +649,13 @@ faculty adapted-accent
 fairly
 falling rules
 false
+famous diphthong
 farmhouse rules adapted-accent
 farm+yard rules adapted-accent
 fasten
 fastener
 fatal
+father orthographic
 favorable written
 favorite written
 favour
@@ -662,6 +692,7 @@ flies
 flight rules adapted-accent
 fling rules
 flood
+florence diphthong
 florida rules
 flower written
 flowerpot written native-accent
@@ -678,6 +709,7 @@ football written native-accent
 footprint written native-accent
 for rules
 forbid rules
+forest restore diphthong
 for+ever rules
 fortune restore
 fourteen native-accent
@@ -685,6 +717,8 @@ fourteenth native-accent
 fourth
 framework
 france rules adapted-accent
+frequent glides
+frequently glides
 fried
 frighten rules
 fringe rules
@@ -692,6 +726,7 @@ frisbee rules
 fro rules adapted-accent
 frozen
 fry
+fuji reduced
 fulfil rules
 fulfill rules
 fulfillment rules adapted-accent
@@ -704,6 +739,7 @@ gale rules
 gallery written
 gallon
 game rules
+gandhi reduced
 gap written
 garden rules
 gardening rules
@@ -716,6 +752,7 @@ gave rules
 gaze rules
 gear
 geese
+generally orthographic
 george
 georgia hiss
 get
@@ -733,6 +770,8 @@ give
 giver
 giving
 global
+glorious diphthong
+glory diphthong
 go rules
 goalkeeper rules
 golden
@@ -785,6 +824,7 @@ handicap written restore native-accent
 handle rules adapted-accent
 hand+out rules
 handsome
+happen reduced
 happening
 happier written
 happiest rules adapted-accent
@@ -808,8 +848,10 @@ hazy
 he rules
 head+ache
 headmaster written adapted-accent
+headquarters written glides secondary
 heard
 hearn
+heaven reduced
 heavily written
 heavy
 hedgehog rules
@@ -821,6 +863,7 @@ hi
 hijack native-accent
 hilltop rules
 hinder rules
+hindu glides
 hinge rules
 hippopotamus written native-accent
 his
@@ -840,6 +883,7 @@ honeycomb native-accent
 honor written
 honour written
 hop+scotch rules adapted-accent
+horizon orthographic
 horizontal rules
 horse rules
 horse+back rules
@@ -876,6 +920,7 @@ hurriedly written
 hurry rules
 hydrogen written native-accent
 hygiene native-accent
+hyphen reduced
 ice+berg rules
 ice+box rules
 ice+land rules
@@ -885,6 +930,8 @@ idaho written adapted-accent
 idea
 idiot rules adapted-accent
 idol written
+ignorance orthographic
+ignorant orthographic
 illegal secondary
 illinois written adapted-accent
 imaginary restore
@@ -946,6 +993,7 @@ israeli rules
 isthmus rules
 italian rules
 item written
+ivory orthographic
 ivy
 jack+stones
 janitor rules
@@ -961,6 +1009,7 @@ journal
 journalist native-accent
 journey
 judge rules
+judgement orthographic
 juke+box rules
 juliet hiss
 july restore
@@ -969,6 +1018,7 @@ jupiter restore
 justice
 juvenile restore native-accent
 kaleidoscope rules
+katmandu reduced glides native-accent
 keyboard rules
 keyhole rules
 kick+off rules
@@ -980,6 +1030,7 @@ kiosk native-accent
 kiwi
 knock+out written
 koala hiss
+koran diphthong native-accent
 korea native-accent
 korean secondary
 laborer written
@@ -1007,6 +1058,7 @@ led rules
 leg rules
 legal
 leisure
+lengthen reduced
 letter
 lettuce
 liar
@@ -1029,6 +1081,7 @@ lion+ess adapted-accent
 lip+stick rules
 liquor
 listener
+literally orthographic
 little
 liver rules
 liverpool rules
@@ -1055,6 +1108,7 @@ lyric rules
 mac rules
 macaroni rules adapted-accent
 machine restore
+machinery orthographic
 macintosh hiss
 madame
 madrid rules
@@ -1065,6 +1119,7 @@ maiden rules
 maidservant rules adapted-accent
 mailbag rules
 mailbox rules
+mainichi reduced adapted-accent
 maintain rules
 malice
 mamma rules
@@ -1109,6 +1164,7 @@ member+ship rules
 menu
 metropolis rules
 metropolitan written
+miami reduced adapted-accent
 michigan
 microphone written native-accent
 microsoft restore native-accent
@@ -1125,6 +1181,8 @@ mis+fortune restore
 misprint rules
 mississippi rules
 mistaken
+mitten reduced
+modern written reduced adapted-accent
 mohammed rules
 mole rules
 moment
@@ -1203,6 +1261,7 @@ nobody written
 none
 nonsense
 norman rules
+northern reduced
 northwestern
 notable
 notebook native-accent
@@ -1222,6 +1281,8 @@ oblong rules
 observe written
 observer written
 occasion written
+occupation orthographic
+occupy orthographic
 occur written
 ocean
 odd written
@@ -1232,6 +1293,7 @@ offense written
 offensive rules
 office
 officer rules
+often reduced
 ohio hiss
 okay native-accent
 oklahoma rules
@@ -1248,6 +1310,7 @@ opponent written
 oppose written
 opposition written
 oppress written
+oral diphthong
 oregon rules
 orient native-accent
 oriental rules
@@ -1272,9 +1335,11 @@ packet restore
 pagoda rules
 paintbrush rules
 palette rules
+palm orthographic
 pansy
 panther rules
 paradise rules
+parent diphthong
 part+time rules
 password native-accent
 patience
@@ -1315,6 +1380,7 @@ photograph rules adapted-accent
 photographer rules
 photography rules
 physical
+piano reduced adapted-accent
 pickpocket written secondary
 pig rules
 piggyback native-accent
@@ -1349,6 +1415,7 @@ polar
 pole+star rules
 police restore
 police+man restore left
+polio reduced
 politician written
 polka rules
 poll
@@ -1356,6 +1423,7 @@ poltergeist restore adapted-accent
 pony+tail rules
 pop+corn rules
 popeye written
+poplar restore reduced
 pos rules adapted-accent
 possess written
 postbag rules
@@ -1364,6 +1432,7 @@ potato written compact native-accent
 potomac rules
 powder
 power written
+powerful written orthographic
 powerless written
 practice
 practise
@@ -1373,6 +1442,7 @@ prefer
 prejudice
 premier rules
 presence
+present orthographic
 presently written adapted-accent
 prettier
 pretty
@@ -1380,6 +1450,7 @@ prevent
 prey rules
 primary restore
 printer rules adapted-accent
+prison reduced
 prisoner
 privacy
 pro written native-accent
@@ -1390,6 +1461,7 @@ project rules
 projector rules adapted-accent
 promise written
 promising rules
+propeller written reduced adapted-accent
 proper rules
 properly written
 prospect rules
@@ -1415,6 +1487,7 @@ pyramid rules
 queue
 quicken written
 quiz hiss
+quotation glides
 racial
 racket restore
 railroad rules
@@ -1452,6 +1525,7 @@ recreation
 rectangle rules
 red rules
 red+wood restore
+referee orthographic secondary
 region
 regular written
 regularly written
@@ -1468,12 +1542,14 @@ rent rules
 repetition rules
 report rules
 reporter rules
+request glides adapted-accent
 rescue
 research compact
 resemblance
 residence
 resident
 resign
+resistance orthographic adapted-accent
 resource compact native-accent
 respond rules
 response rules
@@ -1482,12 +1558,15 @@ rest rules
 restless rules adapted-accent
 result
 revenge compact
+reverence orthographic
 reverse
+review orthographic
 revival
 revolt rules
 rhythmic native-accent
 rich rules
 rinse rules
+ripen reduced
 risen
 rising
 rival
@@ -1530,6 +1609,7 @@ sandbox rules
 sandglass rules
 sandpit rules
 sandwich rules
+sapphire reduced native-accent
 sardine restore native-accent
 satisfy
 saturday rules
@@ -1557,17 +1637,22 @@ select rules
 semester written
 sense rules
 sentimental rules
+seoul diphthong
 september rules
 series native-accent
 serious
 seriously
 service
+sesame reduced
+seventh reduced
 sew
 sewing
 sewn
+shady diphthong
 shaken
 shall
 shampoo rules
+shaven reduced
 shed rules
 shiny
 shiver rules
@@ -1620,11 +1705,13 @@ smooth
 smoothly
 snap+shot rules
 snow+shoe written
+so diphthong
 social
 socket restore native-accent
 socrates rules
 soda
 softbank rules
+soften written reduced
 soho
 solar
 soldier restore
@@ -1636,6 +1723,7 @@ sometime
 sometimes
 son
 soprano written adapted-accent
+soul diphthong
 soup
 sour written
 source
@@ -1644,6 +1732,7 @@ soviet compact open
 soybean rules
 space+craft rules
 spade rules adapted-accent
+spaghetti written reduced
 specialist native-accent
 specialize native-accent
 species
@@ -1666,17 +1755,24 @@ stickpin rules
 stomach written
 stony
 stood
+storey diphthong
+storied diphthong
+story diphthong
+storybook diphthong native-accent
 strange compact
 strangely compact
 stranger compact
+straw diphthong native-accent
 strawberry native-accent
 streetcar rules
+strengthen reduced
 string rules
 stroller
 stubborn
 studied
 studies
 study rules
+subaru written orthographic
 submarine written open native-accent
 substance
 success rules
@@ -1702,11 +1798,15 @@ superman native-accent
 superstar
 superstition
 surfboard rules
+surprise reduced
+surprising reduced
 survey rules
+survival reduced orthographic
 suspect rules
 suspense rules adapted-accent
 suspension
 suspicion
+suzuki orthographic adapted-accent
 swahili rules adapted-accent
 swan rules
 sybase native-accent
@@ -1719,6 +1819,7 @@ tail+light rules
 taken
 take+off rules
 tambourine restore adapted-accent
+tangerine orthographic adapted-accent
 tanzania rules
 target written
 taste
@@ -1747,6 +1848,7 @@ they written
 thirteen native-accent
 thirteenth native-accent
 those
+though diphthong
 threat
 threw
 thrill native-accent
@@ -1760,6 +1862,7 @@ tiff rules adapted-accent
 tighten rules
 tipo written
 to
+tobacco reduced adapted-accent
 today compact
 token
 tollgate rules adapted-accent
@@ -1789,6 +1892,7 @@ triangle native-accent
 tri+cycle
 tried
 tries
+trio reduced native-accent
 trivial rules
 trousers
 troy native-accent
@@ -1805,9 +1909,11 @@ typhoon
 typical rules
 typically hiss
 typist
+um orthographic
 unanimous written
 uncover
 understood
+undo glides
 undone
 undress
 unesco written restore adapted-accent
@@ -1831,6 +1937,8 @@ vacuum native-accent
 vague adapted-accent
 value
 van rules
+various diphthong
+vary diphthong
 vatican rules adapted-accent
 vegetable
 vehicle
@@ -1857,6 +1965,7 @@ voluntary rules adapted-accent
 vomit written native-accent
 vowel written
 waist+coat restore
+waken restore reduced
 wales restore
 war rules
 wardrobe rules
@@ -1864,6 +1973,7 @@ warp rules
 warship rules
 waste restore
 wastepaper restore native-accent
+wave restore diphthong
 we rules
 weapon
 weasel written
@@ -1889,10 +1999,12 @@ windy rules
 wired
 wisdom
 with
+withdraw diphthong
 with+out
 wizzard rules
 won
 wonder
+wonderful reduced
 wood+working restore adapted-accent
 workshop written native-accent
 worried written native-accent

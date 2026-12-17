@@ -34,10 +34,15 @@ def corpus(reference, cmudict):
     assert fullwidth(b'bonnet') not in compounds
     assert len(hiss) == 20 and not hiss & (rules | adapted)
     assert all(fullwidth(k) in hiss for k in (b'macintosh', b'quiz', b'readme', b'penguin'))
-    assert len(rules) == 772 and len(keys - rules - hiss) == 1117 and keys <= records.keys()
-    assert len(adapted & rules) == 162 and len(adapted - rules) == 47
+    assert len(rules) == 772 and len(keys - rules - hiss) == 1229 and keys <= records.keys()
+    assert len(adapted & rules) == 162 and len(adapted - rules) == 57
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
+    for key, policy in (('baby', 'diphthong'), ('story', 'diphthong'),
+                        ('fuji', 'reduced'), ('heaven', 'reduced'),
+                        ('camera', 'orthographic'), ('suzuki', 'orthographic'),
+                        ('frequent', 'glides'), ('undo', 'glides')):
+        assert policy in entries[key]
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
     assert all(fullwidth(k) in rules for k in required)
     assert all(len(records[k]) == 1 for k in keys)
@@ -55,7 +60,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, probes = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1345 and blob == b''.join(residual)
+    assert len(residual) == 1233 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -81,7 +86,8 @@ def check(reference, cmudict, library=None, binary=None):
     with tempfile.TemporaryDirectory() as name:
         invalid = Path(name) / 'invalid-keys.txt'
         for line in ('check+out\ncheckout', 'ch+eckout', 'check++out', 'check+out hiss',
-                     'check+out rules secondary', 'checkout left', 'check+out prefix'):
+                     'check+out rules secondary', 'checkout left', 'check+out prefix',
+                     'check+out glides', 'baby rules diphthong', 'camera orthographic orthographic'):
             invalid.write_text(line, encoding='ascii')
             try:
                 selection(invalid)
