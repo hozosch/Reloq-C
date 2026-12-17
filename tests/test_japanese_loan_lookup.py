@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from audit_issue81_payloads import arrays, english_records, matched_english_records
-from japanese_loan_trial import JP, check_loans
+from japanese_loan_trial import JP, check_loans, loan_parts, selection
 
 
 def fullwidth(key):
@@ -26,10 +26,16 @@ def corpus(reference, cmudict):
     rules = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'rules' in flags}
     adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
     hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
+    compounds = {fullwidth(k.encode('ascii')) for k, flags in entries.items()
+                 if len(loan_parts(k, flags)) == 2}
+    assert len(compounds & rules) == 86 and len(compounds - rules) == 62
+    assert all(fullwidth(k) in compounds & rules for k in (b'checkout', b'weekend', b'skateboard'))
+    assert all(fullwidth(k) in compounds - rules for k in (b'network', b'policeman'))
+    assert fullwidth(b'bonnet') not in compounds
     assert len(hiss) == 20 and not hiss & (rules | adapted)
     assert all(fullwidth(k) in hiss for k in (b'macintosh', b'quiz', b'readme', b'penguin'))
-    assert len(rules) == 686 and len(keys - rules - hiss) == 955 and keys <= records.keys()
-    assert len(adapted & rules) == 153 and len(adapted - rules) == 31
+    assert len(rules) == 772 and len(keys - rules - hiss) == 1117 and keys <= records.keys()
+    assert len(adapted & rules) == 162 and len(adapted - rules) == 47
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
@@ -49,7 +55,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, probes = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1593 and blob == b''.join(residual)
+    assert len(residual) == 1345 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -73,6 +79,15 @@ def check(reference, cmudict, library=None, binary=None):
         removed = [records[k][0] for k in keys]
         assert not matched_english_records(image, removed), 'Original loan entries still present'
     with tempfile.TemporaryDirectory() as name:
+        invalid = Path(name) / 'invalid-keys.txt'
+        for line in ('check+out\ncheckout', 'ch+eckout', 'check++out', 'check+out hiss',
+                     'check+out rules secondary', 'checkout left', 'check+out prefix'):
+            invalid.write_text(line, encoding='ascii')
+            try:
+                selection(invalid)
+            except ValueError:
+                continue
+            raise AssertionError(f'Invalid loan selection accepted: {line}')
         if binary is None:
             binary = Path(name) / 'lookup'
             subprocess.run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',

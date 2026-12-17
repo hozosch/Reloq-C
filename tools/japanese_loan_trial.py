@@ -75,18 +75,19 @@ def written_vowel(vowel, phone, spelling, after, word):
     return vowel
 
 
-def adapt(phones, word=None, *, written=False):
+def adapt(phones, word=None, *, written=False, restore=False, compact=False,
+          open_syllables=False, secondary=False):
     sounds = ''
     accent = -1
     units = [symbol.rstrip('012') for symbol in phones]
-    nuclei = vowel_spellings(word, units) if written else {}
+    nuclei = vowel_spellings(word, units) if written or restore else {}
     i = 0
     while i < len(units):
         unit = units[i]
         after = units[i+1] if i+1 < len(units) else None
         following = units[i+2] if i+2 < len(units) else None
         if unit in VOWEL:
-            if phones[i].endswith('1') and accent < 0:
+            if phones[i].endswith('2' if secondary else '1') and accent < 0:
                 accent = len(sounds)
             vowel = VOWEL[unit]
             if phones[i] == 'AH0':
@@ -121,7 +122,7 @@ def adapt(phones, word=None, *, written=False):
                     vowel = vowel[0]
                 if unit == 'EY' and ('ai' in word or word.endswith('ay')):
                     vowel = 'ei'
-                if unit == 'OW' and after is None and phones[i] == 'OW1':
+                if not secondary and unit == 'OW' and after is None and phones[i] == 'OW1':
                     # Two-syllable loans ending in a heavy o can move
                     # the accent to the preceding short syllable.
                     if len(phones) == 4 and phones[1].endswith('0') and len(sounds) == 3:
@@ -132,6 +133,34 @@ def adapt(phones, word=None, *, written=False):
                     vowel = 'aw'
                 if unit == 'AH' and i and units[i-1] == 'Y' and after == 'L':
                     vowel = 'u'
+            # Restore reduced written vowels only where groups align.
+            # Keep the existing treatment of a following coda r.
+            if restore:
+                group = nuclei.get(i)
+                if phones[i] in ('AH0', 'IH0') and group in ('a', 'e', 'i', 'o') and not coda_r:
+                    vowel = group
+                if unit == 'EH' and group == 'a' and after == 'R':
+                    vowel = 'a'
+                if unit in ('AH', 'AA') and group == 'o' and not coda_r:
+                    vowel = 'o'
+                if unit == 'ER' and after in VOWEL:
+                    vowel = 'ar'
+                if unit in ('IY', 'UW') and group in ('i', 'u') and after:
+                    vowel = group
+                if unit == 'OW' and group == 'o' and after and not coda_r:
+                    vowel = 'o'
+                if unit == 'EY' and group in ('ay', 'ai', 'ey'):
+                    vowel = 'ei'
+            # Some established loans shorten medial long vowels.
+            if compact and not coda_r:
+                if unit in ('IY', 'UW') and after and vowel.endswith('-'):
+                    vowel = vowel[0]
+                if unit == 'EY' and vowel == 'e-':
+                    vowel = 'e'
+                if unit == 'OW' and after and vowel == 'o-':
+                    vowel = 'o'
+                if unit == 'ER' and after in VOWEL:
+                    vowel = 'ar'
             if coda_r:
                 i += 1
             sounds += vowel
@@ -143,6 +172,11 @@ def adapt(phones, word=None, *, written=False):
                 onset = {'S': 'sh', 'Z': 'j'}.get(unit, onset)
             if unit == 'W' and after in ('IH', 'IY', 'EH'):
                 onset = 'u'
+            if restore:
+                if unit == 'W' and after not in ('AA', 'AO', 'AH', 'ER'):
+                    onset = '' if after in ('UH', 'UW') else 'u'
+                if unit == 'Z' and after in ('IH', 'IY') and 'si' in word:
+                    onset = 'sh'
             if written:
                 if unit in ('K', 'G') and after == 'AE':
                     onset += 'y'
@@ -169,6 +203,11 @@ def adapt(phones, word=None, *, written=False):
                 support = 'o' if c in ('t', 'd') else 'i' if c in ('ch', 'j') else 'u'
                 sounds += c + support
         i += 1
+    if open_syllables:
+        # Removing a closure before the stressed vowel shifts its byte offset.
+        if accent >= 0:
+            accent -= sounds[:accent].count('Q')
+        sounds = sounds.replace('Q','')
     return sounds + '#', accent
 
 
@@ -218,27 +257,59 @@ def hiss_readings(source=None):
 
 
 def selection(path):
-    """Read compatibility choices separately from the generated table."""
+    """Normalize marked spellings, keeping the component boundary as the last option."""
     entries = {}
     for line in path.read_text(encoding='ascii').splitlines():
         fields = line.partition('#')[0].split()
         if not fields:
             continue
-        key, *options = fields
+        spelling, *options = fields
+        parts = spelling.split('+')
+        if len(parts) > 2 or (len(parts) == 2 and min(map(len, parts)) < 3):
+            raise ValueError(f'Invalid compound: {spelling}')
+        key = ''.join(parts)
         if not re.fullmatch('[a-z]{2,13}', key):
             raise ValueError(f'Unsupported loan spelling: {key}')
-        allowed = ['rules'] if 'rules' in options else ['written', 'native-accent']
-        if 'native-accent' not in options:
-            allowed.append('adapted-accent')
-        allowed.append('prefix')
-        if 'hiss' in options:
+        if 'hiss' in options and len(parts) == 1:
             allowed = ['hiss']
+        else:
+            allowed = ['rules'] if 'rules' in options else ['written', 'restore', 'compact', 'open']
+            if 'rules' not in options:
+                allowed.append('left' if len(parts) == 2 else 'secondary')
+                if 'left' not in options and 'secondary' not in options:
+                    allowed.append('native-accent')
+            if not {'native-accent', 'left', 'secondary'}.intersection(options):
+                allowed.append('adapted-accent')
+            if len(parts) == 1:
+                allowed.append('prefix')
         if key in entries or options != [flag for flag in allowed if flag in options]:
             raise ValueError(f'Invalid or repeated loan selection: {line}')
+        if len(parts) == 2:
+            options.append(spelling)
         entries[key] = options
     if not entries or list(entries) != sorted(entries):
         raise ValueError('Expected sorted spellings')
     return entries
+
+
+def loan_parts(key, options):
+    return options[-1].split('+') if options and '+' in options[-1] else [key]
+
+
+def cmu_reading(lexicon, parts, options):
+    """Adapt each component before joining so codas and support vowels survive."""
+    sounds = ''
+    accent = -1
+    for part in parts:
+        units, stress = adapt(lexicon[part], part, written='written' in options,
+                              restore='restore' in options, compact='compact' in options,
+                              open_syllables='open' in options, secondary='secondary' in options)
+        if stress < 0:
+            raise ValueError(f'No requested stress in {part}')
+        if not sounds or 'left' not in options:
+            accent = len(sounds) + stress
+        sounds += units[:-1]
+    return sounds + '#', accent
 
 
 def render_loans(lexicon, entries):
@@ -258,22 +329,24 @@ def render_loans(lexicon, entries):
     kana = []
     for key, options in entries.items():
         if 'hiss' in options:
-            lines.append(f'    {{"{key}", JP_LOAN_HISS - {len(kana)}}},')
+            lines.append(f'    {{"{key}", JP_LOAN_HISS - {len(kana)}, 0}},')
             escaped = hiss[key].encode('unicode_escape').decode('ascii')
             kana.append(f'    u"{escaped}", /* {key} */')
             continue
+        parts = loan_parts(key, options)
         if 'rules' in options:
+            split = len(parts[0]) if len(parts) == 2 else 0
             marker = ('JP_LOAN_ADAPTED_LETTERS' if 'adapted-accent' in options
                       else 'JP_LOAN_FROM_LETTERS')
-            lines.append(f'    {{"{key}", {marker}}},')
+            lines.append(f'    {{"{key}", {marker}, {split}}},')
             continue
-        sounds, stress = adapt(lexicon[key], key, written='written' in options)
+        sounds, stress = cmu_reading(lexicon, parts, options)
         if len(sounds) > 15 or not 0 <= stress < len(sounds)-1:
             raise ValueError(f'Unsupported loan dimensions for {key}')
         accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
         if 'adapted-accent' in options:
             accent = 'JP_LOAN_ADAPTED_ACCENT'
-        lines.append(f'    {{"{key}", {len(readings)}}},')
+        lines.append(f'    {{"{key}", {len(readings)}, 0}},')
         readings.append(f'    {{"{sounds}", {accent}}},')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])

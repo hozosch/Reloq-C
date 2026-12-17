@@ -54,7 +54,10 @@ CONTEXT_WORDS = (
     'surfboard traveling capacity cutting happiness alphaBeta readers earthbound '
     'browser Browser disk editor manual elementary assistance director '
     'comfortable typography caption software browserWindow Web font '
-    'macintosh Macintosh readme README quiz penguin Massachusetts Georgia'
+    'macintosh Macintosh readme README quiz penguin Massachusetts Georgia '
+    'checkout Checkout checkOut checkouts Ｃｈｅｃｋｏｕｔ weekend skateboard network '
+    'networking networkName nightdress headAche pineapple library machine '
+    'chamber weathercock pickpocket policeman checkoutCounter bonnet'
 ).split()
 
 

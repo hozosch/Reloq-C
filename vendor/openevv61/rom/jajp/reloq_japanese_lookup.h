@@ -12,6 +12,7 @@ enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2, JP_LOAN_HISS = -
 struct jp_loan {
     char word[14];
     int16_t reading;
+    uint8_t split;
 };
 struct jp_loan_reading {
     char sounds[16];
@@ -61,7 +62,8 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
         n = (int16_t)jp_loan_katakana(jp_hiss[index], reading, 9, &accent);
         if (!n) return 0;
     } else if (adapted || loan->reading == JP_LOAN_FROM_LETTERS) {
-        if (!jp_loan_from_letters(loan->word, chars, reading, &n, &accent)) return 0;
+        if (!jp_loan_spelling(loan->word, chars, loan->split, reading, &n, &accent))
+            return 0;
     } else {
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
         if (jp_roman_reading((const uint8_t *)source->sounds, source->stress,

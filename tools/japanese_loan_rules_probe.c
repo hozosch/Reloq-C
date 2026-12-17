@@ -9,7 +9,14 @@ int main(int argc, char **argv)
     while (scanf("%31s", word) == 1) {
         uint8_t morae[26];
         int16_t n, accent;
-        if (!jp_loan_from_letters(word, (int)strlen(word), morae, &n, &accent)) {
+        char *plus = strchr(word, '+');
+        int split = 0;
+        if (plus) {
+            if (plus == word || strchr(plus+1, '+')) return 2;
+            split = (int)(plus - word);
+            memmove(plus, plus+1, strlen(plus));
+        }
+        if (!jp_loan_spelling(word, (int)strlen(word), split, morae, &n, &accent)) {
             puts("1");
             continue;
         }

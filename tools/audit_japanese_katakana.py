@@ -84,7 +84,23 @@ if __name__ == '__main__':
     parser.add_argument('--reference-source', type=Path, required=True)
     parser.add_argument('--dictionaries', type=Path, required=True)
     parser.add_argument('--keys', type=Path, default=KEYS)
+    parser.add_argument('--bep', type=Path, help='also score identical BEP entries separately')
     args = parser.parse_args()
     records = english_readings(args.reference_source)
     retained = records.keys() - selection(args.keys).keys()
-    compare(records, dictionary(args.dictionaries), retained, ordinary_keys(args.reference_source, records))
+    table = dictionary(args.dictionaries)
+    ordinary = ordinary_keys(args.reference_source, records)
+    compare(records, table, retained, ordinary)
+    if args.bep:
+        data = args.bep.read_bytes().replace(b'\r\n', b'\n')
+        expected = '1ad8b3338bba28ae00727115dc6a0773eb2cb5e56466ed34b5a7cc393ecefe12'
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError('Use the BEP dictionary revision in JAPANESE-ISSUE81-ENCODING.md')
+        shared = {}
+        for line in data.decode('utf-8').splitlines():
+            if line.strip() and not line.startswith('#'):
+                key, value = line.split()
+                if table.get(key) == value:
+                    shared[key] = value
+        print('Same spelling and reading in both external dictionaries')
+        compare(records, shared, retained, ordinary)

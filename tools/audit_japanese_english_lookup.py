@@ -15,7 +15,7 @@ import tempfile
 import unicodedata
 
 from audit_issue81_payloads import arrays
-from japanese_loan_trial import KEYS, candidates, pronunciations, selection
+from japanese_loan_trial import KEYS, candidates, loan_parts, pronunciations, selection
 from measure_japanese_english import GROUPS, JP, probe
 
 
@@ -96,11 +96,19 @@ def score_rules(folder, keys, records):
                  if classify(row, records[k]) == 'morae and accent match'}
         active = {k for k, flags in entries.items()
                   if 'rules' in flags and ('adapted-accent' in flags) == adapted}
-        if not active <= exact:
+        compounds = sorted(k for k in active if len(loan_parts(k, entries[k])) == 2)
+        if not active.difference(compounds) <= exact:
             raise ValueError('Selected spelling no longer matches release')
-        print(f'{len(active)} active rule spellings with this pattern')
+        marked = ''.join('+'.join(loan_parts(k, entries[k])) + '\n' for k in compounds)
+        rows = subprocess.run(command, input=marked.encode('ascii'), stdout=subprocess.PIPE,
+                              check=True).stdout.splitlines()
+        if len(rows) != len(compounds) or any(
+                classify(row, records[k]) != 'morae and accent match'
+                for k, row in zip(compounds, rows)):
+            raise ValueError('Compound spelling no longer matches release')
+        print(f'{len(active)} active rule spellings including {len(compounds)} compounds')
         total.update(exact)
-    print(f'{len(total)} spellings match with at least one accent pattern')
+    print(f'{len(total)} unsegmented spellings match with at least one accent pattern')
 
 
 def main():

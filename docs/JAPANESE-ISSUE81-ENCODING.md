@@ -521,19 +521,19 @@ or the 76 remaining English contexts.
 
 | Input to the candidate search | Records | Stored pronunciation |
 | --- | ---: | --- |
-| Spelling rules | 686 | None |
-| CMUdict | 955 | Adapted sounds and stress policy |
+| Spelling rules | 772 | None |
+| CMUdict | 1,117 | Adapted sounds and stress policy |
 | HISS | 20 | Katakana with accent marks |
-| Retained English records | 1,593 | Original candidates including alternatives |
+| Retained English records | 1,345 | Original candidates including alternatives |
 
-The second accent pattern applies to 153 spelling keys and 31 CMUdict
-keys. It accounts for unaccented short loans and shifts the count towards
+The first use of the second accent pattern covered 153 spelling keys
+and 31 CMUdict keys. It accounts for unaccented short loans and shifts the count towards
 the stem for weak endings on longer loans. Both patterns use the same
-mora sequence. This pass replaces 146 more original records (115 spelling,
-31 CMUdict) and moves 38 CMUdict keys to spelling. The selection still
+mora sequence. That pass replaced 146 more original records (115 spelling,
+31 CMUdict) and moved 38 CMUdict keys to spelling. The selection still
 encodes which accent pattern to apply. Neither accent pattern uses external kana data.
 The [remaining records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
-occupy 43,027 bytes before the offset index.
+occupy 36,072 bytes before the offset index.
 The rule keys include he, hello, keyboard, apple, reader, window and windows.
 Element shares the same rule between exact and prefix lookup.
 
@@ -563,11 +563,42 @@ cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
 python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
 ```
 
-The test checks all 3,243 spellings and 119,314 misses. It verifies
+The test checks all 3,243 spellings and 119,562 misses. It verifies
 the entire candidate, including reading, accent and grammatical attributes.
 It also checks which lookup supplied each result. The binary check verifies
 that the selected original records are absent and the retained block is
 present. These checks do not establish redistribution rights.
+
+## Components within a single loan
+
+The current pass retires 248 more original records. Of these, 54 now
+use the spelling reader and 194 use CMUdict. Another 32 CMUdict words
+move to spelling. All 20 HISS entries are unchanged.
+
+The optional plus sign in the selection marks a reviewed internal
+boundary, for example `check+out`. Lookup uses the whole folded spelling.
+Both parts must have at least three letters. There are 86 such spelling
+keys. The reader converts both sides separately, so a word-final
+consonant can keep its own supporting vowel. It joins them into one
+candidate and counts the right component's accent from the boundary.
+An unaccented right part defaults to its first mora. The shared
+adapted pattern can then apply to the whole result. The standalone
+audit measures unsegmented predictions separately from these 86 keys.
+
+For 62 CMUdict compounds the generator adapts the components before
+joining them. By default the right component keeps its stress. The
+`left` option preserves the left stress. Single words can select
+`secondary` for the first secondary stress in the source pronunciation.
+The optional `restore` policy recovers reduced vowels from aligned
+spelling groups and handles w glides. The `compact` policy shortens
+selected vowels. The `open` policy omits consonant closures and updates
+the stress offset. The generator validates each combination and the
+lookup test compares the full result with the release.
+
+This selection does not change word boundaries in input text or attempt
+arbitrary splits on unknown words. The compatibility index still depends
+on the release comparison for word selection, splits and adaptation
+choices.
 
 ## HISS loanword readings
 
@@ -608,14 +639,22 @@ converter nor its dictionaries are part of the build.
 python3 tools/audit_japanese_katakana.py --reference-source release-source --dictionaries /path/to/englishToKanaConverter/dictionaries
 ```
 
-Of 1,582 retained spellings, 1,187 have a direct entry and 443 match
-the mora sequence. Counting only those matches, 194 agree with the
-third-from-end accent and 106 with the adapted accent. The union covers
-282, including 270 that fit the current single-reading noun interface.
+Of 1,334 retained spellings, 1,048 have a direct entry and 381 match
+the mora sequence. Counting only those matches, 167 agree with the
+third-from-end accent and 94 with the adapted accent. The union covers
+244, including 232 that fit the current single-reading noun interface.
 These are potential matches before accent selection and phrase testing.
 Pass the selection file from commit 15b5930 via `--keys` for the preceding
 1,748 spellings. That comparison gives 1,332 direct hits, 535 matching
 mora sequences and 372 matches with either accent pattern.
+
+To compare the spelling and kana strings with the
+[BEP copy in NVDA Japanese](https://github.com/nvdajp/nvdajp/blob/64482bf2496f5165f54b0c6180ac5cc19c06bc72/miscDepsJp/jptools/jtalk/bep-eng.dic),
+append `--bep /path/to/bep-eng.dic` to the audit command. With the
+selection from 0cd1a77, 252 of the 270 potential matches also occur in
+BEP with identical kana. The current counts are 219 of 232. The BEP
+header says GPL without a version. This comparison checks overlap only.
+Neither external dictionary is used to generate the new readings.
 
 ## Remaining work for issue 81
 
@@ -627,7 +666,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,593 English records and 44 original
+2. Replace the remaining 1,345 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

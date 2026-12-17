@@ -280,4 +280,23 @@ static inline int jp_loan_from_letters(const char *word, int len, uint8_t *out,
     }
     return 1;
 }
+
+/* The boundary belongs to the loan, never to the input tokenizer. Treat
+ * each component as a complete spelling. Use a separate scratch buffer
+ * for the right side, since each reader may write up to 26 bytes. */
+static inline int jp_loan_spelling(const char *word, int len, int split,
+                                   uint8_t *out, int16_t *length, int16_t *accent)
+{
+    if (!split) return jp_loan_from_letters(word, len, out, length, accent);
+    if (split < 3 || split > len - 3) return 0;
+    uint8_t right[26];
+    int16_t left_n, right_n, left_accent, right_accent;
+    if (!jp_loan_from_letters(word, split, out, &left_n, &left_accent) ||
+        !jp_loan_from_letters(word + split, len - split, right, &right_n, &right_accent) ||
+        left_n + right_n > 9) return 0;
+    memcpy(out + left_n, right, (size_t)right_n);
+    *length = (int16_t)(left_n + right_n);
+    *accent = (int16_t)(left_n + (right_accent ? right_accent : 1));
+    return 1;
+}
 #endif
