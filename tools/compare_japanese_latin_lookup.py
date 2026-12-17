@@ -61,7 +61,14 @@ CONTEXT_WORDS = (
 ).split()
 
 
-def compare(cores, groups, contexts=False):
+def compare(cores, groups, contexts=False, previous_keys=None):
+    changed = []
+    if previous_keys:
+        from japanese_loan_trial import KEYS, selection
+        before, after = selection(previous_keys), selection(KEYS)
+        changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+        if not changed:
+            raise ValueError('The selected loanword lists are identical')
     for core in cores:
         core.set_parameter(PROCESS_TAGS, 1)
     for group in groups:
@@ -81,7 +88,7 @@ def compare(cores, groups, contexts=False):
             if not a or a != b:
                 raise AssertionError((text, a, b))
         print(f'{len(CONTEXT_WORDS) + len(extra)} further matching phoneme comparisons')
-    total = 0
+    total = indexed_changes = 0
     for rate in (1, 3, 6):
         for core in cores:
             core.set_parameter(SAMPLE_RATE, rate)
@@ -92,7 +99,16 @@ def compare(cores, groups, contexts=False):
                 if not a[0] or a != b or (indexed and [i for i, _ in a[1]] != [1, 2]):
                     raise AssertionError((rate, text, indexed))
                 total += 1
+        for word in changed:
+            for text in (word, word.capitalize() + 'の音です。', 'これは' + word.upper() + 'を使います。'):
+                parts = [EciIndex(1), text, EciIndex(2)]
+                a, b = [render(core, parts) for core in cores]
+                if not a[0] or a != b or [i for i, _ in a[1]] != [1, 2]:
+                    raise AssertionError((rate, text, 'changed loan'))
+                indexed_changes += 1
     print(f'{total} matching audio comparisons including {total // 2} with indices')
+    if changed:
+        print(f'{indexed_changes} additional matching indexed comparisons for {len(changed)} changed loans')
 
 
 if __name__ == '__main__':
@@ -102,13 +118,15 @@ if __name__ == '__main__':
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--contexts', action='store_true',
                         help='also test spelling patterns inside Japanese phrases')
+    parser.add_argument('--previous-keys', type=Path,
+                        help='also test audio for changes from an earlier japanese_loan_keys.txt')
     args = parser.parse_args()
     groups = keys(args.reference_source)
     cores = []
     try:
         for path in (args.approved, args.candidate):
             cores.append(engine(path))
-        compare(cores, groups, args.contexts)
+        compare(cores, groups, args.contexts, args.previous_keys)
     finally:
         for core in cores:
             core.close()

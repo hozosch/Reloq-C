@@ -643,6 +643,25 @@ The 2,121 replacements apply to the 3,254 English records read by the
 Japanese engine. This ratio says nothing about the share of the entire
 Japanese lexicon or the synthesizer that is independently sourced.
 
+The [strict 2.4.2 comparison](https://github.com/hozosch/Reloq-C/actions/runs/50147776397)
+passed at `1b45cb026837c0f4c3023e30c8bc5a4206b6fa5f`. For a separate
+Linux x64 comparison with `cf0f3905c06efd54e2d8365c70e1f557021883b7`
+(same OW policy), all 10,284 phoneme and 1,920 audio comparisons
+matched. The 185 changed spellings also matched in 1,665 indexed
+audio tests across three sample rates, alone and in two mixed-script
+phrases. The additional tests use title case before の and capitals
+before を. In the two native libraries the exact English record matches
+drop from 1,233 to 1,133. Both still match 76 context records, 44 Latin
+supplement records, the function word, grammar and number block, and
+all 22 packed Japanese word banks. To repeat with those Linux libraries:
+
+```sh
+git show cf0f3905c06efd54e2d8365c70e1f557021883b7:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --reference-source release-source \
+    previous.so candidate.so --contexts --previous-keys previous-keys.txt
+python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
+```
+
 ## HISS loanword readings
 
 A separate path uses 20 entries directly from
