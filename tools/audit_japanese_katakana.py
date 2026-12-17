@@ -33,6 +33,23 @@ def dictionary(directory):
     return table
 
 
+def original_bep(path):
+    """Read the Shift-JIS dictionary distributed with bep-ss 2.2."""
+    data = path.read_bytes().replace(b'\r\n', b'\n')
+    digest = 'dd19922508e39b2b1083a17738e29786eaa9b08866f1b3c32cb6decf3eae1fff'
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('Use the original BEP 2.2 dictionary revision in JAPANESE-ISSUE81-ENCODING.md')
+    variants = {}
+    for line in data.decode('cp932').splitlines()[1:]:
+        key, value, flag = line.split()
+        if flag not in ('0', '1'):
+            raise ValueError('Unexpected BEP flag')
+        variants.setdefault(key, set()).add(unicodedata.normalize('NFKC', value))
+    # Do not silently choose between different readings or discard marks.
+    return {key: value for key, values in variants.items() if len(values) == 1
+            for value in values if all('ァ' <= c <= 'ヶ' or c == 'ー' for c in value)}
+
+
 def ordinary_keys(reference, records):
     source = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
     candidates = set()
@@ -62,6 +79,7 @@ def compare(records, table, retained, ordinary):
     if len(keys) != len(lines):
         raise ValueError('Incomplete Katakana probe')
     counts = Counter()
+    matches = {}
     for key, line in zip(keys, lines):
         native, adapted, encoded = line.split()
         morae = bytes.fromhex(encoded)
@@ -71,12 +89,35 @@ def compare(records, table, retained, ordinary):
         counts['adapted'] += int(adapted) in accents
         if accents & {int(native), int(adapted)}:
             counts['either'] += 1
-            counts['ordinary'] += key in ordinary
+            if key in ordinary:
+                matched = int(native) if int(native) in accents else int(adapted)
+                matches[key] = (morae, matched)
     print(f'{len(retained)} retained spellings, {len(keys)} exact dictionary hits')
     print(f"{counts['morae']} matching mora sequences")
     print(f"{counts['native']} native, {counts['adapted']} adapted, "
           f"{counts['either']} with either accent including matching morae")
-    print(f"{counts['ordinary']} of these fit the single-reading noun interface")
+    print(f"{len(matches)} of these fit the single-reading noun interface")
+    return matches
+
+
+def check_records(reference, matches):
+    """Reconstruct each ordinary noun candidate including grammar and compare every byte."""
+    source = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
+    checked = set()
+    for row in english_records(source):
+        key = unicodedata.normalize('NFKC', row[4:4+2*row[1]].decode('cp932'))
+        if key not in matches:
+            continue
+        morae, accent = matches[key]
+        text = ''.join(chr(ord(c) + 0xfee0) for c in key).encode('cp932')
+        candidate = (bytes((7 + len(text) + len(morae), len(key), len(morae), accent))
+                     + text + morae + bytes((0, 0x18, 0)))
+        if candidate != row or key in checked:
+            raise ValueError('Unexpected BEP candidate or alternative')
+        checked.add(key)
+    if checked != matches.keys():
+        raise ValueError('Incomplete BEP record check')
+    print(f'{len(checked)} complete noun records matched')
 
 
 if __name__ == '__main__':
@@ -85,12 +126,20 @@ if __name__ == '__main__':
     parser.add_argument('--dictionaries', type=Path, required=True)
     parser.add_argument('--keys', type=Path, default=KEYS)
     parser.add_argument('--bep', type=Path, help='also score identical BEP entries separately')
+    parser.add_argument('--original-bep', type=Path, help='score the Shift-JIS BEP 2.2 source')
     args = parser.parse_args()
     records = english_readings(args.reference_source)
     retained = records.keys() - selection(args.keys).keys()
     table = dictionary(args.dictionaries)
     ordinary = ordinary_keys(args.reference_source, records)
-    compare(records, table, retained, ordinary)
+    direct = compare(records, table, retained, ordinary)
+    if args.original_bep:
+        original = original_bep(args.original_bep)
+        print('Original BEP 2.2, unique readings for supported single-reading noun keys')
+        hits = compare(records, original, retained & ordinary, ordinary)
+        check_records(args.reference_source, hits)
+        same = sum(original[k.upper()] == table[k.upper()] for k in hits.keys() & direct.keys())
+        print(f'{same} candidates also have identical kana in the converter')
     if args.bep:
         data = args.bep.read_bytes().replace(b'\r\n', b'\n')
         expected = '1ad8b3338bba28ae00727115dc6a0773eb2cb5e56466ed34b5a7cc393ecefe12'

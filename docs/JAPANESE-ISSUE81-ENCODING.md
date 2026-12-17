@@ -656,6 +656,33 @@ BEP with identical kana. The current counts are 219 of 232. The BEP
 header says GPL without a version. This comparison checks overlap only.
 Neither external dictionary is used to generate the new readings.
 
+### Original BEP source
+
+[BEP 2.2](https://github.com/bep-argv/bep-ss/tree/4d53464acb7cb06e3ed2488ab7e0be6494d3c364)
+includes an earlier Shift-JIS `bep-eng.dic`. The July 19, 2002 ChangeLog
+entry records inclusion of the updated dictionary. Section 8 of the
+[README](https://github.com/bep-argv/bep-ss/blob/4d53464acb7cb06e3ed2488ab7e0be6494d3c364/README)
+states GPL version 2 or later for the software. Section 10 credits
+Jun Ishikawa's Grassroots DOS screen reader and thanks him for
+permission to use the dictionary. The text of that permission is
+not reproduced there. Keep this provenance separate from the NVDA
+Japanese copy and the converter's own terms.
+
+For a separate comparison pass use `--original-bep /path/to/bep-ss/bep-eng.dic`
+with the same audit command. The probe verifies the source hash,
+normalizes half-width kana, skips ambiguous or unsupported readings
+and checks exact isolated words only. It does not interpret BEP flags
+as Japanese accent positions or recreate BEP's matching behavior.
+
+With the selection at 0cd1a77, 268 of 270 potential converter candidates
+had the same reading in the original BEP data. After the compound pass
+231 of 232 do. The remaining spelling is `possibility`. All 231 produce
+byte-identical single-reading noun records with at least one of two
+accent patterns. The reference determines which pattern counts as a
+match for evaluation. This is a coverage bound before independent accent
+selection and phrase tests. No BEP records are written to the source
+tree, built into ReLoq or required for CI.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
