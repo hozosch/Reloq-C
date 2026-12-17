@@ -42,6 +42,9 @@ targets:
         buildPhase: resources
       - path: ../NOTICE
         buildPhase: resources
+      - path: ../data/community
+        type: folder
+        buildPhase: resources
       - path: Shared
     dependencies:
       - target: ReLoqCore
@@ -68,6 +71,9 @@ targets:
     platform: [iOS, macOS]
     sources:
       - path: Extension
+      - path: ../data/community
+        type: folder
+        buildPhase: resources
       - path: Shared
     dependencies:
       - target: ReLoqCore

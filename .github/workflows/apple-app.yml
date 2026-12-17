@@ -5,6 +5,8 @@ on:
     branches: ['main', 'claude/**', 'codex/apple-88-20261217', 'codex/release*']
     paths:
       - 'apple/**'
+      - 'data/community/**'
+      - 'tests/test_apple_catalog.py'
       - 'tools/apple/**'
       - 'src/**'
       - 'include/**'
@@ -13,6 +15,8 @@ on:
   pull_request:
     paths:
       - 'apple/**'
+      - 'data/community/**'
+      - 'tests/test_apple_catalog.py'
       - 'tools/apple/**'
       - '.github/workflows/apple-app.yml'
 permissions:
@@ -39,22 +43,56 @@ jobs:
   apple-app:
     concurrency:
       group: apple-app-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Verify the language catalog and refresh the offline dictionaries
+        env:
+          RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tests/test_apple_catalog.py
+          python3 -B - <<'PYTHON'
+          import sys
+          sys.path.insert(0, 'addon')
+          from build_synth import refresh_community_dictionaries, validate_snapshot
+          refresh_community_dictionaries()
+          print("Community revision", validate_snapshot("data/community")["commit"])
+          PYTHON
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: Identify the Apple toolchain
+        id: sdk
+        run: echo "xcode=$(xcodebuild -version | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore only an exact build of the shared native core
+        uses: actions/cache/restore@v5
+        id: core
+        with:
+          path: |
+            build/apple/ReLoq.xcframework
+            build/apple/*/libreloq.a
+          key: apple-v1-${{ runner.arch }}-${{ steps.sdk.outputs.xcode }}-${{ hashFiles('apple/build-core.sh','tools/apple/Makefile','src/**','include/**','eci/reloq_eci_fixed_math.c','vendor/openevv61/**') }}
       - name: Build the C core XCFramework
         run: |
+          if [[ "${{ steps.core.outputs.cache-hit }}" == true ]]; then
+            touch build/apple/.xcframework-stamp
+          fi
           apple/build-core.sh > "$RUNNER_TEMP/core-build.log" 2>&1 || {
             tail -n 120 "$RUNNER_TEMP/core-build.log"
             exit 1
           }
           lipo -info build/apple/macos/libreloq.a build/apple/ios-sim/libreloq.a build/apple/ios/libreloq.a
+      - name: Save native libraries for Swift-only changes
+        if: steps.core.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            build/apple/ReLoq.xcframework
+            build/apple/*/libreloq.a
+          key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Run the native ECI smoke test
         run: |
           xcrun --sdk macosx clang -O2 -std=c11 -Wall -Wextra -Werror -Iinclude \
@@ -106,6 +144,12 @@ jobs:
           pluginkit -m -v -A -i org.reloq.tts.apple.voices || true
       - name: Package
         run: |
+          for root in "$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app/Contents/Resources" \
+            "$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app/Contents/PlugIns/ReLoqVoices.appex/Contents/Resources" \
+            "$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app" \
+            "$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app/PlugIns/ReLoqVoices.appex"; do
+            diff -rq data/community "$root/community"
+          done
           mkdir -p "$RUNNER_TEMP/dist/Payload"
           ditto -c -k --keepParent "$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app" \
             "$RUNNER_TEMP/dist/ReLoq-C-macOS.zip"
