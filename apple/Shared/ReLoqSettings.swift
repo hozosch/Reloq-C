@@ -1,0 +1,271 @@
+// Settings shared between the ReLoq C app and its speech extension. They
+// follow the Android app's settings (android/java/org/reloq/tts/VoiceSettings.java).
+//
+// The app stores them as one JSON value in the App Group named by the
+// ReLoqAppGroup Info.plist key; the extension reads them for every request.
+// The output sample rate is fixed per Audio Unit instance, so a changed rate
+// applies once the system loads the voice again.
+//
+// ReLoq C
+// Copyright (C) 2026 Karl Eick and ReLoq C contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+
+/// Editable copy of one of the eight presets.
+struct ReLoqVoiceSettings: Codable, Equatable {
+    var gender: Int
+    var headSize: Int
+    var pitch: Int
+    /// Use `pitchHertz` instead of the native 0...100 pitch.
+    var pitchHertzMode = false
+    var pitchHertz = 150
+    var inflection: Int
+    var roughness: Int
+    var breathiness: Int
+    var volume: Int
+
+    init(_ preset: ReLoqPreset) {
+        gender = Int(preset.gender)
+        headSize = Int(preset.headSize)
+        pitch = Int(preset.pitch)
+        inflection = Int(preset.inflection)
+        roughness = Int(preset.roughness)
+        breathiness = Int(preset.breathiness)
+        volume = Int(preset.volume)
+    }
+
+    mutating func clamp() {
+        gender = min(max(gender, 0), 1)
+        headSize = min(max(headSize, 0), 100)
+        pitch = min(max(pitch, 0), 100)
+        pitchHertz = min(max(pitchHertz, 1), 24000)
+        inflection = min(max(inflection, 0), 100)
+        roughness = min(max(roughness, 0), 100)
+        breathiness = min(max(breathiness, 0), 100)
+        volume = min(max(volume, 0), 100)
+    }
+}
+
+/// One peaking filter of the advanced equalizer.
+struct ReLoqEqualizerFilter: Codable, Equatable {
+    var enabled = false
+    /// 1...24000 Hz; filters above half the sample rate have no effect.
+    var frequency: Int
+    /// -12...12 dB.
+    var gain = 0
+    /// 10...400 percent of an octave.
+    var width = 100
+
+    mutating func clamp() {
+        frequency = min(max(frequency, 1), 24000)
+        gain = min(max(gain, -12), 12)
+        width = min(max(width, 10), 400)
+    }
+}
+
+enum ReLoqEqualizerPreset: Int, Codable, CaseIterable, Identifiable {
+    case balanced, warm, bright, smooth, custom
+    var id: Int { rawValue }
+
+    var name: String {
+        switch self {
+        case .balanced: return "Balanced"
+        case .warm: return "Warm"
+        case .bright: return "Bright"
+        case .smooth: return "Smooth"
+        case .custom: return "Custom"
+        }
+    }
+
+    /// Bass, midrange and treble in dB; nil for `custom`.
+    var bands: (low: Int, mid: Int, high: Int)? {
+        switch self {
+        case .balanced: return (0, 0, 0)
+        case .warm: return (4, 0, -1)
+        case .bright: return (-1, 0, 4)
+        case .smooth: return (0, -1, -4)
+        case .custom: return nil
+        }
+    }
+}
+
+struct ReLoqSettings: Codable, Equatable {
+    // MARK: Speed
+
+    /// Follow the rate that VoiceOver or the app requests.
+    var systemRate = true
+    /// Multiplies the requested rate by 1.6.
+    var rateBoost = false
+    /// Manual speed: words per minute instead of native ECI speed.
+    var speedWpmMode = true
+    var manualSpeed = 55
+    var manualWpm = 190
+
+    // MARK: Pitch and volume
+
+    /// Follow pitch changes that VoiceOver or the app requests.
+    var systemPitch = true
+    /// Follow volume changes that VoiceOver or the app requests.
+    var systemVolume = true
+    /// Extra gain with a peak limiter: 0, 3, 6, 9 or 12 dB.
+    var volumeGainDb = 0
+    /// Maximum cumulative phrase fall, 0...100; 100 is native.
+    var pitchDeclination = 100
+
+    /// Edited presets, keyed by preset name. Missing entries use the defaults.
+    var voices: [String: ReLoqVoiceSettings] = [:]
+
+    // MARK: Output
+
+    var sampleRateHertz = 22050
+    /// Reduce periodic presence from 16 kHz.
+    var mellowMode = false
+    /// 0 never shorten pauses, 1 only at the end, 2 always.
+    var pauseMode = 0
+    /// Locales that use the original 5 ms Eloquence acoustic clock.
+    var originalClockLocales: Set<String> = ["es-ES", "el-GR", "an-ES"]
+
+    // MARK: Reading
+
+    var abbreviations = true
+    var phrasePrediction = false
+    var originalQuestions = false
+    var wordSegmentation = false
+    var camelCase = false
+    /// Process inline ECI commands such as `vs50 in the text.
+    var processTags = false
+
+    // MARK: Equalizer
+
+    var equalizerEnabled = false
+    var equalizerPreset = ReLoqEqualizerPreset.balanced
+    var customLow = 0
+    var customMid = 0
+    var customHigh = 0
+    var filters: [ReLoqEqualizerFilter] = Self.defaultFilters
+
+    static let defaultFilters = [125, 500, 1200, 3000, 6000].map { ReLoqEqualizerFilter(frequency: $0) }
+
+    init() {}
+
+    // Decoding tolerates settings written by other versions: missing keys
+    // keep their defaults.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) {
+            if let decoded = try? c.decodeIfPresent(T.self, forKey: key) { value = decoded }
+        }
+        read(.systemRate, &systemRate)
+        read(.rateBoost, &rateBoost)
+        read(.speedWpmMode, &speedWpmMode)
+        read(.manualSpeed, &manualSpeed)
+        read(.manualWpm, &manualWpm)
+        read(.systemPitch, &systemPitch)
+        read(.systemVolume, &systemVolume)
+        read(.volumeGainDb, &volumeGainDb)
+        read(.pitchDeclination, &pitchDeclination)
+        read(.voices, &voices)
+        read(.sampleRateHertz, &sampleRateHertz)
+        read(.mellowMode, &mellowMode)
+        read(.pauseMode, &pauseMode)
+        read(.originalClockLocales, &originalClockLocales)
+        read(.abbreviations, &abbreviations)
+        read(.phrasePrediction, &phrasePrediction)
+        read(.originalQuestions, &originalQuestions)
+        read(.wordSegmentation, &wordSegmentation)
+        read(.camelCase, &camelCase)
+        read(.processTags, &processTags)
+        read(.equalizerEnabled, &equalizerEnabled)
+        read(.equalizerPreset, &equalizerPreset)
+        read(.customLow, &customLow)
+        read(.customMid, &customMid)
+        read(.customHigh, &customHigh)
+        read(.filters, &filters)
+        clamp()
+    }
+
+    mutating func clamp() {
+        manualSpeed = min(max(manualSpeed, 0), 250)
+        manualWpm = min(max(manualWpm, 1), 6000)
+        volumeGainDb = min(max(volumeGainDb / 3 * 3, 0), 12)
+        pitchDeclination = min(max(pitchDeclination, 0), 100)
+        sampleRateHertz = ReLoqCatalog.sampleRate(hertz: sampleRateHertz).hertz
+        pauseMode = min(max(pauseMode, 0), 2)
+        customLow = min(max(customLow, -12), 12)
+        customMid = min(max(customMid, -12), 12)
+        customHigh = min(max(customHigh, -12), 12)
+        if filters.count != Self.defaultFilters.count {
+            filters = Self.defaultFilters
+        }
+        for index in filters.indices { filters[index].clamp() }
+        for key in Array(voices.keys) {
+            if ReLoqCatalog.presets.contains(where: { $0.name == key }) {
+                voices[key]?.clamp()
+            } else {
+                voices[key] = nil
+            }
+        }
+    }
+
+    func voice(_ preset: ReLoqPreset) -> ReLoqVoiceSettings {
+        voices[preset.name] ?? ReLoqVoiceSettings(preset)
+    }
+
+    mutating func setVoice(_ voice: ReLoqVoiceSettings, for preset: ReLoqPreset) {
+        voices[preset.name] = voice == ReLoqVoiceSettings(preset) ? nil : voice
+    }
+
+    /// Bass, midrange and treble in dB that the engine should apply.
+    var equalizerBands: (low: Int, mid: Int, high: Int) {
+        guard equalizerEnabled else { return (0, 0, 0) }
+        return equalizerPreset.bands ?? (low: customLow, mid: customMid, high: customHigh)
+    }
+
+    func usesOriginalClock(_ language: ReLoqLanguage) -> Bool {
+        originalClockLocales.contains(language.locale)
+    }
+
+    // MARK: Storage
+
+    private static let storageKey = "settings.v1"
+
+    static var appGroup: String? {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReLoqAppGroup") as? String,
+              !group.isEmpty, !group.contains("$(") else { return nil }
+        return group
+    }
+
+    static var defaults: UserDefaults {
+        if let group = appGroup, let shared = UserDefaults(suiteName: group) {
+            return shared
+        }
+        return .standard
+    }
+
+    static func load() -> ReLoqSettings {
+        guard let data = defaults.data(forKey: storageKey),
+              let settings = try? JSONDecoder().decode(ReLoqSettings.self, from: data) else {
+            return ReLoqSettings()
+        }
+        return settings
+    }
+
+    func save() {
+        if let data = try? JSONEncoder().encode(self) {
+            Self.defaults.set(data, forKey: Self.storageKey)
+        }
+    }
+
+    /// Readable JSON for settings export.
+    func exported() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(self)
+    }
+
+    static func imported(_ data: Data) throws -> ReLoqSettings {
+        try JSONDecoder().decode(ReLoqSettings.self, from: data)
+    }
+}

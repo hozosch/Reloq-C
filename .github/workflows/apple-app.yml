@@ -1,0 +1,102 @@
+name: Build iOS and macOS apps
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'claude/**', 'codex/apple-88-20261217', 'codex/release*']
+    paths:
+      - 'apple/**'
+      - 'tools/apple/**'
+      - 'src/**'
+      - 'include/**'
+      - 'vendor/openevv61/**'
+      - '.github/workflows/apple-app.yml'
+  pull_request:
+    paths:
+      - 'apple/**'
+      - 'tools/apple/**'
+      - '.github/workflows/apple-app.yml'
+permissions:
+  contents: read
+concurrency:
+  group: apple-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple-app:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build the C core XCFramework
+        run: |
+          apple/build-core.sh > "$RUNNER_TEMP/core-build.log" 2>&1 || {
+            tail -n 120 "$RUNNER_TEMP/core-build.log"
+            exit 1
+          }
+          lipo -info build/apple/macos/libreloq.a build/apple/ios-sim/libreloq.a build/apple/ios/libreloq.a
+      - name: Run the native ECI smoke test
+        run: |
+          xcrun --sdk macosx clang -O2 -std=c11 -Wall -Wextra -Werror -Iinclude \
+            tests/test_apple_eci_smoke.c build/apple/macos/libreloq.a \
+            -liconv -lm -o "$RUNNER_TEMP/test-apple-eci"
+          "$RUNNER_TEMP/test-apple-eci"
+      - name: Run the Swift engine smoke test
+        run: |
+          xcrun --sdk macosx swiftc -O -swift-version 5 \
+            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
+            apple/Shared/*.swift apple/Tests/main.swift \
+            build/apple/macos/libreloq.a -liconv -o "$RUNNER_TEMP/engine-smoke"
+          "$RUNNER_TEMP/engine-smoke"
+      - name: Generate the Xcode project
+        working-directory: apple
+        run: xcodegen generate
+      - name: Build for macOS (ad-hoc signed)
+        working-directory: apple
+        run: |
+          set -o pipefail
+          xcodebuild -project ReLoq.xcodeproj -scheme ReLoq_macOS -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd-macos" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            build | tee "$RUNNER_TEMP/xcode-macos.log" | grep -E '(error|warning:|BUILD)' || true
+          grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/xcode-macos.log"
+      - name: Build for iOS devices (unsigned)
+        working-directory: apple
+        run: |
+          set -o pipefail
+          xcodebuild -project ReLoq.xcodeproj -scheme ReLoq_iOS -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee "$RUNNER_TEMP/xcode-ios.log" | grep -E '(error|warning:|BUILD)' || true
+          grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/xcode-ios.log"
+      - name: Build for the iOS simulator
+        working-directory: apple
+        run: |
+          set -o pipefail
+          xcodebuild -project ReLoq.xcodeproj -scheme ReLoq_iOS -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd-sim" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee "$RUNNER_TEMP/xcode-sim.log" | grep -E '(error|BUILD)' || true
+          grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/xcode-sim.log"
+      - name: Verify the macOS signature and inspect extension discovery
+        run: |
+          app="$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app"
+          codesign --verify --deep --strict "$app"
+          pluginkit -a "$app/Contents/PlugIns/ReLoqVoices.appex" || true
+          pluginkit -m -v -A -i org.reloq.tts.apple.voices || true
+      - name: Package
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist/Payload"
+          ditto -c -k --keepParent "$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app" \
+            "$RUNNER_TEMP/dist/ReLoq-C-macOS.zip"
+          cp -R "$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app" "$RUNNER_TEMP/dist/Payload/"
+          (cd "$RUNNER_TEMP/dist" && zip -qry ReLoq-C-iOS-unsigned.ipa Payload && rm -rf Payload)
+          cp -R apple/ReLoq.xcodeproj "$RUNNER_TEMP/dist/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reloq-apple-apps
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 14

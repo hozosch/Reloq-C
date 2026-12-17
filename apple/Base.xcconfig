@@ -1,0 +1,9 @@
+// Shared build settings for the ReLoq C Apple targets.
+// To sign for your own devices, copy Local.xcconfig.example to
+// Local.xcconfig and fill in your team and bundle identifier.
+
+RELOQ_BUNDLE_ID = org.reloq.tts.apple
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

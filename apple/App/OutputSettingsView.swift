@@ -1,0 +1,69 @@
+// Sample rate, pauses, acoustic timing and text analysis options.
+//
+// ReLoq C
+// Copyright (C) 2026 Karl Eick and ReLoq C contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import SwiftUI
+
+struct OutputSettingsView: View {
+    @ObservedObject var store: SettingsStore
+
+    private func originalClock(_ language: ReLoqLanguage) -> Binding<Bool> {
+        Binding(get: { store.settings.originalClockLocales.contains(language.locale) },
+                set: { enabled in
+                    if enabled {
+                        store.settings.originalClockLocales.insert(language.locale)
+                    } else {
+                        store.settings.originalClockLocales.remove(language.locale)
+                    }
+                })
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Sample rate", selection: $store.settings.sampleRateHertz) {
+                    ForEach(ReLoqCatalog.sampleRates) { rate in
+                        Text(rate.hertz % 1000 == 0 ? "\(rate.hertz / 1000) kHz"
+                             : String(format: "%.3g kHz", Double(rate.hertz) / 1000)).tag(rate.hertz)
+                    }
+                }
+                Toggle("Mellow mode (16 kHz and above)", isOn: $store.settings.mellowMode)
+                Picker("Shorten pauses", selection: $store.settings.pauseMode) {
+                    Text("Never").tag(0)
+                    Text("At the end").tag(1)
+                    Text("Always").tag(2)
+                }
+            } header: {
+                Text("Output")
+            } footer: {
+                Text("A changed sample rate applies after the system loads the voice again, for example "
+                     + "after you switch voices or restart VoiceOver.")
+            }
+
+            Section("Reading") {
+                Toggle("Abbreviation dictionary", isOn: $store.settings.abbreviations)
+                Toggle("Phrase prediction", isOn: $store.settings.phrasePrediction)
+                Toggle("Native question melody", isOn: $store.settings.originalQuestions)
+                Toggle("Split compound words", isOn: $store.settings.wordSegmentation)
+                Toggle("Split CamelCase words", isOn: $store.settings.camelCase)
+                Toggle("Process ECI tags", isOn: $store.settings.processTags)
+            }
+
+            Section {
+                ForEach(ReLoqCatalog.languages) { language in
+                    Toggle(language.name, isOn: originalClock(language))
+                }
+            } header: {
+                Text("Original Eloquence acoustic timing (5 ms)")
+            } footer: {
+                Text("Selected languages use the original 5 ms acoustic clock; the others use 1 ms controls.")
+            }
+        }
+        .navigationTitle("Output and reading")
+        #if os(macOS)
+        .formStyle(.grouped)
+        #endif
+    }
+}

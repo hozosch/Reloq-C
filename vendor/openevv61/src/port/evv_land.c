@@ -248,8 +248,21 @@ void *evv_land_planted(uintptr_t name)
    a shared library, but -fvisibility=hidden is a compiler flag and this is
    hand-written assembly, so it has to say so itself. COFF has no such
    directive and does not need one: nothing exports from a DLL by accident. */
+/* Mach-O (macOS on Intel, the x86-64 iOS Simulator) prefixes C names with
+   an underscore and spells the same thing .private_extern. */
+#if defined(__APPLE__)
+#define EVV_ASM_SAVE "_evv_land_save"
+#define EVV_ASM_JUMP "_evv_land_jump"
+#else
+#define EVV_ASM_SAVE "evv_land_save"
+#define EVV_ASM_JUMP "evv_land_jump"
+#endif
 #if defined(_WIN32)
 #define EVV_LAND_HIDE
+#elif defined(__APPLE__)
+#define EVV_LAND_HIDE \
+    ".private_extern " EVV_ASM_SAVE "\n" \
+    ".private_extern " EVV_ASM_JUMP "\n"
 #else
 #define EVV_LAND_HIDE \
     ".hidden evv_land_save\n" \
@@ -258,14 +271,14 @@ void *evv_land_planted(uintptr_t name)
 
 __asm__(
 ".text\n"
-".globl evv_land_save\n"
-".globl evv_land_jump\n"
+".globl " EVV_ASM_SAVE "\n"
+".globl " EVV_ASM_JUMP "\n"
 EVV_LAND_HIDE
 
 /* Answers nought. The stack pointer stored is the one this will have after it
    returns, and the address stored is where it returns to, so landing on it
    later arrives exactly where the save did. */
-"evv_land_save:\n"
+EVV_ASM_SAVE ":\n"
 "    mov " EVV_A1 ", %rax\n"
 "    mov %rbx,   0(%rax)\n"
 "    mov %rbp,   8(%rax)\n"
@@ -298,7 +311,7 @@ EVV_LAND_HIDE
 
 /* Puts them back and goes there, and the save appears to answer with the
    value. It never returns to its own caller. */
-"evv_land_jump:\n"
+EVV_ASM_JUMP ":\n"
 "    mov " EVV_A1 ", %rax\n"
 "    mov " EVV_A2 ", %r10d\n"
 #if defined(_WIN32)

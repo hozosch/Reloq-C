@@ -1,0 +1,112 @@
+# ReLoq C for iOS and macOS
+
+ReLoq C runs on iPhone, iPad and Mac as a **system speech voice**. It's built
+as an Audio Unit speech synthesis extension
+(`AVSpeechSynthesisProviderAudioUnit`), so VoiceOver, Spoken Content and any
+app that uses `AVSpeechSynthesizer` can select it. It uses the same C core as
+the NVDA, Android, SAPI5 and Linux builds, and works offline.
+
+| Platform | Minimum | Architectures |
+| --- | --- | --- |
+| iOS / iPadOS | 16 (system voice selection: 17 or later recommended) | arm64 |
+| macOS | 13 (system voice selection: 14 or later recommended) | Apple silicon and Intel |
+
+All 16 language variants are offered, each with the eight presets Reed,
+Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa. They're named, for
+example, **ReLoq Reed (American English)**.
+
+## Use it as a system voice
+
+1. Install and open the **ReLoq C** app once. Opening it registers the voices.
+2. On **iPhone or iPad**, go to *Settings → Accessibility → VoiceOver →
+   Speech → Voice* (or *Spoken Content → Voices*). Choose a language, then
+   choose a ReLoq voice.
+3. On **Mac**, go to *System Settings → Accessibility → Spoken Content →
+   System voice → Manage Voices*. For VoiceOver, use *VoiceOver Utility →
+   Speech*.
+
+## Settings
+
+The ReLoq C app has the same settings as the Android app. Changes are saved
+immediately, and the next utterance uses them.
+
+- **Voice settings**
+  - Speed follows VoiceOver and apps, with an optional rate boost, or is
+    set by hand as ECI speed (0–250) or words per minute.
+  - Pitch and volume can follow VoiceOver and apps. Volume gain goes up to
+    +12 dB with a peak limiter. Pitch decline is adjustable.
+  - Each of the eight voices can be edited: pitch (native 0–100 or exact
+    hertz), inflection, volume, voice model, head size, roughness and
+    breathiness. Each voice can be reset to its defaults.
+- **Output and reading**: sample rate (8–48 kHz), mellow mode, pause
+  shortening, abbreviation dictionary, phrase prediction, native question
+  melody, compound and CamelCase splitting, ECI tags, and the original 5 ms
+  acoustic timing per language.
+- **Equalizer**: Balanced, Warm, Bright, Smooth or custom bass, midrange and
+  treble (±12 dB). There are also five advanced peaking filters, each with
+  its own frequency, gain and width.
+- **Back up and restore**: export and import all settings as JSON, or
+  reset them.
+
+A new sample rate takes effect when the system loads the voice again, for
+example after you switch voices or restart VoiceOver.
+
+The Android app's number reading modes, symbol and emoji summaries,
+automatic language detection, pronunciation dictionaries and update checks
+aren't part of the Apple build yet.
+
+## Build
+
+Requirements: macOS with Xcode 15 or later, and
+[XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+```sh
+cd apple
+./build-core.sh            # builds build/apple/ReLoq.xcframework
+xcodegen generate          # creates ReLoq.xcodeproj
+open ReLoq.xcodeproj
+```
+
+`build-core.sh` compiles the C core for every Apple platform, which takes a
+few minutes. Run it once before the first build: Xcode checks for the
+XCFramework before it runs any build script, so it can't create it itself.
+After that, every build runs the script again, and it rebuilds the core only
+when files in `src/`, `include/` or `vendor/openevv61/` change.
+
+Select the **ReLoq_iOS** or **ReLoq_macOS** scheme and run.
+
+### Signing
+
+Copy `Local.xcconfig.example` to `Local.xcconfig` and set:
+
+- `DEVELOPMENT_TEAM`: your Apple Developer team ID.
+- `RELOQ_BUNDLE_ID`: a bundle identifier prefix you own. The extension
+  uses `<prefix>.voices`. The app and the extension share settings through
+  the App Group `group.<prefix>` on iOS and `<TeamID>.<prefix>` on macOS.
+  Xcode's automatic signing registers both.
+
+Then run `xcodegen generate` again. A free Apple ID is enough for personal
+installs on your own devices.
+
+## Continuous integration
+
+`.github/workflows/apple-app.yml` builds the core for every Apple platform
+and runs the native ECI smoke test and a Swift engine and SSML smoke test on
+macOS. It then builds the apps for macOS, iOS devices and the iOS Simulator,
+and uploads three things:
+
+- `ReLoq-C-macOS.zip`: the macOS app, ad-hoc signed.
+- `ReLoq-C-iOS-unsigned.ipa`: an unsigned iOS app for re-signing with your
+  own certificate, for example with a sideloading tool.
+- The generated `ReLoq.xcodeproj`.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `Extension/` | The Audio Unit speech provider: voice list, SSML requests, render block |
+| `App/` | SwiftUI settings app (voice, output, equalizer, backup) with a test reader that uses the engine directly |
+| `Shared/` | Language and preset catalogue, settings, rate and pitch mapping, volume limiter, SSML reader, Swift wrapper for the ECI API |
+| `Tests/` | Command-line smoke test run in CI |
+| `project.yml` | XcodeGen project specification |
+| `build-core.sh` | Builds the C core XCFramework (`tools/apple/Makefile`) |
