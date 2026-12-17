@@ -284,13 +284,13 @@ For example, re- and pre- share a vowel decision, and related endings
 such as -tion and -sion share stress handling. Some plurals use the
 retained singular as input. Those stems still count as dependencies.
 
-The [remaining records](../vendor/openevv61/rom/jajp/legacy_english_context.inc)
-include 18 detachable suffixes, 24 endings and 107 other contexts.
+The [remaining records at that point](https://github.com/hozosch/Reloq-C/blob/1d6279503dba8656a62c61c8020f958de18140c5/vendor/openevv61/rom/jajp/legacy_english_context.inc)
+included 18 detachable suffixes, 24 endings and 107 other contexts.
 This removes 203 individual records. Source-informed rules can still
 encode compatibility decisions from the earlier reader. The count measures
 retained records only, without establishing independent provenance.
 
-The same isolation command above now gives the following results.
+At that commit the isolation command above gave the following results.
 
 | Exceptions disabled | Changed results | Of which only stress changed |
 | --- | ---: | ---: |
@@ -342,7 +342,8 @@ packed English spelling nor the old romaji group matched.
 All 9,864 phoneme and 240 audio comparisons with the preceding reader
 (`048b49a953a46de1dd623a91c2a674707993b145`) matched. Against the earlier
 OW-enabled `6ce0654262c581280f080e5012b8316cf91a303f` library, the
-extended suite below matched all 9,981 phoneme and 708 byte-exact PCM
+[extended suite at that point](https://github.com/hozosch/Reloq-C/blob/14a95ef260f2bcb142efa95f7c5dc5756d57ff2c/tools/compare_japanese_latin_lookup.py)
+matched all 9,981 phoneme and 708 byte-exact PCM
 comparisons. These include the base cases plus 39 words tested on their
 own for phonemes and before の and を for both phonemes and audio.
 All 354 indexed audio comparisons also matched the index positions.
@@ -357,12 +358,126 @@ In ten local runs per version, alternating order, median time for the
 before this change and 142.6 ms after it. Run times overlapped. This
 microbenchmark does not measure NVDA response time.
 
+## Detachable endings and spelling contexts at 76 exceptions
+
+Commit `30f6d30c714918e562f55c044db9455a524e47ef` replaces 73 of the
+149 individually retained records. The reader separates adverbial
+endings, plurals and other suffixes into a base and a shared ending.
+It postpones their output until the stem has received its accent.
+Early and late splits differ on one-letter stems. Closed syllables,
+vowels around r, nasal groups, affricates and derivational endings
+use common operations. For example, -ity and -ogy both shift stress
+to the preceding nucleus and end in a long i.
+
+The [76 remaining entries](../vendor/openevv61/rom/jajp/legacy_english_context.inc)
+include four detachable suffixes, three word endings and 69 other contexts.
+Their matcher now reads the input without rewriting the following letters.
+The audit checks that all retained lookahead is a literal suffix or one
+trailing consonant test. The `muni` entry keeps both n and i available
+to the next syllable. The conversion tests include this boundary.
+
+The isolation experiment on 117,432 spellings now gives these counts.
+
+| Exceptions disabled | Changed results | Stress only |
+| --- | ---: | ---: |
+| Detachable suffixes | 170 | 55 |
+| Word endings | 59 | 0 |
+| Other contexts | 4,405 | 941 |
+| All three groups | 4,628 | 992 |
+
+The previous all-disabled result was 15,574. The largest remaining
+individual effects were initial Mc (966), final land (273, all in
+stress) and initial sy (201). All groups remain active in normal use.
+This is a measure of dependence on the retained records. The C patterns
+were developed with access to the prior reader. Compatibility work of
+this kind cannot establish independent origin by counting deleted records.
+
+### Verification
+
+The [Linux x64 comparison](https://github.com/hozosch/Reloq-C/actions/runs/49936549658)
+checked 332,096 converter inputs against 2.4.2, including 5,230 new
+suffix and lookahead cases. All matched, including stress and status.
+All 676,568 regular Latin spellings passed separately. The integration
+suite reproduced the intentional OW differences described below. All
+228 pitch and language-switching checks passed.
+
+The candidate library (SHA-256
+`58daed78d595967af342be70ad225c02798739dbc8b529bc87b3236a819927e2`)
+contains all 76 retained records. The packed English spelling and romaji
+groups are absent. The audit still finds 105 English dictionary pages,
+45 Latin supplement records, 22 Japanese word banks, grammar and Chinese
+strings. The extended comparison with the previous build at
+`1d6279503dba8656a62c61c8020f958de18140c5` matched all 10,059 phoneme
+and 1,020 byte-exact PCM comparisons. All 510 indexed comparisons also
+matched the callback positions. The 65 extra words include community,
+ammunition, woodland, beautifully, ability and biology.
+The following command repeats this last comparison.
+
+```sh
+python3 tools/compare_japanese_latin_lookup.py --contexts --reference-source release-source previous.so candidate.so
+```
+
+Local comparisons with the preceding reader covered 1,533,183 inputs
+including every lowercase four-letter string, paired fragments and
+randomized compound spellings. All matched on status and successful
+readings including stress. An AddressSanitizer and UndefinedBehaviorSanitizer
+run on the same inputs completed without a diagnostic. In ten alternating
+local runs per version the isolated 117,432-word probe took a median
+214.1 ms before and 207.5 ms after. The distributions overlap. There was no
+NVDA latency measurement or device listening test.
+
+## Offline English dictionary experiment
+
+For the dictionary path, the spelling-only tests are insufficient.
+The [new comparison](../tools/audit_japanese_english_lookup.py) reads
+the 2.4.2 English records for evaluation. Of 3,243 normalized keys,
+3,193 are lowercase alphabetic words of length 2–17. Eleven have multiple
+records. A match with any alternative counts once. On these 3,193 keys
+the isolated spelling reader matches both morae and accent on 43 and
+only morae on a further 573. The original dictionary is still active.
+
+The [experimental generator](../tools/japanese_loan_trial.py) reads
+the pinned CMUdict pronunciations credited in [NOTICE](../NOTICE). It
+selects a pronunciation with the fewest reduced AH0 vowels, using file
+order for ties. It adapts the sounds to Japanese, supplies support vowels
+and closures, and assigns length and stress. A separate [C probe](../tools/japanese_loan_probe.c)
+passes the result to the project's mora encoder. Generation reads no
+original dictionary entries and uses no English exception records.
+Of the 117,432 CMUdict inputs, one exceeds the 26-unit converter limit.
+The trial emits aggregate evaluation counts and installs no readings.
+
+Use the same pinned CMUdict file and unmodified 2.4.2 checkout as above.
+
+```sh
+python3 tools/audit_japanese_english_lookup.py --reference-source release-source --cmudict cmudict.dict
+```
+
+All rows below use the same 3,009 shared keys. These comparisons precede
+the OW adjustment and phrase planning. They do not measure intelligibility
+or word frequency. The spelling reader is invoked directly, bypassing
+dictionary lookup, the CV path and explicit Window handling.
+
+| Generator | Morae and accent match | Only accent differs | Different morae |
+| --- | ---: | ---: | ---: |
+| Spelling reader | 39 | 538 | 2,432 |
+| Spelling reader with all 76 records disabled | 74 | 502 | 2,433 |
+| CMUdict with primary stress | 709 | 224 | 2,076 |
+| CMUdict with accent counted from the end | 587 | 346 | 2,076 |
+
+The last row tests the third mora from the end, moving left past length,
+closure and nasal markers. Primary stress produces more exact matches
+overall. For he the primary-stress trial matches the original. For hello
+it preserves the long final o but puts the accent on mora two instead
+of one. Window and Windows produce the approved long o and second-mora
+accent. These intentionally differ from the raw dictionary. No automatic
+replacement is enabled. Phrase selection, alternative readings, case,
+width, user dictionaries and indices still require separate verification.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
 for Windows, Linux and Android. The Windows scanner matches need
 separate verification even when Linux results are clear.
-
 
 1. Replace the remaining English contexts in groups with independently
    justified rules and data. Prioritize internal and initial spelling

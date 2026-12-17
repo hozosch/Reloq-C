@@ -42,7 +42,11 @@ CONTEXT_WORDS = (
     'nVDA he hello Window Windows windows armed player academic musician technician '
     'science conscious sender ending controller identifies qualification press preparation '
     'swan swanger wanger uplink uplifts watch your houses graphs girls meters friendship '
-    'useful technical electrically identify Japanese computer ReLoq'
+    'useful technical electrically identify Japanese computer ReLoq '
+    'muni community communication ammunition beautifully ability biology '
+    'assembly young younger forecast shortage affection performer woodland '
+    'earthly achievement statements woman women womenfolk carefully '
+    'classless childish musicianly sciencefiction'
 ).split()
 
 
