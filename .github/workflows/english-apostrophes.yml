@@ -1,0 +1,39 @@
+name: English apostrophes and quotations
+on:
+  push:
+    branches: [codex/english-apostrophes-91-20261217]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        variant: [reference, candidate]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.variant == 'reference' && '29b92f43a925aa09fce342f5fefa5af90d3f87a8' || github.sha }}
+          persist-credentials: false
+      - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: english-91-${{ matrix.variant }}
+          path: eci/libreloq_eci.so
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: build
+      - run: |
+          for test in english_apostrophes quoted_abbreviations; do
+            python3 -B "nvda/test_eci_${test}.py" --library build/english-91-candidate/libreloq_eci.so --previous build/english-91-reference/libreloq_eci.so
+          done
