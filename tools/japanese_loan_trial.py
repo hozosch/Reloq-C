@@ -24,7 +24,7 @@ ONSET = {
 }
 
 
-def pronunciations(path):
+def pronunciations(path, alternate=()):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != CMU_SHA256:
         raise ValueError('Use the CMUdict revision pinned in japanese-release-encoding.yml')
@@ -35,8 +35,18 @@ def pronunciations(path):
         if re.fullmatch('[a-z]{2,17}', key):
             groups[key].append(phones)
     # Favor a full vowel over reduced schwa, retaining file order on ties.
-    return {key: min(options, key=lambda seq: seq.count('AH0'))
-            for key, options in groups.items()}
+    lexicon = {key: min(options, key=lambda seq: seq.count('AH0'))
+               for key, options in groups.items()}
+    # A variant is the first distinct alternative in the pinned source.
+    # Never infer phones from the release or insert an unlisted pronunciation.
+    for key in alternate:
+        if key not in lexicon:
+            raise ValueError(f'No CMUdict entry for {key}')
+        other = next((seq for seq in groups[key] if seq != lexicon[key]), None)
+        if other is None:
+            raise ValueError(f'No CMUdict alternative for {key}')
+        lexicon[key] = other
+    return lexicon
 
 
 SHORT = ('AA', 'AE', 'AH', 'AO', 'EH', 'IH', 'UH')
@@ -317,7 +327,11 @@ def selection(path):
         if 'hiss' in options and len(parts) == 1:
             allowed = ['hiss']
         else:
-            allowed = ['rules'] if 'rules' in options else ['written', 'restore', 'compact', 'open']
+            if 'rules' in options:
+                allowed = ['rules', 'literal']
+            else:
+                allowed = ['variant'] if len(parts) == 1 else []
+                allowed.extend(['written', 'restore', 'compact', 'open'])
             if 'rules' not in options:
                 if len(parts) == 1:
                     allowed.extend(['diphthong', 'reduced', 'glides', 'orthographic'])
@@ -325,7 +339,7 @@ def selection(path):
                 if 'left' not in options and 'secondary' not in options:
                     allowed.append('native-accent')
             if not {'native-accent', 'left', 'secondary'}.intersection(options):
-                allowed.append('adapted-accent')
+                allowed.append('adapted-accent' if 'stem-accent' not in options else 'stem-accent')
             if len(parts) == 1:
                 allowed.append('prefix')
         if key in entries or options != [flag for flag in allowed if flag in options]:
@@ -360,8 +374,10 @@ def cmu_reading(lexicon, parts, options):
     return sounds + '#', accent
 
 
-def render_loans(lexicon, entries):
+def render_loans(cmudict, entries):
     """Store pronunciation data only for CMUdict and HISS keys."""
+    variants = [k for k, options in entries.items() if 'variant' in options]
+    lexicon = pronunciations(cmudict, variants)
     hiss = hiss_readings()
     if {k for k, flags in entries.items() if 'hiss' in flags} != hiss.keys():
         raise ValueError('HISS selection differs from the checked subset')
@@ -384,8 +400,14 @@ def render_loans(lexicon, entries):
         parts = loan_parts(key, options)
         if 'rules' in options:
             split = len(parts[0]) if len(parts) == 2 else 0
-            marker = ('JP_LOAN_ADAPTED_LETTERS' if 'adapted-accent' in options
-                      else 'JP_LOAN_FROM_LETTERS')
+            if 'literal' in options:
+                marker = 'JP_LOAN_LITERAL'
+            else:
+                marker = 'JP_LOAN_FROM_LETTERS'
+            for policy in ('adapted', 'stem'):
+                if policy + '-accent' in options:
+                    kind = 'LITERAL' if 'literal' in options else 'LETTERS'
+                    marker = f'JP_LOAN_{policy.upper()}_{kind}'
             lines.append(f'    {{"{key}", {marker}, {split}}},')
             continue
         sounds, stress = cmu_reading(lexicon, parts, options)
@@ -394,6 +416,8 @@ def render_loans(lexicon, entries):
         accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
         if 'adapted-accent' in options:
             accent = 'JP_LOAN_ADAPTED_ACCENT'
+        if 'stem-accent' in options:
+            accent = 'JP_LOAN_STEM_ACCENT'
         lines.append(f'    {{"{key}", {len(readings)}, 0}},')
         readings.append(f'    {{"{sounds}", {accent}}},')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
@@ -414,7 +438,7 @@ def render_loans(lexicon, entries):
 def check_loans(cmudict):
     path = JP / 'reloq_japanese_loans.inc'
     entries = selection(KEYS)
-    if path.read_text(encoding='ascii') != render_loans(pronunciations(cmudict), entries):
+    if path.read_text(encoding='ascii') != render_loans(cmudict, entries):
         raise ValueError('Loan table differs from generated readings')
     return entries
 
@@ -434,4 +458,4 @@ if __name__ == '__main__':
         print(f'{len(check_loans(args.cmudict))} loan selections verified')
     else:
         words = selection(args.keys)
-        print(render_loans(pronunciations(args.cmudict), words), end='')
+        print(render_loans(args.cmudict, words), end='')

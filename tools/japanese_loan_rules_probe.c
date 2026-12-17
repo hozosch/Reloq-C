@@ -4,7 +4,14 @@
 
 int main(int argc, char **argv)
 {
-    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--adapted"))) return 2;
+    int literal = 0, adapted = 0, stem = 0;
+    for (int i = 1; i < argc; ++i) {
+        if (!strcmp(argv[i], "--literal")) literal = 1;
+        else if (!strcmp(argv[i], "--adapted")) adapted = 1;
+        else if (!strcmp(argv[i], "--stem")) stem = 1;
+        else return 2;
+    }
+    if (stem && adapted) return 2;
     char word[32];
     while (scanf("%31s", word) == 1) {
         uint8_t morae[26];
@@ -16,11 +23,12 @@ int main(int argc, char **argv)
             split = (int)(plus - word);
             memmove(plus, plus+1, strlen(plus));
         }
-        if (!jp_loan_spelling(word, (int)strlen(word), split, morae, &n, &accent)) {
+        if (!jp_loan_spelling(word, (int)strlen(word), split, literal, morae, &n, &accent)) {
             puts("1");
             continue;
         }
-        if (argc == 2)
+        if (stem) accent = (int16_t)jp_stem_accent(morae, n);
+        if (adapted)
             accent = (int16_t)jp_adapted_accent(word, (int)strlen(word), morae, n);
         if (n < 1 || n > 9 || accent < 0 || accent > n) return 1;
         printf("0 %d %d ", n, accent);

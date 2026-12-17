@@ -6,6 +6,7 @@ aggregate counts only. No pronunciation data are used to build the reader.
 """
 import argparse
 from collections import Counter, defaultdict
+from itertools import product
 import hashlib
 from pathlib import Path
 import re
@@ -87,15 +88,22 @@ def score_rules(folder, keys, records):
     data = ('\n'.join(keys) + '\n').encode('ascii')
     entries = selection(KEYS)
     total = set()
-    for adapted in (False, True):
-        command = [exe, '--adapted'] if adapted else [exe]
+    for literal, accent in product((False, True), ('', 'adapted', 'stem')):
+        command = [exe]
+        if literal:
+            command.append('--literal')
+        if accent:
+            command.append('--' + accent)
         results = subprocess.run(command, input=data, stdout=subprocess.PIPE,
                                  check=True).stdout.splitlines()
-        score('Adapted loan accent' if adapted else 'Default loan accent', keys, results, records)
+        label = 'Literal' if literal else 'English vowel shifts'
+        score(f'{label}, {accent or "default"}', keys, results, records)
         exact = {k for k, row in zip(keys, results)
                  if classify(row, records[k]) == 'morae and accent match'}
         active = {k for k, flags in entries.items()
-                  if 'rules' in flags and ('adapted-accent' in flags) == adapted}
+                  if 'rules' in flags and ('literal' in flags) == literal
+                  and ('adapted-accent' in flags) == (accent == 'adapted')
+                  and ('stem-accent' in flags) == (accent == 'stem')}
         compounds = sorted(k for k in active if len(loan_parts(k, entries[k])) == 2)
         if not active.difference(compounds) <= exact:
             raise ValueError('Selected spelling no longer matches release')

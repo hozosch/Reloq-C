@@ -34,15 +34,20 @@ def corpus(reference, cmudict):
     assert fullwidth(b'bonnet') not in compounds
     assert len(hiss) == 20 and not hiss & (rules | adapted)
     assert all(fullwidth(k) in hiss for k in (b'macintosh', b'quiz', b'readme', b'penguin'))
-    assert len(rules) == 772 and len(keys - rules - hiss) == 1229 and keys <= records.keys()
-    assert len(adapted & rules) == 162 and len(adapted - rules) == 57
+    assert len(rules) == 913 and len(keys - rules - hiss) == 1188 and keys <= records.keys()
+    assert len(adapted & rules) == 179 and len(adapted - rules) == 50
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
     for key, policy in (('baby', 'diphthong'), ('story', 'diphthong'),
-                        ('fuji', 'reduced'), ('heaven', 'reduced'),
-                        ('camera', 'orthographic'), ('suzuki', 'orthographic'),
+                        ('cousin', 'reduced'), ('heaven', 'reduced'),
+                        ('correctly', 'orthographic'), ('present', 'orthographic'),
+                        ('camera', 'literal'), ('fuji', 'literal'), ('radio', 'literal'),
+                        ('suzuki', 'literal'), ('orchestra', 'stem-accent'),
+                        ('tomorrow', 'stem-accent'), ('friday', 'variant'), ('wednesday', 'variant'),
                         ('frequent', 'glides'), ('undo', 'glides')):
         assert policy in entries[key]
+    for flag, size in (('literal', 92), ('stem-accent', 65), ('variant', 37)):
+        assert sum(flag in opts for opts in entries.values()) == size
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
     assert all(fullwidth(k) in rules for k in required)
     assert all(len(records[k]) == 1 for k in keys)
@@ -53,14 +58,15 @@ def corpus(reference, cmudict):
     probes.update(k + fullwidth(b'x') for k in records)
     probes.update(bytes(c-0x21 if i % 2 else c for i, c in enumerate(k)) for k in keys)
     probes.update((b'', fullwidth(b'a'*18)))
-    return records, keys, rules, adapted, hiss, sorted(probes)
+    flags_by_key = {fullwidth(k.encode('ascii')): v for k, v in entries.items()}
+    return records, keys, rules, adapted, hiss, sorted(probes), flags_by_key
 
 
 def check(reference, cmudict, library=None, binary=None):
-    records, keys, rules, adapted, hiss, probes = corpus(reference, cmudict)
+    records, keys, rules, adapted, hiss, probes, flags_by_key = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1233 and blob == b''.join(residual)
+    assert len(residual) == 1133 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -87,7 +93,9 @@ def check(reference, cmudict, library=None, binary=None):
         invalid = Path(name) / 'invalid-keys.txt'
         for line in ('check+out\ncheckout', 'ch+eckout', 'check++out', 'check+out hiss',
                      'check+out rules secondary', 'checkout left', 'check+out prefix',
-                     'check+out glides', 'baby rules diphthong', 'camera orthographic orthographic'):
+                     'check+out glides', 'baby rules diphthong', 'camera orthographic orthographic',
+                     'radio literal', 'radio rules variant', 'police+man variant',
+                     'radio rules stem-accent adapted-accent', 'book native-accent stem-accent'):
             invalid.write_text(line, encoding='ascii')
             try:
                 selection(invalid)
@@ -110,7 +118,12 @@ def check(reference, cmudict, library=None, binary=None):
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))
         source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'
-        if key in hiss:
+        flags = flags_by_key.get(key, ())
+        if 'literal' in flags:
+            source = b'S' if 'stem-accent' in flags else b'B' if key in adapted else b'V'
+        elif 'stem-accent' in flags:
+            source = b'T' if key in rules else b'E'
+        elif key in hiss:
             source = b'H'
         elif key in adapted:
             source = b'A' if key in rules else b'D'

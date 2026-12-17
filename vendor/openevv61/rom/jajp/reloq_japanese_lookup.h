@@ -7,8 +7,10 @@
 #include "dictsearch.h"
 #include "reloq_japanese_loan_rules.h"
 
-enum { JP_LOAN_NATIVE_ACCENT = -1, JP_LOAN_ADAPTED_ACCENT = -2 };
-enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2, JP_LOAN_HISS = -3 };
+enum { JP_LOAN_NATIVE_ACCENT = -1, JP_LOAN_ADAPTED_ACCENT = -2, JP_LOAN_STEM_ACCENT = -3 };
+enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2, JP_LOAN_STEM_LETTERS = -3,
+       JP_LOAN_LITERAL = -4, JP_LOAN_ADAPTED_LITERAL = -5, JP_LOAN_STEM_LITERAL = -6,
+       JP_LOAN_HISS = -7 };
 struct jp_loan {
     char word[14];
     int16_t reading;
@@ -55,23 +57,27 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
 {
     uint8_t *reading = record + UH_TEXT + 2*chars;
     int16_t n, accent;
-    int adapted = loan->reading == JP_LOAN_ADAPTED_LETTERS;
+    int adapted = loan->reading == JP_LOAN_ADAPTED_LETTERS || loan->reading == JP_LOAN_ADAPTED_LITERAL;
+    int stem = loan->reading == JP_LOAN_STEM_LETTERS || loan->reading == JP_LOAN_STEM_LITERAL;
     if (loan->reading <= JP_LOAN_HISS) {
         unsigned index = (unsigned)(JP_LOAN_HISS - loan->reading);
         if (index >= sizeof jp_hiss / sizeof *jp_hiss) return 0;
         n = (int16_t)jp_loan_katakana(jp_hiss[index], reading, 9, &accent);
         if (!n) return 0;
-    } else if (adapted || loan->reading == JP_LOAN_FROM_LETTERS) {
-        if (!jp_loan_spelling(loan->word, chars, loan->split, reading, &n, &accent))
+    } else if (loan->reading < 0) {
+        int literal = loan->reading <= JP_LOAN_LITERAL;
+        if (!jp_loan_spelling(loan->word, chars, loan->split, literal, reading, &n, &accent))
             return 0;
     } else {
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
         if (jp_roman_reading((const uint8_t *)source->sounds, source->stress,
                              reading, &n, &accent) || n < 1 || n > 9) return 0;
+        stem = source->stress == JP_LOAN_STEM_ACCENT;
         adapted = source->stress == JP_LOAN_ADAPTED_ACCENT;
         if (source->stress == JP_LOAN_NATIVE_ACCENT)
             accent = (int16_t)jp_loan_accent(reading, n);
     }
+    if (stem) accent = (int16_t)jp_stem_accent(reading, n);
     if (adapted) accent = (int16_t)jp_adapted_accent(loan->word, chars, reading, n);
     record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
     record[UH_CHARS] = (uint8_t)chars;

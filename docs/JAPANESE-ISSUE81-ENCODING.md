@@ -521,10 +521,10 @@ or the 76 remaining English contexts.
 
 | Input to the candidate search | Records | Stored pronunciation |
 | --- | ---: | --- |
-| Spelling rules | 772 | None |
-| CMUdict | 1,229 | Adapted sounds and stress policy |
+| Spelling rules | 913 | None |
+| CMUdict | 1,188 | Adapted sounds and stress policy |
 | HISS | 20 | Katakana with accent marks |
-| Retained English records | 1,233 | Original candidates including alternatives |
+| Retained English records | 1,133 | Original candidates including alternatives |
 
 The first use of the second accent pattern covered 153 spelling keys
 and 31 CMUdict keys. It accounts for unaccented short loans and shifts the count towards
@@ -533,7 +533,7 @@ mora sequence. That pass replaced 146 more original records (115 spelling,
 31 CMUdict) and moved 38 CMUdict keys to spelling. The selection still
 encodes which accent pattern to apply. Neither accent pattern uses external kana data.
 The [remaining records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
-occupy 33,248 bytes before the offset index.
+occupy 30,642 bytes before the offset index.
 The rule keys include he, hello, keyboard, apple, reader, window and windows.
 Element shares the same rule between exact and prefix lookup.
 
@@ -546,14 +546,13 @@ on unseen text.
 The [standalone probe](../tools/japanese_loan_rules_probe.c) links neither
 dictionary. The audit command above checks all 3,193 alphabetic spellings
 of length 2–17 before word selection or the OW adjustment. The original
-general reader matches both morae and accent on 43. The new reader
-matches the morae on 848, differs on 2,332 and declines 13. The default
-accent matches on 535 of the 848 and the adapted accent on 214. Their
-union covers 690. This upper bound assumes the right choice of pattern.
-The active selection excludes four matches. Fizz carries different
-grammar attributes, Sony and Impress have multiple records, and
-Correspondence exceeds the 13-letter loan index limit. These counts
-measure dictionary compatibility, not prediction on unseen text.
+general reader matches both morae and accent on 43. The spelling reader
+with English vowel shifts matches the morae on 848. With literal vowels
+it matches 466. In the first mode the default, adapted and stem accents
+yield 535, 214 and 413 complete matches. In the second mode those counts
+are 281, 129 and 212. The union covers 837 unsegmented spellings before
+filtering for grammar, length and multiple readings. These counts measure
+compatibility on this corpus. They do not measure prediction on unseen text.
 
 To reproduce the table and compare all ordered candidates, run
 
@@ -563,7 +562,7 @@ cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
 python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
 ```
 
-The test checks all 3,243 spellings and 119,674 misses. It verifies
+The test checks all 3,243 spellings and 119,774 misses. It verifies
 the entire candidate, including reading, accent and grammatical attributes.
 It also checks which lookup supplied each result. The binary check verifies
 that the selected original records are absent and the retained block is
@@ -621,6 +620,29 @@ selection and policy choices still depend on comparison with 2.4.2.
 Only the generated index and readings change at runtime. Previous
 selections and the handling of unknown input remain unchanged.
 
+## Literal vowels, stem accent and source alternatives
+
+Relative to cf0f390, this pass replaces another 100 original entries.
+Of these, 56 use spelling and 44 use CMUdict. A further 85 previously
+generated CMUdict entries move to spelling. All HISS entries are unchanged.
+
+* The optional `literal` spelling mode keeps adjacent short written
+  vowels and omits the final stop doubling used by the English rules.
+  It keeps shared suffixes and consonants. Its 92 selections include
+  radio, stereo, camera and Fuji.
+* The `stem-accent` pattern discounts one weak final mora on words
+  of five morae or more and backs up to the nearest syllable head.
+  It is used by 57 spelling entries and eight CMUdict entries.
+* For 37 spellings, `variant` selects the first distinct alternative
+  pronunciation in the pinned CMUdict file after the default choice.
+  Examples include Friday and Wednesday. A missing alternative is an
+  error during generation. The original source word list and adaptation
+  choices remain subject to provenance review.
+
+The 2,121 replacements apply to the 3,254 English records read by the
+Japanese engine. This ratio says nothing about the share of the entire
+Japanese lexicon or the synthesizer that is independently sourced.
+
 ## HISS loanword readings
 
 A separate path uses 20 entries directly from
@@ -660,7 +682,12 @@ converter nor its dictionaries are part of the build.
 python3 tools/audit_japanese_katakana.py --reference-source release-source --dictionaries /path/to/englishToKanaConverter/dictionaries
 ```
 
-The current selection leaves 1,222 distinct spellings. Of 947 direct
+The current selection leaves 1,122 distinct spellings. Of 863 direct
+matches, 294 match the mora sequence, 189 match either accent and 177
+fit the single-reading noun interface. Of these, 176 also have identical
+kana in the original BEP data. Both external dictionaries remain audit-only.
+
+The selection at cf0f390 leaves 1,222 distinct spellings. Of 947 direct
 matches, 324 match the mora sequence. Of those, 139 agree with the
 third-from-end accent and 79 with the adapted accent. The union covers
 204, including 192 that fit the single-reading noun interface.
@@ -719,7 +746,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,233 English records and 44 original
+2. Replace the remaining 1,133 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

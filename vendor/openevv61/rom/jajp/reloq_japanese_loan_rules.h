@@ -93,6 +93,13 @@ static inline int jp_adapted_accent(const char *word, int len, const uint8_t *m,
     return 1;
 }
 
+/* For a weak final mora, count the accent from the preceding stem.
+ * Keep the entire word in the count for loans up to four morae. */
+static inline int jp_stem_accent(const uint8_t *morae, int n)
+{
+    return jp_loan_accent(morae, n >= 5 ? n - 1 : n);
+}
+
 /* Treat weak prefixes separately from unstressed suffixes. The suffix
  * occupies morae but the stem can still carry the original accent. */
 static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m,
@@ -126,7 +133,7 @@ static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m
  * The input is a lowercase ASCII word. Pad lookahead once and bound the
  * output independently of the final nine-mora inline limit. The caller
  * provides 26 bytes, including scratch space for rejected readings. */
-static inline int jp_loan_from_letters(const char *word, int len, uint8_t *out,
+static inline int jp_loan_from_letters(const char *word, int len, int literal, uint8_t *out,
                                        int16_t *length, int16_t *accent)
 {
     if (len < 2 || len > 17) return 0;
@@ -152,10 +159,22 @@ static inline int jp_loan_from_letters(const char *word, int len, uint8_t *out,
         if (jp_loan_vowel(c) && !(c == 'y' && jp_loan_vowel(d))) {
             nucleus = 1;
             part = single;
-            if (c == 'e' && d == 'a' && e == 'u') {
+            /* The literal path keeps hiatus and short written vowels.
+             * It shares the consonant and common suffix rules, but skips
+             * the English silent-e vowel shifts and final stop doubling. */
+            if (literal && c == 'e' && !d) {
+                part = "";
+            } else if (literal && c == 'y') {
+                part = "i";
+            } else if (c == 'e' && d == 'a' && e == 'u') {
                 part = "yu-"; take = 3;
             } else if (c == 'i' && d == 'e' && e == 'l') {
                 part = "i-"; take = 2;
+            } else if (literal) {
+                if (c == d) {
+                    part = c == 'e' || c == 'i' ? "i-" : c == 'a' ? "a-" : "u-";
+                    take = 2;
+                }
             } else if (c == 'o' && d == 'a') {
                 part = "o-"; take = e == 'r' ? 3 : 2;
             } else if (c == 'o' && d == 'u') {
@@ -239,13 +258,13 @@ static inline int jp_loan_from_letters(const char *word, int len, uint8_t *out,
             if (jp_loan_vowel(next) && !(next == 'e' && left == take+1 && len > 2)) {
                 if (next == 'i' && !strcmp(part, "s")) part = "sh";
                 if (next == 'i' && c == 'z') part = "j";
-                if (c == 'w' && jp_loan_in(next, "ie")) part = "u";
-                if (next == 'a' && c == 'c' && i == 0 &&
+                if (c == 'w' && jp_loan_in(next, literal ? "ieo" : "ie")) part = "u";
+                if (!literal && next == 'a' && c == 'c' && i == 0 &&
                     p[take+1] && !jp_loan_vowel(p[take+1])) part = "ky";
             } else {
                 int closes = (take == 1 && jp_loan_in(c, "ktpgdbc")) ||
                              (d == 'h' && jp_loan_in(c, "cs"));
-                if (short_vowel && !next && closes) {
+                if (!literal && short_vowel && !next && closes) {
                     if (used == 26) return 0;
                     sound[used++] = 'Q';
                 }
@@ -284,15 +303,15 @@ static inline int jp_loan_from_letters(const char *word, int len, uint8_t *out,
 /* The boundary belongs to the loan, never to the input tokenizer. Treat
  * each component as a complete spelling. Use a separate scratch buffer
  * for the right side, since each reader may write up to 26 bytes. */
-static inline int jp_loan_spelling(const char *word, int len, int split,
+static inline int jp_loan_spelling(const char *word, int len, int split, int literal,
                                    uint8_t *out, int16_t *length, int16_t *accent)
 {
-    if (!split) return jp_loan_from_letters(word, len, out, length, accent);
+    if (!split) return jp_loan_from_letters(word, len, literal, out, length, accent);
     if (split < 3 || split > len - 3) return 0;
     uint8_t right[26];
     int16_t left_n, right_n, left_accent, right_accent;
-    if (!jp_loan_from_letters(word, split, out, &left_n, &left_accent) ||
-        !jp_loan_from_letters(word + split, len - split, right, &right_n, &right_accent) ||
+    if (!jp_loan_from_letters(word, split, literal, out, &left_n, &left_accent) ||
+        !jp_loan_from_letters(word + split, len - split, literal, right, &right_n, &right_accent) ||
         left_n + right_n > 9) return 0;
     memcpy(out + left_n, right, (size_t)right_n);
     *length = (int16_t)(left_n + right_n);
