@@ -1300,10 +1300,21 @@ static size_t english_single_close(const unsigned char *a,size_t n,size_t at)
 {
     if(at+1>=n||!context_ascii_word(a[at+1])||
        (at&&!context_space(a[at-1])&&!strchr("([{\"=:;",a[at-1])&&a[at-1]!=0xa0))return n;
+    /* Leading elisions such as 'tis and '90s can precede a possessive. */
+    size_t end=at+1;
+    while(end<n&&end-at<=6&&context_ascii_word(a[end]))++end;
+    size_t len=end-at-1;
+    if(end<n&&context_space(a[end])&&
+       ((len==3&&a[at+1]>='0'&&a[at+1]<='9'&&a[at+2]>='0'&&a[at+2]<='9'&&
+         context_lower(a[at+3])=='s')||context_equal(a+at+1,len,"tis")||
+        context_equal(a+at+1,len,"twas")||context_equal(a+at+1,len,"cause")||
+        context_equal(a+at+1,len,"em")))return n;
     size_t limit=n-at>4096?at+4096:n,first=n;
     for(size_t p=at+1;p<limit;++p) {
         if(strchr("\r\n!?.`",a[p]))break;
-        if(!german_quote_close(a[at],a[p]))continue;
+        /* The US Unicode pass folds U+2018/U+2019 to ASCII but preserves
+         * a low opening quote. British English can retain both bytes. */
+        if(!german_quote_close(a[at],a[p])&&!(a[at]==0x82&&a[p]=='\''))continue;
         if(context_space(a[p-1]))break; /* a new opening quote */
         if(p+1<n&&context_ascii_word(a[p+1]))continue; /* don't, Charles's */
         if(context_lower(a[p-1])!='s')return p;
@@ -1330,7 +1341,8 @@ static int context_before_wordseg(unsigned char **text,size_t **source,size_t *l
             if(tag.kind==RELOQ_TAG_DICTIONARY)disabled=!tag.value;
             i+=tag.length;continue;
         }
-        if(english&&!spelling&&(a[i]=='\''||a[i]==0x91||a[i]==0x82))
+        if(english&&!spelling&&(closing==n||i>closing)&&
+           (a[i]=='\''||a[i]==0x91||a[i]==0x82))
             closing=english_single_close(a,n,i);
         if(!context_ascii_word(a[i])||(i&&context_ascii_word(a[i-1]))) {++i;continue;}
         size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
