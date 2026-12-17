@@ -1,4 +1,4 @@
-"""Verify every English dictionary candidate and the rule, CMUdict and legacy paths."""
+"""Verify every English dictionary candidate and the rule, CMUdict, HISS and legacy paths."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -25,7 +25,10 @@ def corpus(reference, cmudict):
     keys = {fullwidth(k.encode('ascii')) for k in entries}
     rules = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'rules' in flags}
     adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
-    assert len(rules) == 686 and len(keys - rules) == 955 and keys <= records.keys()
+    hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
+    assert len(hiss) == 20 and not hiss & (rules | adapted)
+    assert all(fullwidth(k) in hiss for k in (b'macintosh', b'quiz', b'readme', b'penguin'))
+    assert len(rules) == 686 and len(keys - rules - hiss) == 955 and keys <= records.keys()
     assert len(adapted & rules) == 153 and len(adapted - rules) == 31
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
@@ -39,14 +42,14 @@ def corpus(reference, cmudict):
     probes.update(k + fullwidth(b'x') for k in records)
     probes.update(bytes(c-0x21 if i % 2 else c for i, c in enumerate(k)) for k in keys)
     probes.update((b'', fullwidth(b'a'*18)))
-    return records, keys, rules, adapted, sorted(probes)
+    return records, keys, rules, adapted, hiss, sorted(probes)
 
 
 def check(reference, cmudict, library=None, binary=None):
-    records, keys, rules, adapted, probes = corpus(reference, cmudict)
+    records, keys, rules, adapted, hiss, probes = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1613 and blob == b''.join(residual)
+    assert len(residual) == 1593 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -74,7 +77,8 @@ def check(reference, cmudict, library=None, binary=None):
             binary = Path(name) / 'lookup'
             subprocess.run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
                             '-I'+str(JP), ROOT / 'tests/japanese_loan_lookup.c',
-                            JP / 'rom_dict_jajp.c', '-o', binary], check=True)
+                            JP / 'rom_dict_jajp.c', JP / 'reloq_japanese_encoding.c',
+                            '-o', binary], check=True)
         payload = b''.join(bytes([len(k)//2]) + k for k in probes)
         output = subprocess.run([binary], input=payload, stdout=subprocess.PIPE,
                                 check=True).stdout.splitlines()
@@ -85,12 +89,15 @@ def check(reference, cmudict, library=None, binary=None):
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))
         source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'
-        if key in adapted:
+        if key in hiss:
+            source = b'H'
+        elif key in adapted:
             source = b'A' if key in rules else b'D'
         expected = b''.join(records.get(key, ()))
         if actual[:1] != source or bytes.fromhex(actual[1:].decode('ascii')) != expected:
             raise AssertionError((key, source, expected.hex(), actual))
-    print(f'{len(rules)} rule readings, {len(keys-rules)} CMUdict readings, '
+    print(f'{len(rules)} rule readings, {len(keys-rules-hiss)} CMUdict readings, '
+          f'{len(hiss)} HISS readings, '
           f'{len(residual)} retained records, '
           f'{len(probes)-len(records)} negative keys, all candidate fields matched')
 

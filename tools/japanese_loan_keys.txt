@@ -1,7 +1,8 @@
 # Compatibility selection for issue 81. See docs/JAPANESE-ISSUE81-ENCODING.md.
-# Rules keys use only spelling. The others use CMUdict, optionally with
-# written vowels. Adapted-accent selects a shared loan accent pattern.
-# Native-accent is the CMUdict alternative. Prefix is last.
+# Rules keys use only spelling. HISS keys use marked katakana from the
+# selected CSV. Other keys use CMUdict, optionally with written vowels.
+# Adapted-accent selects a shared loan accent pattern. Native-accent is
+# the CMUdict alternative. Prefix is last.
 abbey
 able
 above
@@ -271,6 +272,7 @@ cereal
 ceremony rules adapted-accent
 challenge written
 champion
+changeable hiss
 charcoal native-accent
 chase
 chef
@@ -305,6 +307,7 @@ coconut rules adapted-accent
 collar
 collect rules
 collector rules adapted-accent
+colorado hiss
 colour
 coloured
 column written
@@ -427,6 +430,7 @@ differently written
 dig rules
 digest adapted-accent
 digestion
+direct hiss
 director rules adapted-accent
 disco written
 discover
@@ -630,6 +634,7 @@ gaze rules
 gear
 geese
 george
+georgia hiss
 get
 getting written
 ghost
@@ -681,6 +686,7 @@ guilty
 guitar native-accent
 guitarist native-accent
 gunpowder adapted-accent
+gutenberg hiss
 gutter
 gym rules
 gypsy
@@ -703,6 +709,7 @@ hastily written
 hasty
 have
 having rules
+hawaii hiss
 hawaiian
 hazy
 he rules
@@ -826,6 +833,7 @@ into
 invent
 inventor rules
 involve rules
+iowa hiss
 iris
 irony written
 is
@@ -849,6 +857,7 @@ journal
 journalist native-accent
 journey
 judge rules
+juliet hiss
 june rules
 justice
 kaleidoscope rules
@@ -860,6 +869,7 @@ kindergarten rules
 kindle rules
 kiosk native-accent
 kiwi
+koala hiss
 korea native-accent
 laborer written
 lala rules
@@ -923,6 +933,7 @@ lying
 lyric rules
 mac rules
 macaroni rules adapted-accent
+macintosh hiss
 madame
 madrid rules
 magician
@@ -948,6 +959,7 @@ marine written
 marionette rules
 mary
 mascot rules
+massachusetts hiss
 masterpiece native-accent
 matchbox rules
 material rules adapted-accent
@@ -1076,6 +1088,7 @@ offense written
 offensive rules
 office
 officer rules
+ohio hiss
 okay native-accent
 oklahoma rules
 old rules
@@ -1126,6 +1139,7 @@ pedestrian rules
 pelican rules adapted-accent
 pen rules
 penalty adapted-accent
+penguin hiss
 penholder rules adapted-accent
 penicillin rules adapted-accent
 penmanship rules
@@ -1230,6 +1244,7 @@ puzzle rules
 pyramid rules
 queue
 quicken written
+quiz hiss
 racial
 railroad rules
 raincoat rules
@@ -1241,6 +1256,7 @@ raven rules
 reader rules
 readily written
 reading rules adapted-accent
+readme hiss
 ready
 realize native-accent
 reasonable adapted-accent
@@ -1329,6 +1345,7 @@ says
 scald rules
 scandal written
 scandinavia rules
+scary hiss
 scatter written
 scholarship native-accent
 schooling
@@ -1493,6 +1510,7 @@ telegram rules adapted-accent
 telegraph rules adapted-accent
 ten rules
 tense rules
+texas hiss
 thai
 thailand
 than
@@ -1556,6 +1574,7 @@ tying
 typewriter adapted-accent
 typhoon
 typical rules
+typically hiss
 typist
 unanimous written
 uncover
@@ -1574,6 +1593,7 @@ unusual
 unusually
 upon written
 usual
+utah hiss
 utter
 vacuum native-accent
 vague adapted-accent
@@ -1634,6 +1654,7 @@ worry written
 worse
 wrestler
 wrestling
+wyoming hiss
 yak rules
 yamaha rules adapted-accent
 yew

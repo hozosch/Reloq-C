@@ -1,4 +1,4 @@
-/* Generated with tools/japanese_loan_trial.py. See NOTICE for CMUdict.
+/* Generated with tools/japanese_loan_trial.py. See NOTICE for CMUdict and HISS.
  * Compatibility choices in tools/japanese_loan_keys.txt (issue 81).
  * Rule entries carry only their spelling and a shared dispatch marker. */
 static const struct jp_loan jp_loans[] = {
@@ -271,6 +271,7 @@ static const struct jp_loan jp_loans[] = {
     {"ceremony", JP_LOAN_ADAPTED_LETTERS},
     {"challenge", 132},
     {"champion", 133},
+    {"changeable", JP_LOAN_HISS - 0},
     {"charcoal", 134},
     {"chase", 135},
     {"chef", 136},
@@ -305,6 +306,7 @@ static const struct jp_loan jp_loans[] = {
     {"collar", 158},
     {"collect", JP_LOAN_FROM_LETTERS},
     {"collector", JP_LOAN_ADAPTED_LETTERS},
+    {"colorado", JP_LOAN_HISS - 1},
     {"colour", 159},
     {"coloured", 160},
     {"column", 161},
@@ -427,6 +429,7 @@ static const struct jp_loan jp_loans[] = {
     {"dig", JP_LOAN_FROM_LETTERS},
     {"digest", 235},
     {"digestion", 236},
+    {"direct", JP_LOAN_HISS - 2},
     {"director", JP_LOAN_ADAPTED_LETTERS},
     {"disco", 237},
     {"discover", 238},
@@ -630,6 +633,7 @@ static const struct jp_loan jp_loans[] = {
     {"gear", 355},
     {"geese", 356},
     {"george", 357},
+    {"georgia", JP_LOAN_HISS - 3},
     {"get", 358},
     {"getting", 359},
     {"ghost", 360},
@@ -681,6 +685,7 @@ static const struct jp_loan jp_loans[] = {
     {"guitar", 390},
     {"guitarist", 391},
     {"gunpowder", 392},
+    {"gutenberg", JP_LOAN_HISS - 4},
     {"gutter", 393},
     {"gym", JP_LOAN_FROM_LETTERS},
     {"gypsy", 394},
@@ -703,6 +708,7 @@ static const struct jp_loan jp_loans[] = {
     {"hasty", 401},
     {"have", 402},
     {"having", JP_LOAN_FROM_LETTERS},
+    {"hawaii", JP_LOAN_HISS - 5},
     {"hawaiian", 403},
     {"hazy", 404},
     {"he", JP_LOAN_FROM_LETTERS},
@@ -826,6 +832,7 @@ static const struct jp_loan jp_loans[] = {
     {"invent", 470},
     {"inventor", JP_LOAN_FROM_LETTERS},
     {"involve", JP_LOAN_FROM_LETTERS},
+    {"iowa", JP_LOAN_HISS - 6},
     {"iris", 471},
     {"irony", 472},
     {"is", 473},
@@ -849,6 +856,7 @@ static const struct jp_loan jp_loans[] = {
     {"journalist", 482},
     {"journey", 483},
     {"judge", JP_LOAN_FROM_LETTERS},
+    {"juliet", JP_LOAN_HISS - 7},
     {"june", JP_LOAN_FROM_LETTERS},
     {"justice", 484},
     {"kaleidoscope", JP_LOAN_FROM_LETTERS},
@@ -860,6 +868,7 @@ static const struct jp_loan jp_loans[] = {
     {"kindle", JP_LOAN_FROM_LETTERS},
     {"kiosk", 486},
     {"kiwi", 487},
+    {"koala", JP_LOAN_HISS - 8},
     {"korea", 488},
     {"laborer", 489},
     {"lala", JP_LOAN_FROM_LETTERS},
@@ -923,6 +932,7 @@ static const struct jp_loan jp_loans[] = {
     {"lyric", JP_LOAN_FROM_LETTERS},
     {"mac", JP_LOAN_FROM_LETTERS},
     {"macaroni", JP_LOAN_ADAPTED_LETTERS},
+    {"macintosh", JP_LOAN_HISS - 9},
     {"madame", 529},
     {"madrid", JP_LOAN_FROM_LETTERS},
     {"magician", 530},
@@ -948,6 +958,7 @@ static const struct jp_loan jp_loans[] = {
     {"marionette", JP_LOAN_FROM_LETTERS},
     {"mary", 536},
     {"mascot", JP_LOAN_FROM_LETTERS},
+    {"massachusetts", JP_LOAN_HISS - 10},
     {"masterpiece", 537},
     {"matchbox", JP_LOAN_FROM_LETTERS},
     {"material", JP_LOAN_ADAPTED_LETTERS},
@@ -1076,6 +1087,7 @@ static const struct jp_loan jp_loans[] = {
     {"offensive", JP_LOAN_FROM_LETTERS},
     {"office", 618},
     {"officer", JP_LOAN_FROM_LETTERS},
+    {"ohio", JP_LOAN_HISS - 11},
     {"okay", 619},
     {"oklahoma", JP_LOAN_FROM_LETTERS},
     {"old", JP_LOAN_FROM_LETTERS},
@@ -1126,6 +1138,7 @@ static const struct jp_loan jp_loans[] = {
     {"pelican", JP_LOAN_ADAPTED_LETTERS},
     {"pen", JP_LOAN_FROM_LETTERS},
     {"penalty", 645},
+    {"penguin", JP_LOAN_HISS - 12},
     {"penholder", JP_LOAN_ADAPTED_LETTERS},
     {"penicillin", JP_LOAN_ADAPTED_LETTERS},
     {"penmanship", JP_LOAN_FROM_LETTERS},
@@ -1230,6 +1243,7 @@ static const struct jp_loan jp_loans[] = {
     {"pyramid", JP_LOAN_FROM_LETTERS},
     {"queue", 699},
     {"quicken", 700},
+    {"quiz", JP_LOAN_HISS - 13},
     {"racial", 701},
     {"railroad", JP_LOAN_FROM_LETTERS},
     {"raincoat", JP_LOAN_FROM_LETTERS},
@@ -1241,6 +1255,7 @@ static const struct jp_loan jp_loans[] = {
     {"reader", JP_LOAN_FROM_LETTERS},
     {"readily", 704},
     {"reading", JP_LOAN_ADAPTED_LETTERS},
+    {"readme", JP_LOAN_HISS - 14},
     {"ready", 705},
     {"realize", 706},
     {"reasonable", 707},
@@ -1329,6 +1344,7 @@ static const struct jp_loan jp_loans[] = {
     {"scald", JP_LOAN_FROM_LETTERS},
     {"scandal", 754},
     {"scandinavia", JP_LOAN_FROM_LETTERS},
+    {"scary", JP_LOAN_HISS - 15},
     {"scatter", 755},
     {"scholarship", 756},
     {"schooling", 757},
@@ -1493,6 +1509,7 @@ static const struct jp_loan jp_loans[] = {
     {"telegraph", JP_LOAN_ADAPTED_LETTERS},
     {"ten", JP_LOAN_FROM_LETTERS},
     {"tense", JP_LOAN_FROM_LETTERS},
+    {"texas", JP_LOAN_HISS - 16},
     {"thai", 855},
     {"thailand", 856},
     {"than", 857},
@@ -1556,6 +1573,7 @@ static const struct jp_loan jp_loans[] = {
     {"typewriter", 900},
     {"typhoon", 901},
     {"typical", JP_LOAN_FROM_LETTERS},
+    {"typically", JP_LOAN_HISS - 17},
     {"typist", 902},
     {"unanimous", 903},
     {"uncover", 904},
@@ -1574,6 +1592,7 @@ static const struct jp_loan jp_loans[] = {
     {"unusually", 912},
     {"upon", 913},
     {"usual", 914},
+    {"utah", JP_LOAN_HISS - 18},
     {"utter", 915},
     {"vacuum", 916},
     {"vague", 917},
@@ -1634,6 +1653,7 @@ static const struct jp_loan jp_loans[] = {
     {"worse", 948},
     {"wrestler", 949},
     {"wrestling", 950},
+    {"wyoming", JP_LOAN_HISS - 19},
     {"yak", JP_LOAN_FROM_LETTERS},
     {"yamaha", JP_LOAN_ADAPTED_LETTERS},
     {"yew", 951},
@@ -2601,7 +2621,29 @@ static const struct jp_loan_reading jp_cmu_readings[] = {
     {"yaNgu#", 1},
     {"jiguzagu#", JP_LOAN_ADAPTED_ACCENT},
 };
+static const uint16_t jp_hiss[][16] = {
+    u"\u30c1\u30a7\u2019\u30f3\u30b8\u30e3\u30d6\u30eb", /* changeable */
+    u"\u30b3\u30ed\u30e9\u30c9", /* colorado */
+    u"\u30c0\u2019\u30a4\u30ec\u30af\u30c8", /* direct */
+    u"\u30b8\u30e7\u2019\u30fc\u30b8\u30a2", /* georgia */
+    u"\u30b0\u30fc\u30c6\u30f3\u30d9\u2019\u30eb\u30af", /* gutenberg */
+    u"\u30cf\u2019\u30ef\u30a4", /* hawaii */
+    u"\u30a2\u30a4\u30aa\u30ef", /* iowa */
+    u"\u30b8\u30e5\u2019\u30ea\u30a8\u30c3\u30c8", /* juliet */
+    u"\u30b3\u2019\u30a2\u30e9", /* koala */
+    u"\u30de\u30c3\u30ad\u30f3\u30c8\u2019\u30c3\u30b7\u30e5", /* macintosh */
+    u"\u30de\u30b5\u30c1\u30e5\u30fc\u30bb\u2019\u30c3\u30c4", /* massachusetts */
+    u"\u30aa\u30cf\u2019\u30a4\u30aa", /* ohio */
+    u"\u30da\u30f3\u30ae\u30f3", /* penguin */
+    u"\u30af\u2019\u30a4\u30ba", /* quiz */
+    u"\u30ea\u30fc\u30c9\u30df\u2019\u30fc", /* readme */
+    u"\u30b9\u30b1\u2019\u30a2\u30ea\u30fc", /* scary */
+    u"\u30c6\u2019\u30ad\u30b5\u30b9", /* texas */
+    u"\u30c6\u30a3\u2019\u30d4\u30ab\u30ea\u30fc", /* typically */
+    u"\u30e6\u2019\u30bf", /* utah */
+    u"\u30ef\u2019\u30a4\u30aa\u30df\u30f3\u30b0", /* wyoming */
+};
 static const struct jp_loan *const jp_prefix_loans[] = {
-    &jp_loans[505], /* element */
+    &jp_loans[508], /* element */
     NULL,
 };

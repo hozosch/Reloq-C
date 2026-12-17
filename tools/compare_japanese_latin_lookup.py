@@ -53,7 +53,8 @@ CONTEXT_WORDS = (
     'reader accommodation videocassette photographer regulation acceptance '
     'surfboard traveling capacity cutting happiness alphaBeta readers earthbound '
     'browser Browser disk editor manual elementary assistance director '
-    'comfortable typography caption software browserWindow Web font'
+    'comfortable typography caption software browserWindow Web font '
+    'macintosh Macintosh readme README quiz penguin Massachusetts Georgia'
 ).split()
 
 

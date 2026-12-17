@@ -1,4 +1,4 @@
-"""Generate the Japanese loan index and remaining CMUdict pronunciations.
+"""Generate the Japanese loan index and CMUdict and HISS pronunciations.
 
 The converter does not read the release lexicon or English exception list.
 The choice of keys and adaptation rules depends on release compatibility.
@@ -190,6 +190,33 @@ def candidates(folder, lexicon, keys, *, spelling=False):
 KEYS = Path(__file__).with_name('japanese_loan_keys.txt')
 
 
+HISS = Path(__file__).resolve().parents[1] / 'data/hiss/japanese-loans.csv'
+
+
+def hiss_readings(source=None):
+    """Read the selected HISS rows. Optionally compare to pinned upstream main.csv."""
+    data = HISS.read_bytes().replace(b'\r\n', b'\n')
+    digest = 'a4ef1bf16d429fc764bc31b1fc4ac0334b9a96a15c2d0a7c4085c622c211ca85'
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('Unexpected HISS subset')
+    lines = data.decode('utf-8').splitlines()
+    if source is not None:
+        raw = source.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != '6862e8c837914a5d5c966ac78d3b18f02410902f66065c82e186472f5173d71d':
+            raise ValueError('Use the HISS main.csv revision in NOTICE with original line endings')
+        if not set(lines) <= set(raw.decode('utf-8').splitlines()):
+            raise ValueError('Selected rows differ from HISS')
+    readings = {}
+    for line in lines[1:]:
+        key, kana, kind = line.split(',')
+        if (key in readings or not re.fullmatch('[a-z]{2,13}', key)
+                or not re.fullmatch('[ァ-ヶー’]{1,15}', kana) or kana.count('’') > 1
+                or kind not in ('1', '4')):
+            raise ValueError('Invalid HISS row')
+        readings[key] = kana
+    return readings
+
+
 def selection(path):
     """Read compatibility choices separately from the generated table."""
     entries = {}
@@ -204,6 +231,8 @@ def selection(path):
         if 'native-accent' not in options:
             allowed.append('adapted-accent')
         allowed.append('prefix')
+        if 'hiss' in options:
+            allowed = ['hiss']
         if key in entries or options != [flag for flag in allowed if flag in options]:
             raise ValueError(f'Invalid or repeated loan selection: {line}')
         entries[key] = options
@@ -213,17 +242,26 @@ def selection(path):
 
 
 def render_loans(lexicon, entries):
-    """Keep pronunciation data only for keys that still need CMUdict."""
+    """Store pronunciation data only for CMUdict and HISS keys."""
+    hiss = hiss_readings()
+    if {k for k, flags in entries.items() if 'hiss' in flags} != hiss.keys():
+        raise ValueError('HISS selection differs from the checked subset')
     if len(entries) > 32767:
         raise ValueError('Loan index exceeds int16_t')
     lines = [
-        '/* Generated with tools/japanese_loan_trial.py. See NOTICE for CMUdict.',
+        '/* Generated with tools/japanese_loan_trial.py. See NOTICE for CMUdict and HISS.',
         ' * Compatibility choices in tools/japanese_loan_keys.txt (issue 81).',
         ' * Rule entries carry only their spelling and a shared dispatch marker. */',
         'static const struct jp_loan jp_loans[] = {',
     ]
     readings = []
+    kana = []
     for key, options in entries.items():
+        if 'hiss' in options:
+            lines.append(f'    {{"{key}", JP_LOAN_HISS - {len(kana)}}},')
+            escaped = hiss[key].encode('unicode_escape').decode('ascii')
+            kana.append(f'    u"{escaped}", /* {key} */')
+            continue
         if 'rules' in options:
             marker = ('JP_LOAN_ADAPTED_LETTERS' if 'adapted-accent' in options
                       else 'JP_LOAN_FROM_LETTERS')
@@ -239,6 +277,7 @@ def render_loans(lexicon, entries):
         readings.append(f'    {{"{sounds}", {accent}}},')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])
+    lines.extend(['};', 'static const uint16_t jp_hiss[][16] = {', *kana])
     prefixes = [i for i, flags in enumerate(entries.values()) if 'prefix' in flags]
     # Prefix search returns a single candidate. A nested prefix would lose
     # an alternative and requires a different API.
@@ -255,7 +294,7 @@ def check_loans(cmudict):
     path = JP / 'reloq_japanese_loans.inc'
     entries = selection(KEYS)
     if path.read_text(encoding='ascii') != render_loans(pronunciations(cmudict), entries):
-        raise ValueError('Loan table differs from CMUdict generation')
+        raise ValueError('Loan table differs from generated readings')
     return entries
 
 
@@ -266,7 +305,10 @@ if __name__ == '__main__':
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check', action='store_true')
     group.add_argument('--keys', type=Path, help='sorted keys and optional adaptation rules')
+    parser.add_argument('--verify-hiss', type=Path, help='also verify the subset against HISS main.csv')
     args = parser.parse_args()
+    if args.verify_hiss:
+        hiss_readings(args.verify_hiss)
     if args.check:
         print(f'{len(check_loans(args.cmudict))} loan selections verified')
     else:

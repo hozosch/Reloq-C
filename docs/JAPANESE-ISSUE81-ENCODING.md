@@ -490,7 +490,7 @@ The [selection file](../tools/japanese_loan_keys.txt) lists words and the
 rules to apply. It contains no kana strings or numeric accent positions. The prefix flag enables the additional lookup.
 Both the word list and the choice of rules were selected by comparison
 with 2.4.2. This remains relevant to provenance review. Regenerating the
-readings uses these choices, the pinned CMUdict and ReLoq code. Neither
+readings uses these choices, the pinned CMUdict, selected HISS rows and ReLoq code. Neither
 Python nor a CMUdict installation is required at runtime.
 
 The first CMUdict migration used these strategies before the spelling reader was added.
@@ -523,16 +523,17 @@ or the 76 remaining English contexts.
 | --- | ---: | --- |
 | Spelling rules | 686 | None |
 | CMUdict | 955 | Adapted sounds and stress policy |
-| Retained English records | 1,613 | Original candidates including alternatives |
+| HISS | 20 | Katakana with accent marks |
+| Retained English records | 1,593 | Original candidates including alternatives |
 
 The second accent pattern applies to 153 spelling keys and 31 CMUdict
 keys. It accounts for unaccented short loans and shifts the count towards
 the stem for weak endings on longer loans. Both patterns use the same
 mora sequence. This pass replaces 146 more original records (115 spelling,
 31 CMUdict) and moves 38 CMUdict keys to spelling. The selection still
-encodes which accent pattern to apply. No external kana data are used.
+encodes which accent pattern to apply. Neither accent pattern uses external kana data.
 The [remaining records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
-occupy 43,527 bytes before the offset index.
+occupy 43,027 bytes before the offset index.
 The rule keys include he, hello, keyboard, apple, reader, window and windows.
 Element shares the same rule between exact and prefix lookup.
 
@@ -562,11 +563,34 @@ cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
 python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
 ```
 
-The test checks all 3,243 spellings and 119,294 misses. It verifies
+The test checks all 3,243 spellings and 119,314 misses. It verifies
 the entire candidate, including reading, accent and grammatical attributes.
 It also checks which lookup supplied each result. The binary check verifies
 that the selected original records are absent and the retained block is
 present. These checks do not establish redistribution rights.
+
+## HISS loanword readings
+
+A separate path uses 20 entries directly from
+[HISS main.csv](https://github.com/actlaboratory/HISS-dictionary/blob/1de549e0e75b4e3f6df5bd39a6e77f53c8711da3/main.csv).
+The [selected rows](../data/hiss/japanese-loans.csv) preserve the original
+spelling, marked reading and kind. See [NOTICE](../NOTICE) for the MIT
+license. ReLoq converts kana using its own mora encoder, applying the
+accent mark after a complete mora. An unmarked reading stays flat.
+The HISS kind field is retained for verification only. The regular noun
+interface was checked separately against the original grammar bytes.
+No dictionary lookup or download outside the binary is required at runtime.
+
+The 1,602 spellings left after the second accent pattern included 30 direct
+HISS hits. Of those, 22 matched the mora sequence and 21 also matched the
+accent. Environmental exceeds the inline length limit. Manhattan differs
+in accent. Both remain in the original records. Macintosh, readme, quiz
+and penguin use HISS. To verify the exact subset against an unmodified
+copy of upstream main.csv, including its original line endings, run
+
+```sh
+python3 tools/japanese_loan_trial.py cmudict.dict --check --verify-hiss /path/to/HISS-dictionary/main.csv
+```
 
 ## Separate Katakana dictionary evaluation
 
@@ -584,10 +608,10 @@ converter nor its dictionaries are part of the build.
 python3 tools/audit_japanese_katakana.py --reference-source release-source --dictionaries /path/to/englishToKanaConverter/dictionaries
 ```
 
-Of 1,602 retained spellings, 1,207 have a direct entry and 458 match
-the mora sequence. Counting only those matches, 202 agree with the
-third-from-end accent and 111 with the adapted accent. The union covers
-295, including 283 that fit the current single-reading noun interface.
+Of 1,582 retained spellings, 1,187 have a direct entry and 443 match
+the mora sequence. Counting only those matches, 194 agree with the
+third-from-end accent and 106 with the adapted accent. The union covers
+282, including 270 that fit the current single-reading noun interface.
 These are potential matches before accent selection and phrase testing.
 Pass the selection file from commit 15b5930 via `--keys` for the preceding
 1,748 spellings. That comparison gives 1,332 direct hits, 535 matching
@@ -603,7 +627,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,613 English records and 44 original
+2. Replace the remaining 1,593 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

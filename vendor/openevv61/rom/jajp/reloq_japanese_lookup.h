@@ -8,7 +8,7 @@
 #include "reloq_japanese_loan_rules.h"
 
 enum { JP_LOAN_NATIVE_ACCENT = -1, JP_LOAN_ADAPTED_ACCENT = -2 };
-enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2 };
+enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2, JP_LOAN_HISS = -3 };
 struct jp_loan {
     char word[14];
     int16_t reading;
@@ -55,7 +55,12 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     uint8_t *reading = record + UH_TEXT + 2*chars;
     int16_t n, accent;
     int adapted = loan->reading == JP_LOAN_ADAPTED_LETTERS;
-    if (adapted || loan->reading == JP_LOAN_FROM_LETTERS) {
+    if (loan->reading <= JP_LOAN_HISS) {
+        unsigned index = (unsigned)(JP_LOAN_HISS - loan->reading);
+        if (index >= sizeof jp_hiss / sizeof *jp_hiss) return 0;
+        n = (int16_t)jp_loan_katakana(jp_hiss[index], reading, 9, &accent);
+        if (!n) return 0;
+    } else if (adapted || loan->reading == JP_LOAN_FROM_LETTERS) {
         if (!jp_loan_from_letters(loan->word, chars, reading, &n, &accent)) return 0;
     } else {
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;

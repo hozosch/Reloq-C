@@ -5,6 +5,38 @@
 #include <string.h>
 #include "reloq_japanese_romaji.h"
 
+/* The HISS accent mark follows a complete mora. An unmarked reading
+ * stays flat. Only validated single-word entries are in this table. */
+static inline int jp_loan_katakana(const uint16_t *p, uint8_t *out, int capacity,
+                                    int16_t *accent)
+{
+    int n = 0;
+    *accent = 0;
+    while (*p) {
+        unsigned cp = *p++;
+        if (cp == 0x2019) {
+            if (!n || *accent) return 0;
+            *accent = (int16_t)n;
+            continue;
+        }
+        if (n == capacity) return 0;
+        if (cp == u'ー') {
+            if (!n || out[n-1] % 8 > 4) return 0;
+            uint8_t previous = out[n-1];
+            out[n++] = jp_length(previous % 8);
+            continue;
+        }
+        if (cp < u'ァ' || cp > u'ヶ') return 0;
+        unsigned base = cp - u'ァ' + (cp >= u'ム');
+        if (jp_kana_letter(base) != cp) return 0;
+        int small = jp_small_kana(*p);
+        int joined = small >= 10 && small <= 17 ? jp_join_mora(base, small, 0) : -1;
+        if (joined >= 0) ++p;
+        out[n++] = joined < 0 ? jp_plain_mora(base) : (uint8_t)joined;
+    }
+    return n;
+}
+
 static inline int jp_loan_accent(const uint8_t *morae, int n)
 {
     /* Third mora from the end, moving left to a syllable head. */
