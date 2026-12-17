@@ -72,6 +72,23 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     return 1;
 }
 
+/* The supplement also matches the beginning of a longer input. Preserve
+ * case and stop at the input boundary, without folding or scanning past it.
+ * Only entries shared with the last part of the supplement are eligible. */
+static inline int jp_loan_prefix(const uint8_t *input, int available, uint8_t *record)
+{
+    for (size_t i = 0; jp_prefix_loans[i]; ++i) {
+        const struct jp_loan *loan = jp_prefix_loans[i];
+        int n = (int)strlen(loan->word);
+        if (n > available) continue;
+        int j = 0;
+        while (j < n && input[2*j] == 0x82 &&
+               input[2*j+1] == 0x81 + loan->word[j] - 'a') ++j;
+        if (j == n) return jp_make_loan(loan, input, n, record);
+    }
+    return 0;
+}
+
 static inline int jp_legacy_compare(int index, const uint8_t *key, int chars)
 {
     const uint8_t *record = jajp_legacy_english + jajp_legacy_offsets[index];

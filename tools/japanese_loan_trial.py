@@ -198,8 +198,8 @@ def selection(path):
         if not fields:
             continue
         key, *options = fields
-        if key in entries or options not in ([], ['written'], ['native-accent'],
-                                             ['written', 'native-accent']):
+        allowed = ['written', 'native-accent', 'prefix']
+        if key in entries or options != [flag for flag in allowed if flag in options]:
             raise ValueError(f'Invalid or repeated loan selection: {line}')
         entries[key] = options
     if not entries or list(entries) != sorted(entries):
@@ -221,6 +221,15 @@ def render_loans(lexicon, entries):
             raise ValueError(f'Unsupported loan dimensions for {key}')
         accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
         lines.append(f'    {{"{key}", "{sounds}", {accent}}},')
+    prefixes = [i for i, flags in enumerate(entries.values()) if 'prefix' in flags]
+    # Prefix search returns a single candidate. A nested prefix would lose
+    # an alternative and requires a different API.
+    keys = list(entries)
+    if any(keys[b].startswith(keys[a]) for a, b in zip(prefixes, prefixes[1:])):
+        raise ValueError('Overlapping supplement prefixes')
+    lines.extend(['};', 'static const struct jp_loan *const jp_prefix_loans[] = {'])
+    lines.extend(f'    &jp_loans[{i}], /* {keys[i]} */' for i in prefixes)
+    lines.append('    NULL,')
     return '\n'.join(lines + ['};', ''])
 
 

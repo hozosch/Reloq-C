@@ -1,5 +1,5 @@
 # Compatibility selection for issue 81. See docs/JAPANESE-ISSUE81-ENCODING.md.
-# CMUdict spelling, optionally followed by written and/or native-accent.
+# CMUdict spelling, optionally followed by written, native-accent, prefix (in order).
 abbey
 able
 above
@@ -396,7 +396,7 @@ eighty written
 einstein native-accent
 elect
 electrician
-element written
+element written prefix
 else
 email
 employ

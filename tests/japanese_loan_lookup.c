@@ -9,6 +9,11 @@ int main(void)
     while ((chars = getchar()) != EOF) {
         size_t bytes = 2u * chars;
         if (bytes > sizeof key || fread(key, 1, bytes, stdin) != bytes) return 1;
+        if (jp_loan_prefix(key, chars, buffer)) {
+            putchar('P');
+            for (int j = 0; j < buffer[UH_LEN]; ++j) printf("%02x", buffer[j]);
+        }
+        putchar('|');
         int n;
         const uint8_t *p = jp_english_records(key, chars, buffer, &n);
         putchar(!p ? '-' : p == buffer ? 'C' : 'L');

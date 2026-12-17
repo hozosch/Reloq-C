@@ -48,7 +48,8 @@ CONTEXT_WORDS = (
     'earthly achievement statements woman women womenfolk carefully '
     'classless childish musicianly sciencefiction '
     'apple Apple keyboard keyboardInput bookshelf database microphone '
-    'window Ｗｉｎｄｏｗｓ Ｈｅｌｌｏ helloWorld'
+    'window Ｗｉｎｄｏｗｓ Ｈｅｌｌｏ helloWorld '
+    'element Element elements elementary elementName Ｅｌｅｍｅｎｔ'
 ).split()
 
 

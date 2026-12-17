@@ -478,12 +478,16 @@ moved 845 single-reading words, including he and hello, to CMUdict.
 The second adds 449 for a total of 1,294 out of 3,254 records. The
 [remaining 1,960 records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
 occupy 52,468 bytes before the offset index. This includes every alternative
-of all eleven ambiguous spellings. The 45 Latin supplement entries still
-have their own lookup. Counting page matches alone misses this dependency.
+of all eleven ambiguous spellings. The supplement contained another copy of
+the record for element. Exact-word and case-sensitive prefix lookup now
+share one generated reading. The 44 remaining supplement records precede
+that prefix and occupy 991 bytes. The prefix check preserves the available
+input length and the order relative to other candidates.
+Counting page matches alone misses these dependencies.
 The audit now also checks individual English records against the binary.
 
 The [selection file](../tools/japanese_loan_keys.txt) lists words and the
-rules to apply. It contains no kana strings or numeric accent positions.
+rules to apply. It contains no kana strings or numeric accent positions. The prefix flag enables the additional lookup.
 Both the word list and the choice of rules were selected by comparison
 with 2.4.2. This remains relevant to provenance review. Regenerating the
 readings uses these choices, the pinned CMUdict and ReLoq code. Neither
@@ -527,7 +531,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,960 English records and 45 original
+2. Replace the remaining 1,960 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

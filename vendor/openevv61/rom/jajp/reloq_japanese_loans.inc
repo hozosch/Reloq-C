@@ -1297,3 +1297,7 @@ static const struct jp_loan jp_loans[] = {
     {"yodel", "yo-deru#", 1},
     {"young", "yaNgu#", 1},
 };
+static const struct jp_loan *const jp_prefix_loans[] = {
+    &jp_loans[396], /* element */
+    NULL,
+};

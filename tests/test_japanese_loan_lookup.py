@@ -23,7 +23,7 @@ def corpus(reference, cmudict):
     assert len(records) == 3243 and sum(map(len, records.values())) == 3254
     keys = {fullwidth(k.encode('ascii')) for k in check_loans(cmudict)}
     assert len(keys) == 1294 and keys <= records.keys()
-    required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'bookshelf')
+    required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'bookshelf', b'element')
     assert all(fullwidth(k) in keys for k in required)
     assert all(len(records[k]) == 1 for k in keys)
     # Include misses, longer prefixes, unnormalized capitals, and both
@@ -41,9 +41,26 @@ def check(reference, cmudict, library=None, binary=None):
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
     assert len(residual) == 1960 and blob == b''.join(residual)
+    # The final supplement key was also an exact English record. Check
+    # both the retained span and the case-sensitive prefix candidate.
+    original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
+    parts = []
+    for _, page in arrays(original, r'jajp_s_szSuppD\d+'):
+        for pos in range(0, len(page), 1000):
+            end = pos + 1000
+            while pos < end and page[pos]:
+                row = page[pos:pos+page[pos]]
+                if row[4] == 0x82 and (0x60 <= row[5] <= 0x79 or 0x81 <= row[5] <= 0x9a):
+                    parts.append(row)
+                pos += len(row)
+    prefix = fullwidth(b'element')
+    assert len(parts) == 45 and parts[-1:] == records[prefix]
+    supplement = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_latin_supplement'))
+    assert supplement['jajp_latin_supplement'] == b''.join(parts[:-1])
+    assert all(fullwidth(w) in probes for w in (b'element', b'elements', b'elementary'))
     if library:
         image = library.read_bytes()
-        assert blob in image
+        assert blob in image and supplement['jajp_latin_supplement'] in image
         removed = [records[k][0] for k in keys]
         assert not matched_english_records(image, removed), 'Original loan entries still present'
     with tempfile.TemporaryDirectory() as name:
@@ -57,6 +74,10 @@ def check(reference, cmudict, library=None, binary=None):
                                 check=True).stdout.splitlines()
     assert len(output) == len(probes)
     for key, actual in zip(probes, output):
+        extra, actual = actual.split(b'|')
+        expected_prefix = b'P' + records[prefix][0].hex().encode() if key.startswith(prefix) else b''
+        if extra != expected_prefix:
+            raise AssertionError((key, expected_prefix, extra))
         source = b'C' if key in keys else b'L' if key in records else b'-'
         expected = b''.join(records.get(key, ()))
         if actual[:1] != source or bytes.fromhex(actual[1:].decode('ascii')) != expected:

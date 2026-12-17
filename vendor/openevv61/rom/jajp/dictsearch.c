@@ -517,8 +517,8 @@ int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
 }
 
 /* The built-in supplement is independent of the user's editable dictionary.
- * Match full-width Latin prefixes in source order. The 45 retained records
- * fit in a single span. Only a Latin token can reach this search. */
+ * Match full-width Latin prefixes in source order. The 44 retained records
+ * precede the shared CMUdict prefix in the original lookup order. */
 static int16_t jp_latin_candidates(void *d, int16_t slot, int16_t at)
 {
     const uint8_t *in = DS_INPUT(d);
@@ -539,6 +539,12 @@ static int16_t jp_latin_candidates(void *d, int16_t slot, int16_t at)
             if (++slot == DS_ENTRY_N) break;
         }
     }
+    uint8_t prefix[JP_LOAN_BYTES];
+    if (slot < DS_ENTRY_N &&
+        jp_loan_prefix((const uint8_t *)input, IC_COUNT_AT(in) - at, prefix) &&
+        (!DS_INCONTEXT(d) || DS_CONTEXT(d)[SN_CHARS] == prefix[UH_CHARS]) &&
+        ds_WriteUserData(d, prefix, slot, at) == 1)
+        ++written;
     return written;
 }
 
