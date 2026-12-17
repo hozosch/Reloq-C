@@ -16,7 +16,11 @@ int main(void)
         putchar('|');
         int n;
         const uint8_t *p = jp_english_records(key, chars, buffer, &n);
-        putchar(!p ? '-' : p == buffer ? 'C' : 'L');
+        if (p == buffer) {
+            const struct jp_loan *loan = jp_find_loan(key, chars);
+            if (!loan) return 3;
+            putchar(loan->reading == JP_LOAN_FROM_LETTERS ? 'R' : 'C');
+        } else putchar(p ? 'L' : '-');
         for (int i = 0; i < n; ++i, p += p[UH_LEN]) {
             if (!p[UH_LEN]) return 2;
             for (int j = 0; j < p[UH_LEN]; ++j) printf("%02x", p[j]);

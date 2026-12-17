@@ -1,0 +1,221 @@
+/* Spelling-based Japanese loans. Only the caller decides which readings
+ * to admit. No English pronunciation, per-word stress or exception tables. */
+#ifndef RELOQ_JAPANESE_LOAN_RULES_H
+#define RELOQ_JAPANESE_LOAN_RULES_H
+#include <string.h>
+#include "reloq_japanese_romaji.h"
+
+static inline int jp_loan_accent(const uint8_t *morae, int n)
+{
+    /* Third mora from the end, moving left to a syllable head. */
+    int pos = n > 3 ? n - 3 : 0;
+    while (pos && (morae[pos] / 8 == JP_LONG ||
+                   morae[pos] == 0xfd || morae[pos] == 0xfe))
+        --pos;
+    return pos + 1;
+}
+
+static inline int jp_loan_in(int c, const char *letters)
+{
+    return c && strchr(letters, c) != NULL;
+}
+
+static inline int jp_loan_vowel(int c)
+{
+    return jp_loan_in(c, "aeiouy");
+}
+
+static inline int jp_loan_ends(const char *word, int len, const char *suffix)
+{
+    int n = (int)strlen(suffix);
+    return n <= len && !memcmp(word + len - n, suffix, n);
+}
+
+/* Treat weak prefixes separately from unstressed suffixes. The suffix
+ * occupies morae but the stem can still carry the original accent. */
+static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m,
+                                     int n, int initial)
+{
+    if ((n == 4 && word[len-1] == 'a') || (n == 5 && jp_loan_ends(word, len, "ia")))
+        return 0;
+    if (n >= 5) {
+        if (jp_loan_ends(word, len, "ing") || jp_loan_ends(word, len, "ship") ||
+            jp_loan_ends(word, len, "ness")) return initial;
+        if (jp_loan_ends(word, len, "tion") && m[n-3] / 8 == JP_LONG) return n-3;
+        if (jp_loan_ends(word, len, "ian") || jp_loan_ends(word, len, "ical") ||
+            jp_loan_ends(word, len, "ity") || jp_loan_ends(word, len, "ic") ||
+            jp_loan_ends(word, len, "ican"))
+            return jp_loan_accent(m, n-1);
+        if (n == 5 && (word[len-1] == 'y' || jp_loan_ends(word, len, "ent") ||
+            jp_loan_ends(word, len, "ant") || jp_loan_ends(word, len, "ist")))
+            return initial;
+        if (n == 5 && initial > 1 && !jp_loan_ends(word, len, "board") &&
+            strncmp(word, "pro", 3)) return initial;
+        return jp_loan_accent(m, n);
+    }
+    if (n == 4 && ((word[0] == 'a' && !jp_loan_vowel(word[1])) ||
+                   !strncmp(word, "re", 2) || !strncmp(word, "de", 2) ||
+                   !strncmp(word, "co", 2) || jp_loan_ends(word, len, "ect")))
+        return jp_loan_accent(m, n);
+    return initial;
+}
+
+/* Write romanized sound units, then reuse the native mora encoder.
+ * The input is a lowercase ASCII word. Pad lookahead once and bound the
+ * output independently of the final nine-mora inline limit. The caller
+ * provides 26 bytes, including scratch space for rejected readings. */
+static inline int jp_loan_from_letters(const char *word, int len, uint8_t *out,
+                                       int16_t *length, int16_t *accent)
+{
+    if (len < 2 || len > 17) return 0;
+    char spelling[17 + 5] = {0};
+    for (int i = 0; i < len; ++i) {
+        if (word[i] < 'a' || word[i] > 'z') return 0;
+        spelling[i] = word[i];
+    }
+    /* Restore an inflected stem before treating final e as silent.
+     * Carry the base accent through voiced plurals. */
+    int plural = len > 3 && word[len-1] == 's' &&
+                 jp_loan_in(word[len-2], "abdglmnorvwy");
+    if (plural) spelling[--len] = 0;
+    uint8_t sound[27];
+    int used = 0, stress = -1, short_vowel = 0;
+    for (int i = 0; i < len;) {
+        const char *p = spelling + i;
+        int left = len - i, c = *p, d = p[1], e = p[2];
+        int take = 1, nucleus = 0;
+        const char *part = NULL;
+        char single[2] = {(char)c, 0};
+
+        if (jp_loan_vowel(c) && !(c == 'y' && jp_loan_vowel(d))) {
+            nucleus = 1;
+            part = single;
+            if (c == 'e' && d == 'a' && e == 'u') {
+                part = "yu-"; take = 3;
+            } else if (c == 'i' && d == 'e' && e == 'l') {
+                part = "i-"; take = 2;
+            } else if (c == 'o' && d == 'a') {
+                part = "o-"; take = e == 'r' ? 3 : 2;
+            } else if (c == 'o' && d == 'u') {
+                part = "au"; take = 2;
+            } else if (c == 'e' && d == 'y' && e && !jp_loan_vowel(e)) {
+                part = "i-"; take = 2;
+            } else if (c == 'e' && d == 'a' && e == 'r' && !p[3]) {
+                part = "ia-"; take = 3;
+            } else if (c == 'i' && d == 'g' && e == 'h') {
+                part = "ai"; take = 3;
+            } else if (d == 'r' && !jp_loan_vowel(e) && e != 'r') {
+                part = c == 'o' && (e || len < 5) ? "o-" : "a-"; take = 2;
+            } else if ((c == 'e' && jp_loan_in(d, "ea")) ||
+                       (c == 'o' && d == 'o')) {
+                part = c == 'e' ? "i-" : "u-"; take = 2;
+            } else if (c == 'o' && d == 'w') {
+                /* The shared OW pass handles long o after annotation selection. */
+                part = "ou"; take = 2;
+            } else if (jp_loan_in(c, "ae") && jp_loan_in(d, "iy")) {
+                part = "ei"; take = 2;
+            } else if (c == 'o' && jp_loan_in(d, "iy")) {
+                part = "oi"; take = 2;
+            } else if (c == 'a' && (d == 'u' || (d == 'w' && !jp_loan_vowel(e)))) {
+                part = "o-"; take = 2;
+            } else if (c == 'a' && d == 'l' && jp_loan_in(e, "ldktmsw")) {
+                part = "o-";
+            } else if (left == 1) {
+                if (c == 'y') part = "i-";
+                if (c == 'e') part = len == 2 ? "i-" : "";
+                if (c == 'o') part = "o-";
+            } else if (c == 'i' && left == 3 && d == 'v' && e == 'e') {
+                part = "i";
+            } else if ((left == 3 && e == 'e' && !jp_loan_vowel(d)) ||
+                       (c == 'a' && !strncmp(p, "ation", 5))) {
+                if (c == 'a') part = "e-";
+                if (c == 'i') part = "ai";
+                if (c == 'o') part = "o-";
+                if (c == 'u') part = "yu-";
+            } else if (c == 'u' && i && jp_loan_in(p[-1], "gcdt") && jp_loan_in(d, "lm")) {
+                part = "yu";
+            } else if (c == 'u' && !jp_loan_vowel(d)) part = "a";
+            else if (c == 'y') part = "i";
+        } else if (!strncmp(p, "tch", 3)) {
+            part = "Qchi"; take = 3;
+        } else if (!strncmp(p, "dge", 3)) {
+            part = short_vowel ? "Qji" : "ji"; take = 3;
+        } else if (!strncmp(p, "ful", 3)) {
+            part = "furu"; take = 3;
+        } else if (!strncmp(p, "tion", 4) || !strncmp(p, "sion", 4)) {
+            part = c == 't' ? "shoN" : "joN"; take = 4;
+        } else if (!strncmp(p, "ture", 4)) {
+            part = "cha-"; take = 4;
+        } else if (c == 'n' && d == 'g' && !jp_loan_vowel(e)) {
+            part = "Ngu"; take = 2;
+        } else if (c == 'x') {
+            part = jp_loan_vowel(d) && e ? "kus" : short_vowel ? "Qkusu" : "kusu";
+        } else if (c == 'l' && d == 'e' && !e && i && !jp_loan_vowel(p[-1])) {
+            part = "ru"; take = 2;
+        } else {
+            /* Doubled plosives after short vowels may carry a closure.
+             * Avoid treating a long word's assimilated initial prefix as one. */
+            if (c == d || (c == 'c' && d == 'k')) {
+                take = 2;
+                if (short_vowel && (d == 'k' || (jp_loan_in(c, "pgbt") && (i > 1 || left < 6)))) {
+                    if (used == 26) return 0;
+                    sound[used++] = 'Q';
+                }
+            }
+            if (d == 'h' && jp_loan_in(c, "cstp")) {
+                take = 2;
+                part = c == 'c' ? "ch" : c == 's' ? "sh" : c == 'p' ? "f" : "s";
+            } else if (c == 'c' && d == 'k') part = "k";
+            else if (c == 'c') {
+                part = jp_loan_in(p[take], "eiy") ? (d == 'c' ? "kus" : "s") : "k";
+            } else if (c == 'g' && jp_loan_in(p[take], "eiy")) part = "j";
+            else if (c == 'l') part = "r";
+            else if (c == 'v') part = "b";
+            else if (c == 'q') { part = "ku"; if (d == 'u') take = 2; }
+            else part = single;
+            int next = p[take];
+            if (jp_loan_vowel(next) && !(next == 'e' && left == take+1 && len > 2)) {
+                if (next == 'i' && !strcmp(part, "s")) part = "sh";
+                if (next == 'i' && c == 'z') part = "j";
+                if (c == 'w' && jp_loan_in(next, "ie")) part = "u";
+                if (next == 'a' && c == 'c' && i == 0 &&
+                    p[take+1] && !jp_loan_vowel(p[take+1])) part = "ky";
+            } else {
+                int closes = (take == 1 && jp_loan_in(c, "ktpgdbc")) ||
+                             (d == 'h' && jp_loan_in(c, "cs"));
+                if (short_vowel && !next && closes) {
+                    if (used == 26) return 0;
+                    sound[used++] = 'Q';
+                }
+                if (c == 'n' || (c == 'm' && jp_loan_in(next, "bpf"))) part = "N";
+                else if (!strcmp(part, "sh")) part = "shu";
+                else if (!strcmp(part, "ch")) part = "chi";
+                else if (part[1] == 0) {
+                    char consonant = *part;
+                    if (used == 26) return 0;
+                    sound[used++] = (uint8_t)consonant;
+                    part = jp_loan_in(consonant, "td") ? "o" : consonant == 'j' ? "i" : "u";
+                }
+            }
+        }
+        if (nucleus && stress < 0 && *part) stress = used;
+        size_t width = strlen(part);
+        if (width > (size_t)(26-used)) return 0;
+        memcpy(sound+used, part, width);
+        used += (int)width;
+        short_vowel = nucleus && width == 1;
+        i += take;
+    }
+    if (stress < 0) return 0;
+    sound[used] = '#';
+    if (jp_roman_reading(sound, stress, out, length, accent) || *length < 1 || *length > 9)
+        return 0;
+    int n = *length;
+    *accent = (int16_t)jp_spelling_accent(spelling, len, out, n, *accent);
+    if (plural) {
+        if (n == 9) return 0;
+        out[(*length)++] = jp_mora(JP_Z, JP_U);
+    }
+    return 1;
+}
+#endif

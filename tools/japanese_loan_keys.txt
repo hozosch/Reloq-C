@@ -1,96 +1,128 @@
 # Compatibility selection for issue 81. See docs/JAPANESE-ISSUE81-ENCODING.md.
-# CMUdict spelling, optionally followed by written, native-accent, prefix (in order).
+# A rules key stores no pronunciation or accent. Other spellings use
+# CMUdict with optional written and native-accent flags. Prefix is last.
 abbey
 able
 above
 absence
-absent
+absent rules
 abundant
-accept
-accommodate written native-accent
+acacia rules
+accept rules
+accommodate rules
+accommodation rules
 accustom
 ache
+aconcagua rules
 acquire
 acre
-acrobat written native-accent
-acropolis written native-accent
+acrobat rules
+acropolis rules
 across
-adapt
+adapt rules
 add
-admit
+admiral rules
+admit rules
 adult
-advance
-adventure
-affect
+advance rules
+adventure rules
+aera rules
+affect rules
+africa rules
+african rules
 aged
 ago written
 aisle
 akimbo written
+alabama rules
 alas native-accent
+alaska rules
 alaskan
-alike
+alexander rules
+alike rules
 allow
 almighty written
-along
-alphabet native-accent
+along rules
+alphabet rules
 already written
 altogether written
 ambassador
 ambulance written
-american
+america rules
+american rules
+amphibian rules
 amusing
-analysis native-accent
+analysis rules
 anchor
 annoy
+anorak rules
 another
 answer
+antenna rules
 antique
 anxiety
 anyone
 appendix
-apple written
+apple rules
 apply
 approval
 approve
+apricot rules
 april written
+aqualung rules
+arabia rules
 architect written
 argue
+arizona rules
 arrival written
-arrow written
-artist
+arrogant rules
+arrow rules
+artist rules
 ashamed
-assemble
+asparagus rules
+assemble rules
 assembly
 astronomy written
-atlantis
+atlantis rules
 attach
+aurora rules
+australia rules
+australian rules
+austria rules
+austrian rules
 autumn written
-avoid
+avoid rules
+award rules
 axe written
 axes written
 aztec
-backhand written native-accent
+backhand rules
+backward rules
 bacon
-badminton native-accent
-bag
+bacteria rules
+badminton rules
+bag rules
+bagdad rules
 bakery written
-bald written
-bandwagon native-accent
-bank
-base
+bald rules
+bandwagon rules
+bank rules
+base rules
 baseball written native-accent
 bases
 basic
 basis
-basket written native-accent
+basket rules
 bathtub
 battle
-be
-beauty
+be rules
+beauty rules
 become
 becoming
+beefsteak rules
+beer rules
 beethoven native-accent
-beg
+beg rules
 began written
 begin
 beginner
@@ -98,29 +130,30 @@ beginning
 behave
 behind
 being
-belch
-bell
-bellhop written native-accent
-belly
+belch rules
+bell rules
+bellhop rules
+belly rules
 beloved
-best
-bet
+best rules
+bet rules
 better
 bible
 bicycle
-big
+big rules
 bigger written
 biggest written
+billion rules
 bishop written native-accent
 bitter
 bitterly
-blackberry written native-accent
-bled
-bless
+blackberry rules
+bled rules
+bless rules
 blizzard native-accent
 blood
 bloody
-blouse
+blouse rules
 blue
 blueberry
 bluebird
@@ -129,8 +162,8 @@ bonus
 bookseller written native-accent
 bookshelf written native-accent
 bookshop written native-accent
-boot
-booth
+boot rules
+booth rules
 bow
 bread
 breadth written
@@ -138,65 +171,69 @@ break
 breast
 breath
 briefs
-brighten
-bring
+brighten rules
+bring rules
 brother
 brown
 brutal
 brutus
 bubble
-bulb
+bulb rules
 bullpen
-bunny
-burden
+bunny rules
+burden rules
 burial
 bury
 busier
 bustle
 busy
-but
+but rules
 butter
 buttercup native-accent
 button
-buzz
+buzz rules
 by
 cab
 cable
 cadillac written
 caesar
-cage
-cake
+cage rules
+cake rules
 caler
 call written
-came
+came rules
 campaign written
 can
 canada
 canal native-accent
 candidate written
-cane
+cane rules
 canned
 cannon
 canoe native-accent
-canon written
+canon rules
 canvas
 cap
+capa rules
 capable
-cape
-caravan written
+capacity rules
+cape rules
+caravan rules
 card
-carol written
+carol rules
 carpenter written native-accent
-carrier written
-carroll written
-carrot written
-carry written
-case
+carrier rules
+carroll rules
+carrot rules
+carry rules
+case rules
+cash rules
 cassette
-cat written
+cat rules
+catchup rules
 catsup native-accent
 cattle
-cave
+cave rules
 caveman
 cavern native-accent
 cello written
@@ -217,51 +254,59 @@ chimpanzee
 china
 chosen
 christmas
+cinderella rules
 circumstance
+clarinet rules
 climb
 climber
 climbing
-cling
+cling rules
 clinic native-accent
-cloakroom native-accent
+cloakroom rules
 closely
 closing
 clothe
 clown
 club
-clutch
-cockpit written native-accent
+clutch rules
+cockpit rules
 collar
+collect rules
 colour
 coloured
 column written
 coma
 comb
 come
+comedian rules
 comes
 coming
-committee written
-common written
-commonly written
+committee rules
+common rules
+commonly rules
 company
 compaq written
 compel
+complex rules
 composer
 concert written
 condemn
 confess
+connect rules
 connecticut written native-accent
 considering written native-accent
-consult
-contempt
-continental written
+consult rules
+contempt rules
+continental rules
 continue
 continuous
 control
-convince
+conv rules
+convince rules
 cookbook written native-accent
-cornfield native-accent
-correspond written
+cornfield rules
+correct rules
+correspond rules
 cosy
 cougar
 could
@@ -283,37 +328,42 @@ crossword native-accent
 crowd
 crown
 crumb
-crutch
+crutch rules
 cry
-crystal
+crystal rules
 cuba
 cucumber
-cuff
+cuff rules
 curie native-accent
 curious
-curry
-curse
+current rules
+curry rules
+curse rules
 custom
 customer written
-cut
-cutter written
-cutting written
+cut rules
+cutter rules
+cutting rules
 cylinder native-accent
 cymbals
 cynical
+dairy rules
 daisy
 database native-accent
+daytona rules
 deaf
 dealt
+dear rules
 death
-decrease
+decrease rules
+defect rules
 definite written
-deliver
-dell
-demand
+deliver rules
+dell rules
+demand rules
 democracy written native-accent
-dense
-dentist
+dense rules
+dentist rules
 deny native-accent
 deposit written
 desert native-accent
@@ -322,7 +372,7 @@ design
 designer
 dessert
 determine written
-detroit
+detroit rules
 develop written
 diagram
 dialogue
@@ -331,18 +381,22 @@ die
 difference written
 different written
 differently written
-dig
+dig rules
 digestion
 disco written
 discover
-diskette
-dislike
+dish rules
+diskette rules
+dislike rules
+dismal rules
 disneyland native-accent
+display rules
 distance
-distant
+distant rules
 district
+document rules
 does
-dog
+dog rules
 doghouse written native-accent
 dollar
 done
@@ -351,22 +405,23 @@ dove
 dovecote native-accent
 down
 downtown
-doyle
+doyle rules
 dozen
-drag
+drag rules
 drama native-accent
 dreamt
 dress native-accent
 dried
 drown
-drug
+drug rules
 druggist written
-drummer
+drummer rules
 dry
-dublin
+dublin rules
 dumb
 dumbo written
-dutch
+dungeon rules
+dutch rules
 dutchman written
 dye
 dying
@@ -382,10 +437,11 @@ easel written
 easier
 easy
 echo
-eclipse
+eclipse rules
 economy written
+eden rules
 efficient
-egg
+egg rules
 eggplant written native-accent
 egyptian
 eight written
@@ -394,21 +450,30 @@ eighteenth written
 eighth written
 eighty written
 einstein native-accent
-elect
+elec rules
+elect rules
+electrical rules
 electrician
-element written prefix
-else
+electron rules
+element rules prefix
+elizabeth rules
+else rules
 email
+embarrass rules
 employ
 employment
-enemy written
+encina rules
+enemy rules
 engine written
 england
+enicom rules
 enjoyable
 entrance
 envelope written
 environment written
 epoch written
+eskimo rules
+everest rules
 exactly
 example
 exhaust written
@@ -424,6 +489,7 @@ eyeball written native-accent
 eyeglasses native-accent
 eyesight native-accent
 fairly
+falling rules
 false
 farmhouse
 fasten
@@ -433,8 +499,9 @@ favorable written
 favorite written
 favour
 favourite written
-fax written
-fed
+fax rules
+fear rules
+fed rules
 feminine written
 ferryboat native-accent
 fibre
@@ -450,50 +517,54 @@ fireproof native-accent
 fireside
 five
 fixed written
-flag
+flag rules
 flattery written
-fled
+fled rules
 flies
-fling
+fling rules
 flood
+florida rules
 flower written
 flowerpot written native-accent
 flu
-flutter written
+flutter rules
 fly native-accent
 flying
-fog written
+fog rules
 folding
+following rules
 football written native-accent
 footprint written native-accent
-for
+for rules
+forbid rules
 fourteen native-accent
 fourteenth native-accent
 fourth
 framework
 fried
-frighten
-fringe
-frisbee
+frighten rules
+fringe rules
+frisbee rules
 frozen
 fry
-fulfil
-fulfill
+fulfil rules
+fulfill rules
 fulfillment
-fundamental
-funny
+fundamental rules
+funny rules
 future
 gable
-gale
+gale rules
 gallery written
 gallon
-game
+game rules
 gap written
-garden
-gate
+garden rules
+gardening rules
+gate rules
 gathering written
-gave
-gaze
+gave rules
+gaze rules
 gear
 geese
 george
@@ -501,86 +572,94 @@ get
 getting written
 ghost
 giant
+gif rules
 gift
 giggle
 gild
-ginger
+ginger rules
 girlfriend
 give
 giver
 giving
 global
-go
-goalkeeper native-accent
+go rules
+goalkeeper rules
 golden
+gondra rules
 good
-goose
+goose rules
 gorgeous
 govern native-accent
 gown
 gracious
-gram
-grammar
-grand
-grandma
+gram rules
+grammar rules
+gramme rules
+grand rules
+grandma rules
 grandmother native-accent
-grandpa
+grandpa rules
 grandson
 grapefruit native-accent
 grapevine native-accent
-graph
+graph rules
+grasshopper rules
 gravy
 greenhouse
 grey
 greyhound written
 grimm native-accent
 grocery written
+groundhog rules
 group
+guam rules
 guidebook native-accent
 guilt
 guilty
 guitar native-accent
 guitarist native-accent
 gutter
-gym
+gym rules
 gypsy
 hamburger native-accent
-handcuffs native-accent
+handbag rules
+handcuffs rules
 handsome
 happening
 happier written
-happily written
-happy written
-harden
-harpist
-harvard native-accent
+happily rules
+happy rules
+harden rules
+harpist rules
+harvard rules
 haste
 hastily written
 hasty
 have
-having
+having rules
 hawaiian
 hazy
-he
+he rules
 heard
 hearn
 heavily written
 heavy
-hello
-helmet written native-accent
-hey written
+hedgehog rules
+hello rules
+helmet rules
+hey rules
 hi
 hijack native-accent
-hilltop written native-accent
-hinder
-hinge
+hilltop rules
+hinder rules
+hinge rules
 hippopotamus written native-accent
 his
-historian
-hog written
+historian rules
+hog rules
 holder
 holy
-home
+home rules
 homer
 hometown native-accent
 honest written
@@ -590,11 +669,13 @@ honey
 honeycomb native-accent
 honor written
 honour written
-horizontal written
-horse
+horizontal rules
+horse rules
 horseback native-accent
 horseman
 horsepower written native-accent
+hose rules
+host rules
 hothouse written native-accent
 hour written
 hourglass written native-accent
@@ -603,20 +684,21 @@ housekeeper native-accent
 housewife native-accent
 housework native-accent
 houston
-hovercraft written native-accent
+hovercraft rules
 however
-hudson
-hum
+howl rules
+hudson rules
+hum rules
 human
-humble
-hump
+humble rules
+hump rules
 hunger
 hungrily written
-hurray native-accent
-hurricane written native-accent
+hurray rules
+hurricane rules
 hurried written
 hurriedly written
-hurry written
+hurry rules
 hydrogen written native-accent
 hygiene native-accent
 iceberg native-accent
@@ -625,89 +707,101 @@ icicle
 icy
 idea
 idol written
-imaginative written native-accent
+imaginative rules
 imagine written
-immigrate written native-accent
-immigration written
-imprint
+immigrate rules
+immigration rules
+imprint rules
 improve
 improvement
+inax rules
 incapable
 income
-increase
+incorrect rules
+increase rules
 incredible written
 indefinite written
 india
 indifference written
+indonesia rules
 industrial
 industrious
 infinitive
-influenza
+influenza rules
 inhabit written
 inhabitant
 inherit written
 inheritance written
-injury written
+injury rules
 injustice
 inland
 input native-accent
-inspect
+inspect rules
 inspector
 instinctive
 intelligence written
 intelligent written
 intent
 intercourse native-accent
-internal
-interval native-accent
+internal rules
+interval rules
 into
 invent
-inventor
-involve written
+inventor rules
+involve rules
 iris
 irony written
 is
 island
 isolate written native-accent
+israel rules
+israeli rules
+isthmus rules
+italian rules
 item written
 ivy
-janitor written
+janitor rules
 japan
-java
-jazz
+java rules
+jazz rules
 jealousy
-jelly
+jelly rules
 jesus
+jigsaw rules
 journal
 journalist native-accent
 journey
-june
+judge rules
+june rules
 justice
-keyboard native-accent
-keyhole native-accent
+kaleidoscope rules
+keyboard rules
+keyhole rules
 kidnap written native-accent
-kindergarten native-accent
-kindle
+kilogramme rules
+kindergarten rules
+kindle rules
 kiosk native-accent
 kiwi
 korea native-accent
 laborer written
-lala
-lan
+lala rules
+lan rules
 latest written
 laugh
 laughter
 lazy
-leader
-leadership
-leading
+lead rules
+leader rules
+leadership rules
+leading rules
 learn
 learned
 learner
 learning
 learnt
-led
-leg
+led rules
+leg rules
 legal
 leisure
 letter
@@ -720,15 +814,21 @@ lifeboat native-accent
 lifetime native-accent
 lighthouse
 likewise
+lilac rules
 limelight native-accent
+lindburg rules
+linux rules
 lipstick written native-accent
 liquor
 listener
 little
-liver
-liverpool native-accent
-living
+liver rules
+liverpool rules
+living rules
 local
+loch rules
+lollipop rules
+lollypop rules
 londoner written
 loosen
 lose
@@ -738,52 +838,65 @@ love
 lovely
 lover
 loving
-low written
+low rules
 lullaby
 lying
-lyric
-mac
+lyric rules
+mac rules
 madame
-madrid
+madrid rules
 magician
-maiden
-maintain
+magnet rules
+maiden rules
+mailbag rules
+mailbox rules
+maintain rules
 malice
-mamma
+mamma rules
+mammy rules
+mania rules
 mansion
 many
-march
+maori rules
+march rules
 marine written
+marionette rules
 mary
-mascot written native-accent
+mascot rules
 masterpiece native-accent
+matchbox rules
 matter
-may
+may rules
 mcafee
-me
+me rules
 meadow written
 meant
 measure
+media rules
 membership native-accent
 menu
-metropolis written native-accent
+metropolis rules
 metropolitan written
 michigan
 microphone written native-accent
+midi rules
 midnight written native-accent
 migrate native-accent
 mild native-accent
 minority written
-misprint native-accent
+misprint rules
+mississippi rules
 mistaken
-mole
+mohammed rules
+mole rules
 moment
 mommy
-monitor written
+monitor rules
 monopoly written
+montana rules
 month
 monthly
-moose
+moose rules
 mosquito written
 most
 mostly
@@ -791,31 +904,34 @@ motel native-accent
 mother
 motive
 motorcar native-accent
+motto rules
 mourn
-mouse
+mouse rules
 move
 movement
 movie
 moving
-much
-mud
-muddy
-muffler
+much rules
+mud rules
+muddy rules
+muffler rules
 multiply written
-mummy
+mummy rules
 murderer written
 museum
 mutter
 mutton
-myth
+mystery rules
+myth rules
 native
 nature
 naval
 navel written
 navy
 nearby
-nebraska written
+nebraska rules
 necktie
+neglect rules
 neighbor written
 neighboring written
 neighbour written
@@ -824,110 +940,141 @@ nephew
 netscape written native-accent
 nevertheless
 next
-nickname written native-accent
-nightingale native-accent
+nickname rules
+nightingale rules
 nineteen native-accent
 nineteenth native-accent
 ninety
 ninth
-no
+nitrogen rules
+no rules
 nobel native-accent
 noble
 nobody written
 none
 nonsense
-norman
+norman rules
 northwestern
 notable
 notebook native-accent
 notice
 notify written
 notorious
+november rules
 now
-nurse
+nurse rules
 nursery written
-nut
-oatmeal native-accent
+nut rules
+nymph rules
+oatmeal rules
+oblong rules
 observe written
 observer written
 occasion written
 occur written
 ocean
 odd written
+odor rules
 of written
 offense written
-offensive written
+offensive rules
 office
-officer
+officer rules
 okay native-accent
+oklahoma rules
+old rules
+olympus rules
 once
 one
 oneself
+onion rules
 onto written
 opponent written
 oppose written
 opposition written
 oppress written
-oregon written
+oregon rules
 orient native-accent
-oriental
+oriental rules
+original rules
+orion rules
+ostrich rules
 othello written native-accent
 other
 otherwise native-accent
 outbreak native-accent
 outcome
-outer
+outer rules
 oval
+oxford rules
 oyster
-palette written
+pagoda rules
+paintbrush rules
+palette rules
 pansy
-panther
+panther rules
+paradise rules
 parttime native-accent
 password native-accent
 patience
 patient
+patriot rules
 patrol
 patrolman
 pattern native-accent
 peanut
 pearl
-pen
+pedestrian rules
+pen rules
+penmanship rules
 pension
 pentium
 people
 peppermint native-accent
 percent
-perform
+perform rules
 performance
 perhaps written
-permit
-perplex written
+permit rules
+perplex rules
 petty
 pharmacist
 phenomenon written
 philosopher written
 philosophy written
-photographer written native-accent
-photography written native-accent
+photographer rules
+photography rules
 physical
-pig
+pig rules
 piggyback native-accent
+pillarbox rules
 pilot written native-accent
-pincers
+pincers rules
+pitapat rules
 pitfall written native-accent
 pixie
+pizza rules
 plastic native-accent
 platform written native-accent
 pleasure
 pliers
 pluto written
+poem rules
+poet rules
+poetic rules
+poetly rules
+poisoning rules
 poland
 polar
 politician written
+polka rules
 poll
 popcorn written native-accent
 popeye written
 possess written
+postbag rules
+postbox rules
+potomac rules
 powder
 power written
 powerless written
@@ -936,80 +1083,96 @@ practise
 precise
 prefer
 prejudice
+premier rules
 presence
 prettier
 pretty
 prevent
-prey written
+prey rules
 prisoner
 privacy
 pro written native-accent
 product written
 profitable written
-project written native-accent
+programme rules
+project rules
 promise written
-promising written
-proper written
+promising rules
+proper rules
 properly written
-prospect written native-accent
+prospect rules
+protect rules
+protest rules
 prove
-proverb written native-accent
+proverb rules
 prune
 psychology written
-puddle
-puff
+puddle rules
+puff rules
 pull
 pumpkin
+punish rules
 purpose
 purposely
-purse
-puzzle
+purse rules
+puzzle rules
+pyramid rules
 queue
 quicken written
 racial
-railroad native-accent
-raincoat native-accent
-rainstorm native-accent
+railroad rules
+raincoat rules
+rainstorm rules
 rally
 raspberry
-reader
+raven rules
+reader rules
 readily written
 ready
 realize native-accent
+rebellion rules
+receptionist rules
 recess
 reckless written
 recognise written native-accent
-recognize written native-accent
+recognize rules
+record rules
+recorder rules
 recover
 recreation
-rectangle native-accent
-red
+rectangle rules
+red rules
 region
 regular written
 regularly written
-regulate written native-accent
-regulation written
+regulate rules
+regulation rules
 rehearsal
 relative
 relatively
 rely
 remedy written
-render
-rent
-repetition written
+render rules
+rent rules
+repetition rules
+report rules
+reporter rules
 rescue
 resemblance
 residence
 resident
 resign
-rest
+respond rules
+response rules
+rest rules
 restless written
 result
 reverse
 revival
+revolt rules
 rhythmic native-accent
-rich
-rinse
+rich rules
+rinse rules
 risen
 rising
 rival
@@ -1018,7 +1181,7 @@ rogue
 roland
 roll
 roller
-root
+root rules
 rosy
 rotary written
 rotate native-accent
@@ -1027,29 +1190,40 @@ ruin
 rule
 rumor
 rumour
+russia rules
+russian rules
 safety
 said
-sailboat native-accent
+sailboat rules
 salaried written
 salt
 salty
+sandbox rules
+sandglass rules
+sandpit rules
+sandwich rules
 satisfy
+saturday rules
+sawdust rules
 says
-scald written
+scald rules
 scandal written
+scandinavia rules
 scatter written
 scholarship native-accent
 schooling
-scooter
+scooter rules
 scotland written native-accent
 search
 searchlight native-accent
 seattle
-secondhand written native-accent
+secondhand rules
+sega rules
+select rules
 semester written
-sense
-sentimental written
-september
+sense rules
+sentimental rules
+september rules
 series native-accent
 serious
 seriously
@@ -1059,24 +1233,25 @@ sewing
 sewn
 shaken
 shall
-shampoo native-accent
-shed
+shampoo rules
+shed rules
 shiny
-shiver
+shiver rules
 shoe
 shoelace native-accent
 shoemaker native-accent
 shoestring
-shoot
+shoot rules
 shopkeeper written native-accent
-shortcut native-accent
+shortage rules
+shortcut rules
 shower written
-shrug
-shut
-shutter written
+shrug rules
+shut rules
+shutter rules
 shuttle
 shy
-signal
+signal rules
 signature
 significance
 significant
@@ -1084,6 +1259,7 @@ silence
 silent
 silently written
 silo written
+singapore rules
 siren
 site
 skateboard native-accent
@@ -1092,21 +1268,22 @@ skiing
 sky
 skylark native-accent
 skyline native-accent
-sled
+sled rules
 sleigh written
-smog written
+smog rules
 smooth
 smoothly
 snapshot written native-accent
 social
+socrates rules
 soda
-softbank native-accent
+softbank rules
 soho
 solar
 someday
 somehow
 someone
-somersault written native-accent
+somersault rules
 sometime
 sometimes
 son
@@ -1114,70 +1291,78 @@ soup
 sour written
 source
 southwestern
-soybean native-accent
+soybean rules
 specialist native-accent
 specialize native-accent
 species
-speech
+speech rules
 spoken
 spotlight written native-accent
-spring
+spring rules
 spy
 stable
+stadium rules
 stagecoach native-accent
-stammer
+stammer rules
+starfish rules
 steamship native-accent
 stepladder written native-accent
+stickpin rules
 stomach written
 stony
 stood
 strawberry native-accent
-streetcar native-accent
-string
+streetcar rules
+string rules
 stroller
 stubborn
 studied
 studies
-study
+study rules
 substance
-such
+success rules
+such rules
 suffering written
 sufficient
+suffix rules
 sugar
 sugarcane native-accent
 suggest
 suggestion
-summary written
-summer
+summary rules
+summer rules
 summit native-accent
-sun
-sunday
+sun rules
+sunday rules
 sunflower written native-accent
-sunny
+sunny rules
 sunrise native-accent
 super
 superman native-accent
 superstar
 superstition
-surfboard native-accent
-survey written native-accent
-suspect native-accent
+surfboard rules
+survey rules
+suspect rules
 suspension
 suspicion
-swan
+swan rules
 sybase native-accent
 sympathetic native-accent
 synonym written native-accent
 taken
+tanzania rules
 target written
 taste
 tasty
-teapot written native-accent
-teaspoon native-accent
+teakettle rules
+teapot rules
+tearoom rules
+teaspoon rules
 telegram written
 telegraph written
-ten
-tense
+ten rules
+tense rules
 thai
 thailand
 than
@@ -1185,6 +1370,7 @@ thanksgiving
 that
 the
 their
+theory rules
 there
 thermos written
 they written
@@ -1196,16 +1382,18 @@ threw
 thrill native-accent
 through
 thumb
-thunderstorm native-accent
+thunderstorm rules
 thursday
-tighten
+tighten rules
 tipo written
 to
 token
+tongue rules
 tonight
-tooth
+tooth rules
+toothbrush rules
 toothpaste native-accent
-top written
+top rules
 tortoise
 total
 touch
@@ -1213,13 +1401,15 @@ touchdown written native-accent
 tower written
 town
 trademark native-accent
-tragedy written
+tragedy rules
 transistor native-accent
+traveling rules
+travelling rules
 treasure
 triangle native-accent
 tried
 tries
-trivial
+trivial rules
 trousers
 troy native-accent
 true
@@ -1230,17 +1420,18 @@ tummy
 twilight native-accent
 tying
 typhoon
-typical
+typical rules
 typist
 unanimous written
 uncover
 understood
 undone
 undress
-unhappy written
+unfold rules
+unhappy rules
 unimportant
 unless
-unlike
+unlike rules
 unlikely
 untie
 unusual
@@ -1250,15 +1441,18 @@ usual
 utter
 vacuum native-accent
 value
-van
+van rules
 vegetable
 vehicle
-vein written
+vein rules
 venice
+vesa rules
 vibrate native-accent
 victoria
+videocassette rules
 vienna
 view
+virginia rules
 visit
 visiting
 visitor
@@ -1266,22 +1460,29 @@ vital
 vocal
 vomit written native-accent
 vowel written
-we
+war rules
+wardrobe rules
+warp rules
+warship rules
+we rules
 weapon
 weasel written
 welcome
 western
 westminster
-westward native-accent
+westward rules
 whole
 wholly
+widen rules
 wildcat written native-accent
-window written
-windows written
-windy
+wind rules
+window rules
+windows rules
+windy rules
 wired
 wisdom
 with
+wizzard rules
 won
 wonder
 workshop written native-accent
@@ -1290,7 +1491,8 @@ worry written
 worse
 wrestler
 wrestling
-yak
+yak rules
 yew
 yodel written
 young
+zamenhof rules

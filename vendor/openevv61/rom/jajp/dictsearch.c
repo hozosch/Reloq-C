@@ -1,7 +1,8 @@
 /* Japanese candidate search. The active Japanese lexical path is
  * japanese_word_candidates. The previous normal, kana, single-kanji and
  * single-kanji kana dictionaries and their access paths have been removed.
- * Latin input uses CMUdict loans, remaining English records and the supplement. */
+ * Latin input uses spelling rules, CMUdict loans, remaining English records
+ * and the supplement. */
 #include <string.h>
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
@@ -518,7 +519,7 @@ int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
 
 /* The built-in supplement is independent of the user's editable dictionary.
  * Match full-width Latin prefixes in source order. The 44 retained records
- * precede the shared CMUdict prefix in the original lookup order. */
+ * precede the shared loan prefix in the original lookup order. */
 static int16_t jp_latin_candidates(void *d, int16_t slot, int16_t at)
 {
     const uint8_t *in = DS_INPUT(d);

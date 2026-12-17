@@ -5,11 +5,15 @@
 #include <stdint.h>
 #include <string.h>
 #include "dictsearch.h"
-#include "reloq_japanese_romaji.h"
+#include "reloq_japanese_loan_rules.h"
 
 enum { JP_LOAN_NATIVE_ACCENT = -1 };
+enum { JP_LOAN_FROM_LETTERS = -1 };
 struct jp_loan {
-    char word[13];
+    char word[14];
+    int16_t reading;
+};
+struct jp_loan_reading {
     char sounds[16];
     int8_t stress;
 };
@@ -20,7 +24,7 @@ extern const uint16_t jajp_legacy_offsets[];
 extern const int32_t jajp_legacy_count;
 
 /* Header, full-width spelling, up to 26 romanized units and attributes. */
-enum { JP_LOAN_BYTES = UH_TEXT + 2 * 12 + 26 + 3 };
+enum { JP_LOAN_BYTES = UH_TEXT + 2 * (sizeof jp_loans[0].word - 1) + 26 + 3 };
 
 static inline const struct jp_loan *jp_find_loan(const uint8_t *key, int chars)
 {
@@ -50,16 +54,14 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
 {
     uint8_t *reading = record + UH_TEXT + 2*chars;
     int16_t n, accent;
-    if (jp_roman_reading((const uint8_t *)loan->sounds, loan->stress, reading, &n, &accent)
-        || n < 1 || n > 9) return 0;
-    if (loan->stress == JP_LOAN_NATIVE_ACCENT) {
-        /* Third mora from the end. Move to the preceding syllable head
-         * when that position is a length mark, closure or nasal. */
-        int pos = n > 3 ? n - 3 : 0;
-        while (pos && (reading[pos] / 8 == JP_LONG ||
-                       reading[pos] == 0xfd || reading[pos] == 0xfe))
-            --pos;
-        accent = (int16_t)(pos + 1);
+    if (loan->reading == JP_LOAN_FROM_LETTERS) {
+        if (!jp_loan_from_letters(loan->word, chars, reading, &n, &accent)) return 0;
+    } else {
+        const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
+        if (jp_roman_reading((const uint8_t *)source->sounds, source->stress,
+                             reading, &n, &accent) || n < 1 || n > 9) return 0;
+        if (source->stress == JP_LOAN_NATIVE_ACCENT)
+            accent = (int16_t)jp_loan_accent(reading, n);
     }
     record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
     record[UH_CHARS] = (uint8_t)chars;

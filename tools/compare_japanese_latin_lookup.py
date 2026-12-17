@@ -49,7 +49,9 @@ CONTEXT_WORDS = (
     'classless childish musicianly sciencefiction '
     'apple Apple keyboard keyboardInput bookshelf database microphone '
     'window Ｗｉｎｄｏｗｓ Ｈｅｌｌｏ helloWorld '
-    'element Element elements elementary elementName Ｅｌｅｍｅｎｔ'
+    'element Element elements elementary elementName Ｅｌｅｍｅｎｔ '
+    'reader accommodation videocassette photographer regulation acceptance '
+    'surfboard traveling capacity cutting happiness alphaBeta readers earthbound'
 ).split()
 
 

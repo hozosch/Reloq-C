@@ -1,4 +1,4 @@
-"""Verify every English dictionary candidate and the CMUdict/legacy split."""
+"""Verify every English dictionary candidate and the rule, CMUdict and legacy paths."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -21,10 +21,12 @@ def corpus(reference, cmudict):
     for row in english_records(reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'):
         records[row[4:4+2*row[1]]].append(row)
     assert len(records) == 3243 and sum(map(len, records.values())) == 3254
-    keys = {fullwidth(k.encode('ascii')) for k in check_loans(cmudict)}
-    assert len(keys) == 1294 and keys <= records.keys()
-    required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'bookshelf', b'element')
-    assert all(fullwidth(k) in keys for k in required)
+    entries = check_loans(cmudict)
+    keys = {fullwidth(k.encode('ascii')) for k in entries}
+    rules = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'rules' in flags}
+    assert len(rules) == 533 and len(keys - rules) == 962 and keys <= records.keys()
+    required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
+    assert all(fullwidth(k) in rules for k in required)
     assert all(len(records[k]) == 1 for k in keys)
     # Include misses, longer prefixes, unnormalized capitals, and both
     # sides of the length guard. Only the exact folded key may match.
@@ -33,14 +35,14 @@ def corpus(reference, cmudict):
     probes.update(k + fullwidth(b'x') for k in records)
     probes.update(bytes(c-0x21 if i % 2 else c for i, c in enumerate(k)) for k in keys)
     probes.update((b'', fullwidth(b'a'*18)))
-    return records, keys, sorted(probes)
+    return records, keys, rules, sorted(probes)
 
 
 def check(reference, cmudict, library=None, binary=None):
-    records, keys, probes = corpus(reference, cmudict)
+    records, keys, rules, probes = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1960 and blob == b''.join(residual)
+    assert len(residual) == 1759 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -78,11 +80,12 @@ def check(reference, cmudict, library=None, binary=None):
         expected_prefix = b'P' + records[prefix][0].hex().encode() if key.startswith(prefix) else b''
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))
-        source = b'C' if key in keys else b'L' if key in records else b'-'
+        source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'
         expected = b''.join(records.get(key, ()))
         if actual[:1] != source or bytes.fromhex(actual[1:].decode('ascii')) != expected:
             raise AssertionError((key, source, expected.hex(), actual))
-    print(f'{len(keys)} CMUdict readings, {len(residual)} retained records, '
+    print(f'{len(rules)} rule readings, {len(keys-rules)} CMUdict readings, '
+          f'{len(residual)} retained records, '
           f'{len(probes)-len(records)} negative keys, all candidate fields matched')
 
 

@@ -10,11 +10,12 @@ import hashlib
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tempfile
 import unicodedata
 
 from audit_issue81_payloads import arrays
-from japanese_loan_trial import candidates, pronunciations
+from japanese_loan_trial import KEYS, candidates, pronunciations, selection
 from measure_japanese_english import GROUPS, JP, probe
 
 
@@ -78,6 +79,23 @@ def from_end(result):
     return b' '.join((status, length, str(index+1).encode('ascii'), encoded))
 
 
+def score_rules(folder, keys, records):
+    """Measure the new reader on all spellings before applying the selection."""
+    exe = folder / 'loan-rules'
+    source = Path(__file__).with_name('japanese_loan_rules_probe.c')
+    subprocess.run(['cc', '-std=c11', '-O2', '-I'+str(JP), source, '-o', exe], check=True)
+    data = ('\n'.join(keys) + '\n').encode('ascii')
+    results = subprocess.run([exe], input=data, stdout=subprocess.PIPE,
+                             check=True).stdout.splitlines()
+    score('Loan spelling rules alone', keys, results, records)
+    exact = {k for k, row in zip(keys, results)
+             if classify(row, records[k]) == 'morae and accent match'}
+    active = {k for k, options in selection(KEYS).items() if 'rules' in options}
+    if not active <= exact:
+        raise ValueError('Selected spelling no longer matches release')
+    print(f'{len(active)} active rule spellings, {len(exact-active)} other matches')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-source', type=Path, required=True)
@@ -93,6 +111,7 @@ def main():
     words = [k.encode('ascii') for k in keys]
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
+        score_rules(folder, keys, records)
         for file in ('dictsearch.c', 'reloq_japanese_english.h'):
             shutil.copyfile(JP / file, folder / file)
         for label, disabled in [('current', ()), ('without retained exceptions', GROUPS)]:

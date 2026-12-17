@@ -1,4 +1,4 @@
-"""Generate Japanese loanword readings from pinned CMUdict pronunciations.
+"""Generate the Japanese loan index and remaining CMUdict pronunciations.
 
 The converter does not read the release lexicon or English exception list.
 The choice of keys and adaptation rules depends on release compatibility.
@@ -198,7 +198,9 @@ def selection(path):
         if not fields:
             continue
         key, *options = fields
-        allowed = ['written', 'native-accent', 'prefix']
+        if not re.fullmatch('[a-z]{2,13}', key):
+            raise ValueError(f'Unsupported loan spelling: {key}')
+        allowed = ['rules', 'prefix'] if 'rules' in options else ['written', 'native-accent', 'prefix']
         if key in entries or options != [flag for flag in allowed if flag in options]:
             raise ValueError(f'Invalid or repeated loan selection: {line}')
         entries[key] = options
@@ -208,19 +210,28 @@ def selection(path):
 
 
 def render_loans(lexicon, entries):
-    """Produce readings using the selected CMUdict adaptation rules."""
+    """Keep pronunciation data only for keys that still need CMUdict."""
+    if len(entries) > 32767:
+        raise ValueError('Loan index exceeds int16_t')
     lines = [
-        '/* Generated with tools/japanese_loan_trial.py from CMUdict. See NOTICE.',
+        '/* Generated with tools/japanese_loan_trial.py. See NOTICE for CMUdict.',
         ' * Compatibility choices in tools/japanese_loan_keys.txt (issue 81).',
-        ' * ASCII key, romanized sounds and stress offset or Japanese accent rule. */',
+        ' * Rule entries carry only their spelling and a shared dispatch marker. */',
         'static const struct jp_loan jp_loans[] = {',
     ]
+    readings = []
     for key, options in entries.items():
+        if 'rules' in options:
+            lines.append(f'    {{"{key}", JP_LOAN_FROM_LETTERS}},')
+            continue
         sounds, stress = adapt(lexicon[key], key, written='written' in options)
-        if len(key) > 12 or len(sounds) > 15 or not 0 <= stress < len(sounds)-1:
+        if len(sounds) > 15 or not 0 <= stress < len(sounds)-1:
             raise ValueError(f'Unsupported loan dimensions for {key}')
         accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
-        lines.append(f'    {{"{key}", "{sounds}", {accent}}},')
+        lines.append(f'    {{"{key}", {len(readings)}}},')
+        readings.append(f'    {{"{sounds}", {accent}}},')
+    lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
+    lines.extend(readings or ['    {"", 0},'])
     prefixes = [i for i, flags in enumerate(entries.values()) if 'prefix' in flags]
     # Prefix search returns a single candidate. A nested prefix would lose
     # an alternative and requires a different API.
@@ -238,7 +249,7 @@ def check_loans(cmudict):
     entries = selection(KEYS)
     if path.read_text(encoding='ascii') != render_loans(pronunciations(cmudict), entries):
         raise ValueError('Loan table differs from CMUdict generation')
-    return list(entries)
+    return entries
 
 
 if __name__ == '__main__':
@@ -250,7 +261,7 @@ if __name__ == '__main__':
     group.add_argument('--keys', type=Path, help='sorted keys and optional adaptation rules')
     args = parser.parse_args()
     if args.check:
-        print(f'{len(check_loans(args.cmudict))} CMUdict readings verified')
+        print(f'{len(check_loans(args.cmudict))} loan selections verified')
     else:
         words = selection(args.keys)
         print(render_loans(pronunciations(args.cmudict), words), end='')

@@ -471,13 +471,13 @@ it preserves the long final o but puts the accent on mora two instead
 of one. Window and Windows produce the approved long o and second-mora
 accent. These intentionally differ from the raw dictionary.
 
-## Active English word lookup
+## First two CMUdict migrations
 
 The [first migration](https://github.com/hozosch/Reloq-C/actions/runs/49942661963)
 moved 845 single-reading words, including he and hello, to CMUdict.
-The second adds 449 for a total of 1,294 out of 3,254 records. The
-[remaining 1,960 records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c)
-occupy 52,468 bytes before the offset index. This includes every alternative
+The [second](https://github.com/hozosch/Reloq-C/actions/runs/49949032385)
+added 449 for a total of 1,294 out of 3,254 records. At this stage the
+remaining 1,960 records occupied 52,468 bytes before the offset index. This includes every alternative
 of all eleven ambiguous spellings. The supplement contained another copy of
 the record for element. Exact-word and case-sensitive prefix lookup now
 share one generated reading. The 44 remaining supplement records precede
@@ -507,6 +507,44 @@ interface for annotation compatibility. The existing normal-text path
 keeps the approved long o and the accent on the second mora. No changes
 were made to the user dictionary, word boundaries or phrase planner.
 
+## Spelling rules for Japanese loans
+
+The [loan reader](../vendor/openevv61/rom/jajp/reloq_japanese_loan_rules.h)
+computes a reading directly from lowercase letters. It uses spelling
+groups, silent final e, vowel length, consonant closures, supporting vowels
+and productive endings. Stress accounts for the first vowel, weak prefixes,
+suffixes and the mora count. Voiced plurals keep the accent of the stem.
+The reader uses the shared mora encoder without consulting either lexicon
+or the 76 remaining English contexts.
+
+| Input to the candidate search | Records | Stored pronunciation |
+| --- | ---: | --- |
+| Spelling rules | 533 | None |
+| CMUdict | 962 | Adapted sounds and stress policy |
+| Retained English records | 1,759 | Original candidates including alternatives |
+
+Of the 533 rule keys, 332 previously used CMUdict and 201 used the
+[original records](../vendor/openevv61/rom/jajp/rom_dict_jajp.c).
+The remaining English records occupy 47,306 bytes before the offset index.
+The rule keys include he, hello, keyboard, apple, reader, window and windows.
+Element shares the same rule between exact and prefix lookup.
+
+The compatibility index still selects the words eligible for these rules.
+This preserves the established general reader for unseen words. The index
+was selected against 2.4.2 and remains in scope for provenance review.
+There is no claim of independent origin for the selection or of accuracy
+on unseen text.
+
+The [standalone probe](../tools/japanese_loan_rules_probe.c) links neither
+dictionary. The audit command above checks all 3,193 alphabetic spellings
+of length 2–17 before word selection or the OW adjustment. The original
+general reader matches both morae and accent on 43. The new loan reader
+matches both on 535, matches only the morae on 313, differs in morae on
+2,332 and declines 13. Two matches stay in the original data. Fizz carries
+different grammar attributes and Sony has multiple records. The two
+readers are tested separately on a dictionary sample. These rates are
+not estimates for running text.
+
 To reproduce the table and compare all ordered candidates, run
 
 ```sh
@@ -515,7 +553,7 @@ cmp generated.inc vendor/openevv61/rom/jajp/reloq_japanese_loans.inc
 python3 tests/test_japanese_loan_lookup.py --reference release-source --cmudict cmudict.dict --library build/candidate/libreloq_eci.so
 ```
 
-The test checks all 3,243 spellings and 118,947 misses. It verifies
+The test checks all 3,243 spellings and 119,148 misses. It verifies
 the entire candidate, including reading, accent and grammatical attributes.
 It also checks which lookup supplied each result. The binary check verifies
 that the selected original records are absent and the retained block is
@@ -531,7 +569,7 @@ separate verification even when Linux results are clear.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,960 English records and 44 original
+2. Replace the remaining 1,759 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently
