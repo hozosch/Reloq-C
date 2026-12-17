@@ -1,14 +1,13 @@
 // Swift wrapper around the ReLoq C ECI core.
 //
 // A ReLoqEngine is not thread-safe: create and use it on one serial queue.
-// Only `cancel()` may be called from any thread.
+// Cancellation and requestGeneration are safe across queues.
 //
 // ReLoq C
 // Copyright (C) 2026 Karl Eick and ReLoq C contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
-import os
 
 /// ECI message, return and parameter numbers from include/reloq_eci.h.
 private enum ECI {
@@ -59,7 +58,9 @@ final class ReLoqEngine {
     let sampleRate: ReLoqSampleRate
     private var handles: [Int32: UnsafeMutableRawPointer] = [:]
     private let buffer: UnsafeMutablePointer<Int16>
-    private let cancelled = OSAllocatedUnfairLock(initialState: false)
+    private let stateLock = NSLock()
+    private var generation: UInt64 = 0
+    private var activeGeneration: UInt64 = 0
     private var output: ((UnsafeBufferPointer<Int16>) -> Void)?
 
     init(sampleRate: ReLoqSampleRate) {
@@ -76,18 +77,30 @@ final class ReLoqEngine {
     }
 
     /// Stops the current `speak` call at its next audio buffer.
-    func cancel() {
-        cancelled.withLock { $0 = true }
+    @discardableResult
+    func cancel() -> UInt64 {
+        stateLock.withLock {
+            generation &+= 1
+            return generation
+        }
     }
 
-    var isCancelled: Bool { cancelled.withLock { $0 } }
+    var requestGeneration: UInt64 { stateLock.withLock { generation } }
+    var isCancelled: Bool { stateLock.withLock { activeGeneration != generation } }
 
     /// Synthesizes `pieces` and passes 16-bit mono PCM to `output` as it is
     /// produced. Returns false if the engine failed or the call was cancelled.
     @discardableResult
     func speak(_ pieces: [ReLoqSpeechPiece], language: ReLoqLanguage, preset: ReLoqPreset,
-               settings: ReLoqSettings, output: @escaping (UnsafeBufferPointer<Int16>) -> Void) -> Bool {
-        cancelled.withLock { $0 = false }
+               settings: ReLoqSettings, request: UInt64? = nil,
+               output: @escaping (UnsafeBufferPointer<Int16>) -> Void) -> Bool {
+        // A request can be cancelled while it is still waiting on the
+        // serial queue. Starting that request must never clear a later cancel.
+        let current = stateLock.withLock {
+            activeGeneration = request ?? generation
+            return activeGeneration == generation
+        }
+        guard current else { return false }
         guard let handle = handle(for: language) else { return false }
         configure(handle, language: language, settings: settings)
         var limiter = settings.volumeGainDb > 0

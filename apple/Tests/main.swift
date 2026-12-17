@@ -128,10 +128,18 @@ let completed = engine.speak([.text(long, characters: false, prosody: ReLoqProso
     engine.cancel()
 }
 check(!completed && cancelled <= ReLoqEngine.bufferSamples, "cancel stops synthesis (\(cancelled) samples)")
+// A second interruption arrived before the earlier request got CPU time.
+let stale = engine.cancel()
+let latest = engine.cancel()
+var discarded = 0
+let staleResult = engine.speak(pieces, language: ReLoqCatalog.languages[0],
+                               preset: ReLoqCatalog.presets[0], settings: ReLoqSettings(),
+                               request: stale) { discarded += $0.count }
+check(!staleResult && discarded == 0, "queued cancellation produced audio")
 var after = 0
 check(engine.speak([.text("Again.", characters: false, prosody: ReLoqProsody())],
                    language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
-                   settings: ReLoqSettings()) { after += $0.count } && after > 0,
+                   settings: ReLoqSettings(), request: latest) { after += $0.count } && after > 0,
       "speech after cancel")
 
 if failures == 0 {

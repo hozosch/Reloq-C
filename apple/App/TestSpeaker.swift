@@ -54,10 +54,11 @@ final class TestSpeaker: ObservableObject {
         let token = request
         speaking = true
         failed = false
+        let generation = engine.requestGeneration
         let player = self.player
         queue.async { [weak self] in
             let pieces: [ReLoqSpeechPiece] = [.text(text, characters: false, prosody: ReLoqProsody())]
-            let ok = engine.speak(pieces, language: language, preset: preset, settings: settings) { pcm in
+            let ok = engine.speak(pieces, language: language, preset: preset, settings: settings, request: generation) { pcm in
                 guard let buffer = AVAudioPCMBuffer(pcmFormat: format,
                                                     frameCapacity: AVAudioFrameCount(pcm.count)),
                       let channel = buffer.floatChannelData?[0] else { return }
@@ -67,6 +68,7 @@ final class TestSpeaker: ObservableObject {
                 buffer.frameLength = AVAudioFrameCount(pcm.count)
                 player.scheduleBuffer(buffer)
             }
+            guard generation == engine.requestGeneration else { return }
             let cancelled = engine.isCancelled
             // A final silent frame reports when playback has drained.
             if let marker = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1) {

@@ -6,6 +6,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 /// Multipliers relative to the voice's configured values; 1 is unchanged.
 struct ReLoqProsody: Equatable {

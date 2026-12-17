@@ -17,11 +17,29 @@ on:
       - '.github/workflows/apple-app.yml'
 permissions:
   contents: read
-concurrency:
-  group: apple-app-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
+  shared-engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the portable Swift wrapper and cancellation with the native core
+        run: |
+          swiftc --version
+          make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > "$RUNNER_TEMP/core.log" 2>&1 || {
+            tail -n 60 "$RUNNER_TEMP/core.log"
+            exit 1
+          }
+          swiftc -swift-version 5 -import-objc-header apple/Shared/ReLoq-Bridging-Header.h \
+            -Xcc -Iinclude apple/Shared/*.swift apple/Tests/main.swift \
+            -Leci -lreloq_eci -o "$RUNNER_TEMP/engine-smoke"
+          LD_LIBRARY_PATH="$PWD/eci" "$RUNNER_TEMP/engine-smoke"
   apple-app:
+    concurrency:
+      group: apple-app-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: macos-latest
     timeout-minutes: 60
     steps:

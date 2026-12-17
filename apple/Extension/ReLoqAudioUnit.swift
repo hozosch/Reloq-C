@@ -178,17 +178,18 @@ public final class ReLoqAudioUnit: AVSpeechSynthesisProviderAudioUnit {
     }
 
     public override func synthesizeSpeechRequest(_ speechRequest: AVSpeechSynthesisProviderRequest) {
-        engine.cancel()
+        let request = engine.cancel()
         let token = stream.begin()
         let ssml = speechRequest.ssmlRepresentation
         let voiceIdentifier = speechRequest.voice.identifier
         let engine = self.engine
         let stream = self.stream
         queue.async {
+            guard request == engine.requestGeneration else { return }
             let pieces = ReLoqSSMLReader.pieces(from: ssml)
             let (language, preset) = ReLoqCatalog.resolve(voiceIdentifier: voiceIdentifier)
             engine.speak(pieces, language: language, preset: preset,
-                         settings: ReLoqSettings.load()) { pcm in
+                         settings: ReLoqSettings.load(), request: request) { pcm in
                 stream.append(pcm, token: token)
             }
             stream.finish(token: token)
