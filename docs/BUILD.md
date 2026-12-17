@@ -53,7 +53,7 @@ Der GitHub-Release-Workflow ruft für jeden Build den aktuellen Stand des Gemein
 
 Die Versionshinweise beschreiben jeweils die Änderungen seit der unmittelbar vorhergehenden Veröffentlichung. Unveränderte bekannte Einschränkungen und Umstiegshinweise können separat genannt werden.
 
-Der aktuelle Paketstand ist 2.4.1. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/2.4.1.md). Die Paketversion steht im Add-on-Manager; bei Release-Builds nennt `doc/source.json` außerdem den Quellstand. Der von der ECI-Schnittstelle gemeldete Versionswert muss nicht der Paketversion entsprechen.
+Der aktuelle Paketstand ist 2.5.0. Änderungen und bekannte Grenzen stehen in [den Versionshinweisen](releases/2.5.0.md). Die Paketversion steht im Add-on-Manager; bei Release-Builds nennt `doc/source.json` außerdem den Quellstand. Der von der ECI-Schnittstelle gemeldete Versionswert muss nicht der Paketversion entsprechen.
 
 ## Linux: Speech-Dispatcher-Modul und Linda-Add-on
 

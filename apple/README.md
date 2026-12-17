@@ -15,6 +15,14 @@ All 16 language variants are offered, each with the eight presets Reed,
 Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa. They're named, for
 example, **ReLoq Reed (American English)**.
 
+## Release packages
+
+For 2.5.0, use `reloq-c-macos-2.5.0.zip` on Mac or
+`reloq-c-ios-2.5.0-unsigned.ipa` on iPhone or iPad. The Mac app is
+ad-hoc signed and has not been notarized. The IPA requires signing.
+For shared settings and dictionaries, sign both targets with the
+same App Group as described under [Signing](#signing).
+
 ## Use it as a system voice
 
 1. Install and open the **ReLoq C** app once. Opening it registers the voices.
@@ -111,8 +119,8 @@ Copy `Local.xcconfig.example` to `Local.xcconfig` and set:
   the App Group `group.<prefix>` on iOS and `<TeamID>.<prefix>` on macOS.
   Xcode's automatic signing registers both.
 
-Then run `xcodegen generate` again. A free Apple ID is enough for personal
-installs on your own devices.
+Then run `xcodegen generate` again. Check that the signing profiles for
+both targets include the shared App Group.
 
 ## Continuous integration
 

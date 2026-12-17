@@ -1,5 +1,11 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.5.0
+
+Im amerikanischen und britischen Englisch fügt das schließende einfache Anführungszeichen nach einem Wort auf s keine zusätzliche Silbe mehr an. Die Besitzformen „Charles’ car“ und „Charles’s car“ bleiben erhalten. Im lateinamerikanischen Spanisch heißen V und W wieder „uve“ und „doble uve“.
+
+ReLoq C ist auch als Systemstimme für iPhone, iPad und Mac verfügbar. Unter „Pronunciation dictionaries“ lassen sich in der Apple-App Gemeinschaftswörterbücher auswählen und aktualisieren sowie eigene ECI-Wörterbücher importieren. Die App und ihre Spracherweiterung benötigen Zugriff auf dieselbe App-Gruppe.
+
 ## Version 2.4.1
 
 Abkürzungen werden stärker im Zusammenhang behandelt. Beispielsweise wird „TX“ in „TX card“ buchstabiert, während Namen von US-Bundesstaaten in Adressen wie „Boston, MA“ weiterhin ausgeschrieben werden. „approx. 4“ wird bei aktiviertem Abkürzungswörterbuch ausgeschrieben. Die Regeln greifen auch innerhalb von Anführungszeichen. Das unbetonte er am Ende von „Orchester“ klingt nun wie in „Fenster“.

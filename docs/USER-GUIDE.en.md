@@ -1,5 +1,11 @@
 # ReLoq C – user guide
 
+## Version 2.5.0
+
+In American and British English, closing single quotation marks after a word ending in s no longer add an extra syllable. Both “Charles’ car” and “Charles’s car” keep the possessive pronunciation. Latin American Spanish again reads V and W as “uve” and “doble uve”.
+
+ReLoq C is also available as a system voice on iPhone, iPad and Mac. In the Apple app, open Pronunciation dictionaries to choose and update shared dictionaries or import your own ECI files. The app and speech extension need access to the same App Group.
+
 ## Version 2.4.1
 
 Abbreviations are handled more according to their context. For example, “TX” is spelled in “TX card”, while state names are still expanded in addresses such as “Boston, MA”. “approx. 4” is expanded when the abbreviation dictionary is enabled. Quotation marks no longer prevent these rules from working. The German “Orchester” uses the same unstressed final er sound as “Fenster”.

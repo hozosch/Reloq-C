@@ -100,7 +100,7 @@ jobs:
           test -n "$RELEASE_ID"
           if [ ! -f /tmp/assets-already-verified ]; then
             shopt -s nullglob
-            packages=(release-packages/*.exe release-packages/*.nvda-addon release-packages/*.apk release-packages/*.tar.gz)
+            packages=(release-packages/*.exe release-packages/*.nvda-addon release-packages/*.apk release-packages/*.tar.gz release-packages/*.zip release-packages/*.ipa)
             gh release upload "v$RELEASE_VERSION" "${packages[@]}" --clobber
           fi
           gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > /tmp/release-assets.json

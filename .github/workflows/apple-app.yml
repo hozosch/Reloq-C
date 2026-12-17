@@ -1,8 +1,13 @@
 name: Build iOS and macOS apps
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      shared_dictionary_snapshot:
+        type: boolean
+        default: false
   push:
-    branches: ['main', 'claude/**', 'codex/apple-88-20261217', 'codex/release*']
+    branches: ['main', 'claude/**', 'codex/apple-88-20261217']
     paths:
       - 'apple/**'
       - 'data/community/**'
@@ -22,20 +27,6 @@ on:
 permissions:
   contents: read
 jobs:
-  check-swift:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Type-check the settings app and dictionary tests
-        run: |
-          xcrun swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-macos13.0 \
-            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
-            apple/Shared/*.swift apple/App/*.swift
-          xcrun swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-macos13.0 \
-            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
-            apple/Shared/*.swift apple/App/DictionaryStore.swift apple/Tests/DictionaryTests.swift
   shared-engine:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -64,16 +55,32 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Verify the language catalog and refresh the offline dictionaries
+      - name: Type-check the settings app and dictionary tests
+        run: |
+          xcrun swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-macos13.0 \
+            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
+            apple/Shared/*.swift apple/App/*.swift
+          xcrun swiftc -swift-version 5 -parse-as-library -typecheck -target arm64-apple-macos13.0 \
+            -import-objc-header apple/Shared/ReLoq-Bridging-Header.h -Xcc -Iinclude \
+            apple/Shared/*.swift apple/App/DictionaryStore.swift apple/Tests/DictionaryTests.swift
+      - name: Use the release dictionary snapshot
+        if: inputs.shared_dictionary_snapshot
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-snapshot
+          path: data/community
+      - name: Verify the language catalog and offline dictionaries
         env:
+          SHARED_SNAPSHOT: ${{ inputs.shared_dictionary_snapshot }}
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 -B tests/test_apple_catalog.py
           python3 -B - <<'PYTHON'
-          import sys
+          import os, sys
           sys.path.insert(0, 'addon')
           from build_synth import refresh_community_dictionaries, validate_snapshot
-          refresh_community_dictionaries()
+          if os.environ.get("SHARED_SNAPSHOT") != "true":
+              refresh_community_dictionaries()
           print("Community revision", validate_snapshot("data/community")["commit"])
           PYTHON
       - name: Install XcodeGen

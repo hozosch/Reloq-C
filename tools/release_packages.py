@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
@@ -57,6 +58,31 @@ def linux_names(version):
     return tuple(name for arch in linux_arches(version)
                  for name in (f'reloq-c-linux-{arch}-{version}.tar.gz',
                               f'reloq-c-synth-linux-{arch}-{version}.nvda-addon'))
+
+
+def apple_names(version):
+    names(version)
+    if tuple(map(int, version.split('.'))) < (2, 5, 0):
+        return ()
+    return (f'reloq-c-macos-{version}.zip', f'reloq-c-ios-{version}-unsigned.ipa')
+
+
+def verify_apple(path, version):
+    """Check both app and provider, including their separate offline snapshots."""
+    mac = path.suffix == '.zip'
+    root = 'ReLoq C.app/Contents/' if mac else 'Payload/ReLoq C.app/'
+    extension = root + 'PlugIns/ReLoqVoices.appex/' + ('Contents/' if mac else '')
+    with zipfile.ZipFile(path) as archive:
+        if archive.testzip() is not None or len(archive.namelist()) != len(set(archive.namelist())):
+            raise ValueError(f'Corrupt or duplicate Apple package members: {path}')
+        for base, suffix, exe in ((root, '', 'ReLoq C'), (extension, '.voices', 'ReLoqVoices')):
+            info = plistlib.loads(archive.read(base + 'Info.plist'))
+            binary = base + ('MacOS/' if mac else '') + exe
+            if (info.get('CFBundleShortVersionString') != version or
+                    info.get('CFBundleIdentifier') != 'org.reloq.tts.apple' + suffix or
+                    info.get('CFBundleExecutable') != exe or archive.getinfo(binary).file_size < 1_000_000):
+                raise ValueError(f'Unexpected Apple bundle: {path} {base}')
+            yield path, base + ('Resources/' if mac else '') + 'community/'
 
 
 def verify_packaged_dictionaries(archives, directory):
@@ -124,7 +150,7 @@ def release_body(notes, epoch):
 
 def collect(source, destination):
     version = re.search(r'^version\s*=\s*(\S+)', Path('addon/synth/manifest.ini').read_text(), re.M)[1].strip('"')
-    required = (*names(version), *android_names(version), *linux_names(version))
+    required = (*names(version), *android_names(version), *linux_names(version), *apple_names(version))
     files = [path for path in source.rglob('*') if path.is_file() and
              path.name in required]
     if len(files) != len(required) or set(required) != {path.name for path in files}:
@@ -143,6 +169,7 @@ def collect(source, destination):
         [(addon, 'synthDrivers/reloqC/communityDictionaries/'),
          *((p, 'synthDrivers/reloqC/communityDictionaries/') for p in linda),
          *((p, 'assets/community/') for p in androids),
+         *(item for p in files if p.name in apple_names(version) for item in verify_apple(p, version)),
          *((p, 'dictionaries/') for p in payloads)], Path('data/community'))
     epoch = verify_packaged_build_epoch(addon, androids, payloads, linda)
     for arch in linux_arches(version):
@@ -182,7 +209,8 @@ def verify(directory, request):
     actual = json.loads((directory / 'manifest.json').read_text())
     if actual != wanted:
         raise ValueError('candidate artifact differs from the approved release manifest')
-    expected = (*names(actual['version']), *android_names(actual['version']), *linux_names(actual['version']))
+    expected = (*names(actual['version']), *android_names(actual['version']), *linux_names(actual['version']),
+                *apple_names(actual['version']))
     if actual['release_version'] != release_version(actual['version']):
         raise ValueError('release name differs from package version')
     assets = actual['assets']

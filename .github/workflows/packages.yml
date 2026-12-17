@@ -329,7 +329,11 @@ jobs:
       - name: Download the preceding APK for upgrade verification
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-android-arm64-*.apk' --dir previous
+        run: |
+          # Add-on-only updates (e.g. 2.4.2) have no APK to upgrade from.
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq 'first(.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name | startswith("reloq-c-android-arm64-") and endswith(".apk"))) | .tag_name)')
+          test -n "$tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-android-arm64-*.apk' --dir previous
       - name: Build and verify Android APK
         run: |
           previous_apk=(previous/*.apk)
@@ -433,6 +437,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - name: Check English quotation marks, possessives and upgrade from 2.4.2
+        if: needs.version.outputs.value == '2.5.0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.4.2 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.4.2.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.4.2 baseline download failed' }
+          python -c "import zipfile; zipfile.ZipFile('baseline/reloq-c-synth-x64-2.4.2.nvda-addon').extract('synthDrivers/reloqC/eci.dll', 'baseline/unpacked')"
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline extraction failed' }
+          python -B nvda/test_eci_english_apostrophes.py --library candidate/synthDrivers/reloqC/eci.dll --previous baseline/unpacked/synthDrivers/reloqC/eci.dll
+          if ($LASTEXITCODE -ne 0) { throw 'English apostrophe regression' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.4.2.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.0.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.4.2 upgrade identity regression' }
       - name: Verify 2.4.1 abbreviations and Orchester against tested versions
         if: needs.version.outputs.value == '2.4.1'
         shell: pwsh
@@ -815,8 +833,14 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
+  apple:
+    needs: [version, dictionaries]
+    if: needs.version.outputs.stable == 'true'
+    uses: ./.github/workflows/apple-app.yml
+    with:
+      shared_dictionary_snapshot: true
   collect:
-    needs: [version, native-regressions, sapi, android, nvda, nvda-windows, linux, linda]
+    needs: [version, native-regressions, sapi, android, nvda, nvda-windows, linux, linda, apple]
     if: needs.version.outputs.stable == 'true'
     runs-on: ubuntu-24.04
     steps:
@@ -855,6 +879,17 @@ jobs:
           pattern: linda-addon*
           merge-multiple: true
           path: artifacts/linda
+      - uses: actions/download-artifact@v8
+        with:
+          name: reloq-apple-apps
+          path: artifacts/apple
+      - name: Version Apple packages for distribution
+        working-directory: artifacts/apple
+        env:
+          VERSION: ${{ needs.version.outputs.value }}
+        run: |
+          mv ReLoq-C-macOS.zip "reloq-c-macos-$VERSION.zip"
+          mv ReLoq-C-iOS-unsigned.ipa "reloq-c-ios-$VERSION-unsigned.ipa"
       - name: Collect the installable packages
         run: |
           python3 tools/release_packages.py collect artifacts release-packages
