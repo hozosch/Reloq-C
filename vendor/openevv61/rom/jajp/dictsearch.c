@@ -69,10 +69,8 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span,
     const uint8_t **limit)
 {
-    unsigned page=offset>>17;
-    if(level>=10||page>=10||span<2)return NULL;
-    const struct jp_word_bank *bank=japanese_words+level*10+page;
-    offset&=0x1ffff;
+    if(level>=10||span<2)return NULL;
+    const struct jp_word_bank *bank=japanese_words+level;
     if(!bank->data||offset>bank->size||span>bank->size-offset)return NULL;
     /* Start the root search at the group of up to sixteen codes
        sharing the first twelve bits. All deeper spans come from nodes. */
@@ -114,7 +112,7 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
 
 /* Each node contains a bounded list of candidates.
  * Headers 1..15 store an inline length and are followed by an accent.
- * Zero introduces a packed length extension and accent for long entries.
+ * Bit 3 adds 15 to an external length for long compounds.
  * External records use N in the high nibble and a 3-bit mask indicating
  * which of the planner fields come from the source profile. Explicit
  * fields precede an optional pitch override and the base-255 reference. */
@@ -132,8 +130,8 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
     unsigned n = header >> 4;
     if (!n) {
         unsigned detail = *p++;
-        n = header ? header : 16 + (detail >> 4);
-        if ((header && detail > 15) || n > TA_LONGWORD_SIZE ||
+        n = header;
+        if (!n || detail > 15 || n > TA_LONGWORD_SIZE ||
             (size_t)(end - p) < 3 + n) return NULL;
         out->accent = detail & 15;
         memcpy(out->attributes, p, 3);
@@ -141,8 +139,9 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
         out->morae = p + 3;
         return p + 3 + n;
     }
-    unsigned mask = header & 15;
-    if (mask > 7) return NULL;
+    if (header & 8) n += 15;
+    if (n > JP_MAX_MORAE || n > TA_LONGWORD_SIZE) return NULL;
+    unsigned mask = header & 7;
     const uint8_t *explicit_fields = p;
     unsigned count = 3 - (mask & 1) - ((mask >> 1) & 1) - (mask >> 2);
     if ((size_t)(end - p) < count + 2) return NULL;
@@ -168,7 +167,7 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
         out->attributes[i] = (uint8_t)value;
     }
     out->accent = accent == 255 ? fields[3] : accent;
-    if (out->accent > 15) return NULL;
+    if (out->accent > n && out->accent > 15) return NULL;
     out->length = n;
     out->morae = table->data + offset + 1;
     return p;

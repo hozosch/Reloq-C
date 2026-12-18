@@ -15,10 +15,11 @@ def ideograph(c):
     return '\u4e00' <= c <= '\u9fff' or '\uf900' <= c <= '\ufaff'
 
 
-def extensions():
+def extensions(available=None):
     # Encoding directly with cp932 chooses the NEC alias. The Japanese
     # index instead uses the IBM range FA..FC, so enumerate its decoding.
-    available = {c for word, _ in records() for c in word}
+    if available is None:
+        available = {c for word, _ in records() for c in word}
     result = {}
     for lead in range(0xfa, 0xfd):
         for trail in range(0x40, 0xfd):

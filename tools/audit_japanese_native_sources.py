@@ -12,7 +12,7 @@ from pathlib import Path
 
 from audit_issue81_payloads import arrays
 from generate_japanese_naist import (
-    ACCENT_PREFIX, JP, POOL, UNSPECIFIED, annotate, selected_rows,
+    ACCENT_PREFIX, JP, MAX_MORAE, POOL, UNSPECIFIED, annotate, selected_rows,
 )
 
 
@@ -22,8 +22,8 @@ def records():
     visited = set()
 
     def walk(prefix, offset, span):
-        page = len(prefix)//2 * 10 + (offset >> 17)
-        pos = offset & 0x1ffff
+        page = len(prefix)//2
+        pos = offset
         end = pos + span
         if (page, pos) in visited or page not in pages or len(prefix) >= 20:
             raise ValueError(f'Invalid index link to {page} at {pos}')
@@ -51,13 +51,17 @@ def records():
                 header = data[pos]
                 pos += 1
                 n, mask = divmod(header, 16)
+                if not header:
+                    raise ValueError(f'Invalid record at {word}')
                 if not n:
-                    size = header or 16 + (data[pos] >> 4)
-                    pos += 4 + size
+                    pos += 4 + header
                     yield word, None
                     continue
-                if mask > 7:
-                    raise ValueError(f'Invalid source mask at {word}')
+                if mask & 8:
+                    n += 15
+                    mask &= 7
+                if n > MAX_MORAE:
+                    raise ValueError(f'Invalid table length at {word}')
                 pos += 3 - mask.bit_count()
                 accent = None
                 if data[pos] >= ACCENT_PREFIX:

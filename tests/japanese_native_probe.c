@@ -18,7 +18,7 @@ static void check_limits(void)
     assert(jp_read_candidate(single, single+sizeof single, &row) == single+sizeof single);
     assert(row.length == 1 && row.accent == 0);
     assert(!jp_read_candidate(nested, nested+sizeof nested, &row));
-    const uint8_t reserved[] = {0x28,0,0,0,0,0};
+    const uint8_t reserved[] = {0x38,0,0,0,0,0};
     const uint8_t separator[] = {255,0,0,0,0};
     const uint8_t bad_pitch[] = {2,16,0,0,0,0,0};
     assert(!jp_read_candidate(separator, separator+sizeof separator, &row));
@@ -29,6 +29,14 @@ static void check_limits(void)
         unsigned n = 6 - (mask & 1) - ((mask >> 1) & 1) - (mask >> 2);
         for (size_t i = 0; i < n; ++i)
             assert(!jp_read_candidate(sample, sample+i, &row));
+    }
+    for (unsigned n = 16; n <= JP_MAX_MORAE; ++n) {
+        uint8_t compound[] = {((n - 15) << 4) | 8,0,0,0,JP_COMPAT_ACCENT,0,0};
+        for (size_t i = 0; i < sizeof compound; ++i)
+            assert(!jp_read_candidate(compound, compound+i, &row));
+        assert(jp_read_candidate(compound, compound+sizeof compound, &row) ==
+               compound+sizeof compound);
+        assert(row.length == n);
     }
     const uint8_t short_ext[] = {0,0,0,0,0};
     const uint8_t bad_length[] = {0,0xf0,0,0,0};

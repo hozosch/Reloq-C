@@ -60,7 +60,8 @@ def check(reference, naist, sanitize):
     expected_sources = set(tagged.values())
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
-    assert len(sources) == 131083
+    assert set(links) == set(words)
+    assert len(sources) == 131641
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -75,6 +76,7 @@ def check(reference, naist, sanitize):
             probes.setdefault(text + b'\xff\xff', '')
     matches = retained = total = source_pos = complete = 0
     used = set()
+    masks = set()
     for text, surface in probes.items():
         payload.append(len(text)//2)
         payload.extend(text)
@@ -96,6 +98,7 @@ def check(reference, naist, sanitize):
                 # selected source row, including readings with a pitch override.
                 expected_mask = sum(1 << i for i in range(3) if profile[i] == attributes[i])
                 assert mask == expected_mask
+                masks.add(mask)
                 source_pos += bool(mask & 4)
                 complete += mask == 7 and source == 1
                 source += 4 * mask
@@ -103,17 +106,18 @@ def check(reference, naist, sanitize):
                 assert link is None
             length = len(value)-1
             if length > 15:
-                assert LONG[surface] == length
+                assert LONG[surface] == length and link is not None
             expected.extend((length, source, value[0]))
             expected.extend(attributes)
             expected.extend(value[1:])
             total += 1
             matches += bool(source)
         expected.append(0)
-    assert source_pos == 105038 and complete == 17626
+    assert masks == set(range(8))
+    assert source_pos == 105358 and complete == 17647
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 134608
-    assert used == readings and retained == 28539
+    assert len(words) == 128587 and total == 136733 and matches == 135171
+    assert used == readings and retained == 28797
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

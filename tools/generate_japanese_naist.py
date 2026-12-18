@@ -40,6 +40,7 @@ def encode(spellings):
 # planner index. Never write a historical accent into the source table.
 UNSPECIFIED = 255
 ACCENT_PREFIX = 238
+MAX_MORAE = 17
 
 
 class Part(NamedTuple):
@@ -297,6 +298,140 @@ def additional_parts(*, selected=None, surfaces=None):
             for key, (word, kana) in entries.items() if codes[kana]}
 
 
+def aligned_parts(path, *, selected=None, surfaces=None):
+    """Infer components from a uniquely anchored edge of a NAIST spelling.
+
+    These are candidates, not general replacements for arbitrary text. No
+    accent or grammatical features are borrowed from the longer word.
+    """
+    variants = {}
+
+    def add(key, word, kana):
+        if not word or not kana or kana[0] in 'ァィゥェォッャュョンー':
+            return
+        if surfaces is not None and word not in surfaces:
+            return
+        if selected is None or key in selected:
+            variants[key] = word, kana
+
+    anchors = defaultdict(set)
+    for char, readings in unihan_chars():
+        for reading in readings:
+            kana = katakana(reading)
+            anchors[char].update((kana, lengths(kana)))
+    pairs = []
+    with path.open(encoding='utf-8', newline='') as stream:
+        for i, row in enumerate(csv.reader(stream), 1):
+            word, kana = row[0], row[12]
+            if not re.fullmatch('[ァ-ヶー]{1,15}', kana):
+                continue
+            if re.fullmatch('[一-鿿]', word):
+                anchors[word].add(kana)
+            if re.fullmatch('[一-鿿]{2}', word) and row[4] == '名詞':
+                pairs.append((i, word, kana, row[5] == '固有名詞'))
+            if not re.search('[ぁ-ゖ]', word):
+                continue
+            # Keep the written kana on both sides aligned with the
+            # pronunciation. Never cut into a digraph or a long vowel.
+            match = re.fullmatch('([ぁ-ゖ]*)([一-鿿]+)([ぁ-ゖ]*)', word)
+            if match:
+                left, base, right = match.groups()
+                if kana.startswith(katakana(left)) and kana.endswith(katakana(right)):
+                    part = kana[len(left):len(kana)-len(right)]
+                    add(f'h{i}', base, part)
+            # Omitted medial okurigana in compound spellings.
+            for m in re.finditer('(?<=[一-鿿])[ぁ-ゖ]+(?=[一-鿿])', word):
+                if katakana(m[0]) in kana:
+                    add(f'i{i}.{m.start()}', word[:m.start()]+word[m.end():], kana)
+
+    for i, word, kana, name in pairs:
+        for side in (0, 1):
+            char = word[side]
+            if surfaces is not None and char not in surfaces:
+                continue
+            cuts = set()
+            for known in anchors[word[1-side]]:
+                if not 0 < len(known) < len(kana):
+                    continue
+                if side == 0 and kana.endswith(known):
+                    cuts.add(kana[:-len(known)])
+                elif side == 1 and kana.startswith(known):
+                    cuts.add(kana[len(known):])
+            if len(cuts) == 1:
+                reading, = cuts
+                add(f'{"b" if name else "a"}{i}.{side}', char, reading)
+    # A final sokuon is possible in a bound stem, e.g. before suru.
+    for char, readings in unihan_chars():
+        for j, reading in enumerate(readings, 1):
+            if re.fullmatch('[ァ-ヶー]+[クキチツ]', reading):
+                add(f't{ord(char):04X}.{j}', char, reading[:-1] + 'ッ')
+    codes = encode(kana for _, kana in variants.values())
+    return {key: Part(word, codes[kana], UNSPECIFIED, '*')
+            for key, (word, kana) in variants.items() if codes[kana]}
+
+
+def supplemental_parts(*, selected=None, surfaces=None):
+    """Project readings for personal-name elements and written abbreviations.
+
+    These possible nanori are restricted to the compatibility matcher. They
+    do not change the default reading of a character in ordinary text.
+    """
+    names = {
+        '明': 'アキ アキラ ハル', '昭': 'アキ アキラ テル', '旭': 'アキ アサヒ',
+        '映': 'アキ テル', '英': 'ヒデ ハナブサ アキラ', '栄': 'ヒデ ハル シゲ サカエ',
+        '瑛': 'アキ アキラ', '永': 'ナガ ヒサ', '維': 'コレ マサ ユキ', '一': 'カズ ハジメ',
+        '郁': 'イク カオル', '宇': 'タカ イエ', '央': 'オウ ヒロ ナカ',
+        '隆': 'タカ タカシ', '貴': 'タカ ヨシ', '孝': 'タカ タカシ ノリ',
+        '雅': 'マサ ミヤビ', '正': 'マサ タダシ', '政': 'マサ', '昌': 'マサ アキ',
+        '将': 'マサ ススム', '真': 'マ マコト サネ', '秀': 'ヒデ', '介': 'スケ',
+        '義': 'ヨシ ノリ', '良': 'ヨシ アキラ', '吉': 'ヨシ', '喜': 'ヨシ ノブ',
+        '宜': 'ヨシ ノリ', '美': 'ミ ヨシ ハル', '偉': 'ヒデ タケシ', '善': 'ヨシ',
+        '幸': 'ユキ サチ コウ', '行': 'ユキ ミチ', '之': 'ユキ ノ スケ',
+        '彦': 'ヒコ', '雄': 'オ タケ シゲル', '夫': 'オ フ', '男': 'オ',
+        '樹': 'キ イツキ シゲ', '伸': 'ノブ シン', '信': 'ノブ マコト シン',
+        '史': 'フミ シ', '志': 'シ ユキ', '士': 'シ オ', '人': 'ト ヒト',
+        '臣': 'オミ', '治': 'ジ ハル オサム', '朗': 'ロウ アキラ オ',
+        '生': 'オ キ ミ イク', '和': 'カズ ヤス', '安': 'ヤス', '康': 'ヤス',
+        '輝': 'テル アキラ', '光': 'ミツ テル ヒカル', '博': 'ヒロ ヒロシ',
+        '浩': 'ヒロ ヒロシ', '宏': 'ヒロ ヒロシ', '広': 'ヒロ ヒロシ',
+        '洋': 'ヒロ ヒロシ ヨウ', '寛': 'ヒロ ヒロシ カン', '幹': 'ミキ モト',
+        '亨': 'トオル ミチ ユキ', '享': 'トオル タカ ユキ', '毅': 'ツヨシ タケシ タケ',
+        '智': 'トモ サトシ ノリ', '知': 'トモ カズ', '仁': 'ヒト ヒトシ マサ',
+        '紀': 'ノリ キ トシ', '徳': 'ノリ トク ヨシ', '則': 'ノリ',
+        '淑': 'ヨシ トシ', '範': 'ノリ', '文': 'フミ アヤ ノリ',
+        '淳': 'アツシ ジュン キヨシ', '尚': 'ナオ タカシ', '直': 'ナオ タダ',
+        '淵': 'フチ ブチ', '俊': 'トシ シュン', '敏': 'トシ サトシ',
+        '敬': 'タカ ケイ ノリ', '久': 'ヒサ キュウ', '長': 'ナガ オサ',
+        '勝': 'カツ マサル', '満': 'ミツ ミツル', '達': 'タツ サトシ',
+        '泰': 'ヤス ヒロ', '健': 'ケン タケシ タケ', '剛': 'ツヨシ タケシ ゴウ',
+        '章': 'アキ アキラ フミ', '彰': 'アキ アキラ', '弘': 'ヒロ ヒロシ',
+        '恭': 'ヤス キョウ', '修': 'オサム シュウ', '憲': 'ノリ ケン',
+        '清': 'キヨ キヨシ', '豊': 'トヨ ユタカ', '宗': 'ムネ', '実': 'ミノル ミ サネ',
+    }
+    forms = {
+        'ｂ': 'ボーイング', 'ｃｄ': 'シーディー', 'ｒｏｍ': 'ロム', 'ｎｏｔｅ': 'ノート',
+        'ｍａｉｌ': 'メール', 'ｅ': 'イー', 'ｃｔｒｌ': 'コントロール', '＋': 'プラス',
+        'ｉｍａｐ': 'アイマップ', 'ｍｐｅｇ': 'エムペグ', 'ｃｏｐ': 'コップ',
+        'ｍｒ．': 'ミスター', 'ｍｒｓ．': 'ミセス', 'ｍｓ．': 'ミズ', 'ｌｔｄ．': 'リミテッド',
+        'ｎｏ．': 'ナンバー', 'ｐｒｏｆ．': 'プロフェッサー', 'ｍｔ．': 'マウント',
+        'ｊｒ．': 'ジュニア', 'ｗ杯': 'ワールドカップ', '１０': 'テン',
+        '７７７': 'スリーセブン', '５': 'ゴー', 'ヶ': 'ガ', 'ケ': 'ガ',
+        'お兄': 'オニー', 'お姉': 'オネー', 'お婆': 'オバー', 'お爺': 'オジー',
+        '伯父': 'オジ', '伯母': 'オバ', '叔父': 'オジ', '叔母': 'オバ',
+    }
+    variants = {}
+    for char, readings in names.items():
+        for i, reading in enumerate(readings.split(), 1):
+            variants[f'y{ord(char):04X}.{i}'] = char, lengths(reading)
+    for word, kana in forms.items():
+        variants['w' + ''.join(f'{ord(c):04X}' for c in word)] = word, kana
+    variants = {k: v for k, v in variants.items()
+                if (selected is None or k in selected) and (surfaces is None or v[0] in surfaces)}
+    codes = encode(kana for _, kana in variants.values())
+    return {key: Part(word, codes[kana], UNSPECIFIED, '*')
+            for key, (word, kana) in variants.items() if codes[kana]}
+
+
 def written_parts(selected=None, surfaces=None):
     """Project readings for notation, dates and abbreviated numeric forms."""
     forms = {
@@ -348,6 +483,8 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(inferred_parts(path, selected=selected, surfaces=surfaces))
     parts.update(written_parts(selected=selected, surfaces=surfaces))
     parts.update(additional_parts(selected=selected, surfaces=surfaces))
+    parts.update(aligned_parts(path, selected=selected, surfaces=surfaces))
+    parts.update(supplemental_parts(selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -385,6 +522,8 @@ def compose(keys, parts):
         key, _, rule = split_key(token)
         part = parts[key]
         following = parts[split_key(keys[i+1])[0]].morae if i+1 < len(keys) else b''
+        if key.startswith('t') and len(keys) != 1:
+            raise ValueError(f'Expected an isolated stem in {keys}')
         if token.startswith('d'):
             if not re.fullmatch('[一-鿿]', part.surface) or not surface.endswith(part.surface):
                 raise ValueError(f'Invalid iteration mark in {keys}')
@@ -405,7 +544,7 @@ def compose(keys, parts):
     # Validate after all onset changes, including q followed by :p.
     if any(not allowed(key, first, morae[end:]) for key, first, end in checks):
         raise ValueError(f'Invalid boundary in {keys}')
-    if not 1 <= len(morae) <= 15 or len(surface) > 10:
+    if not 1 <= len(morae) <= MAX_MORAE or len(surface) > 10:
         raise ValueError(f'Invalid dimensions for {keys}')
     return surface, bytes([accent]) + morae
 
@@ -423,7 +562,9 @@ def selected_rows(path, *, raw=False):
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
-    pattern = (r'(?:j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
+    pattern = (r'(?:y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
+               r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
+               r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
                r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
                r'k(?:[0-9A-F]{4}){1,10}l?|[nm][0-9A-F]{4}\.[1-9][0-9]*|o[1-9][0-9]*\.[1-9][0-9]*)')
     if not all(re.fullmatch(pattern, key) for key in keys):
@@ -445,7 +586,7 @@ def selected_rows(path, *, raw=False):
 # Index zero means that the planner must take the class from the residual
 # index. The numeric values here are the existing planner's POS interface.
 NOUN_CLASSES = {'一般': 1, '固有名詞': 2, 'サ変接続': 3, '形容動詞語幹': 4}
-PLANNER_POS = (None, 0, 126, 1, 3, 120, 20, 7, 21, 10, 19, 25, 8, 26, 18, 6)
+PLANNER_POS = (None, 0, 126, 1, 3, 120, 20, 7, 21, 10, 19, 25, 8, 26, 18, 6, 23)
 GODAN = {'カ': 10, 'ガ': 14, 'サ': 8, 'マ': 11, 'ワ': 12, 'タ': 13, 'ラ': 7}
 
 
@@ -513,7 +654,9 @@ def annotate(path, rows, *, strict=False):
                 category = consensus
         elif len(seq) == 1 and keys[0].startswith('u'):
             category = 5
-        elif any(k.startswith(('n', 'm')) for k in keys):
+        elif keys[0].startswith('t'):
+            category = 16
+        elif any(k.startswith(('n', 'm', 'b', 'y')) for k in keys):
             category = 2
         elif len(seq) > 1 and re.fullmatch('[一-鿿々豈-﫿]+', word):
             # Preserve the proper name in e.g. a place plus a district.
@@ -537,7 +680,7 @@ def annotate(path, rows, *, strict=False):
 
 
 def pool(rows):
-    by_length = [[] for _ in range(16)]
+    by_length = [[] for _ in range(MAX_MORAE + 1)]
     indexes = {}
     for value in sorted({value for _, value in rows.values()}):
         n = len(value) - 4
@@ -549,7 +692,7 @@ def pool(rows):
     lines = ['/* Generated by tools/generate_japanese_naist.py. NAIST-JDIC, Unihan and Kana, see NOTICE.',
              ' * Profiles store two planner flags, word class and accent.',
              ' * A reading is a profile number followed by N encoded morae. */']
-    lines.append(f'enum {{ JP_COMPAT_ACCENT = {ACCENT_PREFIX} }};')
+    lines.append(f'enum {{ JP_COMPAT_ACCENT = {ACCENT_PREFIX}, JP_MAX_MORAE = {MAX_MORAE} }};')
     for n, items in enumerate(by_length[1:], 1):
         profiles = sorted({item[:4] for item in items})
         if not 1 <= len(profiles) <= 256:
@@ -563,8 +706,8 @@ def pool(rows):
                 lines.append(' ' + ','.join(map(str, data[start:start+24])) + ',')
             lines.append('};')
     for name in ('jp_traits', 'jp_naist'):
-        lines.extend([f'static const struct jp_word_bank {name}[16] = {{', ' {NULL,0},'])
-        lines.extend(f' {{{name}_{n},sizeof {name}_{n}}},' for n in range(1, 16))
+        lines.extend([f'static const struct jp_word_bank {name}[JP_MAX_MORAE + 1] = {{', ' {NULL,0},'])
+        lines.extend(f' {{{name}_{n},sizeof {name}_{n}}},' for n in range(1, MAX_MORAE + 1))
         lines.append('};')
     return indexes, '\n'.join(lines + [''])
 
