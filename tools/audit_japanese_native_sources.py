@@ -54,20 +54,21 @@ def records():
                 if header == 0:
                     pos += 4 + 16 + (data[pos] >> 4)
                     yield word, None
-                elif n and header < 240:
+                elif n and header < 224:
                     pos += 3 + n
                     yield word, None
                 else:
-                    source_pos = header > 240
+                    source_pos = bool(n and header >= 225)
+                    defaults = source_pos and header < 240
                     n = n if source_pos else header >> 4
-                    pos += 2 if source_pos else 3
+                    pos += 0 if defaults else (2 if source_pos else 3)
                     accent = None
                     if data[pos] >= ACCENT_PREFIX:
                         accent = data[pos]-ACCENT_PREFIX
                         pos += 1
                     index = data[pos]*255 + data[pos+1]
                     pos += 2
-                    yield word, (n, index, accent, source_pos)
+                    yield word, (n, index, accent, source_pos, defaults)
             if pos != limit:
                 raise ValueError(f'Overrun at {word}')
 
@@ -90,7 +91,7 @@ def audit(naist):
             counts['inline_pronunciation_and_accent'] += 1
             residual[len(word)] += 1
             continue
-        n, index, accent, source_pos = link
+        n, index, accent, source_pos, defaults = link
         offset = index*(n+1)
         packed = tables[n][offset:offset+n+1]
         if (word, packed) not in expected:
@@ -99,8 +100,12 @@ def audit(naist):
         counts['generated_pronunciation'] += 1
         if source_pos:
             if not 0 < packed[0] >> 4 < len(PLANNER_POS):
-                raise ValueError(f'Invalid noun class for {word}')
-            counts['generated_noun_class'] += 1
+                raise ValueError(f'Invalid word class for {word}')
+            counts['generated_word_class'] += 1
+        if defaults:
+            if accent is not None:
+                raise ValueError(f'Unexpected accent override in compact entry for {word}')
+            counts['neutral_flags_source_class_and_accent'] += 1
         if accent is None:
             if packed[0] == UNSPECIFIED:
                 raise ValueError(f'No accent for {word}')
@@ -115,8 +120,9 @@ def audit(naist):
             counts['retained_accent_different_prediction'] += 1
     if used != expected:
         raise ValueError(f'{len(expected - used)} unused source records')
-    counts['retained_word_class'] = counts['candidates'] - counts['generated_noun_class']
-    counts['retained_two_other_attributes'] = counts['candidates']
+    counts['retained_word_class'] = counts['candidates'] - counts['generated_word_class']
+    counts['retained_two_other_attributes'] = (counts['candidates'] -
+                                               counts['neutral_flags_source_class_and_accent'])
     return {
         'candidate_fields': dict(counts),
         'spellings': {

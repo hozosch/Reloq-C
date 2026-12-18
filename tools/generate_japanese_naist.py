@@ -238,11 +238,55 @@ def inferred_parts(path, *, selected=None, surfaces=None):
             if codes[kana] and (a == UNSPECIFIED or a <= len(codes[kana]))}
 
 
+def written_parts(selected=None, surfaces=None):
+    """Project readings for notation, dates and abbreviated numeric forms."""
+    forms = {
+        '．': 'ドット', '：': 'コロン', '／': 'スラッシュ', '＼': 'バックスラッシュ',
+        '￥': 'エン', '＄': 'ダラー', '￠': 'セント', '￡': 'パウンド', '＊': 'ホシジルシ',
+        '＆': 'アンド', '＋': 'プラス', '・': '', '－': '',
+    }
+    for day, kana in zip((1,2,3,4,5,6,7,8,9,10,20),
+                         'ツイタチ フツカ ミッカ ヨッカ イツカ ムイカ ナノカ ヨーカ ココノカ トーカ ハツカ'.split()):
+        forms[''.join(chr(0xff10+int(c)) for c in str(day))+'日'] = kana
+    for i, kana in enumerate(('エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル '
+                              'エム エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット').split()):
+        forms[chr(0xff41+i)] = kana
+    for i, kana in enumerate('ゼロ ワン ツー スリー フォー ファイブ シックス セブン エイト ナイン'.split()):
+        forms[chr(0xff10+i)] = kana
+    parts = {}
+    codes = encode(k for k in forms.values() if k)
+    for i, (word, kana) in enumerate(sorted(forms.items()), 1):
+        key = f'x{i}'
+        if selected is not None and key not in selected:
+            continue
+        if surfaces is None or word in surfaces:
+            parts[key] = Part(word, codes[kana] if kana else b'', UNSPECIFIED, '*')
+    return parts
+
+
+def boundary(first, previous):
+    """Possible alternations of the first mora across a component boundary."""
+    if not first or previous is None:
+        return
+    onset, vowel = divmod(first[0], 8)
+    last = previous % 8
+    if onset == 31 and vowel <= 4 and (last == vowel or (last, vowel) in ((4, 2), (3, 1))):
+        yield 'l', bytes([240+last]) + first[1:]
+    if previous in (253, 254) and onset in (9, 10, 11):
+        # ha/hi/fu/he/ho and h-glides after a closure or syllabic n.
+        yield 'p', bytes([(8 if onset == 10 else 7)*8+vowel]) + first[1:]
+
+
+def split_key(key):
+    return key.partition(':')
+
+
 def source_parts(path, *, selected=None, surfaces=None):
     ids = {key for key in selected if key[0].isdigit()} if selected is not None else None
     parts = naist_parts(path, selected=ids, surfaces=surfaces)
     parts.update(character_parts(selected=selected, surfaces=surfaces))
     parts.update(inferred_parts(path, selected=selected, surfaces=surfaces))
+    parts.update(written_parts(selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -275,66 +319,135 @@ def compose(keys, parts):
     surface = ''
     morae = b''
     accent = UNSPECIFIED
-    for i, key in enumerate(keys):
+    checks = []
+    for i, token in enumerate(keys):
+        key, _, rule = split_key(token)
         part = parts[key]
-        following = parts[keys[i+1]].morae if i+1 < len(keys) else b''
-        if not allowed(key, i == 0, following):
-            raise ValueError(f'Invalid boundary in {keys}')
+        following = parts[split_key(keys[i+1])[0]].morae if i+1 < len(keys) else b''
+        if token != key and rule not in ('l', 'p'):
+            raise ValueError(f'Invalid operation in {keys}')
+        if rule:
+            options = dict(boundary(part.morae, morae[-1] if morae else None))
+            if rule not in options:
+                raise ValueError(f'Invalid boundary operation in {keys}')
+            part = part._replace(morae=options[rule])
+        if not part.morae and (not morae or not following):
+            raise ValueError(f'Misplaced punctuation in {keys}')
+        checks.append((key, i == 0, len(morae)+len(part.morae)))
         accent = join_accent(accent, len(morae), part) if i else part.accent
         surface += part.surface
         morae += part.morae
+    # Validate after all onset changes, including q followed by :p.
+    if any(not allowed(key, first, morae[end:]) for key, first, end in checks):
+        raise ValueError(f'Invalid boundary in {keys}')
     if not 1 <= len(morae) <= 15 or len(surface) > 10:
         raise ValueError(f'Invalid dimensions for {keys}')
     return surface, bytes([accent]) + morae
 
 
-def selected_rows(path):
-    recipes = [tuple(line.split()) for line in ROWS.read_text(encoding='ascii').splitlines()]
+def selected_rows(path, *, raw=False):
+    from japanese_naist_accent import predictions
+    recipes = []
+    alternatives = set()
+    for line in ROWS.read_text(encoding='ascii').splitlines():
+        seq = tuple(line.split())
+        if seq and seq[-1] == '@':
+            seq = seq[:-1]
+            alternatives.add(seq)
+        recipes.append(seq)
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
-    keys = {key for recipe in recipes for key in recipe}
-    pattern = (r'(?:[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
+    keys = {split_key(key)[0] for recipe in recipes for key in recipe}
+    pattern = (r'(?:x[1-9][0-9]*|[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
                r'k(?:[0-9A-F]{4}){1,10}l?|n[0-9A-F]{4}\.[1-9][0-9]*|o[1-9][0-9]*\.[1-9][0-9]*)')
     if not all(re.fullmatch(pattern, key) for key in keys):
         raise ValueError('Invalid Japanese source reference')
     parts = source_parts(path, selected=keys)
     if keys != parts.keys():
         raise ValueError('Missing or invalid NAIST source record')
-    return {seq: compose(seq, parts) for seq in recipes}
+    rows = {seq: compose(seq, parts) for seq in recipes}
+    if not raw:
+        estimates = predictions(path, {seq: rows[seq] for seq in alternatives})
+        for seq in alternatives:
+            word, value = rows[seq]
+            if seq not in estimates or estimates[seq] == value[0]:
+                raise ValueError(f'Invalid alternative accent for {seq}')
+            rows[seq] = word, bytes([estimates[seq]]) + value[1:]
+    return rows
 
 
 # Index zero means that the planner must take the class from the residual
 # index. The numeric values here are the existing planner's POS interface.
 NOUN_CLASSES = {'一般': 1, '固有名詞': 2, 'サ変接続': 3, '形容動詞語幹': 4}
-PLANNER_POS = (None, 0, 0x7e, 1, 3)
+PLANNER_POS = (None, 0, 126, 1, 3, 120, 20, 7, 21, 10, 19, 25, 8, 26, 18)
+GODAN = {'カ': 10, 'ガ': 14, 'サ': 8, 'マ': 11, 'ワ': 12, 'タ': 13, 'ラ': 7}
+
+
+def row_class(tags, stem=False):
+    pos, kind, _, _, group, form = tags
+    if pos == '名詞':
+        return NOUN_CLASSES.get(kind, 0)
+    if pos == '形容詞' and (stem or form == 'ガル接続'):
+        return 9
+    if pos == '動詞':
+        if group.startswith('五段・'):
+            if stem:
+                return GODAN.get(group[3:4], 0)
+            if form == '仮定形':
+                return 6
+            if group.startswith('五段・ラ行') and form == '体言接続特殊２':
+                return 7
+        if group.startswith('一段') and form in ('未然形', '仮定形'):
+            return 6
+    return 0
 
 
 def annotate(path, rows):
-    """Attach noun classes only to direct rows with one unambiguous class.
+    """Use CSV morphology, bare kanji and the final component of compounds.
 
-    Inspect every CSV analysis of the same spelling and pronunciation,
-    even if its accent differs or it was not selected for the pool.
+    For direct readings require agreement across every analysis of this
+    spelling and pronunciation, including records with a different accent.
     """
+    ids = {int(re.match('[0-9]+', k)[0]) for seq in rows for k in seq if k[0].isdigit()}
     direct = {int(seq[0]) for seq in rows if len(seq) == 1 and seq[0].isdigit()}
     surfaces = {rows[(str(i),)][0] for i in direct}
     classes = {}
     identities = {}
+    tags = {}
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
+            if i in ids:
+                tags[i] = row[4:10]
             if row[0] not in surfaces:
                 continue
             identity = row[0], row[12]
-            tag = NOUN_CLASSES.get(row[5], 0) if row[4] == '名詞' else 0
+            tag = row_class(row[4:10])
             if classes.setdefault(identity, tag) != tag:
                 classes[identity] = 0
             if i in direct:
                 identities[(str(i),)] = identity
     result = rows.copy()
-    for seq, identity in identities.items():
-        word, value = rows[seq]
-        if word != identity[0] or value[0] > 15:
-            raise ValueError(f'Unexpected direct reading for {seq}')
-        result[seq] = word, bytes([(classes[identity] << 4) | value[0]]) + value[1:]
+    for seq, (word, value) in rows.items():
+        if value[0] == UNSPECIFIED:
+            continue
+        key = split_key(seq[-1])[0]
+        if seq in identities:
+            identity = identities[seq]
+            if word != identity[0]:
+                raise ValueError(f'Unexpected direct reading for {seq}')
+            category = classes[identity]
+        elif len(seq) == 1 and key.startswith('u'):
+            category = 5
+        elif any(k.startswith('n') for k in seq):
+            category = 2
+        else:
+            category = 0
+            if key[0].isdigit():
+                tag = tags[int(re.match('[0-9]+', key)[0])]
+                category = row_class(tag, 's' in key)
+            if not category and len(seq) > 1 and re.fullmatch('[一-鿿々豈-﫿]+', word):
+                category = 1
+        result[seq] = word, bytes([(category << 4) | value[0]]) + value[1:]
     return result
 
 
@@ -351,7 +464,7 @@ def pool(rows):
     lines = ['/* Generated by tools/generate_japanese_naist.py. NAIST-JDIC, Unihan and Kana, see NOTICE.',
              ' * Class and accent (255 if unspecified), then the encoded pronunciation. */']
     lines.append(f'enum {{ JP_COMPAT_ACCENT = {ACCENT_PREFIX} }};')
-    lines.append('static const uint8_t jp_noun_pos[] = {' +
+    lines.append('static const uint8_t jp_word_pos[] = {' +
                  ','.join(str(v) for v in PLANNER_POS[1:]) + '};')
     for n, items in enumerate(by_length[1:], 1):
         if not items:

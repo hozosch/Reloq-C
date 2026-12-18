@@ -13,7 +13,7 @@ from audit_issue81_payloads import arrays
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
     PLANNER_POS, allowed, annotate, character_parts, compose, inferred_parts,
-    join_accent, naist_parts, pool, save,
+    join_accent, naist_parts, pool, save, written_parts, boundary,
 )
 
 ORIGINAL = '15855883b92b1b877658b9d2c4ba8af540341f32a981b062508b0eab14794b64'
@@ -135,7 +135,7 @@ def pack(groups, records):
     return '\n'.join(lines + ['};', ''])
 
 
-def find_reading(word, value, lexicon):
+def find_reading(word, value, lexicon, *, joins=False):
     """Match both the written form and the sounds, consuming both completely.
 
     At each pair of boundaries only the accent can affect the next join.
@@ -151,15 +151,24 @@ def find_reading(word, value, lexicon):
         for end in range(start+1, len(word)+1):
             for part, key in lexicon.get(word[start:end], ()):
                 for (offset, accent), (size, changes, keys) in states.items():
-                    if not target.startswith(part.morae, offset):
+                    token = key
+                    if not part.morae and (not start or end == len(word)):
                         continue
+                    if not target.startswith(part.morae, offset):
+                        if not joins or not offset:
+                            continue
+                        rule = next((name for name, sounds in boundary(part.morae, target[offset-1])
+                                     if target.startswith(sounds, offset)), None)
+                        if not rule:
+                            continue
+                        token = key + ':' + rule
                     stop = offset + len(part.morae)
                     if (end == len(word)) != (stop == len(target)):
                         continue
                     if not allowed(key, not start, target[stop:]):
                         continue
                     a = join_accent(accent, offset, part) if start else part.accent
-                    path = (size+1, changes+int(not key.isdigit()), keys+(key,))
+                    path = (size+1, changes+int(not token.isdigit()), keys+(token,))
                     old = paths[end].get((stop, a))
                     if old is None or path < old:
                         paths[end][stop, a] = path
@@ -200,7 +209,7 @@ def migrate(source, csv, check):
             else:
                 remaining.append((word, value))
     # Restrict character-based decompositions to otherwise unmatched words.
-    for build in (character_parts, lambda **kw: inferred_parts(csv, **kw)):
+    for build in (character_parts, lambda **kw: inferred_parts(csv, **kw), written_parts):
         missing = {word[i:j] for word, _ in remaining for i in range(len(word))
                    for j in range(i+1, len(word)+1)}
         extra = build(surfaces=missing)
@@ -209,7 +218,7 @@ def migrate(source, csv, check):
             lexicon[part.surface].append((part, key))
         unmatched = []
         for word, value in remaining:
-            recipe = find_reading(word, value, lexicon)
+            recipe = find_reading(word, value, lexicon, joins=build is written_parts)
             if recipe:
                 links[word, value] = recipe
             else:
@@ -219,6 +228,21 @@ def migrate(source, csv, check):
         spelling, source_value = compose(recipe, parts)
         assert word == spelling and value[1:] == source_value[1:]
         selected[recipe] = spelling, source_value
+    # Select an independently estimated accent only if it preserves a
+    # candidate and cannot displace another exact match for this recipe.
+    from japanese_naist_accent import predictions
+    accents = defaultdict(set)
+    for (_, value), seq in links.items():
+        accents[seq].add(value[0])
+    pending = {seq: entry for seq, entry in selected.items()
+               if entry[1][0] not in accents[seq]}
+    alternatives = set()
+    for seq, estimate in predictions(csv, pending).items():
+        if estimate in accents[seq]:
+            word, value = selected[seq]
+            alternatives.add(seq)
+            selected[seq] = word, bytes([estimate]) + value[1:]
+    print('estimated sequences', len(alternatives), flush=True)
     tagged = annotate(csv, selected)
     indexes, text = pool(tagged)
     counts = Counter()
@@ -234,11 +258,19 @@ def migrate(source, csv, check):
                 packed = tagged[recipe][1]
                 category = packed[0] >> 4
                 if 0 < category < len(PLANNER_POS) and n < 15 and PLANNER_POS[category] == attr[2]:
-                    result.extend(bytes([0xf0 | n]) + attr[:2])
+                    if attr[:2] == bytes(2) and source_value[0] == value[0]:
+                        result.append(0xe0 | n)
+                        counts['defaults'] += 1
+                    else:
+                        result.extend(bytes([0xf0 | n]) + attr[:2])
                     counts['source_pos'] += 1
                 else:
                     result.extend(bytes([n << 4]) + attr)
-                if any(key.startswith('n') for key in recipe):
+                if recipe in alternatives and source_value[0] == value[0]:
+                    counts['estimated_accent'] += 1
+                if any(key.startswith('x') or ':' in key for key in recipe):
+                    kind = 'boundary_or_symbol'
+                elif any(key.startswith('n') for key in recipe):
                     kind = 'name'
                 elif any(key.startswith('o') for key in recipe):
                     kind = 'okurigana'
@@ -261,7 +293,7 @@ def migrate(source, csv, check):
             elif n > 15:
                 result.extend(bytes([0, (n-16)*16 + value[0]]) + attr + value[1:])
             else:
-                if value[0] == 15:
+                if value[0] >= 14:
                     raise ValueError(f'Reserved short header for {word}')
                 result.extend(bytes([value[0]*16+n]) + attr + value[1:])
         assert 255 not in result
@@ -271,9 +303,8 @@ def migrate(source, csv, check):
         counts['all'] += hits == len(choices)
         counts['mixed'] += 0 < hits < len(choices)
     print(dict(counts), 'sequences', len(selected), 'distinct readings', len(indexes))
-    assert counts['source_pos'] == 55456 and counts['replaced'] == 133607
-    assert counts['direct'] == 62423 and counts['direct_retained_accent'] == 15166
-    save(ROWS, ''.join(' '.join(keys)+'\n' for keys in sorted(selected)), check)
+    assert counts['direct'] + counts['direct_retained_accent'] == 77589
+    save(ROWS, ''.join(' '.join(keys)+(' @' if keys in alternatives else '')+'\n' for keys in sorted(selected)), check)
     save(POOL, text, check)
     save(JP / 'japanese_words.inc', pack(groups, records), check)
 

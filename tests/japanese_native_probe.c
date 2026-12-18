@@ -19,6 +19,11 @@ static void check_limits(void)
     assert(row.length == 1 && row.accent == 0);
     assert(!jp_read_candidate(nested, nested+sizeof nested, &row));
     const uint8_t invalid_pos[] = {0xf2,0,0,0,0};
+    const uint8_t invalid_default[] = {0xe2,0,0};
+    const uint8_t override[] = {0xe2,JP_COMPAT_ACCENT,0,0};
+    for (size_t n = 0; n <= sizeof invalid_default; ++n)
+        assert(!jp_read_candidate(invalid_default, invalid_default+n, &row));
+    assert(!jp_read_candidate(override, override+sizeof override, &row));
     const uint8_t separator[] = {255,0,0,0,0};
     assert(!jp_read_candidate(separator, separator+sizeof separator, &row));
     for (size_t n = 0; n <= sizeof invalid_pos; ++n)
@@ -55,11 +60,13 @@ int main(void)
         }
         while (p && p < end) {
             struct jp_candidate row;
-            int source_pos = *p > 0xf0;
+            int source_pos = (*p & 15) && *p >= 0xe1;
+            int defaults = source_pos && *p < 0xf0;
             int external = source_pos || (*p && !(*p & 15));
-            int prefix = source_pos ? 3 : 4;
+            int prefix = defaults ? 1 : (source_pos ? 3 : 4);
             if (external && end-p > prefix && p[prefix] >= JP_COMPAT_ACCENT) external = 2;
             if (source_pos) external += 2;
+            if (defaults) external += 4;
             p = jp_read_candidate(p, end, &row);
             if (!p) return 2;
             putchar(row.length);

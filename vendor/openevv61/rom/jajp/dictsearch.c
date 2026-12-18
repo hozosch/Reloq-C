@@ -115,8 +115,9 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
 /* Each node contains a bounded list of candidates.
  *   0x00   extended inline record, with a second length/accent byte
  *   0xN0   external table for N morae, with three planner attributes
+ *   0xEN   external table for N = 1..15, neutral flags, source class and accent
  *   0xFN   external table for N = 1..14, with two attributes and
- *          a noun class supplied by the source record
+ *          a word class supplied by the source record
  *   other  inline accent and mora count
  * A base-255 reference cannot contain the node separator. An optional
  * prefix keeps a compatibility accent out of the generated table. */
@@ -129,10 +130,11 @@ struct jp_candidate {
 static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
                                        struct jp_candidate *out)
 {
-    if (end - p < 4 || *p == 255) return NULL;
+    if (end - p < 3 || *p == 255) return NULL;
     unsigned header = *p++;
     unsigned n = header & 15;
-    int source_pos = header > 0xf0;
+    int source_pos = n && header >= 0xe1;
+    int defaults = source_pos && header < 0xf0;
     if (!header || (n && !source_pos)) {
         if (!header) {
             header = *p++;
@@ -148,17 +150,17 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
         return p + 3 + n;
     }
     if (!source_pos) n = header >> 4;
-    unsigned attributes = source_pos ? 2 : 3;
+    unsigned attributes = defaults ? 0 : (source_pos ? 2 : 3);
     const unsigned digits = 2;
     if ((size_t)(end - p) < attributes + digits) return NULL;
-    out->attributes[0] = *p++;
-    out->attributes[1] = *p++;
+    out->attributes[0] = defaults ? 0 : *p++;
+    out->attributes[1] = defaults ? 0 : *p++;
     if (!source_pos) out->attributes[2] = *p++;
     unsigned index = *p++;
     unsigned accent = 255;
     if (index >= JP_COMPAT_ACCENT) {
         accent = index - JP_COMPAT_ACCENT;
-        if (accent > 15 || (size_t)(end - p) < digits) return NULL;
+        if (defaults || accent > 15 || (size_t)(end - p) < digits) return NULL;
         index = *p++;
         if (index >= JP_COMPAT_ACCENT) return NULL;
     }
@@ -170,8 +172,8 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
     unsigned meta = table->data[offset];
     if (source_pos) {
         unsigned category = meta >> 4;
-        if (!category || category > sizeof jp_noun_pos) return NULL;
-        out->attributes[2] = jp_noun_pos[category-1];
+        if (!category || category > sizeof jp_word_pos) return NULL;
+        out->attributes[2] = jp_word_pos[category-1];
     }
     if (accent == 255 && meta == 255) return NULL;
     out->accent = accent == 255 ? meta & 15 : accent;

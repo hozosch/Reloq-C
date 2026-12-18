@@ -1,5 +1,6 @@
 """Verify every native Japanese spelling, ordered reading and source link."""
 import argparse
+import csv
 from pathlib import Path
 import subprocess
 import sys
@@ -9,20 +10,50 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_naist import JP, PLANNER_POS, annotate, selected_rows
 from migrate_japanese_words import original, LONG
+from audit_japanese_native_sources import records
+from japanese_naist_accent import estimate, fold
+
+
+def check_estimator():
+    # A spelling and all its homographs must not vote on their own accent.
+    target = '日本語'
+    peers = [chr(i) + '本語' for i in range(0x4e00, 0x4e40)
+             if fold(chr(i) + '本語') != fold(target)][:8]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'votes.csv'
+        for n in (7, 8):
+            with path.open('w', encoding='utf8', newline='') as stream:
+                writer = csv.writer(stream)
+                for word in [target, *peers[:n], peers[0]]:
+                    writer.writerow([word] + [''] * 12 + ['1/4' if word == target else '2/4'])
+            result = estimate(path, {(target, 4)})
+            assert result == ({} if n == 7 else {(target, 4): 2})
 
 
 def check(reference, naist, sanitize):
+    check_estimator()
     groups, words = original(reference)
+    # Decode the prefix flags separately from C. The expected planner
+    # bytes below always come from the reference, including ambiguous POS.
+    links = {}
+    for word, link in records():
+        links.setdefault(word, []).append(link)
     sources = selected_rows(naist)
     tagged = annotate(naist, sources)
     classes = {}
+    exact = {}
     for seq, (word, meta) in tagged.items():
         category = meta[0] >> 4
         if 0 < category < len(PLANNER_POS) and len(meta) <= 15:
-            classes[word, meta[1:]] = PLANNER_POS[category]
+            pos = PLANNER_POS[category]
+        else:
+            pos = None
+        # The same morae may have different classes at different accents.
+        exact.setdefault(sources[seq], set()).add(pos)
+        classes.setdefault((word, meta[1:]), set()).add(pos)
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
-    assert len(sources) == 130103
+    assert len(sources) == 130860
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -35,21 +66,30 @@ def check(reference, naist, sanitize):
     for text in list(probes):
         if len(text) < 20:
             probes.setdefault(text + b'\xff\xff', '')
-    matches = retained = total = source_pos = 0
+    matches = retained = total = source_pos = defaults = 0
     used = set()
     for text, surface in probes.items():
         payload.append(len(text)//2)
         payload.extend(text)
-        for attributes, value in words.get(surface, ()):
+        assert len(links.get(surface, ())) == len(words.get(surface, ()))
+        for (attributes, value), link in zip(words.get(surface, ()), links.get(surface, ())):
             key = surface, value[1:]
             source = 0
             if key in readings:
                 used.add(key)
                 source = 1 if (surface, value) in pairs else 2
                 retained += source == 2
-                if classes.get(key) == attributes[2]:
+                assert link is not None
+                options = exact[surface, value] if source == 1 else classes[key]
+                assert link[3] in {pos == attributes[2] for pos in options}
+                if link[3]:
                     source_pos += 1
                     source += 2
+                    if source == 3 and attributes[:2] == bytes(2):
+                        source += 4
+                        defaults += 1
+            else:
+                assert link is None
             length = len(value)-1
             if length > 15:
                 assert LONG[surface] == length
@@ -59,10 +99,10 @@ def check(reference, naist, sanitize):
             total += 1
             matches += bool(source)
         expected.append(0)
-    assert source_pos == 55456
-    print(f'{source_pos} noun classes from NAIST')
-    assert len(words) == 128587 and total == 136733 and matches == 133607
-    assert used == readings and retained == 51273
+    assert source_pos == 90035 and defaults == 12624
+    print(f'{source_pos} generated word classes')
+    assert len(words) == 128587 and total == 136733 and matches == 134381
+    assert used == readings and retained == 28446
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

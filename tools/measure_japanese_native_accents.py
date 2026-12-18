@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare all direct NAIST readings with a retained accent in three contexts.
+"""Compare all direct NAIST readings that originally needed accent overrides.
 
 The default mode checks two builds with the same accent policy. Use
 --experiment to measure a separately built source-accent trial. The trial
@@ -20,7 +20,7 @@ CONTEXTS = ('', 'の音です。', 'を使います。')
 
 def cohort(reference, naist):
     direct = defaultdict(set)
-    for recipe, (word, value) in selected_rows(naist).items():
+    for recipe, (word, value) in selected_rows(naist, raw=True).items():
         if len(recipe) == 1 and recipe[0].isdigit():
             direct[word, value[1:]].add(value[0])
     _, words = original(reference)
