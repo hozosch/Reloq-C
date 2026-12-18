@@ -5,16 +5,14 @@ from collections import Counter
 import json
 from multiprocessing import Pool
 from pathlib import Path
-import re
 
 from audit_japanese_native_sources import records
 from compare_japanese_native import EciIndex, render, voices
-from generate_japanese_naist import ACCENT_PREFIX, JP, annotate, encode, pool, selected_rows
+from generate_japanese_naist import ACCENT_PREFIX, JP, annotate, pool, selected_rows
 from generate_japanese_native import COMPAT, INDEX, rebuild
 from japanese_native_index import pack
+from migrate_japanese_words import REVIEWED
 
-# Review set only. No pronunciation, flag or pitch values live in this list.
-REVIEW = 'カヤバ パル ボニータ ホーネン ナカボーテック ポシェット フクシマフーズ サイバーエージェント アチーヴ リヴァプール'.split()
 CONTEXTS = ('', 'の音です。', 'を使います。')
 
 
@@ -41,15 +39,12 @@ def filtered(data):
 
 
 def targets(mode):
-    inline = {word for word, link in records() if link is None}
-    if mode == 'omit':
-        return sorted(inline)
-    if not set(REVIEW) <= inline:
-        raise ValueError('Review set is no longer entirely inline')
-    return REVIEW
+    if mode == 'katakana':
+        return REVIEWED
+    return sorted({word for word, link in records() if link is None})
 
 
-def trial(naist, mode, path):
+def trial(naist, path):
     if path.resolve() == (JP / INDEX).resolve() or path.exists():
         raise ValueError('Specify a new trial file outside the active index')
     tagged = annotate(naist, selected_rows(naist))
@@ -57,20 +52,10 @@ def trial(naist, mode, path):
     source = rebuild(tagged, indexes, COMPAT.read_text(encoding='ascii'))
     if pack(source) != (JP / INDEX).read_text(encoding='ascii'):
         raise ValueError('Working index differs from the compatibility build')
-    words = targets(mode)
-    if mode == 'omit':
-        # Leave the spelling paths and CP932 coverage in place. A node
-        # can have children but no local candidates.
-        for word in words:
-            source[word] = filtered(source[word])
-    else:
-        for word, sounds in encode(words).items():
-            data = source[word]
-            if (not re.fullmatch('[ァ-ヶー]+', word) or not 1 <= data[0] <= 15
-                    or len(data) != 5 + data[0] or not 1 <= len(sounds) <= 15
-                    or sounds == data[5:] or data[1] > len(sounds)):
-                raise ValueError(f'Expected a single, different inline reading for {word}')
-            source[word] = bytes([len(sounds)]) + data[1:5] + sounds
+    words = targets('omit')
+    # Preserve CP932 paths, even when a node loses its last candidate.
+    for word in words:
+        source[word] = filtered(source[word])
     with path.open('x', encoding='ascii', newline='\n') as out:
         out.write(pack(source))
     print(f'{len(words)} trial spellings, keep all other tables unchanged')
@@ -114,7 +99,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.compare:
         compare(args.mode, args.compare, args.jobs)
+    elif args.mode == 'katakana':
+        parser.error('Katakana is now active. Compare against a pre-review build with --compare.')
     elif not args.naist:
         parser.error('Supply --naist for a trial index')
     else:
-        trial(args.naist, args.mode, args.trial_index)
+        trial(args.naist, args.trial_index)

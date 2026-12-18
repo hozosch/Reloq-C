@@ -9,12 +9,33 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_naist import JP, Part, annotate, compose, selected_rows
-from migrate_japanese_words import original, LONG
+from migrate_japanese_words import original, LONG, REVIEWED
 from audit_japanese_native_sources import profiles, records
-from japanese_naist_accent import estimate, fold, ending_votes
+from japanese_naist_accent import estimate, fold, ending_votes, prefix_predictions
+
+
+# Independent fixtures for the ten reviewed sequences in the planner's
+# mora alphabet. Never infer the expected C output from the new recipes.
+KATAKANA = {
+    'カヤバ': '0090c8', 'パル': '3882', 'ボニータ': 'cc61f120',
+    'ホーネン': '4cf463fe', 'ナカボーテック': '6000ccf423fd02',
+    'ポシェット': '3c1bfd24', 'フクシマフーズ': '5a0219705af2b2',
+    'サイバーエージェント': '10f9c8f0fbf3bbfe24',
+    'アチーヴ': 'f829f1ca', 'リヴァプール': '81c83af282',
+}
 
 
 def check_boundaries():
+    from generate_japanese_naist import planner_flags, residual_class
+    from japanese_naist_components import loan_glides
+    assert residual_class('記し', ['1'], ['動詞', '自立', '*', '*', '五段・サ行', '連用形']) == 1
+    assert residual_class('見', ['1'], ['動詞', '自立', '*', '*', '一段', '未然形']) == 0
+    assert planner_flags('ことば', 3, 0, None) == (0x5b, 1)
+    assert planner_flags('テレビ', 3, 0, None) == (0x1d, 0)
+    assert planner_flags('入力', 4, 1, None) == (0xbd, 0x10)
+    assert loan_glides('ウィン', {'ン': bytes([254])}) == bytes([153, 254])
+    assert loan_glides('クウェー', {'ク': bytes([2])}) == bytes([2, 251, 243])
+    assert loan_glides('ウェズ', {}) is None
     from japanese_naist_variants import transcribe
     assert transcribe("SHIN") == "シン"
     assert transcribe("CHOU") == "チョウ"
@@ -56,12 +77,28 @@ def check_estimator():
                     writer.writerow([word] + [''] * 12 + ['1/4' if word == target else '2/4'])
             result = estimate(path, {(target, 4)})
             assert result == ({} if n == 7 else {(target, 4): 2})
+        stems = ['日本'+chr(i) for i in range(0x4e00, 0x4e40)
+                 if fold('日本'+chr(i)) != fold(target)][:8]
+        with path.open('w', encoding='utf8', newline='') as stream:
+            writer = csv.writer(stream)
+            for word in [target, *stems, stems[0]]:
+                writer.writerow([word] + [''] * 12 + ['1/4' if word == target else '2/4'])
+        assert prefix_predictions(path, rows) == {('a',): 2}
+        with path.open('a', encoding='utf8', newline='') as stream:
+            csv.writer(stream).writerow([stems[0]] + [''] * 12 + ['1/4'])
+        assert not prefix_predictions(path, rows)
 
 
 def check(reference, naist, sanitize):
     check_boundaries()
     check_estimator()
     groups, words = original(reference)
+    assert len(REVIEWED) == len(KATAKANA) and set(REVIEWED) == KATAKANA.keys()
+    for word, hex_morae in KATAKANA.items():
+        (attr, prior), = words[word]
+        sounds = bytes.fromhex(hex_morae)
+        assert sounds != prior[1:]
+        words[word] = [(attr, prior[:1] + sounds)]
     # Decode the prefix flags separately from C. The expected planner
     # bytes below always come from the reference, including ambiguous POS.
     links = {}
@@ -74,7 +111,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 131871
+    assert len(sources) == 132007
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -127,10 +164,10 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 105526 and complete == 18136
+    assert source_pos == 107459 and complete == 22633
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135401
-    assert used == readings and retained == 24936
+    assert len(words) == 128587 and total == 136733 and matches == 135538
+    assert used == readings and retained == 23114
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

@@ -97,12 +97,13 @@ def compare_audio(previous, candidate, sample):
 
 def compare_new_readings(previous, candidate, selected, prior_recipes, long_support, jobs=1):
     """Check audio and offsets for new sequences and changed pitch sources."""
+    from japanese_naist_accent import ESTIMATORS
     existing = set(prior_recipes.read_text(encoding='ascii').splitlines())
     words = set()
     for line in ROWS.read_text(encoding='ascii').splitlines():
         if line not in existing:
             seq = tuple(line.split())
-            if seq[-1] in ('@', '@m'):
+            if seq[-1] in ESTIMATORS:
                 seq = seq[:-1]
             words.add(selected[seq][0])
     if not long_support:

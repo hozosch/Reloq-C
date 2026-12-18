@@ -101,21 +101,7 @@ def ending_votes(rows, samples):
                 by_word = votes[key]
                 if by_word.setdefault(word, accent) != accent:
                     by_word[word] = None
-    predictions = {}
-    for key, by_word in votes.items():
-        total = Counter()
-        held_out = defaultdict(Counter)
-        for word, accent in by_word.items():
-            if accent is not None:
-                total[accent] += 1
-                held_out[fold(word)][accent] += 1
-        for group in range(5):
-            support = total - held_out[group]
-            n = sum(support.values())
-            if n >= 8:
-                accent, count = support.most_common(1)[0]
-                if 2*count > n:
-                    predictions[key, group] = accent
+    predictions = majority(votes)
     result = {}
     for seq, (word, value) in rows.items():
         for key in endings(value[1:]):
@@ -143,3 +129,54 @@ def ending_predictions(path, rows):
     codes = encode(kana for _, kana, _, _ in samples)
     return ending_votes(rows, ((word, codes[kana], accent) for word, kana, n, accent in samples
                                if len(codes[kana]) == n))
+
+
+def majority(votes):
+    """Require a strict majority and eight distinct non-conflicting peers."""
+    predictions = {}
+    for key, by_word in votes.items():
+        total = Counter()
+        held_out = defaultdict(Counter)
+        for word, accent in by_word.items():
+            if accent is not None:
+                total[accent] += 1
+                held_out[fold(word)][accent] += 1
+        for group in range(5):
+            support = total - held_out[group]
+            n = sum(support.values())
+            if n >= 8:
+                accent, count = support.most_common(1)[0]
+                if 2*count > n:
+                    predictions[key, group] = accent
+    return predictions
+
+
+def prefixes(word, n):
+    for size in (2, 1):
+        if len(word) > size:
+            yield word[:size], n, script(word)
+
+
+def prefix_predictions(path, rows):
+    """Try a written prefix of a different spelling of the same mora count."""
+    wanted = {k for word, value in rows.values() for k in prefixes(word, len(value)-1)}
+    votes = defaultdict(dict)
+    for word, n, accent in samples(path):
+        for key in prefixes(word, n):
+            if key in wanted:
+                by_word = votes[key]
+                if by_word.setdefault(word, accent) != accent:
+                    by_word[word] = None
+    estimates = majority(votes)
+    result = {}
+    for seq, (word, value) in rows.items():
+        for key in prefixes(word, len(value)-1):
+            if (key, fold(word)) in estimates:
+                result[seq] = estimates[key, fold(word)]
+                break
+    return result
+
+
+# Try alternatives in order. Never let a later proposal replace an
+# existing exact match. All callers share the same recipe markers.
+ESTIMATORS = {'@': predictions, '@m': ending_predictions, '@p': prefix_predictions}

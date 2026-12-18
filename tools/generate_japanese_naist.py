@@ -5,6 +5,7 @@ The separate migration tool checks the correspondence to historical
 spellings and updates the residual index when the selection changes.
 """
 from japanese_naist_variants import variant_parts
+from japanese_naist_components import component_parts
 import argparse
 import csv
 from collections import defaultdict
@@ -487,6 +488,7 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(aligned_parts(path, selected=selected, surfaces=surfaces))
     parts.update(supplemental_parts(selected=selected, surfaces=surfaces))
     parts.update(variant_parts(path, selected=selected, surfaces=surfaces))
+    parts.update(component_parts(path, selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -552,19 +554,20 @@ def compose(keys, parts):
 
 
 def selected_rows(path, *, raw=False):
-    from japanese_naist_accent import predictions, ending_predictions
+    from japanese_naist_accent import ESTIMATORS
     recipes = []
     alternatives = {}
     for line in ROWS.read_text(encoding='ascii').splitlines():
         seq = tuple(line.split())
-        if seq and seq[-1] in ('@', '@m'):
+        if seq and seq[-1] in ESTIMATORS:
             alternatives[seq[:-1]] = seq[-1]
             seq = seq[:-1]
         recipes.append(seq)
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
-    pattern = (r'(?:[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
+    pattern = (r'(?:[cg](?:[0-9A-F]{4}){1,10}\.[1-9][0-9]*|z(?:[0-9A-F]{4}){1,10}|'
+               r'[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
                r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
                r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
                r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
@@ -577,7 +580,7 @@ def selected_rows(path, *, raw=False):
     rows = {seq: compose(seq, parts) for seq in recipes}
     if not raw:
         estimates = {}
-        for marker, predict in (('@', predictions), ('@m', ending_predictions)):
+        for marker, predict in ESTIMATORS.items():
             subset = {seq: rows[seq] for seq, kind in alternatives.items() if kind == marker}
             if subset:
                 estimates.update(predict(path, subset))
@@ -615,8 +618,62 @@ def row_class(tags, stem=False):
     return 0
 
 
-# The order matches the planner entry. 255 means "no hypothesis" for
-# class or pitch. Zero is a valid class, and a flat accent is zero.
+def planner_flags(word, n, pos, head):
+    """Propose the two bytes independently of any selected legacy record.
+
+    These are category defaults. The index retains each disagreement,
+    including an explicit zero for words that lack an expected feature.
+    """
+    first = second = 0
+    hira = re.fullmatch('[ぁ-ゖ]+', word)
+    kata = re.fullmatch('[ァ-ヶー]+', word)
+    if pos == 126 and head and head[2] == '人名':
+        if head[3] == '名':
+            first = 0x21 if n >= 3 else 0x20
+        elif head[3] == '姓':
+            first = 0x40
+    elif pos == 1 and re.fullmatch('[一-鿿々]+', word):
+        # Sino-Japanese verbal nouns typically allow suru.
+        first = 0xbd
+    elif pos == 0 and kata:
+        first = 0x1d
+    elif hira and pos in (0, 6):
+        first = 0x5b
+    elif hira and pos == 10:
+        first = 0x5d
+    if pos == 1 and not kata:
+        second = 0x10
+    if hira:
+        second |= 1
+    return first, second
+
+
+def residual_class(word, keys, head):
+    """Class proposal for selected forms without an existing analysis."""
+    if len(keys) == 1 and keys[0].startswith('o'):
+        # Nominal stems written without their final okurigana.
+        return 1
+    if not head:
+        if re.fullmatch('[ァ-ヶー]+', word):
+            return 2
+        return 0
+    pos, kind, _, _, group, form = head
+    if pos == '副詞':
+        return 15
+    if pos == '名詞' and kind in ('副詞可能', '非自立', '代名詞', '接尾'):
+        return 1
+    if pos == '連体詞':
+        return 12
+    if pos == '動詞' and group.startswith('五段・'):
+        if form == '連用形':
+            return 1  # nominalized continuative
+        if form == '未然形':
+            return 8
+        if form == '命令ｅ':
+            return 6
+    return 0
+
+
 def annotate(path, rows, *, strict=False):
     """Derive two flags, class and pitch independently.
 
@@ -670,17 +727,10 @@ def annotate(path, rows, *, strict=False):
                 category = 2
             elif not category:
                 category = 1
-        if not strict and not category and head:
-            if head[0] == '副詞':
-                category = 15
-            elif head[0] == '名詞' and head[1] in ('副詞可能', '非自立'):
-                category = 1
+        if not strict and not category:
+            category = residual_class(word, keys, head)
         pos = PLANNER_POS[category]
-        first, second = 0, 0
-        if pos == 126 and head and head[2] == '人名':
-            first = {'名': 0x20, '姓': 0x40}.get(head[3], 0)
-        if pos == 1:
-            second = 0x10  # verbal noun, takes suru
+        first, second = planner_flags(word, len(value)-1, pos, head)
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
 

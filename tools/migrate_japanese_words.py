@@ -14,13 +14,19 @@ from japanese_native_index import pack
 from generate_japanese_native import COMPAT, fingerprint
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
-    aligned_parts, supplemental_parts, variant_parts, allowed, annotate, character_parts, compose, inferred_parts,
+    aligned_parts, supplemental_parts, variant_parts, component_parts, allowed, annotate,
+    character_parts, compose, inferred_parts, encode,
     join_accent, naist_parts, pool, save, written_parts, boundary, additional_parts,
 )
 
 ORIGINAL = '15855883b92b1b877658b9d2c4ba8af540341f32a981b062508b0eab14794b64'
 LONG = {'ｂ７４７ｘ': 17, '岡本工作機械製作所': 16, '三井住友海上火災保険': 17,
         '電通国際情報サービス': 16, '日本色材工業研究所': 16, '放電精密加工研究所': 16}
+
+
+# Reviewed native Katakana, separate from the Latin front end. Only
+# the spelling is specified. The common encoder supplies every mora.
+REVIEWED = 'カヤバ パル ボニータ ホーネン ナカボーテック ポシェット フクシマフーズ サイバーエージェント アチーヴ リヴァプール'.split()
 
 
 def original(source):
@@ -196,14 +202,15 @@ def migrate(source, csv, check):
                 remaining.append((word, value))
     # Restrict character-based decompositions to otherwise unmatched words.
     anchored = {}
-    for build in (character_parts, inferred_parts, written_parts, additional_parts, aligned_parts, supplemental_parts, variant_parts):
+    late = (additional_parts, aligned_parts, supplemental_parts, variant_parts, component_parts)
+    for build in (character_parts, inferred_parts, written_parts, *late):
         missing = {word[i:j] for word, _ in remaining for i in range(len(word))
                    for j in range(i+1, len(word)+1)}
         if build is inferred_parts:
             inferred = build(csv, surfaces=missing)
             anchored = {k: v for k, v in inferred.items() if k.startswith('m')}
             extra = {k: v for k, v in inferred.items() if k not in anchored}
-        elif build in (aligned_parts, variant_parts):
+        elif build in (aligned_parts, variant_parts, component_parts):
             extra = build(csv, surfaces=missing)
         else:
             extra = build(surfaces=missing)
@@ -216,27 +223,39 @@ def migrate(source, csv, check):
         unmatched = []
         for word, value in remaining:
             recipe = find_reading(word, value, lexicon,
-                                  joins=build in (written_parts, additional_parts, aligned_parts, supplemental_parts, variant_parts),
-                                  iteration=build in (additional_parts, aligned_parts, supplemental_parts, variant_parts))
+                                  joins=build is written_parts or build in late,
+                                  iteration=build in late)
             if recipe:
                 links[word, value] = recipe
             else:
                 unmatched.append((word, value))
         remaining = unmatched
+    # Do this last so a reviewed change cannot affect the source match
+    # of another spelling. Keep class, flags and pitch from the same slot.
+    for word, sounds in encode(REVIEWED).items():
+        (attr, prior), = words[word]
+        if (word, prior) not in remaining or not sounds or prior[0] > len(sounds):
+            raise ValueError(f'Unexpected Katakana review candidate {word}')
+        value = prior[:1] + sounds
+        key = 'k' + ''.join(f'{ord(c):04X}' for c in word)
+        if parts[key].morae != sounds or sounds == prior[1:]:
+            raise ValueError(f'Invalid literal reading for {word}')
+        words[word] = [(attr, value)]
+        links[word, value] = (key,)
     for (word, value), recipe in links.items():
         spelling, source_value = compose(recipe, parts)
         assert word == spelling and value[1:] == source_value[1:]
         selected[recipe] = spelling, source_value
     # Select an independently estimated accent only if it preserves a
     # candidate and cannot displace another exact match for this recipe.
-    from japanese_naist_accent import predictions, ending_predictions
+    from japanese_naist_accent import ESTIMATORS
     accents = defaultdict(set)
     for (_, value), seq in links.items():
         accents[seq].add(value[0])
     pending = {seq: entry for seq, entry in selected.items()
                if entry[1][0] not in accents[seq]}
     alternatives = {}
-    for marker, predict in (('@', predictions), ('@m', ending_predictions)):
+    for marker, predict in ESTIMATORS.items():
         for seq, estimate in predict(csv, pending).items():
             if estimate in accents[seq]:
                 word, value = pending.pop(seq)
@@ -270,7 +289,9 @@ def migrate(source, csv, check):
                 counts['full'] += mask == 7 and source_value[0] == value[0]
                 if recipe in alternatives and source_value[0] == value[0]:
                     counts['estimated_accent'] += 1
-                if any(key.startswith(('e', 'f')) for key in recipe):
+                if any(key.startswith(('c', 'g', 'z')) for key in recipe):
+                    kind = 'component'
+                elif any(key.startswith(('e', 'f')) for key in recipe):
                     kind = 'variant'
                 elif any(key.startswith(('y', 'w')) for key in recipe):
                     kind = 'supplemental'

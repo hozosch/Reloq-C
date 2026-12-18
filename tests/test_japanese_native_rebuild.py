@@ -48,6 +48,7 @@ def clean_build(csv):
         ROOT / 'tools': ('generate_japanese_native.py', 'generate_japanese_naist.py',
                          'generate_japanese_extensions.py', 'japanese_native_index.py',
                          'japanese_naist_variants.py', 'japanese_naist_accent.py',
+                         'japanese_naist_components.py',
                          'japanese_naist_rows.txt', 'japanese_native_compat.txt',
                          'japanese_naist_probe.c'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseKun.txt', 'kJapaneseOn.txt',
