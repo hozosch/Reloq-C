@@ -481,16 +481,33 @@ def render_loans(cmudict, entries):
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])
     lines.extend(['};', 'static const uint16_t jp_hiss[][16] = {', *kana])
-    prefixes = [i for i, flags in enumerate(entries.values()) if 'prefix' in flags]
-    # Prefix search returns a single candidate. A nested prefix would lose
-    # an alternative and requires a different API.
-    keys = list(entries)
-    if any(keys[b].startswith(keys[a]) for a, b in zip(prefixes, prefixes[1:])):
+    # Reuse an existing loan for case-sensitive prefixes. The only
+    # additional choices describe spelling, phrase class and accent.
+    prefixes = {key: ('noun', None) for key, flags in entries.items() if 'prefix' in flags}
+    prefixes.update(ALIASES)
+    keys = sorted(prefixes)
+    if any(b.startswith(a) for a, b in zip(keys, keys[1:])):
         raise ValueError('Overlapping supplement prefixes')
-    lines.extend(['};', 'static const struct jp_loan *const jp_prefix_loans[] = {'])
-    lines.extend(f'    &jp_loans[{i}], /* {keys[i]} */' for i in prefixes)
-    lines.append('    NULL,')
+    indices = {word: i for i, word in enumerate(entries)}
+    lines.extend(['};', 'static const struct jp_prefix jp_prefix_loans[] = {'])
+    for word in keys:
+        kind, stress = prefixes[word]
+        index = indices[word.lower()]
+        upper = sum(1 << i for i, c in enumerate(word) if c.isupper())
+        accent = 'JP_' + stress.upper() + '_ACCENT' if stress else '0'
+        lines.append(f'    {{{index}, {upper}, {int(kind == "name")}, {accent}}}, /* {word} */')
     return '\n'.join(lines + ['};', ''])
+
+
+# Names and other spellings which take the same morae as an ordinary
+# loan. Look these up only with the indicated capitalization.
+ALIASES = {
+    'CAFE': ('noun', None), 'COMPAQ': ('name', None), 'DELL': ('name', None),
+    'GATEWAY': ('name', 'head'), 'LAN': ('noun', None), 'LINUX': ('name', 'flat'),
+    'Lotus': ('name', None), 'MAC': ('name', None), 'MITSUBISHI': ('name', None),
+    'Microsoft': ('name', None), 'NISSAN': ('name', None), 'Office': ('noun', None),
+    'UNIX': ('noun', 'flat'),
+}
 
 
 def check_loans(cmudict):

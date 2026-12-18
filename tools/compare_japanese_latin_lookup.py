@@ -86,10 +86,24 @@ def compare(cores, groups, contexts=False, previous_keys=None):
                 if not a or a != b:
                     raise AssertionError((text, a, b))
         print(f'{len(group) * 3} matching phoneme comparisons', flush=True)
+    if contexts:
+        # Exercise the case-sensitive supplement before and after the
+        # shared loan lookup. Keep the tests independent of the aliases
+        # selected for generation. The original cases were checked above.
+        variants = sorted({word + 'x' for word in groups[1]} |
+                          {word.swapcase() for word in groups[1]} |
+                          {word[:-1] for word in groups[1]})
+        for word in variants:
+            text = 'これは' + word + 'を使います。'
+            a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
+            if not a or a != b:
+                raise AssertionError((text, a, b))
+        print(f'{len(variants)} matching supplement boundary comparisons')
     extra = ()
     if contexts:
         extra = tuple(text for word in CONTEXT_WORDS
                       for text in (word + 'の音です。', 'これは' + word + 'を使います。'))
+        extra += tuple('これは' + word + 'の音です。' for word in groups[1])
         for text in (*CONTEXT_WORDS, *extra):
             a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
             if not a or a != b:

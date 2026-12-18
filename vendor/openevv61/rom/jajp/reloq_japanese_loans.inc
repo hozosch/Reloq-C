@@ -3762,7 +3762,19 @@ static const uint16_t jp_hiss[][16] = {
     u"\u30e6\u2019\u30bf", /* utah */
     u"\u30ef\u2019\u30a4\u30aa\u30df\u30f3\u30b0", /* wyoming */
 };
-static const struct jp_loan *const jp_prefix_loans[] = {
-    &jp_loans[718], /* element */
-    NULL,
+static const struct jp_prefix jp_prefix_loans[] = {
+    {318, 15, 0, 0}, /* CAFE */
+    {462, 63, 1, 0}, /* COMPAQ */
+    {578, 15, 1, 0}, /* DELL */
+    {930, 127, 1, JP_HEAD_ACCENT}, /* GATEWAY */
+    {1289, 7, 0, 0}, /* LAN */
+    {1330, 31, 1, JP_FLAT_ACCENT}, /* LINUX */
+    {1356, 1, 1, 0}, /* Lotus */
+    {1368, 7, 1, 0}, /* MAC */
+    {1464, 1023, 1, 0}, /* MITSUBISHI */
+    {1448, 1, 1, 0}, /* Microsoft */
+    {1554, 63, 1, 0}, /* NISSAN */
+    {1607, 1, 0, 0}, /* Office */
+    {2414, 15, 0, JP_FLAT_ACCENT}, /* UNIX */
+    {718, 0, 0, 0}, /* element */
 };

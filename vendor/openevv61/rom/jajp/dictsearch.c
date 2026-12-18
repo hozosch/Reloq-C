@@ -518,8 +518,8 @@ int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
 }
 
 /* The built-in supplement is independent of the user's editable dictionary.
- * Match full-width Latin prefixes in source order. The 44 retained records
- * precede the shared loan prefix in the original lookup order. */
+ * Match full-width Latin prefixes. The retained and generated sets
+ * are prefix-free as a whole, so only one candidate can match. */
 static int16_t jp_latin_candidates(void *d, int16_t slot, int16_t at)
 {
     const uint8_t *in = DS_INPUT(d);

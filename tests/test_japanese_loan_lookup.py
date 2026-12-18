@@ -9,11 +9,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from audit_issue81_payloads import arrays, english_records, matched_english_records
-from japanese_loan_trial import ACCENTS, WEIGHTS, JP, check_loans, loan_parts, selection
+from japanese_loan_trial import ALIASES, ACCENTS, WEIGHTS, JP, check_loans, loan_parts, selection
 
 
 def fullwidth(key):
-    return b''.join(b'\xfa\x56' if c == 0x27 else bytes([0x82, c + 0x20]) for c in key)
+    return b''.join(b'\xfa\x56' if c == 0x27 else bytes([0x82, c + (0x1f if 65 <= c <= 90 else 0x20)]) for c in key)
 
 
 def corpus(reference, cmudict):
@@ -73,6 +73,9 @@ def corpus(reference, cmudict):
     probes.update(records)
     probes.update(k + fullwidth(b'x') for k in records)
     probes.update(fullwidth(k.upper().encode('ascii')) for k in entries)
+    # Keep the older off-by-one uppercase probes as malformed or shifted keys.
+    probes.update(bytes(c+1 if i % 2 and 0x60 <= c <= 0x79 else c
+                        for i, c in enumerate(fullwidth(k.upper().encode('ascii')))) for k in entries)
     apostrophe = fullwidth(b"'")
     marked = {key for key in keys if apostrophe in key}
     assert len(marked) == 30 and not marked & (rules | hiss | compounds)
@@ -110,11 +113,28 @@ def check(reference, cmudict, library=None, binary=None):
     prefix = fullwidth(b'element')
     assert len(parts) == 45 and parts[-1:] == records[prefix]
     supplement = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_latin_supplement'))
-    assert supplement['jajp_latin_supplement'] == b''.join(parts[:-1])
+    all_parts = {r[4:4+2*r[1]]: r for r in parts}
+    assert len(all_parts) == len(parts)
+    ordered = sorted(all_parts)
+    assert not any(b.startswith(a) for a, b in zip(ordered, ordered[1:]))
+    shared = {fullwidth(word.encode('ascii')) for word in ALIASES} | {prefix}
+    assert len(shared) == 14 and shared <= all_parts.keys()
+    retained = [row for key, row in all_parts.items() if key not in shared]
+    assert len(retained) == 31 and supplement['jajp_latin_supplement'] == b''.join(retained)
+    probes = set(probes)
+    for key in all_parts:
+        probes.update(key[:i] for i in range(0, len(key)+1, 2))
+        probes.add(key + fullwidth(b'extension')[:2*(18-len(key)//2)])
+        for i in range(1, len(key), 2):
+            for delta in (-1, 1, -33, 33):
+                if 0 <= key[i]+delta <= 255:
+                    probes.add(key[:i] + bytes([key[i]+delta]) + key[i+1:])
+    probes = sorted(probes)
     assert all(fullwidth(w) in probes for w in (b'element', b'elements', b'elementary'))
     if library:
         image = library.read_bytes()
         assert blob in image and supplement['jajp_latin_supplement'] in image
+        assert not any(all_parts[k] in image for k in shared)
         removed = [records[k][0] for k in keys]
         assert not matched_english_records(image, removed), 'Original loan entries still present'
     with tempfile.TemporaryDirectory() as name:
@@ -152,7 +172,8 @@ def check(reference, cmudict, library=None, binary=None):
     assert len(output) == len(probes)
     for key, actual in zip(probes, output):
         extra, actual = actual.split(b'|')
-        expected_prefix = b'P' + records[prefix][0].hex().encode() if key.startswith(prefix) else b''
+        match = next((p for p in shared if key.startswith(p)), None)
+        expected_prefix = b'P' + all_parts[match].hex().encode() if match else b''
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))
         source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'

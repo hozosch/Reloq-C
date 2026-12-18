@@ -19,6 +19,10 @@ struct jp_loan_reading {
     char sounds[16];
     int8_t stress;
 };
+struct jp_prefix {
+    uint16_t index, uppercase;
+    uint8_t name, accent;
+};
 #include "reloq_japanese_loans.inc"
 
 extern const uint8_t jajp_legacy_english[];
@@ -93,19 +97,33 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     return 1;
 }
 
-/* The supplement also matches the beginning of a longer input. Preserve
- * case and stop at the input boundary, without folding or scanning past it.
- * Only entries shared with the last part of the supplement are eligible. */
+/* A prefix may be followed by more letters. Require the exact case
+ * pattern and leave both the caller's span and the ordinary loan alone. */
 static inline int jp_loan_prefix(const uint8_t *input, int available, uint8_t *record)
 {
-    for (size_t i = 0; jp_prefix_loans[i]; ++i) {
-        const struct jp_loan *loan = jp_prefix_loans[i];
+    if (available < 1 || input[0] != 0x82) return 0;
+    for (size_t i = 0; i < sizeof jp_prefix_loans / sizeof *jp_prefix_loans; ++i) {
+        const struct jp_prefix *alias = jp_prefix_loans + i;
+        const struct jp_loan *loan = jp_loans + alias->index;
         int n = (int)strlen(loan->word);
         if (n > available) continue;
         int j = 0;
-        while (j < n && input[2*j] == 0x82 &&
-               input[2*j+1] == 0x81 + loan->word[j] - 'a') ++j;
-        if (j == n) return jp_make_loan(loan, input, n, record);
+        for (; j < n; ++j) {
+            int base = (alias->uppercase & (1u << j)) ? 0x60 : 0x81;
+            if (input[2*j] != 0x82 || input[2*j+1] != base + loan->word[j] - 'a') break;
+        }
+        if (j != n) continue;
+        if (!jp_make_loan(loan, input, n, record)) return 0;
+        if (alias->accent == JP_HEAD_ACCENT) record[UH_ACCENT] = 1;
+        if (alias->accent == JP_FLAT_ACCENT) record[UH_ACCENT] = 0;
+        if (alias->name) {
+            /* Use the planner's proper-name class for these spellings. */
+            uint8_t *attributes = record + record[UH_LEN] - 3;
+            attributes[0] = 0x7e;
+            attributes[1] = 0x58;
+            attributes[2] = 1;
+        }
+        return 1;
     }
     return 0;
 }
