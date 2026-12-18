@@ -10,7 +10,10 @@ import hashlib
 from pathlib import Path
 
 from audit_issue81_payloads import arrays
-from generate_japanese_naist import JP, POOL, ROOT, ROWS, pool, save, source_rows
+from generate_japanese_naist import (
+    ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
+    allowed, compose, join_accent, pool, save, source_parts,
+)
 
 ORIGINAL = '15855883b92b1b877658b9d2c4ba8af540341f32a981b062508b0eab14794b64'
 LONG = {'ｂ７４７ｘ': 17, '岡本工作機械製作所': 16, '三井住友海上火災保険': 17,
@@ -131,15 +134,70 @@ def pack(groups, records):
     return '\n'.join(lines + ['};', ''])
 
 
+def find_reading(word, value, lexicon):
+    """Match both the written form and the sounds, consuming both completely.
+
+    At each pair of boundaries only the accent can affect the next join.
+    Keep the least modified path per accent. Prefer a direct pronunciation
+    even when splitting it could produce a different accent.
+    """
+    target = value[1:]
+    paths = [dict() for _ in range(len(word)+1)]
+    paths[0][0, UNSPECIFIED] = (0, 0, ())
+    for start, states in enumerate(paths[:-1]):
+        if not states:
+            continue
+        for end in range(start+1, len(word)+1):
+            for part, key in lexicon.get(word[start:end], ()):
+                for (offset, accent), (size, changes, keys) in states.items():
+                    if not target.startswith(part.morae, offset):
+                        continue
+                    stop = offset + len(part.morae)
+                    if (end == len(word)) != (stop == len(target)):
+                        continue
+                    if not allowed(key, not start, target[stop:]):
+                        continue
+                    a = join_accent(accent, offset, part) if start else part.accent
+                    path = (size+1, changes+int(not key.isdigit()), keys+(key,))
+                    old = paths[end].get((stop, a))
+                    if old is None or path < old:
+                        paths[end][stop, a] = path
+    if not paths[-1]:
+        return None
+
+    def priority(item):
+        (_, accent), (size, changes, keys) = item
+        return (size > 1, changes, size, accent != value[0], keys)
+
+    return min(paths[-1].items(), key=priority)[1][2]
+
+
 def migrate(source, csv, check):
     groups, words = original(source)
-    rows = source_rows(csv, surfaces=words)
-    first = {}
-    for i, pair in rows.items():
-        first.setdefault(pair, i)
-    picked = {first[word, value] for word, choices in words.items()
-              for _, value in choices if (word, value) in first}
-    selected = {i: rows[i] for i in sorted(picked)}
+    surfaces = {word[i:j] for word in words for i in range(len(word))
+                for j in range(i+1, len(word)+1)}
+    parts = source_parts(csv, surfaces=surfaces)
+    lexicon = defaultdict(list)
+    seen = set()
+    for key, part in parts.items():
+        # Keep distinct boundary restrictions. Equal parts with the same
+        # operations use the first matching row in CSV order.
+        identity = part, key.lstrip('0123456789')
+        if identity not in seen:
+            seen.add(identity)
+            lexicon[part.surface].append((part, key))
+    links = {}
+    selected = {}
+    for word, choices in words.items():
+        if word in LONG:
+            continue
+        for _, value in choices:
+            recipe = find_reading(word, value, lexicon)
+            if recipe:
+                spelling, source_value = compose(recipe, parts)
+                assert word == spelling and value[1:] == source_value[1:]
+                links[word, value] = recipe
+                selected[recipe] = spelling, source_value
     indexes, text = pool(selected)
     counts = Counter()
     records = {}
@@ -148,10 +206,21 @@ def migrate(source, csv, check):
         hits = 0
         for attr, value in choices:
             n = len(value)-1
-            if (word, value) in first:
-                # The reference index retains only its grammar fields and
-                # a length-specific link into the separately generated pool.
-                result.extend(bytes([n << 4]) + attr + indexes[value])
+            recipe = links.get((word, value))
+            if recipe:
+                source_value = selected[recipe][1]
+                result.extend(bytes([n << 4]) + attr)
+                if len(recipe) > 1:
+                    kind = 'compound'
+                elif recipe[0].isdigit():
+                    kind = 'direct'
+                else:
+                    kind = 'alternate'
+                if source_value[0] != value[0]:
+                    result.append(ACCENT_PREFIX + value[0])
+                    kind += '_retained_accent'
+                counts[kind] += 1
+                result.extend(indexes[source_value])
                 hits += 1
             elif n > 15:
                 result.extend(bytes([0, (n-16)*16 + value[0]]) + attr + value[1:])
@@ -163,11 +232,11 @@ def migrate(source, csv, check):
         counts['replaced'] += hits
         counts['all'] += hits == len(choices)
         counts['mixed'] += 0 < hits < len(choices)
-    assert counts['replaced'] == 62423 and counts['all'] == 56680
-    save(ROWS, ''.join(f'{i}\n' for i in selected), check)
+    print(dict(counts), 'sequences', len(selected), 'distinct readings', len(indexes))
+    assert counts['direct'] == 62423 and counts['direct_retained_accent'] == 15166
+    save(ROWS, ''.join(' '.join(keys)+'\n' for keys in sorted(selected)), check)
     save(POOL, text, check)
     save(JP / 'japanese_words.inc', pack(groups, records), check)
-    print(dict(counts), 'source rows', len(selected), 'distinct readings', len(indexes))
 
 
 if __name__ == '__main__':

@@ -7,6 +7,17 @@ static void check_limits(void)
 {
     struct jp_candidate row;
     const uint8_t invalid[] = {0x20,0,0,0,254,254};
+    const uint8_t tagged[] = {0x20,0,0,0,JP_COMPAT_ACCENT+15,0,0};
+    const uint8_t single[] = {0x10,0,0,0,JP_COMPAT_ACCENT,0};
+    const uint8_t nested[] = {0x10,0,0,0,JP_COMPAT_ACCENT,JP_COMPAT_ACCENT};
+    for (size_t n = 0; n < sizeof tagged; ++n)
+        assert(!jp_read_candidate(tagged, tagged+n, &row));
+    assert(jp_read_candidate(tagged, tagged+sizeof tagged, &row) == tagged+sizeof tagged);
+    assert(row.length == 2 && row.accent == 15);
+    assert(!jp_read_candidate(single, single+sizeof single-1, &row));
+    assert(jp_read_candidate(single, single+sizeof single, &row) == single+sizeof single);
+    assert(row.length == 1 && row.accent == 0);
+    assert(!jp_read_candidate(nested, nested+sizeof nested, &row));
     const uint8_t short_ext[] = {0,0,0,0,0};
     const uint8_t bad_length[] = {0,0xf0,0,0,0};
     const uint8_t short_inline[] = {3,0,0,0,1,2};
@@ -40,6 +51,7 @@ int main(void)
         while (p && p < end) {
             struct jp_candidate row;
             int external = *p && !(*p & 15);
+            if (external && end-p >= 5 && p[4] >= JP_COMPAT_ACCENT) external = 2;
             p = jp_read_candidate(p, end, &row);
             if (!p) return 2;
             putchar(row.length);

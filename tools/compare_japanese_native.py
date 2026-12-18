@@ -12,7 +12,7 @@ from pathlib import Path
 import random
 import sys
 
-from generate_japanese_naist import ROOT, ROWS, source_rows
+from generate_japanese_naist import ROOT, selected_rows
 from migrate_japanese_words import LONG, original
 
 sys.path.insert(0, str(ROOT / 'tests'))
@@ -108,7 +108,7 @@ def main():
     if args.previous.samefile(args.candidate):
         parser.error('Supply two different libraries')
     words = sorted(original(args.reference_source)[1].keys() - LONG.keys())
-    selected = source_rows(args.naist, selected=set(map(int, ROWS.read_text().split())))
+    selected = selected_rows(args.naist)
     surfaces = sorted({word for word, _ in selected.values()})
     rng = random.Random(81)
     audio = rng.sample(surfaces, 100) + CONTROLS

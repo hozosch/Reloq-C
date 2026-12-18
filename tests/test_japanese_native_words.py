@@ -7,17 +7,16 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_naist import JP, ROWS, source_rows
+from generate_japanese_naist import JP, selected_rows
 from migrate_japanese_words import original, LONG
 
 
 def check(reference, naist, sanitize):
     groups, words = original(reference)
-    selected = set(map(int, ROWS.read_text().split()))
-    sources = source_rows(naist, selected=selected)
-    assert len(sources) == len(selected) == 61466
+    sources = selected_rows(naist)
     pairs = set(sources.values())
-    assert len(pairs) == len(sources)
+    readings = {(word, value[1:]) for word, value in pairs}
+    assert len(sources) == 116455
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -30,15 +29,18 @@ def check(reference, naist, sanitize):
     for text in list(probes):
         if len(text) < 20:
             probes.setdefault(text + b'\xff\xff', '')
-    matches = total = 0
+    matches = retained = total = 0
     used = set()
     for text, surface in probes.items():
         payload.append(len(text)//2)
         payload.extend(text)
         for attributes, value in words.get(surface, ()):
-            source = (surface, value) in pairs
-            if source:
-                used.add((surface, value))
+            key = surface, value[1:]
+            source = 0
+            if key in readings:
+                used.add(key)
+                source = 1 if (surface, value) in pairs else 2
+                retained += source == 2
             length = len(value)-1
             if length > 15:
                 assert LONG[surface] == length
@@ -46,10 +48,10 @@ def check(reference, naist, sanitize):
             expected.extend(attributes)
             expected.extend(value[1:])
             total += 1
-            matches += source
+            matches += bool(source)
         expected.append(0)
-    assert len(words) == 128587 and total == 136733 and matches == 62423
-    assert used == pairs
+    assert len(words) == 128587 and total == 136733 and matches == 119853
+    assert used == readings and retained == 39186
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())
@@ -67,7 +69,7 @@ def check(reference, naist, sanitize):
                      min(len(result.stdout), len(expected)))
         raise AssertionError(f'Native dictionary mismatch at output byte {first}')
     print(f'{len(words)} surfaces, {total} ordered readings, {matches} NAIST matches, '
-          f'{len(probes)-len(words)} empty or missing keys verified')
+          f'{retained} retained accents, {len(probes)-len(words)} empty or missing keys verified')
 
 
 if __name__ == '__main__':

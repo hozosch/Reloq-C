@@ -1,7 +1,7 @@
-"""Generate the Japanese pronunciation pool from pinned NAIST-JDIC rows.
+"""Generate the Japanese pronunciation pool from pinned NAIST-JDIC rows and compounds.
 
-Normal generation only needs the public CSV and the list of selected row
-numbers. The separate migration tool checks the correspondence to historical
+Normal generation only needs the public CSV and the selected row sequences.
+The separate migration tool checks the correspondence to historical
 spellings and updates the residual index when the selection changes.
 """
 import argparse
@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 JP = ROOT / 'vendor/openevv61/rom/jajp'
@@ -34,24 +35,126 @@ def encode(spellings):
     return dict(zip(keys, map(bytes.fromhex, result), strict=True))
 
 
-def source_rows(path, *, selected=None, surfaces=None):
+# A missing compound accent needs a separate compatibility value in the
+# planner index. Never write a historical accent into the source table.
+UNSPECIFIED = 255
+ACCENT_PREFIX = 238
+
+
+class Part(NamedTuple):
+    surface: str
+    morae: bytes
+    accent: int
+    join: str
+
+
+# An optional change to the onset of a noninitial component. Only the
+# selected Japanese spelling and its NAIST row determine the new sound.
+VOICE = str.maketrans('カキクケコサシスセソタチツテトハヒフヘホ',
+                      'ガギグゲゴザジズゼゾダヂヅデドバビブベボ')
+
+
+def source_parts(path, *, selected=None, surfaces=None):
+    """Expand CSV records, including regular stems and reading alternatives."""
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError('Unexpected NAIST-JDIC source, see JAPANESE-ISSUE81-ENCODING.md')
     candidates = []
+    ids = {int(re.match(r'[0-9]+', key)[0]) for key in selected} if selected is not None else None
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
-            if selected is not None and i not in selected:
+            if ids is not None and i not in ids:
                 continue
-            if surfaces is not None and row[0] not in surfaces:
+            word = row[0]
+            if surfaces is not None and word not in surfaces and word[:-1] not in surfaces:
                 continue
-            if not re.fullmatch('[ァ-ヶー]{1,30}', row[12]) or not re.fullmatch('[0-9]+/[0-9]+', row[13]):
+            if not re.fullmatch('[0-9]+/[0-9]+', row[13]):
                 continue
             accent, count = map(int, row[13].split('/'))
-            if 0 <= accent <= count <= 15:
-                candidates.append((i, row[0], row[12], accent, count))
-    codes = encode(r[2] for r in candidates)
-    return {i: (word, bytes([accent]) + codes[kana])
-            for i, word, kana, accent, count in candidates if len(codes[kana]) == count}
+            if not 0 <= accent <= count <= 15:
+                continue
+            for field, mode in ((12, ''), (11, 'r')):
+                kana = row[field]
+                if (mode and kana == row[12]) or not re.fullmatch('[ァ-ヶー]{1,30}', kana):
+                    continue
+                forms = [(word, kana, mode, count)]
+                if (len(word) > 1 and count > 1 and row[9] == '基本形'
+                        and (row[8].startswith('五段') or row[4] == '形容詞')
+                        and word[-1] in 'うくぐすつぬぶむるい'
+                        and ord(word[-1]) + 0x60 == ord(kana[-1])):
+                    forms.append((word[:-1], kana[:-1], mode+'s', count-1))
+                for surface, reading, flags, n in forms:
+                    if not reading or (surfaces is not None and surface not in surfaces):
+                        continue
+                    variants = [('', reading)]
+                    if re.search('[一-鿿]', surface):
+                        voiced = reading[0].translate(VOICE)
+                        if voiced != reading[0]:
+                            variants.append(('v', voiced + reading[1:]))
+                        if n > 1 and reading[-1] in 'クキツチ':
+                            variants.append(('q', reading[:-1] + 'ッ'))
+                    for change, form in variants:
+                        key = str(i) + flags + change
+                        if selected is None or key in selected:
+                            candidates.append((key, surface, form, n,
+                                               accent if accent <= n else UNSPECIFIED, row[14]))
+    codes = encode(c[2] for c in candidates)
+    return {key: Part(word, codes[kana], a, join)
+            for key, word, kana, n, a, join in candidates if len(codes[kana]) == n}
+
+
+def join_accent(previous, offset, part):
+    # Project policy for the NAIST compound tags. Unclassified boundaries
+    # do not provide evidence for an independent accent.
+    if part.join == 'C1' and part.accent != UNSPECIFIED:
+        return offset + part.accent if part.accent else 0
+    if part.join == 'C2':
+        return offset + 1
+    if part.join == 'C3':
+        return offset
+    if part.join == 'C4':
+        return 0
+    if part.join == 'C5':
+        return previous
+    return UNSPECIFIED
+
+
+def allowed(key, first, following):
+    if key.endswith('v') and first:
+        return False
+    if key.endswith('q'):
+        # The following mora must start with k/s/t/p or a related onset.
+        return bool(following) and following[0] // 8 in range(9)
+    return True
+
+
+def compose(keys, parts):
+    surface = ''
+    morae = b''
+    accent = UNSPECIFIED
+    for i, key in enumerate(keys):
+        part = parts[key]
+        following = parts[keys[i+1]].morae if i+1 < len(keys) else b''
+        if not allowed(key, i == 0, following):
+            raise ValueError(f'Invalid boundary in {keys}')
+        accent = join_accent(accent, len(morae), part) if i else part.accent
+        surface += part.surface
+        morae += part.morae
+    if not 1 <= len(morae) <= 15 or len(surface) > 10:
+        raise ValueError(f'Invalid dimensions for {keys}')
+    return surface, bytes([accent]) + morae
+
+
+def selected_rows(path):
+    recipes = [tuple(line.split()) for line in ROWS.read_text(encoding='ascii').splitlines()]
+    if recipes != sorted(set(recipes)) or not all(recipes):
+        raise ValueError('Expected unique ordered NAIST row sequences')
+    keys = {key for recipe in recipes for key in recipe}
+    if not all(re.fullmatch(r'[1-9][0-9]*r?s?[vq]?', key) for key in keys):
+        raise ValueError('Invalid NAIST source reference')
+    parts = source_parts(path, selected=keys)
+    if keys != parts.keys():
+        raise ValueError('Missing or invalid NAIST source record')
+    return {seq: compose(seq, parts) for seq in recipes}
 
 
 def pool(rows):
@@ -60,12 +163,13 @@ def pool(rows):
     for value in sorted({value for _, value in rows.values()}):
         n = len(value) - 1
         index = len(by_length[n])
-        if index >= (255 if n == 1 else 255**2):
+        if index >= (ACCENT_PREFIX if n == 1 else ACCENT_PREFIX * 255):
             raise ValueError('Pronunciation index exceeds the space available')
         by_length[n].append(value)
         indexes[value] = bytes([index]) if n == 1 else bytes(divmod(index, 255))
     lines = ['/* Generated by tools/generate_japanese_naist.py. NAIST-JDIC, see NOTICE.',
-             ' * Rows contain the source accent followed by the encoded pronunciation. */']
+             ' * Accent (255 if unspecified), then the encoded pronunciation. */']
+    lines.append(f'enum {{ JP_COMPAT_ACCENT = {ACCENT_PREFIX} }};')
     for n, items in enumerate(by_length[1:], 1):
         if not items:
             raise ValueError(f'No readings with {n} morae')
@@ -92,10 +196,7 @@ if __name__ == '__main__':
     parser.add_argument('csv', type=Path)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    ids = list(map(int, ROWS.read_text().split()))
-    rows = source_rows(args.csv, selected=set(ids))
-    if list(rows) != ids:
-        raise ValueError('Missing, duplicate or invalid NAIST-JDIC row number')
+    rows = selected_rows(args.csv)
     indexes, body = pool(rows)
     save(POOL, body, args.check)
-    print(f'{len(rows)} selected NAIST-JDIC rows, {len(indexes)} unique accent and reading pairs')
+    print(f'{len(rows)} selected NAIST-JDIC sequences, {len(indexes)} unique accent and reading pairs')

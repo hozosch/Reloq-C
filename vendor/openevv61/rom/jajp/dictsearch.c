@@ -115,7 +115,9 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
 /* Each node owns a list of readings. An inline reading uses a nonzero
  * low nibble for its length. A zero low nibble and nonzero high nibble
  * select a NAIST table by mora count. Index bytes use base 255 because
- * byte 255 is the node separator. Header zero extends inline lengths
+ * byte 255 is the node separator. An optional prefix before the index
+ * keeps a compatibility accent separate from the NAIST pronunciation.
+ * Header zero extends inline lengths
  * to sixteen or more. All three forms retain the planner attributes. */
 struct jp_candidate {
     const uint8_t *attributes, *morae;
@@ -147,12 +149,20 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
     out->attributes = p;
     p += 3;
     unsigned index = *p++;
+    unsigned override = index >= JP_COMPAT_ACCENT;
+    unsigned accent = index - JP_COMPAT_ACCENT;
+    if (override) {
+        if (accent > 15 || end - p < (n == 1 ? 1 : 2)) return NULL;
+        index = *p++;
+        if (index >= JP_COMPAT_ACCENT) return NULL;
+    }
     if (n > 1) index = index * 255 + *p++;
     const struct jp_word_bank *table = &jp_naist[n];
     unsigned offset = index * (n + 1);
     if (offset + n + 1 > table->size) return NULL;
     out->length = n;
-    out->accent = table->data[offset];
+    out->accent = override ? accent : table->data[offset];
+    if (out->accent > 15) return NULL; /* Missing compound accent. */
     out->morae = table->data + offset + 1;
     return p;
 }
