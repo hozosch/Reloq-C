@@ -7,7 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from _reloq_eci_direct import (
-    DICTIONARY, DirectEciEngine, EciIndex, EciText, NATIVE_SPEED, PROCESS_TAGS, SAMPLE_RATE,
+    DICTIONARY, DirectEciEngine, EciIndex, EciText, NATIVE_INFLECTION, NATIVE_SPEED,
+    PROCESS_TAGS, SAMPLE_RATE,
 )
 from test_eci_german_clock_native import phonemes, render
 
@@ -239,6 +240,39 @@ def check_transitions(ca):
     assert join < 1.08 * first and join < 125, (first, join)
 
 
+def check_intonation(ca):
+    """Compare F0 within each utterance at 22.05 kHz, default voice, speed 58."""
+    ca.set_parameter(NATIVE_SPEED, 58)
+
+    def contour(text, *times):
+        samples = array("h", render(ca, [text])[0])
+        return [pitch(samples, t) for t in times]
+
+    # A short answer peaks on -ri- and falls on -nes.
+    start, peak, end = contour("Mandarines.", 110, 265, 380)
+    assert peak > 1.04 * start and end < start, (start, peak, end)
+
+    # The second accent is lower, but the valley between accents stays
+    # well above the end of the phrase.
+    first, valley, second, end = contour("La Maria menja mandarines.", 335, 445, 575, 950)
+    assert first > second > valley > 1.12 * end, (first, valley, second, end)
+
+    early, low, end = contour("Teniu mandarines?", 340, 500, 630)
+    assert end > early > 1.12 * low, (early, low, end)
+    for text, rise in (("L'heu llogada?", True), ("Que l'heu llogada?", False)):
+        start, end = contour(text, 165, 475)
+        assert (end > start) == rise, (text, start, end)
+
+    # Pitch targets must scale with the user's inflection setting.
+    saved = ca._dll.eciGetParam(ca._handle, NATIVE_INFLECTION)
+    try:
+        ca.set_parameter(NATIVE_INFLECTION, 0)
+        flat = contour("Teniu mandarines?", 340, 500, 630)
+        assert max(flat) < 1.04 * min(flat), flat
+    finally:
+        ca.set_parameter(NATIVE_INFLECTION, saved)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, default=ROOT / "eci/libreloq_eci.so")
@@ -329,6 +363,7 @@ def main():
             ca.set_dictionary_path(None)
         assert render(ca, ["prova"]) != render(ca, ["casa"])
         check_transitions(ca)
+        check_intonation(ca)
         # Compare actual waveforms. The parent voice also calls its phone L.
         for rate in (1, 2, 6):
             for engine in (ca, es):
@@ -367,7 +402,7 @@ def main():
         es.close()
     print(f"Central Catalan passed {len(NUMBERS)} number and date pairs, "
           f"{len(PHONES)} pronunciations, {len(CHARACTERS)} character names, "
-          "eight presets, questions, indexes, dictionary and acoustic contrasts at three rates and two speeds.")
+          "eight presets, intonation, questions, indexes, dictionary and acoustic contrasts at three rates and two speeds.")
 
 
 if __name__ == "__main__":

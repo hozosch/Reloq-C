@@ -908,6 +908,54 @@ static int32_t evv_init_syll_inton_vars(void *state, const int32_t *args, int na
 }
 
 #include "reloq61_pitch_declination.h"
+
+/* Tune the existing targets in voice-relative units, before pitch range,
+ * declination and the speaker's floor are applied. Positions are percentages
+ * of the target segment. See docs/CATALAN.md for the listening references. */
+static void catalan_pitch_target(void *state,int32_t anchor,int16_t *position,int16_t *level)
+{
+    const int high=STATE(int16_t,s280),low=STATE(int16_t,s281);
+    const int nucleus=STATE(int16_t,s271),phrase=STATE(int16_t,s272),boundary=STATE(int16_t,s273);
+    const int syllable=STATE(int16_t,s19);
+    if(nucleus!=low&&nucleus!=high)return; /* Preserve emphatic contours. */
+
+    if(syllable==STATE(int16_t,s23)&&STATE(int16_t,s7)>0) {
+        /* Limit the dip between successive accents. */
+        if(*level<60)*level=60;
+        if(*level>165)*level=165;
+        return;
+    }
+    if(syllable!=STATE(int16_t,s25)&&syllable!=STATE(int16_t,s26))return;
+    if(phrase==high&&boundary==high) {
+        /* When there is room before the nuclear vowel (w26), lift
+         * its preceding target (w34). Leave the low point early in
+         * short questions so the rise fits into a single vowel. */
+        const int index=STATE(int16_t,s17);
+        if(anchor==STATE_AT(w34,-4)&&index>=4) {
+            *level=95;
+        } else if(anchor==STATE_AT(w26,-4)&&index>=3) {
+            *position=25;
+            *level=17;
+        } else if(*position==99&&*level>100) {
+            *level=205;
+        }
+    } else if(phrase==high&&boundary==low) {
+        /* Keep nonfinal items in a list suspended. */
+        if(*level>=100)*level=(*position==99)?122:130;
+    } else if(phrase==low&&boundary==low) {
+        /* A short answer has a small rise on its stressed syllable.
+         * Ease the descent through the final unstressed syllable. */
+        if(nucleus==high&&anchor==STATE_AT(w26,-4)) {
+            *position=45;
+            *level=92;
+        } else if(*level<0) {
+            *level/=2;
+        } else if(*level==0) {
+            *level=12;
+        }
+    }
+}
+
 /* insert_f0, from f61_08.obj */
 int32_t reloq_eses61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3)
 {
@@ -973,6 +1021,8 @@ int32_t reloq_eses61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, 
     r1 = ((int32_t)AT(int16_t, -98));
     AT(int32_t, -40) = (r1);
     STATE(int16_t, s470) = ((int32_t)AT(int16_t, -40));
+    if(delta_lang_now()->id==RELOQ61_CATALAN)
+        catalan_pitch_target(state,p1,&AT(int16_t,-90),&AT(int16_t,-98));
     r1 = ((int32_t)STATE(uint16_t, s17));
     AT(int32_t, -40) = (r1);
     AT(int32_t, -40) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -40)) - 1u));

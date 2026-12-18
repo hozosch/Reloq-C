@@ -85,11 +85,34 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   The parser also recognizes grouped digits, decimals, euros, common units,
   short ordinals through ten, digital times and day-first dates with
   four-digit years. See [CPNL on numerals](https://www.cpnl.cat/gramatica/24/6-els-numerals/nivell/suficiencia-2).
-- **Questions.** A bare yes/no question such as *Vols continuar?* uses
-  a rising ending. Interrogative words and initial *que* select a falling
-  ending. This approximates a subset of the [contours described by the
-  UPF prosody group](https://prosodia.upf.edu/cat_tobi/en/references/The_Intonational_Phonology_of_Catalan-july-2008.pdf)
-  using the parent synthesizer's available phrase endings.
+
+## Central Catalan intonation
+
+The Catalan voice adjusts pitch targets in
+`vendor/openevv61/lang/eses61/delta_rules_c18_eses61.c`. The adjustments
+use the selected speaker's pitch range before the engine applies pitch
+declination and its lower limit. Setting inflection to zero still flattens
+the melody. Word stress and phone durations are independent of these changes.
+
+The listening references include speakers from Barcelona, Girona and
+Manresa in the [Interactive Atlas of Catalan Intonation](https://prosodia.upf.edu/atlesentonacio/).
+The tuning follows the direction and relative size of pitch movements.
+The recordings are research references and are not distributed with the engine.
+
+- A [short answer](https://prosodia.upf.edu/atlesentonacio/enquestes/catalunya/catalacentral/Manresa/frases/1a1.html)
+  such as *Mandarines* has a small rise on *ri* and falls on *nes*.
+  In a [longer statement](https://prosodia.upf.edu/atlesentonacio/enquestes/catalunya/catalacentral/barcelona/frases/1a3.html)
+  such as *La Maria menja mandarines*, the voice dips less between early
+  accents and ends with a gentler fall.
+- Before a comma, the voice keeps the end of each
+  [list item](https://prosodia.upf.edu/atlesentonacio/enquestes/catalunya/catalacentral/girona/frases/1b1.html)
+  slightly higher. Try *Dilluns, dimarts, dimecres, dijous i divendres*.
+- In a [rising yes/no question](https://prosodia.upf.edu/atlesentonacio/enquestes/catalunya/catalacentral/barcelona/frases/2a1.html)
+  such as *Teniu mandarines?*, the pitch rises before the final stressed
+  vowel, dips on that vowel, then rises again. Short questions leave
+  more of the final vowel for the rise. Initial *que* and interrogative
+  words select a falling ending. Compare *L'heu llogada?* with *Que l'heu
+  llogada?* in [Rigau and Prieto's Central Catalan examples](https://clt.uab.cat/publicacions_clt/reports/especials/ggt-05-8/index.html).
 
 For new words, names, homographs such as [*dona*](https://www.esadir.cat/entrades/fitxa/node/dona),
 and number agreement, local context can give the wrong reading. Dictionary
@@ -111,7 +134,7 @@ python sapi/generate_catalogue.py --check
 ```
 
 These tests use the public ECI API directly. They compare phonemes, audio,
-and indexes, and require no screen reader. Different waveforms establish
+pitch contours and indexes, and require no screen reader. Different waveforms establish
 that an acoustic distinction survives synthesis. Listening is still needed
 to judge naturalness, especially for final *ll* and high-speed speech.
 
