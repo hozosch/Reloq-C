@@ -145,7 +145,8 @@ static char central_mid(const char *w,const char *raw,int at)
     if(v!='e'&&v!='o')return v;
     /* Current spelling drops the diacritic in soc. */
     if(!strcmp(w,"soc"))return 'o';
-    if(listed(w,"festa festes"))return 'e';
+    if(listed(w,"festa festes guilem"))return 'e';
+    if(!strcmp(raw,"bueno"))return 'E';
     if(listed(w,"trenta guillem guillems guillema guillemes envers col\267legi col\267legis"))return 'E';
     /* Stressed -oi and its plural keep open o (noi, herois, combois).
      * An explicit accent was handled before the lexical lookup. */
@@ -162,6 +163,9 @@ static char central_mid(const char *w,const char *raw,int at)
             break;
         }
     }
+    /* The table has feines but lacks its singular. Keep the open e
+     * of the diminutive in miqueta without changing feta or treta. */
+    if(listed(w,"feina miqueta miquetes"))return 'E';
     if(listed(w,"disset setze menys verda verdes verd verds tecla tecles obert oberta oberts obertes"))return 'E';
     if(listed(w,"jordi jove joves home sobre nostra nostre nostres"))return 'O';
     if(listed(w,"llengua llengues temps veure teva teves seva seves tenen tens sempre fer ser primera primeres tercera terceres correu correus"))return 'e';
@@ -169,6 +173,9 @@ static char central_mid(const char *w,const char *raw,int at)
     if(listed(w,"mon molt molts molta moltes dos son tot tots tota totes no o on gos gossos boca bo amor color por flor fos funciona ordinador lector senyor millor dotze catorze onze"))return 'o';
     if(listed(w,"set tres deu tretze setze zero verd verds terra terres cel peu peus veu veus preu preus res aquesta aquestes aquest aquests esquerra text textos obert oberta cert certa lletra lletres tela adreca"))return 'E';
     const char *tail=w+at;
+    /* Productive first-person plural (estem, deixem, parlem). Keep
+     * lexical readings above and leave the future in -rem alone. */
+    if(!strcmp(tail,"em")&&at>0&&w[at-1]!='r')return 'E';
     if(v=='e'&&(starts(tail,"err")||starts(tail,"ecte")||starts(tail,"ert")||
        listed(tail,"el els eu eus ei eis era eres esa eses endre estre estres")))return 'E';
     if(v=='o'&&(starts(tail,"orr")||starts(tail,"ort")||starts(tail,"ost")||
@@ -216,7 +223,7 @@ static int onset_pair(char a,char b)
 
 /* Phones are syllabified after digraph resolution. The stress index
  * refers to a vowel in the phone string, never a spelling offset. */
-enum group_part { WHOLE, TENS, FIRST_NUMBER, LAST_NUMBER };
+enum group_part { WHOLE, AFTER_VOWEL, TENS, FIRST_NUMBER, LAST_NUMBER };
 static void syllables(struct ca_output *b,char *ph,int stress,int secondary,enum group_part part)
 {
     int first=0;
@@ -243,7 +250,7 @@ static void syllables(struct ca_output *b,char *ph,int stress,int secondary,enum
 
 /* A weak word loses stress in running speech. Pronouns following a
  * hyphen have their own reduction pattern. */
-enum word_result { NO_WORD, WEAK_WORD, STRONG_WORD, LINKED_I };
+enum word_result { NO_WORD, WEAK_WORD, STRONG_WORD, OPEN_WORD, LINKED_GLIDE };
 static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
                  int prefix,int suffix,int next,int weak,int isolated,int enclitic,int verb,
                  enum group_part part)
@@ -264,7 +271,10 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
             nucleus[count++]=i;
             continue;
         }
-        if(c=='u'&&one_of(prev,"gq")&&vowel(after)&&i!=accent) {
+        if(c=='u'&&!strcmp(raw,"bueno")) {
+            /* The conversational interjection has a short opening glide. */
+            glide[i]='w';
+        } else if(c=='u'&&one_of(prev,"gq")&&vowel(after)&&i!=accent) {
             glide[i]=one_of(after,"ei")&&src[i]!=0xfc&&src[i]!=0xdc?'-':'w';
         } else if(c=='i'&&after=='x'&&lower(src[i])!=0xef&&vowel(prev)&&i!=accent&&!glide[i-1]) {
             glide[i]='-';
@@ -338,7 +348,11 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
             if(before=='i'&&final){c='C';break;}
             if(one_of(d,"ei"))c='Z';
             break;
-        case 'j':c='Z';break;
+        case 'j':
+            /* Central jo and ja can start with a glide. Keep the
+             * fricative in ordinary j/ge/gi (joc, gent, digital). */
+            c=listed(raw,"jo ja")?'y':'Z';
+            break;
         case 'l':
             if(d=='l'){c='L';++i;}
             /* In Central speech l·l is a single ordinary l. Keep the
@@ -396,7 +410,7 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
     /* dues-centes, dos-cents, tres-cents and sis-cents have a single
      * continuous sibilant where the two spellings meet. */
     if(part==FIRST_NUMBER&&next=='s'&&len&&ph[len-1]=='s')ph[--len]=0;
-    if(suffix&&suffix!='y')ph[len++]=(char)suffix;
+    if(suffix&&!one_of(suffix,"yw"))ph[len++]=(char)suffix;
     if(listed(w,"amb")&&vowel(next))ph[len++]='b';
     if(listed(w,"molt sant vint")&&vowel(next))ph[len++]='t';
     if(!strcmp(w,"per")&&len)ph[len-1]='r';
@@ -409,14 +423,23 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
         if(ph[i]=='n'&&one_of(right,"pbm"))ph[i]='m';
         if(ph[i]=='n'&&one_of(right,"kgq"))ph[i]='H';
     }
-    /* Link a following conjunction i to a vowel as a falling glide.
-     * With two adjacent i sounds a single vowel suffices. */
-    int linked=suffix=='y'&&st>=0&&len&&one_of(ph[len-1],"aeiouAEO");
-    if(linked&&ph[len-1]!='i')ph[len++]='y';
+    /* A following i or ho can form a falling diphthong (pa i vi,
+     * aquí ho deixem). Identical adjacent vowels need only one nucleus. */
+    int linked=one_of(suffix,"yw")&&st>=0&&len&&one_of(ph[len-1],"aeiouAEO");
+    if(linked&&ph[len-1]!=(suffix=='y'?'i':'u'))ph[len++]=(char)suffix;
+    /* A stressed vowel absorbs a following schwa (aquí estem, ja està).
+     * Two adjacent schwas also coalesce (miqueta això). Only drop a
+     * whole weak nucleus before a simple onset or s + voiceless stop.
+     * Leave hiatus, glides, and syllables with a nasal coda intact. */
+    int elide=part==AFTER_VOWEL&&st>0&&ph[0]=='A'&&
+        ((!one_of(ph[1],"aeiouAEOyw")&&one_of(ph[2],"aeiouAEO"))||
+         (ph[1]=='s'&&one_of(ph[2],"ptk")));
     /* Keep the full vowel of the tens (especially open e in trenta)
      * but give only the unit a pitch accent in a compound numeral. */
-    syllables(b,ph,part==TENS?-1:st,sec,part);
-    return linked?LINKED_I:st<0?WEAK_WORD:STRONG_WORD;
+    syllables(b,ph+elide,part==TENS?-1:st-elide,sec-elide,part);
+    if(linked)return LINKED_GLIDE;
+    if(st<0)return WEAK_WORD;
+    return st==len-1||ph[len-1]=='A'?OPEN_WORD:STRONG_WORD;
 }
 
 static const char *const units[]={"zero","un","dos","tres","quatre","cinc",
@@ -832,15 +855,20 @@ static void group_words(struct ca_output *b,struct proclitics *g,size_t old,enum
     for(int k=0;k<=last;++k) {
         size_t start=g->begin[k]+2,len=g->end[k]-start-1;
         char *p=b->text+start;
-        /* Before a vowel, i becomes the onset of the next syllable. */
-        if(k<last&&len==3&&!memcmp(p,".0i",3)&&
-           one_of(b->text[g->begin[k+1]+4],"aeouAEO")) {
-            size_t next=g->begin[++k]+2;
-            b->text[dst++]='.';
-            b->text[dst++]=b->text[next+1];
-            b->text[dst++]='y';
-            p=b->text+next+2;
-            len=g->end[k]-next-3;
+        /* Before a vowel, i becomes the onset of the next syllable.
+         * Unaccented que loses its schwa before a stressed vowel. */
+        if(k<last) {
+            size_t next=g->begin[k+1]+2;
+            int glide=len==3&&!memcmp(p,".0i",3)&&one_of(b->text[next+2],"aeouAEO");
+            int que=len==4&&!memcmp(p,".0kA",4)&&b->text[next+1]=='1'&&
+                    one_of(b->text[next+2],"aeiouEO");
+            if(glide||que) {
+                b->text[dst++]='.';
+                b->text[dst++]=b->text[next+1];
+                b->text[dst++]=glide?'y':'k';
+                p=b->text+next+2;
+                len=g->end[++k]-next-3;
+            }
         }
         memmove(b->text+dst,p,len);
         dst+=len;
@@ -855,13 +883,15 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                      struct proclitics *group)
 {
     size_t n=strlen((const char *)s);
-    int spelling=0,new_clause=1,fall=0;
+    int spelling=0,new_clause=1,fall=0,after_vowel=0;
     char previous[WORD_LIMIT+1]={0};
     for(size_t i=0;i<n&&!b->failed;) {
         size_t from=i,old=b->length;
         size_t pending=group->count?group->begin[0]:old;
         if(map)group->boundary=old;
         int c=s[i],ordinary=0;
+        enum group_part part=after_vowel?AFTER_VOWEL:WHOLE;
+        if(!space(c))after_vowel=0;
         struct reloq_inline_tag tag=tags?reloq_inline_tag_read(s+i,n-i,1):(struct reloq_inline_tag){0};
         if(tag.length) {
             if(tag.kind==RELOQ_TAG_SPELL) {
@@ -962,6 +992,14 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                     read_key(s+i+1,pronoun,WORD_LIMIT);
                     if(listed(pronoun,"hi ho"))enclitic=2;
                     else if(listed(pronoun,"me te se nos vos los ne li les la lo"))enclitic=1;
+                    /* Keep the tap and the following unstressed vowel in
+                     * the same group: anar-hi, fer-ho. The pronoun may
+                     * have its own dictionary reading or apostrophe. */
+                    if(enclitic==2&&!suffix&&ends(key,"r")&&one_of(lower(s[i+2]),"io")&&
+                       !apostrophe(s[i+3])&&(!map||!reloq61_ca_entry(s+i+1,2))) {
+                        suffix=pronoun[1]=='i'?'i':'u';
+                        i+=3;
+                    }
                 }
                 /* Modern spelling uses dona/dones for both the noun and
                  * verb. Clitics and a subject help recover the closed o. */
@@ -971,14 +1009,27 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                     read_key(skip_spaces(s+i),after,WORD_LIMIT);
                     verb=listed(after,"el els la les un una uns unes per a al als");
                 }
-                const unsigned char *and_i=skip_spaces(s+i);
-                if(!suffix&&space(s[i])&&lower(*and_i)=='i'&&space(and_i[1])&&
-                   (!map||!reloq61_ca_entry(and_i,1))) {
-                    const unsigned char *after=skip_spaces(and_i+1);
-                    if((letter(*after)||digit(*after))&&!vowel(initial(after)))suffix='y';
+                const unsigned char *link=skip_spaces(s+i);
+                /* In ja està the accent falls on the verb. Allow the
+                 * two schwas to merge, as after other final schwas. */
+                int weak_ja=0;
+                if(!prefix&&!suffix&&!strcmp(key,"ja")&&space(s[i])&&lower(*link)=='e') {
+                    char host[WORD_LIMIT+1];
+                    int n=read_key(link,host,WORD_LIMIT);
+                    weak_ja=listed(host,"estic estas esta estem esteu estan")&&
+                            !apostrophe(link[n])&&(!map||!reloq61_ca_entry(link,n));
                 }
-                enum word_result result=word(b,s+begin,len,prefix,suffix,next,weak,isolated,enclitic,verb,WHOLE);
-                if(result==LINKED_I)i=(size_t)(and_i-s)+1;
+                int link_len=lower(*link)=='i'?1:
+                    lower(*link)=='h'&&lower(link[1])=='o'?2:0;
+                if(!suffix&&space(s[i])&&link_len&&space(link[link_len])&&
+                   (!map||!reloq61_ca_entry(link,link_len))) {
+                    const unsigned char *after=skip_spaces(link+link_len);
+                    if((letter(*after)||digit(*after))&&!vowel(initial(after)))
+                        suffix=link_len==1?'y':'w';
+                }
+                enum word_result result=word(b,s+begin,len,prefix,suffix,next,weak||weak_ja,isolated,enclitic,verb,part);
+                if(result==LINKED_GLIDE)i=(size_t)(link-s)+link_len;
+                after_vowel=(result==OPEN_WORD||weak_ja)&&space(s[i]);
                 group_words(b,group,old,result);
                 ordinary=result!=NO_WORD;
             }

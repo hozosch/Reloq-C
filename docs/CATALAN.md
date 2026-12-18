@@ -42,10 +42,21 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   The voice groups *-cial-* into one syllable in connected speech,
   as in *oficials* [u.fiˈsjals]. The *i* stays syllabic in *policia*.
   Compare *raïm*, *reunió* and *aigua* for [hiatus and diphthongs](https://www.cpnl.cat/gramatica/32/16-la-separacio-de-sil-labes-amb-diftongs-i-hiats/nivell/superior).
+  Listen for open [ɛ] in [*feina*](https://ca.wiktionary.org/wiki/feina),
+  *miqueta*, *estem* and [*deixem*](https://ca.wiktionary.org/wiki/deixem).
+  The fallback for stressed *-em* leaves dictionary entries and *-rem*
+  alone. The interjection *bueno* starts with a short glide.
+- **Palatals.** The voice uses the conversational [j] in
+  [*jo*](https://ca.wiktionary.org/wiki/jo) and [*ja*](https://ca.wiktionary.org/wiki/ja).
+  Compare the fricative [ʒ] in *joc* and *digital*. In *caixa* the vowel
+  moves towards [i] before a sustained [ʃ], with no extra syllable.
+  The affricate in *cotxe* keeps its shorter frication.
 - **Word boundaries.** The rules handle apostrophes, weak pronouns, voicing,
   [final clusters](https://www.esadir.cat/gramatica/criteris/cons_ntnd)
   and [infinitives with attached pronouns](https://www.esadir.cat/gramatica/criteris/cons_infger).
-  Compare *fer* and *fer-ho*. The common phrase *hi ha* uses a single
+  After a final *r*, *-hi* and *-ho* stay in the verb's stress group.
+  *Anar-hi* sounds like *anari* [əˈna.ɾi], and *fer-ho* like *feru*.
+  The common phrase *hi ha* uses a single
   syllable [ja] unless punctuation or a speech control intervenes.
 - **Connected speech.** The [IEC list of unstressed function words](https://oiec.iec.cat/assets/documents/Act_OIEC_1_juliol_2021_PUBLIC.pdf#page=28)
   includes *a, amb, de, en, per, per a* and *i, ni, que, si*. The engine
@@ -55,6 +66,11 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   as in *La lluna i la pruna* and *Girona i a Tarragona*. Between
   consonants, as in *nois i noies*, it keeps an unstressed vowel. The
   [conjunction o](https://ca.wiktionary.org/wiki/o) takes open [ɔ].
+  [Vowels in contact](https://www.esadir.cat/gramatica/criteris/vocalenllac)
+  can share a syllable. Compare *aquí estem* with *aquí, estem*, and
+  *una miqueta això* with *una miqueta, això*. In *que ara* the vowel of
+  *que* drops out. In *ja està* the verb carries the accent. In *aquí ho
+  deixem* the pronoun *ho* forms a falling diphthong with *í*.
 - **Numbers.** Examples include *vint-i-u* for 21, *vint-i-una persones*
   for 21 persones and *dues-centes vint-i-dues pàgines* for 222 pàgines.
   Each hyphenated compound has one phonetic group. In

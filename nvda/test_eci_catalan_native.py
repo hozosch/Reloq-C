@@ -153,7 +153,18 @@ PHONES = {
     "30": ".1trEn.0tA", "32": ".0trEn.0tA.1dos", "10:30": ".0i.1trEn.0tA",
     "dos-cents": ".1do.1sens", "dues-centes": ".1du.0A.1sen.0tAs",
     "tres": ".1trEs", "tres-cents": ".0trA.1sens", "tres-centes": ".0trA.1sen.0tAs",
-    "vaig": ".1baC", "fer-ho": ".1fer", "fer": ".1fe",
+    "vaig": ".1baC", "fer-ho": ".1fe.0ru", "fer": ".1fe",
+    "anar-hi": ".0A.1na.0ri", "d'anar-hi": ".0dA.1na.0ri", "anar": ".0A.1na",
+    "tornar-hi": ".0tur.1na.0ri", "dir-ho": ".1di.0ru", "dir-li": ".1dir",
+    "bueno": ".1bwE.0nu", "jo": ".1yO", "ja": ".1ya", "que jo": ".0kA.1yO",
+    "joc": ".1ZOk", "digital": ".0di.0Zi.1tal", "pluja": ".1plu.0ZA",
+    "estem": ".0A.1stEm", "deixem": ".0dA.1SEm", "parlem": ".0pAr.1lEm",
+    "tem": ".1tem", "extrem": ".0Ak.1strem", "estém": ".0A.1stem",
+    "feina": ".1fEy.0nA", "feines": ".1fEy.0nAs", "feta": ".1fe.0tA",
+    "miqueta": ".0mi.1kE.0tA", "miquetes": ".0mi.1kE.0tAs",
+    "aquí estem": ".1stEm", "i ja està": ".0i.0yA.1sta", "ja estic": ".0yA.1stik",
+    "una miqueta això": ".1SO", "que ara": ".1ka.0rA", "que és": ".1kes",
+    "aquí ho deixem": ".0A.1kiw", "no ho sé": ".1now", "cotxe": ".1ko.0CA",
 }
 CHARACTERS = {
     "ŀ": "ela punt volat", "Ŀ": "ela punt volat", "l·l": "ela punt volat ela",
@@ -213,6 +224,15 @@ def check_transitions(ca):
         high = band_power(samples, 145, range(36, 43))
         assert (high > low) == palatal, (text, high, low)
 
+    # In caixa, F2 rises before the frication. At 210 ms the noise
+    # should still dominate, with the final schwa audible by 260 ms.
+    samples = array("h", render(ca, ["Caixa."])[0])
+    assert band_power(samples, 120, range(36, 43)) > band_power(samples, 120, range(29, 36))
+    for ms, frication in ((210, True), (260, False)):
+        high = band_power(samples, ms, range(50, 90))
+        low = band_power(samples, ms, range(4, 44))
+        assert (high > low) == frication, (ms, high, low)
+
     # Two primary accents caused a rise to ~147 Hz at the join in 51.
     samples = array("h", render(ca, ["51."])[0])
     first, join = pitch(samples, 265), pitch(samples, 420)
@@ -235,6 +255,15 @@ def main():
         for text in ("La lluna, i la pruna.", "La lluna `0 i la pruna.",
                      "La lluna i `0 la pruna.", "La lluna i.", "La lluna í la pruna."):
             assert ".0nAy" not in phonemes(ca, text), text
+        for separator in (", ", " `0 "):
+            assert "[.0A.1stEm]" in phonemes(ca, "aquí" + separator + "estem")
+            assert "[.1ya]" in phonemes(ca, "ja" + separator + "està")
+            assert "[.0u]" in phonemes(ca, "aquí" + separator + "ho deixem")
+            assert "[.1a.0rA]" in phonemes(ca, "que" + separator + "ara")
+        for text, retained in (("aquí ens quedem", ".0An"), ("què ara", "[.1kE]"),
+                               ("que aquí", ".0kA.0A"), ("aquí ho `0 deixem", "[.0u]"),
+                               ("fer-hora", "[.1fe]"), ("aquí estém", "[.1stem]")):
+            assert retained in phonemes(ca, text), text
         for text, spoken in (("La lluna i la pruna.", "`[.0lA.1Lu.0nAy] `[.0lA.1pru.0nA]."),
                              ("Anem a Tarragona.", "`[.0A.1nEm] `[.0A.0tA.0RA.1go.0nA]."),
                              ("Hola nois i noies.", "Hola nòis i nòies."),
@@ -277,7 +306,9 @@ def main():
                            ("escoles ofici", "als"), ("Hi ", "ha 21 persones."), ("dues-", "centes"), ("vint-i-", "dos"),
                            ("La lluna ", "i la pruna."), ("La lluna i ", "la pruna."),
                            ("Anem a ", "Tarragona."), ("Girona i ", "a Tarragona."),
-                           ("A les ", "10:30."), ("El ", "Dr. Martí"), ("5", "1%")):
+                           ("A les ", "10:30."), ("El ", "Dr. Martí"), ("5", "1%"),
+                           ("aquí ", "estem"), ("aquí h", "o deixem"), ("que ", "ara"),
+                           ("I ja ", "està."), ("d’anar-", "hi"), ("fer-", "ho")):
             pcm, marks = render(ca, [start, EciIndex(42), end, EciIndex(43)])
             assert pcm == render(ca, [start + end])[0], start
             assert [n for n, _ in marks] == [42, 43]
@@ -287,10 +318,13 @@ def main():
         long_word = phonemes(ca, "a" * 100)
         assert long_word.count("`[") == 4 and "ko.1mi.0La" not in long_word
         with TemporaryDirectory() as folder:
-            (Path(folder) / "CATmain.dic").write_bytes(b"prova\tcasa\ni\tamb\ncol\xb7legi\tcasa\n")
+            (Path(folder) / "CATmain.dic").write_bytes(
+                b"prova\tcasa\ni\tamb\ncol\xb7legi\tcasa\nho\tcasa\nhi\tcasa\nestem\tcasa\n")
             ca.set_dictionary_path(folder)
             assert render(ca, ["prova"]) == render(ca, ["casa"])
             assert ".0nAy" not in phonemes(ca, "La lluna i la pruna.")
+            for text in ("aquí ho deixem", "anar-hi", "fer-ho", "aquí estem", "ja estem"):
+                assert "[.1ka.0zA]" in phonemes(ca, text), text
             assert render(ca, ["coŀlegi"]) == render(ca, ["casa"]) != render(ca, ["colegi"])
             ca.set_dictionary_path(None)
         assert render(ca, ["prova"]) != render(ca, ["casa"])
@@ -307,6 +341,9 @@ def main():
                     waves = {render(ca, ["`[.1" + p + "]"])[0] for p in phones}
                     assert b"" not in waves and len(waves) == len(phones), (rate, speed, phones)
                 assert render(ca, ["vil·la"]) == render(ca, ["vila"]) != render(ca, ["villa"])
+                for written, spoken in (("anar-hi", "anari"), ("hem d'anar-hi, no?", "hem d'anari, no?"),
+                                        ("fer-ho", "feru"), ("i ja està", "`[.0i.0yA.1sta]")):
+                    assert render(ca, [written]) == render(ca, [spoken]), (rate, speed, written)
                 for speech in ("`[.1Lu.0na]", "`[.1pa.0La]", "`[.0ka.1baL]"):
                     lateral, _ = render(ca, [speech])
                     parent, _ = render(es, [speech])
