@@ -95,7 +95,7 @@ def compare_audio(previous, candidate, sample):
           f'{len(LONG)} extended inputs rendered on the candidate', flush=True)
 
 
-def compare_new_readings(previous, candidate, selected, prior_recipes, long_support):
+def compare_new_readings(previous, candidate, selected, prior_recipes, long_support, jobs=1):
     """Check audio and offsets for new sequences and changed pitch sources."""
     existing = set(prior_recipes.read_text(encoding='ascii').splitlines())
     words = set()
@@ -109,6 +109,17 @@ def compare_new_readings(previous, candidate, selected, prior_recipes, long_supp
         words.difference_update(LONG)
     if not words:
         raise ValueError('No affected spellings compared with the supplied recipe list')
+    ordered = sorted(words)
+    workers = min(jobs, len(ordered))
+    with multiprocessing.Pool(workers) as pool:
+        chunks = [ordered[i::workers] for i in range(workers)]
+        results = pool.starmap(compare_part, [(previous, candidate, chunk) for chunk in chunks])
+    total, silent = map(sum, zip(*results))
+    print(f'{len(words)} affected spellings, {total} matching audio and index results, '
+          f'{silent} silent results', flush=True)
+
+
+def compare_part(previous, candidate, words):
     total = silent = 0
     with voices(previous, candidate) as cores:
         for word in sorted(words):
@@ -119,8 +130,7 @@ def compare_new_readings(previous, candidate, selected, prior_recipes, long_supp
                     raise AssertionError((word, tail, a[1], b[1]))
                 total += 1
                 silent += not a[0]
-    print(f'{len(words)} affected spellings, {total} matching audio and index results, '
-          f'{silent} silent results', flush=True)
+    return total, silent
 
 
 def main():
@@ -149,7 +159,7 @@ def main():
     selected = selected_rows(args.naist)
     if args.previous_recipes:
         compare_new_readings(args.previous, args.candidate, selected,
-                             args.previous_recipes, args.previous_has_long_support)
+                             args.previous_recipes, args.previous_has_long_support, args.jobs)
     surfaces = sorted({word for word, _ in selected.values()})
     controls = CONTROLS
     if args.before_extensions:

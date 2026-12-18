@@ -7,10 +7,12 @@ the Japanese front end would visit an individual spelling at runtime.
 """
 import argparse
 from collections import Counter, defaultdict
+import csv
+import hashlib
 import json
 from pathlib import Path
 
-from generate_japanese_naist import UNSPECIFIED, annotate, naist_parts
+from generate_japanese_naist import DIGEST, UNSPECIFIED, annotate, naist_parts
 from migrate_japanese_words import original
 
 
@@ -74,9 +76,56 @@ def evaluate(naist, reference):
     }
 
 
+def spelling_parts(word, lexicon):
+    """Count shortest written segmentations. No pitch, sounds or grammar."""
+    best = {0: (0, 1)}
+    for end in range(1, len(word)+1):
+        for start in range(end):
+            if start not in best or word[start:end] not in lexicon:
+                continue
+            cost, ways = best[start]
+            cost += 1
+            if end not in best or cost < best[end][0]:
+                best[end] = cost, ways
+            elif cost == best[end][0]:
+                best[end] = cost, ways + best[end][1]
+    return best.get(len(word))
+
+
+def inventory(naist):
+    """Measure written coverage before conditioning on an accepted reading."""
+    from audit_japanese_native_sources import records
+    if hashlib.sha256(naist.read_bytes()).hexdigest() != DIGEST:
+        raise ValueError('Unexpected NAIST-JDIC input')
+    with naist.open(encoding='utf-8', newline='') as stream:
+        lexicon = {row[0] for row in csv.reader(stream) if row[0]}
+    linked = defaultdict(bool)
+    for word, link in records():
+        linked[word] |= link is not None
+    groups = {'all': Counter(), 'no_linked_reading': Counter()}
+    for word, has_link in linked.items():
+        cuts = spelling_parts(word, lexicon)
+        if cuts is None:
+            kind = 'uncovered'
+        elif cuts[0] == 1:
+            kind = 'direct'
+        elif cuts[1] > 1:
+            kind = 'ambiguous_shortest'
+        else:
+            kind = 'unique_shortest'
+        groups['all'][kind] += 1
+        if not has_link:
+            groups['no_linked_reading'][kind] += 1
+    return groups
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--reference-source', type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--reference-source', type=Path)
+    mode.add_argument('--spelling-coverage', action='store_true',
+                      help='Count NAIST spellings covering the current index, without a release')
     parser.add_argument('--naist', type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.naist, args.reference_source), indent=2))
+    result = inventory(args.naist) if args.spelling_coverage else evaluate(args.naist, args.reference_source)
+    print(json.dumps(result, indent=2))

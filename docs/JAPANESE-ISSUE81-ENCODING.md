@@ -2129,6 +2129,101 @@ are generated for 18,136 candidates, including some in groups that still
 require an explicit order. The 1,332 inline readings occur in 1,317
 spellings, including 68 with both generated and inline candidates.
 
+### Written coverage before selecting a pronunciation
+
+```sh
+python3 -B tools/measure_japanese_native_selection.py --naist build/naist.csv --spelling-coverage
+```
+
+This separate test reads the first CSV column, before any filtering for
+a pronunciation, word class or accent. Each distinct spelling counts once.
+A dynamic program over the current keys finds the fewest pieces that can
+spell a word verbatim and counts all segmentations with that minimum.
+It never infers a reading from an ambiguous boundary.
+
+| Written evidence in NAIST | All keys | Keys with only inline readings |
+| --- | ---: | ---: |
+| Exact spelling | 76,558 | 212 |
+| One shortest split into components | 41,475 | 796 |
+| Several equally short splits | 4,900 | 22 |
+| No complete split | 5,654 | 219 |
+
+These counts describe the spelling of a known key. They do not measure
+which keys an independent segmenter would select. In particular, single
+characters can make an exact split possible even where the pronunciation
+of the compound cannot be derived from its components. The 219 uncovered
+keys refer to NAIST alone, before consulting Unihan or project rules.
+
+### Testing the remaining inline readings
+
+The following diagnostic writes only to a new file. Use a disposable
+checkout to build each trial. Replace only its generated Japanese word
+index with the trial file and rebuild the Linux library. Keep an unmodified
+build of the same revision as the baseline.
+
+```sh
+python3 -B tools/measure_japanese_inline.py omit --naist build/naist.csv --trial-index build/omit.inc
+python3 -B tools/measure_japanese_inline.py katakana --naist build/naist.csv --trial-index build/katakana.inc
+python3 -B tools/measure_japanese_inline.py omit --compare baseline.so omit.so
+python3 -B tools/measure_japanese_inline.py katakana --compare baseline.so katakana.so
+```
+
+The omit trial retains the search paths, all generated candidates, their
+order and every override. It drops just the 1,332 inline candidates. Empty
+nodes can still lead to longer words. The katakana trial keeps the word
+class, flags and accent and encodes the actual spelling for ten isolated
+review cases. It does not change kana processing for any other word.
+The two tests are separate. Neither trial index is shipped.
+
+The local Linux x64 comparison used copies of the candidate library with
+the trial index data substituted, leaving other tables in place. The
+three positions below cover the word alone, then the word followed by
+`の音です。` and `を使います。`. Equality requires identical samples and
+index offsets. A star indicates a difference.
+
+| Omit trial pattern | Spellings |
+| --- | ---: |
+| `***` | 1,185 |
+| `*=*` | 6 |
+| `*==` | 2 |
+| `=**` | 2 |
+| `===` | 122 |
+
+The 122 equal results do not prove that the candidates are redundant.
+In a separate check, suppressing just the inline candidates on those
+122 paths changed the output of `喚く。`, `小汚ない。`, `間合い。` and `録る。`.
+For example, 喚 still matched in all three short tests. A simultaneous
+change to several entries cannot establish which individual candidate
+the analyzer selected.
+
+For the katakana trial, all ten pairs differed in all three contexts.
+The review order is カヤバ, パル, ボニータ, ホーネン, ナカボーテック,
+ポシェット, フクシマフーズ, サイバーエージェント, アチーヴ and リヴァプール.
+The first two changes correct a transposition and a voiced onset. In both
+cases the position of the original accent is preserved.
+
+### Verification on Linux x64
+
+Use the previous sequence file and two builds with long-word support to
+include changed pitch sources in the comparison. The jobs setting applies
+to the extra comparisons as well as the full trace sweep.
+
+```sh
+git show 454ff8b:tools/japanese_naist_rows.txt > build/previous-rows.txt
+python3 -B tools/compare_japanese_native.py --jobs 6 --reference-source release-source --naist build/naist.csv --previous-recipes build/previous-rows.txt --previous-has-long-support previous.so candidate.so
+```
+
+The native rebuild and migration agree byte for byte. The sanitized
+lookup test checked all 136,733 ordered candidates and 329,223 probes
+for absent or empty keys. Relative to the development baseline at
+`454ff8b`, the 230 new pronunciation recipes and changed accent sources
+affect 4,121 distinct written forms. All 12,363 audio and index checks
+for these spellings matched with nonempty speech in isolation and with
+the two particle contexts. The 14,385-spelling pitch comparison also
+reported no changes. The previously approved sample with 髙山, 山﨑 and
+塚崎 reproduced byte for byte. These comparisons do not verify other
+platforms or resolve the remaining source and selection questions.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
