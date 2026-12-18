@@ -1052,6 +1052,113 @@ git show c37d36d4ffbdd66649585a15fb28841885a168b7:tools/japanese_loan_keys.txt >
 python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --reference-source release-source --previous-keys previous-keys.txt previous.so candidate.so
 ```
 
+## Katakana readings for the supplement and ordinary loans
+
+The [supplement change](https://github.com/hozosch/Reloq-C/actions/runs/50338031380)
+removes the last 31 packed Latin supplement records. Fourteen of the
+45 keys share ordinary readings. The other 31 use 28 project spellings
+in Katakana. For example, Am/pm, AmPm and am/pm share one reading.
+TOSHIBA and WebSphere have an explicit accent mark. The other spellings
+use existing mora-based accent rules. The generated index is ordered by
+the bytes used by the analyzer. A match requires the correct case and
+punctuation, including the slash in Am/pm and the hyphen in J-PHONE.
+The prefix can end before the end of the input. The prefix-free check
+prevents a shorter key from hiding another candidate.
+
+The [first group of 314](https://github.com/hozosch/Reloq-C/actions/runs/50338691173)
+and [another 167](https://github.com/hozosch/Reloq-C/actions/runs/50339411422)
+use project readings in [the loan selection](../tools/japanese_loan_keys.txt).
+Each `kana` line specifies an unmarked Katakana spelling and one of the
+existing accent rules. The generator interns equal spellings. The C
+reader converts them with the same kana routine as the 20 HISS entries.
+The source groups stay separate. The HISS subset and CMUdict inputs
+are unchanged. For example, behavior and behaviour share ビヘービアー
+but select different accent rules. The spelling matters for the adapted
+rule, which checks English endings. Historical keys such as jersy remain
+exact keys and introduce no general autocorrection.
+
+These spellings were written for ReLoq, including variants for English
+names, loanwords and abbreviations. The old lookup was available during
+development. Its keys, candidate classes, morae and accents informed
+compatibility tests and the selection among proposed readings and
+policies. Some selected readings preserve unusual historical pronunciations.
+No BEP pronunciation list or converter output was imported. Generation
+uses the checked-in selections and the pinned inputs without reading
+the historical dictionary. The selection and provenance still need
+review for issue 81.
+
+| Source in the English table | Records |
+| --- | ---: |
+| Spelling rules, including the compound reader | 1,349 |
+| CMUdict | 1,183 |
+| HISS | 20 |
+| Project Katakana and shared accent rules | 481 |
+| Original records | 221 |
+| Total | 3,254 |
+
+This replaces 3,033 of 3,254 records (93.2%) in the English table used by
+Japanese. The 45 supplementary keys are counted separately. The remaining
+6,252 bytes of original English records cover 210 keys. Counting each
+record once gives the following breakdown.
+
+| Remaining case | Records |
+| --- | ---: |
+| Ordinary single readings within the current size limits | 164 |
+| Seven keys with two identical candidates each | 14 |
+| Four keys with two different candidates each | 8 |
+| One letter, more than 13 letters, or more than nine morae | 15 |
+| Keys ending in one or more 0xffff pairs | 11 |
+| Contractions with an internal apostrophe | 8 |
+| Different grammatical attributes (fizz) | 1 |
+
+A later replacement should keep the number and order of candidates even
+for duplicate rows. The four keys with distinct candidates are channel,
+copyright, exchange and impress. A key ending in 0xffff needs a check
+of the analyzer's input representation before interpreting it as an
+ordinary abbreviation.
+
+### Verification against the preceding Japanese build and 2.5.1
+
+All three Linux x64 builds passed. The final candidate at
+`2c3b982fd22755ba4499042102cf54041f38c0a3` passed the 2.4.2 workflow,
+including 676,568 regular Latin spellings, 342,841 conversion comparisons
+and 228 checks of pitch decline and language switching. The dictionary
+test compared every field and the candidate order for all 3,243 spellings
+and checked 131,589 negative keys. The local lookup also passed with
+AddressSanitizer and UndefinedBehaviorSanitizer enabled.
+
+The binary scan against the preceding Japanese build found 0 of 45
+original Latin supplement records, down from 31, and 221 of 3,254 English
+records, down from 702. No historical spelling contexts matched. All 22
+packed Japanese banks and the 25,304-byte grammar, number and function-word
+block still matched. These are exact sequence checks.
+
+The [preceding build](https://github.com/hozosch/Reloq-C/actions/runs/50332188780)
+and the new build each passed the same comparison against the published
+2.5.1 Linux x64 core. The two JSON reports were identical. The deliberate
+OW differences relative to the published version remain, including the
+long o without a separate u in Window and Windows. The long final o in
+hello is unchanged.
+
+Direct comparison of these two Japanese development builds gave 11,833
+matching phoneme comparisons and 8,033 byte-identical audio comparisons.
+The latter comprise 2,802 general checks, 76 with apostrophes, 4,329 with
+indices for the 481 changed words and 826 with indices on each side of a
+Latin span. The last group covers all 45 supplement keys and 14 other
+spellings before の and を at all seven sample rates. Callback order and
+byte offsets matched in the indexed cases. These tests use the Linux
+x64 ECI interface. They do not measure perceived quality on a device.
+
+To reproduce the comparisons, use the libraries from the preceding
+build and the final candidate as previous.so and candidate.so. Use the
+unmodified 2.4.2 source for release-source.
+
+```sh
+git show a56a20446e6a6cf05abcf9189df68040ebd842a5:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --segmented --reference-source release-source --previous-keys previous-keys.txt previous.so candidate.so
+python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1063,13 +1170,13 @@ change when integrating this 2.4.2-based branch.
    onsets and stress separately from the source of the pronunciations.
    Evaluate productive rules on unseen forms and keep a separate count
    for changes that affect only the accent.
-2. Replace the remaining 702 English records and 31 original
-   supplement records. Review the compatibility selection for generated
-   readings. Keep the final vowel of hello and the accepted
-   treatment of Window and Windows as regression cases. Use independently
-   sourced candidates with their original attribution and pronunciation
-   alternatives. Retain the source positions and phrase joins when evaluating
-   context, user dictionaries and mixed text.
+2. Replace the remaining 221 English records. Review the compatibility
+   choices for ordinary readings and the 45 Latin supplement keys.
+   Keep the final vowel of hello and the accepted treatment of Window
+   and Windows as regression cases. Use independently sourced candidates
+   with their original attribution and pronunciation alternatives.
+   Retain the source positions and phrase joins when evaluating context,
+   user dictionaries and mixed text.
 3. Establish the provenance of the 22 packed Japanese word banks
    (2,043,248 bytes) or replace them. Independently address the grammar,
    numbers, function words, word selection and sentence accent code.

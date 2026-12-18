@@ -132,6 +132,28 @@ def compare(cores, groups, contexts=False, previous_keys=None):
         print(f'{indexed_changes} additional matching indexed comparisons for {len(changed)} changed loans')
 
 
+def compare_segmented(cores, supplement):
+    """Check PCM and callback offsets on both sides of a Latin span."""
+    words = sorted(set(supplement) | {
+        'Window', 'window', 'windows', 'Ｗｉｎｄｏｗｓ', 'hello', 'he', 'NVDA',
+        'behavior', 'behaviour', 'ctrl', 'jpeg', 'xmas', 'tunnel', 'wireless',
+    })
+    for core in cores:
+        core.set_parameter(PROCESS_TAGS, 1)
+    count = 0
+    for rate in range(7):
+        for core in cores:
+            core.set_parameter(SAMPLE_RATE, rate)
+        for word in words:
+            for ending in ('の音です。', 'を使います。'):
+                parts = [EciIndex(1), 'これは', EciIndex(2), word, EciIndex(3), ending, EciIndex(4)]
+                a, b = [render(core, parts) for core in cores]
+                if not a[0] or a != b or [i for i, _ in a[1]] != [1, 2, 3, 4]:
+                    raise AssertionError((rate, word, ending, a[1], b[1]))
+                count += 1
+    print(f'{count} matching segmented audio and index comparisons for {len(words)} words')
+
+
 def compare_apostrophes(cores, english):
     """Cover both generated and retained contractions, including near misses."""
     words = [key for key in english if "'" in key]
@@ -170,6 +192,8 @@ if __name__ == '__main__':
                         help='also test audio for changes from an earlier japanese_loan_keys.txt')
     parser.add_argument('--apostrophes', action='store_true',
                         help='also test internal apostrophes, punctuation and word boundaries')
+    parser.add_argument('--segmented', action='store_true',
+                        help='also compare index positions around Latin spans at all seven rates')
     args = parser.parse_args()
     groups = keys(args.reference_source)
     cores = []
@@ -179,6 +203,8 @@ if __name__ == '__main__':
         if args.apostrophes:
             compare_apostrophes(cores, groups[0])
         compare(cores, groups, args.contexts, args.previous_keys)
+        if args.segmented:
+            compare_segmented(cores, groups[1])
     finally:
         for core in cores:
             core.close()
