@@ -12,7 +12,7 @@ from pathlib import Path
 
 from audit_issue81_payloads import arrays
 from generate_japanese_naist import (
-    ACCENT_PREFIX, JP, PLANNER_POS, POOL, UNSPECIFIED, annotate, selected_rows,
+    ACCENT_PREFIX, JP, POOL, UNSPECIFIED, annotate, selected_rows,
 )
 
 
@@ -50,36 +50,49 @@ def records():
             while pos < limit:
                 header = data[pos]
                 pos += 1
-                n = header & 15
-                if header == 0:
-                    pos += 4 + 16 + (data[pos] >> 4)
+                n, mask = divmod(header, 16)
+                if not n:
+                    size = header or 16 + (data[pos] >> 4)
+                    pos += 4 + size
                     yield word, None
-                elif n and header < 224:
-                    pos += 3 + n
-                    yield word, None
-                else:
-                    source_pos = bool(n and header >= 225)
-                    defaults = source_pos and header < 240
-                    n = n if source_pos else header >> 4
-                    pos += 0 if defaults else (2 if source_pos else 3)
-                    accent = None
-                    if data[pos] >= ACCENT_PREFIX:
-                        accent = data[pos]-ACCENT_PREFIX
-                        pos += 1
-                    index = data[pos]*255 + data[pos+1]
-                    pos += 2
-                    yield word, (n, index, accent, source_pos, defaults)
+                    continue
+                if mask > 7:
+                    raise ValueError(f'Invalid source mask at {word}')
+                pos += 3 - mask.bit_count()
+                accent = None
+                if data[pos] >= ACCENT_PREFIX:
+                    accent = data[pos]-ACCENT_PREFIX
+                    pos += 1
+                index = data[pos]*255 + data[pos+1]
+                pos += 2
+                yield word, (n, index, accent, mask)
             if pos != limit:
                 raise ValueError(f'Overrun at {word}')
 
     yield from walk(b'', 0, len(pages[0])-1)
 
 
+def profiles():
+    traits = {int(name.split('_')[-1]): data for name, data in arrays(POOL, r'jp_traits_\d+')}
+    entries = {}
+    for name, data in arrays(POOL, r'jp_naist_\d+'):
+        n = int(name.split('_')[-1])
+        table = traits[n]
+        if len(data) % (n+1) or len(table) % 4:
+            raise ValueError(f'Misaligned source table for {n} morae')
+        for index, start in enumerate(range(0, len(data), n+1)):
+            at = data[start] * 4
+            if at + 4 > len(table):
+                raise ValueError(f'Bad profile at {n}, {index}')
+            entries[n, index] = table[at:at+4] + data[start+1:start+n+1]
+    return entries
+
+
 def audit(naist):
     sources = selected_rows(naist)
     tagged = annotate(naist, sources)
     expected = {(word, encoded) for word, encoded in tagged.values()}
-    tables = {int(name.split('_')[-1]): data for name, data in arrays(POOL, r'jp_naist_\d+')}
+    tables = profiles()
     used = set()
     counts = Counter()
     coverage = defaultdict(set)
@@ -91,38 +104,41 @@ def audit(naist):
             counts['inline_pronunciation_and_accent'] += 1
             residual[len(word)] += 1
             continue
-        n, index, accent, source_pos, defaults = link
-        offset = index*(n+1)
-        packed = tables[n][offset:offset+n+1]
+        n, index, accent, mask = link
+        packed = tables[n, index]
         if (word, packed) not in expected:
             raise ValueError(f'No source for {word}, length {n}, record {index}')
         used.add((word, packed))
         counts['generated_pronunciation'] += 1
-        if source_pos:
-            if not 0 < packed[0] >> 4 < len(PLANNER_POS):
-                raise ValueError(f'Invalid word class for {word}')
-            counts['generated_word_class'] += 1
-        if defaults:
-            if accent is not None:
-                raise ValueError(f'Unexpected accent override in compact entry for {word}')
-            counts['neutral_flags_source_class_and_accent'] += 1
+        for i, field in enumerate(('first_flag', 'second_flag', 'word_class')):
+            if mask & (1 << i):
+                if packed[i] == UNSPECIFIED:
+                    raise ValueError(f'Missing source {field} for {word}')
+                counts['generated_' + field] += 1
+                if i < 2 and packed[i] != 0:
+                    counts['nonzero_' + field] += 1
+        if mask & 3 == 3:
+            counts['generated_flag_pair'] += 1
+            if not any(packed[:2]):
+                counts['neutral_flag_pair'] += 1
+        if mask == 7 and accent is None:
+            counts['all_fields_from_profile'] += 1
         if accent is None:
-            if packed[0] == UNSPECIFIED:
+            if packed[3] == UNSPECIFIED:
                 raise ValueError(f'No accent for {word}')
             counts['generated_accent'] += 1
         elif not 0 <= accent <= 15:
             raise ValueError(f'Invalid retained accent for {word}')
-        elif packed[0] == UNSPECIFIED:
+        elif packed[3] == UNSPECIFIED:
             counts['retained_accent_without_prediction'] += 1
-        elif accent == packed[0] & 15:
+        elif accent == packed[3]:
             raise ValueError(f'Redundant retained accent for {word}')
         else:
             counts['retained_accent_different_prediction'] += 1
     if used != expected:
         raise ValueError(f'{len(expected - used)} unused source records')
-    counts['retained_word_class'] = counts['candidates'] - counts['generated_word_class']
-    counts['retained_two_other_attributes'] = (counts['candidates'] -
-                                               counts['neutral_flags_source_class_and_accent'])
+    for field in ('word_class', 'first_flag', 'second_flag'):
+        counts['retained_' + field] = counts['candidates'] - counts['generated_' + field]
     return {
         'candidate_fields': dict(counts),
         'spellings': {

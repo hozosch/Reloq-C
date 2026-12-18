@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 import json
 from pathlib import Path
 
-from generate_japanese_naist import PLANNER_POS, annotate, naist_parts
+from generate_japanese_naist import UNSPECIFIED, annotate, naist_parts
 from migrate_japanese_words import original
 
 
@@ -30,9 +30,8 @@ def proposal(path):
     # Collapse identical analyses, but never choose a reading by reference
     # to an existing index or resolve a homograph by taking the first row.
     analyses = defaultdict(set)
-    for seq, (word, packed) in annotate(path, raw).items():
-        category = packed[0] >> 4
-        pos = PLANNER_POS[category] if category < len(PLANNER_POS) else None
+    for seq, (word, packed) in annotate(path, raw, strict=True).items():
+        pos = packed[2] if packed[2] != UNSPECIFIED else None
         analyses[word].add((pos, raw[seq][1]))
     proposed = {}
     for word, choices in analyses.items():

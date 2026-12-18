@@ -12,7 +12,7 @@ from pathlib import Path
 from audit_issue81_payloads import arrays
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
-    PLANNER_POS, allowed, annotate, character_parts, compose, inferred_parts,
+    allowed, annotate, character_parts, compose, inferred_parts,
     join_accent, naist_parts, pool, save, written_parts, boundary, additional_parts,
 )
 
@@ -272,16 +272,15 @@ def migrate(source, csv, check):
             if recipe:
                 source_value = selected[recipe][1]
                 packed = tagged[recipe][1]
-                category = packed[0] >> 4
-                if 0 < category < len(PLANNER_POS) and n < 15 and PLANNER_POS[category] == attr[2]:
-                    if attr[:2] == bytes(2) and source_value[0] == value[0]:
-                        result.append(0xe0 | n)
-                        counts['defaults'] += 1
+                mask = sum(1 << i for i in range(3) if packed[i] == attr[i])
+                result.append((n << 4) | mask)
+                for i, field in enumerate(('first', 'second', 'pos')):
+                    if mask & (1 << i):
+                        counts['source_' + field] += 1
                     else:
-                        result.extend(bytes([0xf0 | n]) + attr[:2])
-                    counts['source_pos'] += 1
-                else:
-                    result.extend(bytes([n << 4]) + attr)
+                        result.append(attr[i])
+                counts['pair'] += mask & 3 == 3
+                counts['full'] += mask == 7 and source_value[0] == value[0]
                 if recipe in alternatives and source_value[0] == value[0]:
                     counts['estimated_accent'] += 1
                 if any(key.startswith(('j', 's', 'd')) for key in recipe):
@@ -313,9 +312,7 @@ def migrate(source, csv, check):
             elif n > 15:
                 result.extend(bytes([0, (n-16)*16 + value[0]]) + attr + value[1:])
             else:
-                if value[0] >= 14:
-                    raise ValueError(f'Reserved short header for {word}')
-                result.extend(bytes([value[0]*16+n]) + attr + value[1:])
+                result.extend(bytes([n, value[0]]) + attr + value[1:])
         assert 255 not in result
         records[word] = result
         counts['readings'] += len(choices)

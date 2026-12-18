@@ -18,16 +18,18 @@ static void check_limits(void)
     assert(jp_read_candidate(single, single+sizeof single, &row) == single+sizeof single);
     assert(row.length == 1 && row.accent == 0);
     assert(!jp_read_candidate(nested, nested+sizeof nested, &row));
-    const uint8_t invalid_pos[] = {0xf2,0,0,0,0};
-    const uint8_t invalid_default[] = {0xe2,0,0};
-    const uint8_t override[] = {0xe2,JP_COMPAT_ACCENT,0,0};
-    for (size_t n = 0; n <= sizeof invalid_default; ++n)
-        assert(!jp_read_candidate(invalid_default, invalid_default+n, &row));
-    assert(!jp_read_candidate(override, override+sizeof override, &row));
+    const uint8_t reserved[] = {0x28,0,0,0,0,0};
     const uint8_t separator[] = {255,0,0,0,0};
+    const uint8_t bad_pitch[] = {2,16,0,0,0,0,0};
     assert(!jp_read_candidate(separator, separator+sizeof separator, &row));
-    for (size_t n = 0; n <= sizeof invalid_pos; ++n)
-        assert(!jp_read_candidate(invalid_pos, invalid_pos+n, &row));
+    assert(!jp_read_candidate(reserved, reserved+sizeof reserved, &row));
+    assert(!jp_read_candidate(bad_pitch, bad_pitch+sizeof bad_pitch, &row));
+    for (unsigned mask = 0; mask <= 7; ++mask) {
+        uint8_t sample[] = {0x20 | mask,0,0,0,0,0};
+        unsigned n = 6 - (mask & 1) - ((mask >> 1) & 1) - (mask >> 2);
+        for (size_t i = 0; i < n; ++i)
+            assert(!jp_read_candidate(sample, sample+i, &row));
+    }
     const uint8_t short_ext[] = {0,0,0,0,0};
     const uint8_t bad_length[] = {0,0xf0,0,0,0};
     const uint8_t short_inline[] = {3,0,0,0,1,2};
@@ -60,13 +62,13 @@ int main(void)
         }
         while (p && p < end) {
             struct jp_candidate row;
-            int source_pos = (*p & 15) && *p >= 0xe1;
-            int defaults = source_pos && *p < 0xf0;
-            int external = source_pos || (*p && !(*p & 15));
-            int prefix = defaults ? 1 : (source_pos ? 3 : 4);
-            if (external && end-p > prefix && p[prefix] >= JP_COMPAT_ACCENT) external = 2;
-            if (source_pos) external += 2;
-            if (defaults) external += 4;
+            unsigned mask = *p & 7;
+            int external = *p >= 16;
+            int prefix = 4 - (mask & 1) - ((mask >> 1) & 1) - (mask >> 2);
+            if (external) {
+                if (end-p > prefix && p[prefix] >= JP_COMPAT_ACCENT) external = 2;
+                external += mask * 4;
+            }
             p = jp_read_candidate(p, end, &row);
             if (!p) return 2;
             putchar(row.length);

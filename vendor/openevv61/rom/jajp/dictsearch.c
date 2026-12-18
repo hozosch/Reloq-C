@@ -113,14 +113,11 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
 }
 
 /* Each node contains a bounded list of candidates.
- *   0x00   extended inline record, with a second length/accent byte
- *   0xN0   external table for N morae, with three planner attributes
- *   0xEN   external table for N = 1..15, neutral flags, source class and accent
- *   0xFN   external table for N = 1..14, with two attributes and
- *          a word class supplied by the source record
- *   other  inline accent and mora count
- * A base-255 reference cannot contain the node separator. An optional
- * prefix keeps a compatibility accent out of the generated table. */
+ * Headers 1..15 store an inline length and are followed by an accent.
+ * Zero introduces a packed length extension and accent for long entries.
+ * External records use N in the high nibble and a 3-bit mask indicating
+ * which of the planner fields come from the source profile. Explicit
+ * fields precede an optional pitch override and the base-255 reference. */
 struct jp_candidate {
     const uint8_t *morae;
     unsigned length, accent;
@@ -130,37 +127,30 @@ struct jp_candidate {
 static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
                                        struct jp_candidate *out)
 {
-    if (end - p < 3 || *p == 255) return NULL;
+    if (end - p < 3) return NULL;
     unsigned header = *p++;
-    unsigned n = header & 15;
-    int source_pos = n && header >= 0xe1;
-    int defaults = source_pos && header < 0xf0;
-    if (!header || (n && !source_pos)) {
-        if (!header) {
-            header = *p++;
-            n = 16 + (header >> 4);
-            out->accent = header & 15;
-        } else {
-            out->accent = header >> 4;
-        }
-        if (n > TA_LONGWORD_SIZE || (size_t)(end - p) < 3 + n) return NULL;
+    unsigned n = header >> 4;
+    if (!n) {
+        unsigned detail = *p++;
+        n = header ? header : 16 + (detail >> 4);
+        if ((header && detail > 15) || n > TA_LONGWORD_SIZE ||
+            (size_t)(end - p) < 3 + n) return NULL;
+        out->accent = detail & 15;
         memcpy(out->attributes, p, 3);
         out->length = n;
         out->morae = p + 3;
         return p + 3 + n;
     }
-    if (!source_pos) n = header >> 4;
-    unsigned attributes = defaults ? 0 : (source_pos ? 2 : 3);
-    const unsigned digits = 2;
-    if ((size_t)(end - p) < attributes + digits) return NULL;
-    out->attributes[0] = defaults ? 0 : *p++;
-    out->attributes[1] = defaults ? 0 : *p++;
-    if (!source_pos) out->attributes[2] = *p++;
-    unsigned index = *p++;
-    unsigned accent = 255;
+    unsigned mask = header & 15;
+    if (mask > 7) return NULL;
+    const uint8_t *explicit_fields = p;
+    unsigned count = 3 - (mask & 1) - ((mask >> 1) & 1) - (mask >> 2);
+    if ((size_t)(end - p) < count + 2) return NULL;
+    p += count;
+    unsigned index = *p++, accent = 255;
     if (index >= JP_COMPAT_ACCENT) {
         accent = index - JP_COMPAT_ACCENT;
-        if (defaults || accent > 15 || (size_t)(end - p) < digits) return NULL;
+        if (accent > 15 || end - p < 2) return NULL;
         index = *p++;
         if (index >= JP_COMPAT_ACCENT) return NULL;
     }
@@ -169,14 +159,16 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
     const struct jp_word_bank *table = &jp_naist[n];
     unsigned offset = index * (n + 1);
     if (offset + n + 1 > table->size) return NULL;
-    unsigned meta = table->data[offset];
-    if (source_pos) {
-        unsigned category = meta >> 4;
-        if (!category || category > sizeof jp_word_pos) return NULL;
-        out->attributes[2] = jp_word_pos[category-1];
+    unsigned profile = table->data[offset] * 4u;
+    if (profile + 4 > jp_traits[n].size) return NULL;
+    const uint8_t *fields = jp_traits[n].data + profile;
+    for (unsigned i = 0; i < 3; ++i) {
+        unsigned value = (mask & (1u << i)) ? fields[i] : *explicit_fields++;
+        if (value == 255) return NULL;
+        out->attributes[i] = (uint8_t)value;
     }
-    if (accent == 255 && meta == 255) return NULL;
-    out->accent = accent == 255 ? meta & 15 : accent;
+    out->accent = accent == 255 ? fields[3] : accent;
+    if (out->accent > 15) return NULL;
     out->length = n;
     out->morae = table->data + offset + 1;
     return p;

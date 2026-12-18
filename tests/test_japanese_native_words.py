@@ -8,9 +8,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_naist import JP, PLANNER_POS, Part, annotate, compose, selected_rows
+from generate_japanese_naist import JP, Part, annotate, compose, selected_rows
 from migrate_japanese_words import original, LONG
-from audit_japanese_native_sources import records
+from audit_japanese_native_sources import profiles, records
 from japanese_naist_accent import estimate, fold
 
 
@@ -56,17 +56,8 @@ def check(reference, naist, sanitize):
         links.setdefault(word, []).append(link)
     sources = selected_rows(naist)
     tagged = annotate(naist, sources)
-    classes = {}
-    exact = {}
-    for seq, (word, meta) in tagged.items():
-        category = meta[0] >> 4
-        if 0 < category < len(PLANNER_POS) and len(meta) <= 15:
-            pos = PLANNER_POS[category]
-        else:
-            pos = None
-        # The same morae may have different classes at different accents.
-        exact.setdefault(sources[seq], set()).add(pos)
-        classes.setdefault((word, meta[1:]), set()).add(pos)
+    tables = profiles()
+    expected_sources = set(tagged.values())
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert len(sources) == 131083
@@ -82,7 +73,7 @@ def check(reference, naist, sanitize):
     for text in list(probes):
         if len(text) < 20:
             probes.setdefault(text + b'\xff\xff', '')
-    matches = retained = total = source_pos = defaults = 0
+    matches = retained = total = source_pos = complete = 0
     used = set()
     for text, surface in probes.items():
         payload.append(len(text)//2)
@@ -96,14 +87,18 @@ def check(reference, naist, sanitize):
                 source = 1 if (surface, value) in pairs else 2
                 retained += source == 2
                 assert link is not None
-                options = exact[surface, value] if source == 1 else classes[key]
-                assert link[3] in {pos == attributes[2] for pos in options}
-                if link[3]:
-                    source_pos += 1
-                    source += 2
-                    if source == 3 and attributes[:2] == bytes(2):
-                        source += 4
-                        defaults += 1
+                n, index, override, mask = link
+                profile = tables[n, index]
+                assert (surface, profile) in expected_sources
+                assert profile[4:] == value[1:]
+                assert override == (None if profile[3] == value[0] else value[0])
+                # Check all three fields independently against the actual
+                # selected source row, including readings with a pitch override.
+                expected_mask = sum(1 << i for i in range(3) if profile[i] == attributes[i])
+                assert mask == expected_mask
+                source_pos += bool(mask & 4)
+                complete += mask == 7 and source == 1
+                source += 4 * mask
             else:
                 assert link is None
             length = len(value)-1
@@ -115,7 +110,7 @@ def check(reference, naist, sanitize):
             total += 1
             matches += bool(source)
         expected.append(0)
-    assert source_pos == 90117 and defaults == 12631
+    assert source_pos == 105038 and complete == 17626
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 134608
     assert used == readings and retained == 28539
