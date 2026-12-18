@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Compare Japanese speech before and after the NAIST migration on Linux.
+
+Use the 2.4.2 source for the spelling inventory only. Both libraries must
+have the same Latin handling. Do not query the six wrapped records with
+the old decoder, which can read outside their individual records.
+"""
+import argparse
+from contextlib import contextmanager, ExitStack
+import multiprocessing
+from pathlib import Path
+import random
+import sys
+
+from generate_japanese_naist import ROOT, ROWS, source_rows
+from migrate_japanese_words import LONG, original
+
+sys.path.insert(0, str(ROOT / 'tests'))
+from test_japanese_width_integration import (
+    EciIndex, PROCESS_TAGS, SAMPLE_RATE, engine, extract, render,
+)
+
+CONTROLS = (
+    '学校 日本 日本語 辞書 今日 東京 大阪 音声 明日 銀行 入力 設定 図書館 電車 駅 大人 '
+    '生物 行った 橋 雨 飴 コンピューター カタカナ 山田 人 髙山 Windows hello he Chicago '
+    'windowpane Switzerland Netherlands'
+).split()
+SENTENCES = (
+    '今日はいい天気です。', '駅から学校まで電車で行きます。', '日本語の音声を選択してください。',
+    '明日の予定を確認します。', '東京都に住んでいます。', '設定を開いてください。',
+    '音声辞書に単語を追加します。', 'Windowsの設定を変更します。', 'NVDAの音声を聞きます。',
+    'NetherlandsとSwitzerlandです。', 'ヘルプを表示します。', 'シカゴとChicagoの音です。',
+    '音声入力を使います。', '１２月１８日です。',
+)
+
+
+@contextmanager
+def voices(*paths):
+    with ExitStack() as stack:
+        cores = []
+        for path in paths:
+            core = engine(path)
+            stack.callback(core.close)
+            core.set_parameter(PROCESS_TAGS, 1)
+            cores.append(core)
+        yield cores
+
+
+def compare_phones(previous, candidate, texts):
+    # For silent inputs the ECI probe may return stale text including a
+    # spoken backquote. Confirm silence using both engines' real output.
+    silent = []
+    with voices(previous, candidate) as cores:
+        for text in texts:
+            a, b = [core._phonemes_for_probe(text) for core in cores]
+            if a == b and extract(a) and 'bak.0ku.0ku.1O.0to' not in a:
+                continue
+            for core in cores:
+                pcm, marks = render(core, [EciIndex(1), text, EciIndex(2)])
+                if pcm or marks != [(1, 0), (2, 0)]:
+                    raise AssertionError((text, a, b, len(pcm), marks))
+            silent.append(text)
+    return silent
+
+
+def indexed(cores, chunks):
+    expected = list(range(1, len(chunks) + 2))
+    parts = [EciIndex(1)]
+    for i, text in enumerate(chunks, 2):
+        parts.extend([text, EciIndex(i)])
+    outputs = [render(core, parts) for core in cores]
+    pcm, marks = outputs[0]
+    if not pcm or [i for i, _ in marks] != expected or outputs[-1] != outputs[0]:
+        raise AssertionError((chunks, [(len(samples), indices) for samples, indices in outputs]))
+
+
+def compare_audio(previous, candidate, sample):
+    with voices(candidate) as cores:
+        for word in LONG:
+            if not extract(cores[0]._phonemes_for_probe(word)):
+                raise AssertionError(word)
+            indexed(cores, [word])
+    with voices(previous, candidate) as cores:
+        for word in ('聳やかす', '聳やかした', '架かる', '扨置く', '舐め回す'):
+            indexed(cores, [word])
+        for rate in range(7):
+            for core in cores:
+                core.set_parameter(SAMPLE_RATE, rate)
+            for word in sample:
+                for tail in ('の音です。', 'を使います。'):
+                    indexed(cores, ['これは', word, tail])
+        for sentence in SENTENCES:
+            indexed(cores, [sentence])
+    print(f'{len(sample)*14} indexed audio comparisons and {len(SENTENCES)} sentences matched, '
+          f'{len(LONG)} extended inputs rendered on the candidate', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference-source', type=Path, required=True)
+    parser.add_argument('--naist', type=Path, required=True)
+    parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('previous', type=Path)
+    parser.add_argument('candidate', type=Path)
+    args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be positive')
+    if args.previous.samefile(args.candidate):
+        parser.error('Supply two different libraries')
+    words = sorted(original(args.reference_source)[1].keys() - LONG.keys())
+    selected = source_rows(args.naist, selected=set(map(int, ROWS.read_text().split())))
+    surfaces = sorted({word for word, _ in selected.values()})
+    rng = random.Random(81)
+    audio = rng.sample(surfaces, 100) + CONTROLS
+    context = rng.sample(surfaces, 1200)
+    words.extend('これは' + w + 'の音です。' for w in context)
+    words.extend(w + 'を使います。' for w in context)
+    with multiprocessing.Pool(args.jobs) as pool:
+        sound = pool.apply_async(compare_audio, (args.previous, args.candidate, audio))
+        results = pool.starmap(compare_phones, [
+            (args.previous, args.candidate, words[i::args.jobs]) for i in range(args.jobs)])
+        sound.get()
+    silent = sorted(text for group in results for text in group)
+    signs = []
+    for text in silent:
+        try:
+            text.encode('shift_jis')
+        except UnicodeEncodeError:
+            if len(text) == 1:
+                continue
+        signs.append(text)
+    print(f'{len(words)-len(silent)} matching nonempty phoneme traces, '
+          f'{len(silent)} silent PCM and index matches, '
+          f'{len(silent)-len(signs)} outside Shift-JIS, remaining inputs {signs}')
+
+
+if __name__ == '__main__':
+    main()

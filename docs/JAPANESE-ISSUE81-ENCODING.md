@@ -1401,6 +1401,107 @@ python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --seg
 python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so shared.so
 ```
 
+## First NAIST-JDIC readings for Japanese words
+
+The 2.4.2 index contains 128,587 distinct written forms and 136,733
+ordered candidates. The [first migration](https://github.com/hozosch/Reloq-C/commit/2c14bcba160663cbdaa73c2d192dbeabe267efa5)
+replaces the pronunciations and accents of 62,423 candidates. The
+written form, sequence of encoded morae and accent must all match.
+56,680 spellings have every reading covered and 3,593 have a mixture
+of old and new readings. The index still supplies the spelling list,
+three grammatical bytes per candidate and the order of alternatives.
+Compatibility with the old index also determined which source rows
+were selected. None of these choices is counted as independent here.
+
+The source is [NAIST-JDIC in Open JTalk](https://github.com/r9y9/open_jtalk/tree/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic).
+See [NOTICE](../NOTICE) for attribution and the upstream terms.
+The SHA-256 of the UTF-8 CSV is
+`ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e`.
+The generator reads 61,466 one-based CSV record numbers from
+`tools/japanese_naist_rows.txt`. It converts the pronunciation in column
+13 with the project's Katakana encoder and checks the length against
+column 14. It takes the source accent from that column. The first
+matching source row suffices even if several grammatical variants use
+the same pronunciation. The 44,010 distinct pronunciation and accent
+pairs occupy 222,237 bytes. Regenerating this pool from the row list
+requires no historical dictionary. Reproducing the row selection and
+the residual index still requires the 2.4.2 source.
+
+Of the remaining 74,310 candidates, 15,166 match the morae but have
+a different accent, 6,333 have other readings for the same spelling
+and 52,805 lack a usable source row after conversion and length checks.
+The last six need a longer length field. The reader now bounds each
+record by its node and explicitly stores lengths of 16 or 17 morae.
+The old four-bit lengths wrapped to zero or one in ｂ７４７ｘ,
+岡本工作機械製作所, 三井住友海上火災保険, 電通国際情報サービス,
+日本色材工業研究所 and 放電精密加工研究所. The migration checks the
+expected byte span up to the separator for each of these records.
+
+The 22 repacked banks use 1,925,716 bytes. A nonzero high nibble and
+a zero low nibble select a pronunciation table by mora count. A base
+255 index keeps the node separator out of the reference. A zero header
+introduces a longer inline reading. The [root index](https://github.com/hozosch/Reloq-C/commit/64717acc2536d7ff81fd4935edeab2b541030f0a)
+uses another 16,388 bytes to restrict the first lookup to a range of
+at most 16 character codes. All tables are static. The installed engine
+needs neither the CSV nor a dictionary service. Repacking changes the
+physical byte sequences even where the underlying records are still
+in use. The count above tracks logical replacements.
+
+### Reproducing the native Japanese checks
+
+Use the 2.4.2 checkout named `release-source` for the index and a Linux
+x64 build of [the approved Latin revision](https://github.com/hozosch/Reloq-C/commit/563c00c266242d658c3c84cd913abd21b21785a3)
+as `previous.so`. Use the [indexed build](https://github.com/hozosch/Reloq-C/actions/runs/50367360302)
+as `candidate.so`.
+
+```sh
+mkdir -p build
+curl -fsSL https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o build/naist.csv
+python3 -B tools/generate_japanese_naist.py build/naist.csv --check
+python3 -B tools/migrate_japanese_words.py --reference-source release-source --naist build/naist.csv --check
+python3 -B tests/test_japanese_native_words.py --reference-source release-source --naist build/naist.csv --sanitize
+python3 -B tools/compare_japanese_native.py --jobs 6 --reference-source release-source --naist build/naist.csv previous.so candidate.so
+```
+
+The C lookup and decoder matched all 136,733 ordered candidates and
+329,223 empty or missing keys under AddressSanitizer and UndefinedBehaviorSanitizer.
+The probe uses actual CP932 byte paths so IBM and NEC aliases remain
+distinct. The six extended records are verified against their complete
+payloads and rendered on the candidate only. In ordinary text the
+alphanumeric example follows the Latin and number paths.
+
+The separate comparison with 2.5.1 passed, including 720 checks for
+the 20 words above. The Linux x64 workflow passed against 2.4.2.
+The additional comparison with the preceding development build separates
+the 128,581 other spellings into 128,279 spoken inputs and 302 that
+produce no audio in isolation. The latter include 283 single characters
+outside the Shift-JIS repertoire used by the converter, plus 19 signs
+and isolated forms. For example, 髙 is silent and 髙山 currently yields
+only the second character. That limitation predates the new dictionary.
+Handling extensions needs a separate compatibility decision.
+
+The ECI phoneme probe can report unexpected tags for an empty result.
+Querying 髙山, 聳やか, 髙山 and 聳やか in succession reproduced this in
+both builds. Rendering the same sequence returned zero samples for
+each 聳やか. The test checks the actual PCM and callback offsets for
+all 302 silent inputs, separately from the phoneme comparisons.
+The complete forms 聳やかす, 聳やかした, 架かる, 舐め回す and 扨置く all produced
+nonempty identical audio and callback positions.
+
+All 130,679 nonempty phoneme traces matched, covering the other
+128,279 spellings in isolation and 2,400 examples with の or を. The
+audio comparisons used 100 sampled spellings and 33 controls, each
+with both particles at seven sample rates. All 1,862 PCM streams and
+the ECI callback positions matched byte for byte. Fourteen additional
+sentence comparisons passed. These checks cover Linux x64 and do not
+measure Windows screen reader latency or validate Japanese naturalness.
+
+For the next comparison, 2,560 of the 15,166 accent-only differences
+have a choice between zero accent and an accent on the last mora.
+In 1,384 cases the old reading has zero accent, and in 1,176 it has
+final accent. Check these with a following particle even when they
+sound alike in isolation. This migration retains the previous accents.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1419,8 +1520,11 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Establish the provenance of the 22 packed Japanese word banks
-   (2,043,248 bytes) or replace them. Independently address the grammar,
+3. Replace or establish the provenance of the 74,310 remaining
+   Japanese readings, the surface inventory, grammatical attributes
+   and ordering of alternatives in all 22 banks. Track the 15,166
+   accent-only differences separately. Investigate single characters
+   missing from the input converter and empty phoneme probes. Review
    numbers, function words, word selection and sentence accent code.
    The research branch contains a separate lexicon and lattice prototype.
    Direct substitution has not demonstrated release-compatible speech.
