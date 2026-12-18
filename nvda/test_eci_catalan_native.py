@@ -157,13 +157,15 @@ PHONES = {
     "vaig": ".1baC", "fer-ho": ".1fe.0ru", "fer": ".1fe",
     "anar-hi": ".0A.1na.0ri", "d'anar-hi": ".0dA.1na.0ri", "anar": ".0A.1na",
     "tornar-hi": ".0tur.1na.0ri", "dir-ho": ".1di.0ru", "dir-li": ".1dir",
-    "bueno": ".1bwE.0nu", "jo": ".1yO", "ja": ".1ya", "que jo": ".0kA.1yO",
+    "bueno": ".1bwE.0nu", "jo": ".1ZO", "ja": ".1Za", "que jo": ".0kA.1ZO",
     "joc": ".1ZOk", "digital": ".0di.0Zi.1tal", "pluja": ".1plu.0ZA",
     "estem": ".0A.1stEm", "deixem": ".0dA.1SEm", "parlem": ".0pAr.1lEm",
     "tem": ".1tem", "extrem": ".0Ak.1strem", "estém": ".0A.1stem",
     "feina": ".1fEy.0nA", "feines": ".1fEy.0nAs", "feta": ".1fe.0tA",
     "miqueta": ".0mi.1kE.0tA", "miquetes": ".0mi.1kE.0tAs",
-    "aquí estem": ".1stEm", "i ja està": ".0i.0yA.1sta", "ja estic": ".0yA.1stik",
+    "Fes la teva pregunta.": ".0lA.1te.0bA",
+    "aquí estem": ".0A.1stEm", "i ja està": ".0i.0ZA.1sta", "ja estic": ".0ZA.1stik",
+    "I AQUÍ   ESTEM parlant": ".0A.1stEm", "ja estem": ".0ZA.1stEm",
     "una miqueta això": ".1SO", "que ara": ".1ka.0rA", "que és": ".1kes",
     "aquí ho deixem": ".0A.1kiw", "no ho sé": ".1now", "cotxe": ".1ko.0CA",
 }
@@ -209,6 +211,14 @@ def pitch(samples, ms):
 def check_transitions(ca):
     """Windows refer to the default preset at 22.05 kHz and native speed 58."""
     ca.set_parameter(NATIVE_SPEED, 58)
+    # In la teva both weak a's need more energy around 550-650 Hz
+    # than a closed e. Check each nucleus, including the intervening e.
+    samples = array("h", render(ca, ["Fes la teva pregunta."])[0])
+    for ms, schwa in ((310, True), (450, False), (570, True)):
+        low = band_power(samples, ms, range(8, 11))
+        high = band_power(samples, ms, range(11, 14))
+        assert (high > 0.75 * low) == schwa, (ms, high, low)
+
     samples = array("h", render(ca, ["Girona i a Tarragona."])[0])
     # Measure each schwa either side of the glide. Mixing a negative
     # transition flag into the vowel target caused two dips to ~850 Hz.
@@ -291,12 +301,12 @@ def main():
             assert ".0nAy" not in phonemes(ca, text), text
         for separator in (", ", " `0 "):
             assert "[.0A.1stEm]" in phonemes(ca, "aquí" + separator + "estem")
-            assert "[.1ya]" in phonemes(ca, "ja" + separator + "està")
+            assert "[.1Za]" in phonemes(ca, "ja" + separator + "està")
             assert "[.0u]" in phonemes(ca, "aquí" + separator + "ho deixem")
             assert "[.1a.0rA]" in phonemes(ca, "que" + separator + "ara")
         for text, retained in (("aquí ens quedem", ".0An"), ("què ara", "[.1kE]"),
                                ("que aquí", ".0kA.0A"), ("aquí ho `0 deixem", "[.0u]"),
-                               ("fer-hora", "[.1fe]"), ("aquí estém", "[.1stem]")):
+                               ("fer-hora", "[.1fe]"), ("aquí estém", "[.0A.1stem]")):
             assert retained in phonemes(ca, text), text
         for text, spoken in (("La lluna i la pruna.", "`[.0lA.1Lu.0nAy] `[.0lA.1pru.0nA]."),
                              ("Anem a Tarragona.", "`[.0A.1nEm] `[.0A.0tA.0RA.1go.0nA]."),
@@ -377,8 +387,11 @@ def main():
                     assert b"" not in waves and len(waves) == len(phones), (rate, speed, phones)
                 assert render(ca, ["vil·la"]) == render(ca, ["vila"]) != render(ca, ["villa"])
                 for written, spoken in (("anar-hi", "anari"), ("hem d'anar-hi, no?", "hem d'anari, no?"),
-                                        ("fer-ho", "feru"), ("i ja està", "`[.0i.0yA.1sta]")):
+                                        ("fer-ho", "feru"), ("i ja està", "`[.0i.0ZA.1sta]"),
+                                        ("jo", "`[.1ZO]"), ("ja", "`[.1Za]"),
+                                        ("aquí estem", "`[.0A.1ki] `[.0A.1stEm]")):
                     assert render(ca, [written]) == render(ca, [spoken]), (rate, speed, written)
+                assert render(ca, ["ja"]) != render(ca, ["hi ha"])
                 for speech in ("`[.1Lu.0na]", "`[.1pa.0La]", "`[.0ka.1baL]"):
                     lateral, _ = render(ca, [speech])
                     parent, _ = render(es, [speech])

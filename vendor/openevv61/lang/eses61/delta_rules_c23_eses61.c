@@ -4793,7 +4793,7 @@ L827:;
         /* Set both ends of the neutral vowel explicitly. The parent
          * formant fields can contain -1/-2 transition controls. Averaging
          * those as Hz pulled final schwas down towards a rounded vowel. */
-        if(key=='A'){f1=515;f2=1520;}
+        if(key=='A'){f1=580;f2=1470;}
         if(key=='E'){f1=585;f2=1720;}
         if(key=='O'){f1=580;f2=1010;}
         if(f1) {

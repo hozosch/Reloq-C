@@ -348,11 +348,7 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
             if(before=='i'&&final){c='C';break;}
             if(one_of(d,"ei"))c='Z';
             break;
-        case 'j':
-            /* Central jo and ja can start with a glide. Keep the
-             * fricative in ordinary j/ge/gi (joc, gent, digital). */
-            c=listed(raw,"jo ja")?'y':'Z';
-            break;
+        case 'j':c='Z';break;
         case 'l':
             if(d=='l'){c='L';++i;}
             /* In Central speech l·l is a single ordinary l. Keep the
@@ -427,7 +423,7 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
      * aquí ho deixem). Identical adjacent vowels need only one nucleus. */
     int linked=one_of(suffix,"yw")&&st>=0&&len&&one_of(ph[len-1],"aeiouAEO");
     if(linked&&ph[len-1]!=(suffix=='y'?'i':'u'))ph[len++]=(char)suffix;
-    /* A stressed vowel absorbs a following schwa (aquí estem, ja està).
+    /* A stressed vowel can absorb a following schwa.
      * Two adjacent schwas also coalesce (miqueta això). Only drop a
      * whole weak nucleus before a simple onset or s + voiceless stop.
      * Leave hiatus, glides, and syllables with a nasal coda intact. */
@@ -1027,6 +1023,10 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                     if((letter(*after)||digit(*after))&&!vowel(initial(after)))
                         suffix=link_len==1?'y':'w';
                 }
+                /* Retain the initial schwa of estem after the stressed
+                 * i in aquí, without introducing a pause. */
+                if(part==AFTER_VOWEL&&!strcmp(previous,"aqui")&&!strcmp(key,"estem"))
+                    part=WHOLE;
                 enum word_result result=word(b,s+begin,len,prefix,suffix,next,weak||weak_ja,isolated,enclitic,verb,part);
                 if(result==LINKED_GLIDE)i=(size_t)(link-s)+link_len;
                 after_vowel=(result==OPEN_WORD||weak_ja)&&space(s[i]);
