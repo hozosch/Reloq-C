@@ -95,10 +95,37 @@ def compare_audio(previous, candidate, sample):
           f'{len(LONG)} extended inputs rendered on the candidate', flush=True)
 
 
+def compare_new_readings(previous, candidate, selected, prior_recipes, long_support):
+    """Check audio and marker offsets for every newly selected spelling."""
+    existing = {tuple(line.split()) for line in prior_recipes.read_text(encoding='ascii').splitlines()}
+    existing = {seq[:-1] if seq and seq[-1] == '@' else seq for seq in existing}
+    words = {word for seq, (word, _) in selected.items() if seq not in existing}
+    if not long_support:
+        words.difference_update(LONG)
+    if not words:
+        raise ValueError('No new spellings compared with the supplied recipe list')
+    total = silent = 0
+    with voices(previous, candidate) as cores:
+        for word in sorted(words):
+            for tail in ('', 'の音です。', 'を使います。'):
+                parts = [EciIndex(1), word + tail, EciIndex(2)]
+                a, b = [render(core, parts) for core in cores]
+                if a != b or a[1] != [(1, 0), (2, len(a[0]))]:
+                    raise AssertionError((word, tail, a[1], b[1]))
+                total += 1
+                silent += not a[0]
+    print(f'{len(words)} new spellings, {total} matching audio and index results, '
+          f'{silent} silent results', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-source', type=Path, required=True)
     parser.add_argument('--naist', type=Path, required=True)
+    parser.add_argument('--previous-recipes', type=Path,
+                        help='Also compare indexed audio for new source sequences')
+    parser.add_argument('--previous-has-long-support', action='store_true',
+                        help='Include long keys in the extra check only with a corrected prior decoder')
     parser.add_argument('--before-extensions', action='store_true',
                         help='Check previously missing CP932 words separately')
     parser.add_argument('--jobs', type=int, default=4)
@@ -109,8 +136,15 @@ def main():
         parser.error('--jobs must be positive')
     if args.previous.samefile(args.candidate):
         parser.error('Supply two different libraries')
+    if args.previous_has_long_support and not args.previous_recipes:
+        parser.error('--previous-has-long-support requires --previous-recipes')
+    if args.previous_recipes and args.before_extensions:
+        parser.error('Use a baseline with the same CP932 coverage for --previous-recipes')
     words = sorted(original(args.reference_source)[1].keys() - LONG.keys())
     selected = selected_rows(args.naist)
+    if args.previous_recipes:
+        compare_new_readings(args.previous, args.candidate, selected,
+                             args.previous_recipes, args.previous_has_long_support)
     surfaces = sorted({word for word, _ in selected.values()})
     controls = CONTROLS
     if args.before_extensions:

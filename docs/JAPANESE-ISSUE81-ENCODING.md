@@ -10,7 +10,7 @@ Latin experiments, changes to other languages or common rule migrations.
 
 The first port covered Unicode/JIS conversion, hiragana-to-katakana conversion
 and width normalization. Subsequent work covers Latin analysis and Japanese vocabulary.
-[Current dictionary coverage and outstanding dependencies](#supplementary-input-characters-and-native-dictionary-coverage)
+[Current dictionary coverage and outstanding dependencies](#field-level-grammar-and-a-spelling-based-search-index)
 are recorded below. See [the Unicode data provenance](../data/unicode/README.md).
 The original 129,160-byte encoding block and 492-byte hiragana conversion
 block have been removed from the source. The complete 896-byte reading
@@ -1871,6 +1871,170 @@ silent PCM and marker results, 1,862 indexed audio controls and 14
 sentences. All six extended inputs rendered. These checks cover Linux
 x64. They do not include a listening test in NVDA, SAPI or Android.
 
+## Field-level grammar and a spelling-based search index
+
+This section supersedes the earlier totals. It counts ordered candidates,
+including distinct readings of a single spelling. Before and after refer
+to the development branch at `335cff0` and the implementation described
+here. Several fields can be generated for the same candidate.
+
+| Candidate field | Previously generated | Now generated | Still explicit in the index |
+| --- | ---: | ---: | ---: |
+| Pronunciation | 134,608 | 135,171 | 1,562 |
+| Pitch accent | 106,069 | 106,374 | 30,359 |
+| Planner class | 90,117 | 105,358 | 31,375 |
+| First planner flag byte | 12,631 | 36,274 | 100,459 |
+| Second planner flag byte | 12,631 | 92,180 | 44,553 |
+
+Both flag bytes are generated for 28,725 candidates. Of those, 24,073
+use two neutral defaults. Across all generated fields, 4,878 first bytes
+and 3,837 second bytes are nonzero. A neutral byte is a default and does
+not establish that a grammatical distinction was inferred. For 17,647
+candidates, all fields come from the source profile. The index still
+chooses the candidate, its position and its source recipe.
+
+Of the 30,359 explicit accents, 1,562 accompany inline pronunciations,
+22,318 override a different estimate and 6,479 lack an estimate.
+The pronunciation pool covers every reading of 127,041 spellings.
+Another 74 have mixed sources and 1,472 use only inline readings.
+Among the 1,562 remaining inline entries, 773 have two characters and
+374 have three.
+
+### Additional pronunciations
+
+The existing 131,083 selected sequences remain available. A further
+558 sequences cover 563 candidate slots across 556 spellings. The new
+pass is limited to residual entries and accepts only exact matches of
+the full written form and the complete sequence of morae.
+
+- Codes a and b identify NAIST noun and proper-name rows and the side
+  being inferred. The reading of the opposite kanji must leave exactly
+  one possible cut using the available single-character NAIST and Unihan
+  readings. This uniqueness test applies to the selected edge of one row.
+  It does not imply a unique reading in another word.
+- Code h removes written kana at the edges only if they match the
+  pronunciation. Code i accounts for omitted medial okurigana. Code t
+  forms a bound stem ending in a closure from a Unihan on-reading.
+  It is valid only as an isolated stem in the index.
+- Code y selects a project-supplied personal-name reading (nanori) of one
+  kanji. Code w identifies a written component by its Unicode characters.
+  Examples include abbreviations and the place-name reading of ケ.
+  Neither list acts as a runtime substitution on arbitrary text.
+
+Alignment covers 465 additional candidates. Project readings and
+abbreviation components supply another 92 short candidates. All six
+16- and 17-mora entries are now assembled from components as well.
+For example, 岡本工作機械製作所 uses 岡本, 工作, 機械 and 製作所.
+The historical length exceptions are used to read the comparison
+fixture. The shipping index contains no special case for those words.
+
+### Grammar and storage
+
+A reading table has one row per distinct encoded record of a given
+mora count. The first byte indexes a four-byte profile for that length.
+The profile contains two planner flags, class and accent. A missing
+class or pitch uses 255. Zero is a valid class and a valid pitch.
+The per-length profile tables decouple class selection from accent
+availability. Selecting a known class no longer requires a predicted
+accent.
+
+When NAIST analyses disagree on a direct word, the selected row may
+propose a class. A compound can retain a proper name from an earlier
+component. Adverbs, nominal forms and bound stems have separate rules.
+A given name can supply 0x20, a surname 0x40 and a verbal noun 0x10 in
+the second flag byte. Unmarked fields default to zero. Only individually
+matching fields are accepted. The separate inventory diagnostic uses
+strict mode and still requires consensus for direct analyses.
+
+An inline candidate starts with a length of 1 through 15, followed by
+accent, three explicit fields and morae. An external record has a nonzero
+high nibble for length. Bit 3 adds 15 to that length. Bits 0 through 2
+select profile values for the first flag, second flag and class. Only
+unselected fields follow the header, then the optional pitch override
+and the two base-255 reference digits. The runtime validates the length,
+field count, index and profile bounds. All eight masks occur in the index.
+
+The builder reconstructs prefix groups from Unicode spellings and the
+CP932 codec, with the same IBM aliases as the text adapter. Each depth
+has its own byte array and absolute offsets within that array. The old
+22 storage partitions and their branch addresses are no longer inputs
+to the builder. The reference reader remains separate. It supplies the
+inventory and ordered candidates used to decide compatibility.
+
+The ten index arrays use 1,552,887 bytes. The 102,472 pronunciation rows
+use 549,835 bytes and their profiles use 2,572 bytes. These three payloads
+total 2,105,294 bytes before the root offset table and C descriptors.
+
+### First-character lookup
+
+The first level uses the low six bits of the CP932 lead byte and the
+whole trail byte to select a range. Leads 81 through 9F and E0 through
+FC have disjoint low six bits, in ascending order. The generator rejects
+other leads. The C lookup still compares the original two bytes, including
+the high lead bits. An invalid input cannot match a valid key by folding
+to the same slot. The sanitizer sweep includes every 16-bit input and
+the alternate CP932 encodings.
+
+The root table grew from 4,097 to 16,385 offsets of four bytes. Including
+that table, the combined data decreased from 2,231,227 to 2,170,834 bytes.
+The new lookup trades some of the reduction in the index for a direct
+first-character lookup. It does not allocate per voice.
+
+### Verification of the independent fields
+
+The [grammar change](https://github.com/hozosch/Reloq-C/actions/runs/50381986200),
+[reconstructed index](https://github.com/hozosch/Reloq-C/actions/runs/50382787955)
+and [direct lookup](https://github.com/hozosch/Reloq-C/actions/runs/50383196805)
+are tested on Linux x64. To regenerate and verify the source data and
+the reader against the pinned 2.4.2 source, use the commands in
+[the original instructions](#reproducing-the-native-japanese-checks).
+The candidate audit requires only the public inputs and the current tree.
+
+```sh
+python3 -B tools/audit_japanese_native_sources.py --naist build/naist.csv
+```
+
+The C reader under AddressSanitizer and UndefinedBehaviorSanitizer
+matched all 136,733 candidate slots, their ordering, all three planner
+fields, accent and mora sequence, plus 329,223 empty or missing keys.
+
+The following extra audio check uses the development build at
+`335cff0` for both the previous list and previous binary. Use a prior
+binary with the same CP932 input coverage. The long-record option
+requires the corrected decoder. Omit it for an older binary because
+the original decoder can read past those six entries.
+
+```sh
+python3 -B tools/compare_japanese_native.py --reference-source release-source --naist build/naist.csv --previous-recipes previous/tools/japanese_naist_rows.txt --previous-has-long-support build/previous/libreloq_eci.so build/candidate/libreloq_eci.so
+```
+
+For a local lookup benchmark, the same shuffled set of 128,581 keys
+was used with the previous reader, the new reader with grouped root
+ranges and the new reader with direct root access. The six extended
+records were excluded from the timing set. Each of the six possible
+execution orders was run once, with six timed passes of six traversals
+per variant in each order. All checksums agreed. Median CPU time per
+lookup across 36 passes was 0.511, 0.522 and 0.330 microseconds respectively.
+Absolute timings varied between passes. This measures a lookup loop
+and does not predict end-to-end NVDA latency.
+
+The three development builds retained the same 130,962 nonempty traces
+and 19 silent results in the dictionary sweep, 1,862 indexed comparisons
+and 14 sentences. The 14,385-spelling pitch test gave no changes in
+isolation or with the two particles. The 2.5.1 integration report kept
+the previously approved Latin differences.
+
+On both builds with the reconstructed tree, all 1,668 audio and
+position-marker comparisons for the 556 affected spellings agreed
+with the preceding development baseline. Three silent results were
+the incomplete stem 痺 alone and with the two particle contexts.
+Four full forms including 痺れる and 足が痺れた。 matched with speech
+at all seven rates. The additional checks included 126 comparisons
+for the six long records, 126 for restored names and currency controls,
+210 for Latin words and 210 for mixed input. The earlier name sample
+was byte-identical after re-rendering. These tests cover Linux x64 and
+do not establish Windows, NVDA, SAPI or Android performance.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1889,10 +2053,11 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 2,125 inline Japanese
-   readings, the 28,539 explicit accents on generated readings, the
-   46,616 retained word classes and the remaining flag pairs on 124,102
-   candidates. Review the inventory of written forms, the CP932 filter,
+3. Replace or establish the provenance of the 1,562 inline Japanese
+   readings, the 28,797 explicit accents on generated readings, the
+   31,375 retained word classes, 100,459 explicit first flag bytes
+   and 44,553 explicit second flag bytes. Review the inventory of
+   written forms, the CP932 filter, the personal-name components,
    source and accent selection and the ordering of alternatives. Test
    changes in isolation and with particles. Review numbers,
    function words, word selection and sentence accent code.
