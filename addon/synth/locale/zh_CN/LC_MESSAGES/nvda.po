@@ -519,3 +519,6 @@ msgstr "发行说明"
 
 msgid "No release notes are available."
 msgstr "没有可用的发行说明。"
+
+msgid "Ignore SSML tags in text"
+msgstr "忽略文本中的 SSML 标签"

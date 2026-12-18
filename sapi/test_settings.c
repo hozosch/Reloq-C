@@ -108,6 +108,15 @@ int main(void)
     /* Upgrade a 2.2 settings record, then persist the new option. */
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,reduced_pitch_declination)));
     assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.reduced_pitch_declination&&s.pitch==78);
+    /* A 2.5.0 binary settings record ends before ignore_ssml. */
+    s.ignore_ssml=1;
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,ignore_ssml)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.ignore_ssml&&s.pitch==78);
+    s.ignore_ssml=1;
+    assert(sapi_settings_write(0x40000,&s)==S_OK);
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.ignore_ssml);
+    s.ignore_ssml=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);
+    s.ignore_ssml=0;
     s.pitch_declination=4;assert(sapi_settings_write(0x40000,&s)==S_OK);
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.pitch_declination==4);
     assert(sapi_settings_read(0x10000,&en)==S_OK&&en.pitch_declination==4);++checks;

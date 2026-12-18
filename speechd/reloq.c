@@ -36,6 +36,7 @@
 #include <spd_module_main.h>
 
 #include "reloq_eci.h"
+#include "reloq_ssml.h"
 
 enum { PRESET_COUNT = 8 };
 
@@ -116,6 +117,7 @@ typedef struct {
     int acousticClock;
     int wordSegmentation;
     int camelCase;
+    int ignoreSSML;
     int capitalPitchChange;
     char *dictionaryDirectory;
 } ModuleConfig;
@@ -166,6 +168,7 @@ static ModuleConfig config = {
     .acousticClock = 2,
     .wordSegmentation = 0,
     .camelCase = 0,
+    .ignoreSSML = 0,
     .capitalPitchChange = 20,
     .dictionaryDirectory = NULL,
 };
@@ -790,6 +793,11 @@ static int queue_text(ECIHand handle, char *text, int characterMode,
     const char *segment = text;
     uint32_t previous = ' ';
 
+    /* Also cover literal markup delivered as escaped text in protocol SSML. */
+    if (config.ignoreSSML && !characterMode && strchr(text, '<')) {
+        size_t kept = reloq_filter_ssml((unsigned char *)text, strlen(text), NULL);
+        text[kept] = 0;
+    }
     if (suppressPunctuation)
         suppress_spoken_punctuation(text);
     if (settings.capitals != SPD_CAP_ICON)
@@ -1105,6 +1113,8 @@ int module_config(const char *configFile)
             config_flag(key, value, &config.wordSegmentation);
         } else if (!strcasecmp(key, "CamelCase")) {
             config_flag(key, value, &config.camelCase);
+        } else if (!strcasecmp(key, "IgnoreSSML")) {
+            config_flag(key, value, &config.ignoreSSML);
         } else if (!strcasecmp(key, "AcousticTiming")) {
             if (!strcasecmp(value, "auto"))
                 config.acousticClock = 2;

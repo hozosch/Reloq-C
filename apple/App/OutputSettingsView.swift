@@ -49,6 +49,7 @@ struct OutputSettingsView: View {
                 Toggle("Split compound words", isOn: $store.settings.wordSegmentation)
                 Toggle("Split CamelCase words", isOn: $store.settings.camelCase)
                 Toggle("Process ECI tags", isOn: $store.settings.processTags)
+                Toggle("Ignore SSML tags in text", isOn: $store.settings.ignoreSSML)
             }
 
             Section {

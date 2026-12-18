@@ -119,7 +119,8 @@
     "REDUCED_PITCH_DECLINATION",
     "UPDATE_NOTES",
     "UPDATE_NO_NOTES",
-    "UPDATE_INSTALL"
+    "UPDATE_INSTALL",
+    "IGNORE_SSML"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -241,7 +242,8 @@
     "Pitch decline (%)",
     "Release notes",
     "No release notes are available.",
-    "Download and install update"
+    "Download and install update",
+    "Ignore SSML tags in text"
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -363,7 +365,8 @@
     "Tonhöhenabsenkung (%)",
     "Änderungsverlauf",
     "Für diese Version sind keine Versionshinweise verfügbar.",
-    "Update herunterladen und installieren"
+    "Update herunterladen und installieren",
+    "SSML-Tags im Text ignorieren"
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -485,7 +488,8 @@
     "Descenso del tono (%)",
     "Notas de la versión",
     "No hay notas de la versión disponibles.",
-    "Descargar e instalar la actualización"
+    "Descargar e instalar la actualización",
+    "Ignorar etiquetas SSML en el texto"
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -607,7 +611,8 @@
     "Baisse de la hauteur (%)",
     "Notes de version",
     "Aucune note de version disponible.",
-    "Télécharger et installer la mise à jour"
+    "Télécharger et installer la mise à jour",
+    "Ignorer les balises SSML du texte"
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -729,7 +734,8 @@
     "Diminuzione del tono (%)",
     "Note di rilascio",
     "Nessuna nota di rilascio disponibile.",
-    "Scarica e installa aggiornamento"
+    "Scarica e installa aggiornamento",
+    "Ignora i tag SSML nel testo"
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -851,7 +857,8 @@
     "Queda do tom (%)",
     "Notas de lançamento",
     "Não há notas de lançamento disponíveis.",
-    "Baixar e instalar atualização"
+    "Baixar e instalar atualização",
+    "Ignorar tags SSML no texto"
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -973,7 +980,8 @@
     "Sävelkorkeuden lasku (%)",
     "Julkaisutiedot",
     "Julkaisutietoja ei ole saatavilla.",
-    "Lataa ja asenna päivitys"
+    "Lataa ja asenna päivitys",
+    "Ohita tekstin SSML-tunnisteet"
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1095,7 +1103,8 @@
     "Πτώση ύψους φωνής (%)",
     "Σημειώσεις έκδοσης",
     "Δεν υπάρχουν διαθέσιμες σημειώσεις έκδοσης.",
-    "Λήψη και εγκατάσταση ενημέρωσης"
+    "Λήψη και εγκατάσταση ενημέρωσης",
+    "Αγνόηση ετικετών SSML στο κείμενο"
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1217,7 +1226,8 @@
     "ピッチの下降 (%)",
     "リリースノート",
     "リリースノートはありません。",
-    "更新をダウンロードしてインストール"
+    "更新をダウンロードしてインストール",
+    "テキスト内の SSML タグを無視"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1339,7 +1349,8 @@
     "음높이 하강 (%)",
     "릴리스 노트",
     "릴리스 노트를 사용할 수 없습니다.",
-    "업데이트 다운로드 및 설치"
+    "업데이트 다운로드 및 설치",
+    "텍스트의 SSML 태그 무시"
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1461,7 +1472,8 @@
     "音调下降 (%)",
     "发行说明",
     "没有可用的发行说明。",
-    "下载并安装更新"
+    "下载并安装更新",
+    "忽略文本中的 SSML 标签"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1583,6 +1595,7 @@
     "音調下降 (%)",
     "發行說明",
     "沒有可用的發行說明。",
-    "下載並安裝更新"
+    "下載並安裝更新",
+    "忽略文字中的 SSML 標籤"
   ]
 }

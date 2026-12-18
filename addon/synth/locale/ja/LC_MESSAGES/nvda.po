@@ -519,3 +519,6 @@ msgstr "リリースノート"
 
 msgid "No release notes are available."
 msgstr "リリースノートはありません。"
+
+msgid "Ignore SSML tags in text"
+msgstr "テキスト内の SSML タグを無視"

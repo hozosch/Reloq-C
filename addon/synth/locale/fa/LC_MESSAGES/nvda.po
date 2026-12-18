@@ -519,3 +519,6 @@ msgstr "یادداشت‌های انتشار"
 
 msgid "No release notes are available."
 msgstr "یادداشت انتشاری موجود نیست."
+
+msgid "Ignore SSML tags in text"
+msgstr "نادیده گرفتن برچسب‌های SSML در متن"

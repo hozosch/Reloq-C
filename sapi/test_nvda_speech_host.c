@@ -34,6 +34,16 @@ int main(int argc,char **argv)
     for(size_t i=0;i<=strlen(folder);++i)s.directory[i]=(unsigned char)folder[i];
     struct sapi_backend *b=sapi_backend_new(0x10000);assert(b);
     ULONGLONG events=((ULONGLONG)1<<SPEI_WORD_BOUNDARY)|((ULONGLONG)1<<SPEI_SENTENCE_BOUNDARY);
+    assert(!s.ignore_ssml);
+    s.ignore_ssml=1;
+    struct site marked=render(b,&s,L"<speak>youtube</speak>",events);
+    struct site plain=render(b,&s,L"banana",events);
+    same(&marked,&plain);
+    assert(marked.event_count==plain.event_count&&marked.event_count>=2);
+    assert(marked.events[1].lParam==20&&marked.events[1].wParam==7);
+    free(marked.pcm);free(plain.pcm);
+    sound_matches(b,&s,L"you<emphasis>tube</emphasis>",L"banana",0);
+    s.ignore_ssml=0;
     for(unsigned seg=0;seg<2;++seg)for(unsigned camel=0;camel<2;++camel){
         s.word_segmentation=seg;s.camel_case=camel;
         sound_matches(b,&s,L"youtube",L"banana",0);

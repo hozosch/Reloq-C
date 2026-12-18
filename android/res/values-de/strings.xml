@@ -55,6 +55,7 @@
     <string name="reset_not_needed">Zurücksetzen nicht erforderlich</string>
     <string name="reset_equalizer">Equalizer zurücksetzen</string>
     <string name="output_settings">Sprachausgabe</string>
+    <string name="ignore_ssml">SSML-Tags im Text ignorieren</string>
     <string name="eci_tags">ECI-Tags verarbeiten</string>
     <string name="volume_gain">Lautstärkeverstärkung</string>
     <string name="equalizer_settings">Equalizer-Einstellungen</string>

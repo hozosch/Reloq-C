@@ -53,6 +53,7 @@
     <string name="reset_not_needed">Δεν απαιτείται επαναφορά</string>
     <string name="reset_equalizer">Επαναφορά ισοσταθμιστή</string>
     <string name="output_settings">Έξοδος ομιλίας</string>
+    <string name="ignore_ssml">Αγνόηση ετικετών SSML στο κείμενο</string>
     <string name="eci_tags">Επεξεργασία ετικετών ECI</string>
     <string name="volume_gain">Ενίσχυση έντασης</string>
     <string name="equalizer_settings">Ρυθμίσεις ισοσταθμιστή</string>

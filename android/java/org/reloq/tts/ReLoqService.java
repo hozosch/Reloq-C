@@ -172,6 +172,8 @@ public final class ReLoqService extends TextToSpeechService {
         int rate=VoiceSettings.bounded(settings.rate,0,Catalog.RATES.length-1);
         int[] controls=settings.controls(request.getSpeechRate(),request.getPitch(),item.id);
         String originalText=request.getCharSequenceText().toString();
+        if(settings.ignoreSSML && originalText.indexOf('<')>=0)
+            originalText=NativeEngine.filterSSML(originalText);
         if(!settings.tags && originalText.indexOf('`')>=0) {
             // Formatting delimiters separate words but do not supply pause punctuation.
             originalText=originalText.replaceAll("(?<!`)`++(?=[\\p{P}\\s]|$)","").replaceAll("`+"," ");
@@ -194,6 +196,7 @@ public final class ReLoqService extends TextToSpeechService {
                 boolean success=false;
                 DictionaryStore.Lease dictionaries=null;
                 try {
+                    if(speechText.isEmpty() && settings.ignoreSSML) { success=true; return; }
                     if(!queue.isCancelled()) {
                         if(startup!=null)startup.get();
                         if(queue.isCancelled())return;

@@ -53,6 +53,7 @@
     <string name="reset_not_needed">不需要重設</string>
     <string name="reset_equalizer">重設</string>
     <string name="output_settings">語音輸出</string>
+    <string name="ignore_ssml">忽略文字中的 SSML 標籤</string>
     <string name="eci_tags">處理 ECI 標籤</string>
     <string name="volume_gain">音量增益</string>
     <string name="equalizer_settings">均衡器設定</string>

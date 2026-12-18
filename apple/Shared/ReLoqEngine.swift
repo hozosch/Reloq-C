@@ -25,6 +25,7 @@ private enum ECI {
     static let nativeInflection: Int32 = 0x1009
     static let nativeVolume: Int32 = 0x100a
     static let processTags: Int32 = 0x100b
+    static let ignoreSSML: Int32 = 0x1037
     static let pauseMode: Int32 = 0x100c
     static let headSize: Int32 = 0x100d
     static let roughness: Int32 = 0x100e
@@ -215,6 +216,7 @@ final class ReLoqEngine {
         // A refusal keeps the engine default for that feature.
         _ = eciSetParam(handle, ECI.pauseMode, Int32(settings.pauseMode))
         _ = eciSetParam(handle, ECI.processTags, settings.processTags ? 1 : 0)
+        _ = eciSetParam(handle, ECI.ignoreSSML, settings.ignoreSSML ? 1 : 0)
         _ = eciSetParam(handle, ECI.dictionary, settings.abbreviations ? 0 : 1)
         _ = eciSetParam(handle, ECI.phrasePrediction, settings.phrasePrediction ? 1 : 0)
         _ = eciSetParam(handle, ECI.originalQuestions, settings.originalQuestions ? 1 : 0)

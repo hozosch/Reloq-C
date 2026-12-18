@@ -519,3 +519,6 @@ msgstr "릴리스 노트"
 
 msgid "No release notes are available."
 msgstr "릴리스 노트를 사용할 수 없습니다."
+
+msgid "Ignore SSML tags in text"
+msgstr "텍스트의 SSML 태그 무시"

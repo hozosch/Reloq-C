@@ -37,6 +37,12 @@ public final class NativeTransportTest {
         try {
             context=worker.submit(() -> NativeEngine.create()).get(10,TimeUnit.SECONDS);
             if(context==0) throw new AssertionError("Context creation failed");
+            String call="Incoming voice call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>";
+            if(!NativeEngine.filterSSML(call).equals("Incoming voice call from Rahul Tomar") ||
+               !NativeEngine.filterSSML("<speak>☎️ 東京 😀</speak>").equals("☎️ 東京 😀") ||
+               !NativeEngine.filterSSML("<break/>").isEmpty() ||
+               !NativeEngine.filterSSML("a < b && c > d").equals("a < b && c > d"))
+                throw new AssertionError("Literal SSML filter");
             for(Catalog.Language language:Catalog.LANGUAGES) render(language.id,0,language.sample);
             for(Catalog.Language language:Catalog.LANGUAGES)for(int rate:new int[]{1,6}) {
                 VoiceSettings emoji=new VoiceSettings(0);emoji.rate=rate;

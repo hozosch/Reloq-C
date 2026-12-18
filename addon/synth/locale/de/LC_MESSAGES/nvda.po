@@ -655,3 +655,6 @@ msgstr "Änderungsverlauf"
 
 msgid "No release notes are available."
 msgstr "Für diese Version sind keine Versionshinweise verfügbar."
+
+msgid "Ignore SSML tags in text"
+msgstr "SSML-Tags im Text ignorieren"

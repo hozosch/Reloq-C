@@ -53,6 +53,7 @@
     <string name="reset_not_needed">Nessun ripristino necessario</string>
     <string name="reset_equalizer">Ripristina equalizzatore</string>
     <string name="output_settings">Uscita vocale</string>
+    <string name="ignore_ssml">Ignora i tag SSML nel testo</string>
     <string name="eci_tags">Interpreta i tag ECI</string>
     <string name="volume_gain">Incremento del volume</string>
     <string name="equalizer_settings">Impostazioni equalizzatore</string>

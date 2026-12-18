@@ -10,6 +10,83 @@ from speech.commands import CharacterModeCommand, SynthCommand
 import importlib
 
 
+# NVDA and Linda run dictionaries and punctuation processing before they
+# call the driver. Filter a private sequence here, before those substitutions.
+# tests/test_literal_ssml.py checks parity with include/reloq_ssml.h.
+_SSML = frozenset("speak break say-as phoneme prosody voice emphasis mark lang lexicon lookup".split())
+_CONTEXTUAL = frozenset("p s w sub audio desc token".split())
+_SPACE = " \t\r\n"
+_TAG = re.compile(r"<(/?)([A-Za-z0-9_:.-]+)")
+_ATTRIBUTE = re.compile(r"""[A-Za-z_][A-Za-z0-9_:.-]*[ \t\r\n]*=[ \t\r\n]*(?:"[^"<]*"|'[^'<]*')""")
+
+
+def filter_ssml(text):
+    """Keep inner text, never interpret SSML or guess at malformed tags."""
+    if "<" not in text or "<!" in text or "<?" in text:
+        return text
+    parts, stack = [], []
+    at = kept = speaks = 0
+    gap = False
+    while (match := _TAG.search(text, at)):
+        at = match.end()
+        closing, name = match.groups()
+        local = name.removeprefix("ssml:")
+        if local not in _SSML and not (local in _CONTEXTUAL and (speaks or local != name)):
+            continue
+        while True:
+            start = at
+            while at < len(text) and text[at] in _SPACE:
+                at += 1
+            if text.startswith(">", at):
+                at += 1
+                if closing:
+                    if not stack or stack.pop() != name:
+                        return text
+                    speaks -= local == "speak"
+                else:
+                    if len(stack) == 64:
+                        return text
+                    stack.append(name)
+                    speaks += local == "speak"
+                break
+            if closing:
+                return text
+            if text.startswith("/>", at):
+                at += 2
+                break
+            attr = _ATTRIBUTE.match(text, at)
+            if start == at or not attr:
+                return text
+            at = attr.end()
+        if kept < match.start():
+            if gap and parts and parts[-1][-1] not in _SPACE and text[kept] not in _SPACE:
+                parts.append(" ")
+            parts.append(text[kept:match.start()])
+            gap = False
+        gap |= local in ("break", "p", "s")
+        kept = at
+    if stack or not kept:
+        return text
+    if gap and parts and kept < len(text) and parts[-1][-1] not in _SPACE and text[kept] not in _SPACE:
+        parts.append(" ")
+    parts.append(text[kept:])
+    return "".join(parts)
+
+
+def without_ssml(sequence):
+    spelling = False
+    result = []
+    for item in sequence:
+        if isinstance(item, CharacterModeCommand):
+            spelling = bool(item.state)
+        elif isinstance(item, str) and not spelling and "<" in item:
+            item = filter_ssml(item)
+            if not item:
+                continue
+        result.append(item)
+    return result
+
+
 class EciTagCommand(SynthCommand):
     def __init__(self, text):
         self.text = text

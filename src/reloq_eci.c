@@ -3,6 +3,7 @@
 #endif
 #define RELOQ_ECI_BUILD
 #include "reloq_eci.h"
+#include "reloq_ssml.h"
 
 #include "reloq_cp1252.h"
 #include "reloq_unicode.h"
@@ -184,6 +185,7 @@ struct reloq_eci_engine {
     int native_volume_active;
     int input_type;
     int process_tags;
+    int ignore_ssml;
     int dictionary_disabled,phrase_prediction,original_questions,mellow_mode,original_acoustic_clock;
     int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
     int eq_low,eq_mid,eq_high;
@@ -869,6 +871,10 @@ int ECICALL eciAddText(ECIHand handle, const void *text)
         eci_error(e,error);
         return 0;
     }
+    if (e->ignore_ssml && !e->text_mode && memchr(utf8, '<', length)) {
+        length = reloq_filter_ssml(utf8, length, NULL);
+        utf8[length] = 0;
+    }
     if (append_item(e, (struct queued_item){.utf8 = utf8,
                        .length = length,.voice=capture_voice(e),.unicode_input=e->text_mode||(e->language_dialect&0x800)||e->language==0x120000||e->language==0x60000||e->language==0x60001||e->language==0x80000||e->language==0xa0000,.character_mode=e->text_mode})) {
         free(utf8);
@@ -889,6 +895,8 @@ int ECICALL eciAddTextUtf8(ECIHand handle,const void *text,size_t bytes,int mode
     unsigned char *copy=malloc(bytes+1);
     if(!copy){eci_error(e,RELOQ_ECI_MEMORY);return 0;}
     if(bytes)memcpy(copy,text,bytes);
+    if(e->ignore_ssml && !(mode&1) && memchr(copy,'<',bytes))
+        bytes=reloq_filter_ssml(copy,bytes,NULL);
     copy[bytes]=0;
     if(append_item(e,(struct queued_item){.utf8=copy,.length=bytes,
        .voice=capture_voice(e),.unicode_input=1,.character_mode=mode&1,
@@ -1488,6 +1496,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_INPUT_TYPE: return e->input_type;
     case RELOQ_ECI_REAL_WORLD_UNITS:return e->real_world_units;
     case RELOQ_ECI_PROCESS_TAGS: return e->process_tags;
+    case RELOQ_ECI_IGNORE_SSML: return e->ignore_ssml;
     case RELOQ_ECI_DICTIONARY: return e->dictionary_disabled;
     case RELOQ_ECI_PHRASE_PREDICTION: return e->phrase_prediction;
     case RELOQ_ECI_ORIGINAL_QUESTIONS: return e->original_questions;
@@ -1654,6 +1663,9 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_CAMEL_CASE:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->camel_case=value;break;
+    case RELOQ_ECI_IGNORE_SSML:
+        if(value!=0 && value!=1)return eci_refuse(e,-1);
+        e->ignore_ssml=value;break;
     case RELOQ_ECI_CAMEL_IGNORE_DICTIONARY:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->camel_ignore_dictionary=value;break;

@@ -53,6 +53,7 @@
     <string name="reset_not_needed">초기화할 필요 없음</string>
     <string name="reset_equalizer">이퀄라이저 초기화</string>
     <string name="output_settings">음성 출력</string>
+    <string name="ignore_ssml">텍스트의 SSML 태그 무시</string>
     <string name="eci_tags">ECI 태그 처리</string>
     <string name="volume_gain">볼륨 부스트</string>
     <string name="equalizer_settings">이퀄라이저 설정</string>

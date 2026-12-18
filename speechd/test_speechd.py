@@ -271,6 +271,8 @@ def main():
         assert british == still_british, "a bare language keeps the current variant"
         module.set(language="en-US")
 
+        literal = "Call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>"
+        assert module.speak(literal)[0] != module.speak("Call from Rahul Tomar")[0]
         print("speechd: SSML marks and entities", flush=True)
         ssml = ('<speak>The <mark name="first"/>quick &amp; brown '
                 '<mark name="second"/>fox &#x41;.</speak>')
@@ -336,6 +338,16 @@ def main():
     print("speechd: configuration file", flush=True)
     with tempfile.TemporaryDirectory(prefix="reloq-speechd-") as directory:
         custom = Path(directory, "reloq.conf")
+        custom.write_text("IgnoreSSML 1\n")
+        module = start(binary, str(custom))
+        try:
+            clean = module.speak("Call from Rahul Tomar")[0]
+            assert clean and module.speak(literal)[0] == clean
+            embedded = literal.replace("<", "&lt;").replace(">", "&gt;")
+            assert module.speak("<speak>" + embedded + "</speak>")[0] == module.speak("<speak>Call from Rahul Tomar</speak>")[0]
+            assert module.speak(ssml)[2] == ["first", "second"]
+        finally:
+            assert module.close() == 0
         custom.write_text("SampleRate 22050\nPauseMode 7\nNoSuchSetting 1\n"
                           'DictionaryDirectory "/nonexistent/reloq"\n')
         module = start(binary, str(custom))

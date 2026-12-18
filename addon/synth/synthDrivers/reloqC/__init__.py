@@ -47,7 +47,7 @@ from ._reloq_wordseg import (WordSegmenter, dictionary_keys, split_camel, protec
 from ._reloq_languages import (GERMAN, LANGUAGES, LANGUAGE_ALIASES, LANGUAGE_DISPLAY_ORDER, LanguageEngine, language_for,
                                ACOUSTIC_CLOCK_BITS, ACOUSTIC_CLOCK_DEFAULT, ACOUSTIC_CLOCK_MAX)
 from ._speech_tags import (EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand,
-                           SayAllContinuation, say_all_continues, protect_sequence, register_remote_commands)
+                           SayAllContinuation, say_all_continues, protect_sequence, register_remote_commands, without_ssml)
 
 
 # The Windows package carries eci.dll; the Linux package for Linda carries the
@@ -342,6 +342,7 @@ class SynthDriver(BaseSynthDriver):
         BooleanDriverSetting("phrasePrediction", _("Phrase &prediction"), defaultVal=False),
         BooleanDriverSetting("originalQuestions", _("Use original &question intonation"), defaultVal=False),
         BooleanDriverSetting("voiceTags", _("Process &ECI tags"), defaultVal=False),
+        BooleanDriverSetting("ignoreSSML", _("Ignore SSML tags in text"), defaultVal=False),
         BooleanDriverSetting("_dictionaryCommunity", _("Use &community pronunciation dictionaries"), defaultVal=False),
         DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
         DriverSetting("sampleRate", _("&Sample rate"), defaultVal="1"),
@@ -423,6 +424,7 @@ class SynthDriver(BaseSynthDriver):
             setattr(self, f"_eqFilter{i}Width", 100)
         self._applied_eq = (12, 12, 12) + tuple(v for frequency in EQ_FILTER_FREQUENCIES for v in (0,frequency,12,100))
         self._voiceTags = False
+        self._ignoreSSML = False
         self._wordSegmentation = False
         self._camelCase = False
         self._camelDictionaryPriority = True
@@ -498,6 +500,7 @@ class SynthDriver(BaseSynthDriver):
             sequence = [SayAllContinuation(), *sequence]
         earcons_padding = _earcons_appended_space(sequence)
         needs_processing = (earcons_padding or self._voiceTags or self._wordSegmentation or self._camelCase or
+                            (self._ignoreSSML and any(isinstance(x, str) and "<" in x for x in sequence)) or
                             self._imported_dictionaries.records or
                             self._has_spelled_unicode(sequence) or _is_isolated_unicode(sequence) or
                             any(isinstance(item, str) and (_BUILTIN_BOUNDARY.search(item) or _S_TICK.search(item))
@@ -520,6 +523,8 @@ class SynthDriver(BaseSynthDriver):
         padding = (len(prepared) >= 2 and prepared[-2] is self._earcons_padding_marker and prepared[-1] == ' ')
         if padding:
             del prepared[-2:]
+        if self._ignoreSSML:
+            prepared = without_ssml(prepared)
         prepared = self._preserve_spelled_unicode(prepared, symbolLevel)
         prepared = self._protect_tags(prepared, symbolLevel=symbolLevel)
         prepared = self._preserve_english_openers(prepared, symbolLevel)
@@ -1405,6 +1410,14 @@ class SynthDriver(BaseSynthDriver):
             # call during shutdown. A UI refresh must not break synthesis.
             log.debugWarning("Could not schedule acoustic timing control refresh", exc_info=True)
 
+    def _get_ignoreSSML(self):
+        return self._ignoreSSML
+
+    def _set_ignoreSSML(self, enable):
+        if not isinstance(enable, bool):
+            raise ValueError("ignoreSSML must be boolean")
+        self._ignoreSSML = enable
+
     def _get_voiceTags(self):
         return self._voiceTags
 
@@ -1700,6 +1713,9 @@ class SynthDriver(BaseSynthDriver):
             self._show_dictionary_startup_error()
 
     def speak(self, speechSequence):
+        # Direct driver calls can bypass the speech extensions.
+        if self._ignoreSSML:
+            speechSequence = without_ssml(speechSequence)
         preserve_final_pause = any(isinstance(item, SayAllContinuation) for item in speechSequence)
         with self._submit_lock:
             if self._terminating:

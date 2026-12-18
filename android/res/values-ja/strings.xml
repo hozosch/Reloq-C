@@ -53,6 +53,7 @@
     <string name="reset_not_needed">リセットは不要です</string>
     <string name="reset_equalizer">イコライザーをリセット</string>
     <string name="output_settings">音声出力</string>
+    <string name="ignore_ssml">テキスト内の SSML タグを無視</string>
     <string name="eci_tags">ECI タグを処理</string>
     <string name="volume_gain">音量ブースト</string>
     <string name="equalizer_settings">イコライザー設定</string>

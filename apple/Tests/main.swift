@@ -82,6 +82,8 @@ var edited = custom.voice(ReLoqCatalog.presets[0])
 edited.pitchHertzMode = true
 edited.pitchHertz = 180
 custom.setVoice(edited, for: ReLoqCatalog.presets[0])
+check(!ReLoqSettings().ignoreSSML, "literal SSML filter defaults off")
+custom.ignoreSSML = true
 let restored = try! ReLoqSettings.imported(custom.exported())
 check(restored == custom, "settings JSON round trip")
 check((try? ReLoqSettings.imported(Data("{\"manualSpeed\": 999}".utf8)))?.manualSpeed == 250,
@@ -100,6 +102,20 @@ everything.camelCase = true
 everything.processTags = true
 everything.originalClockLocales.insert("en-US")
 let optionsEngine = ReLoqEngine(sampleRate: ReLoqCatalog.sampleRate(hertz: 22050))
+func literalSamples(_ text: String, ignore: Bool) -> [Int16] {
+    var options = ReLoqSettings()
+    options.ignoreSSML = ignore
+    var samples = [Int16]()
+    let ok = optionsEngine.speak([.text(text, characters: false, prosody: ReLoqProsody())],
+        language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
+        settings: options) { samples.append(contentsOf: $0) }
+    check(ok && !samples.isEmpty, "literal SSML speech")
+    return samples
+}
+let markedText = "Call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>"
+let plainCall = literalSamples("Call from Rahul Tomar", ignore: false)
+check(literalSamples(markedText, ignore: true) == plainCall, "literal SSML content preserved")
+check(literalSamples(markedText, ignore: false) != plainCall, "literal SSML filter resets")
 var plain = 0, boosted = 0
 var peak = 0
 optionsEngine.speak([.text("Testing every option.", characters: false, prosody: ReLoqProsody())],

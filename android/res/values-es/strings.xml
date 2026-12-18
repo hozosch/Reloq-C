@@ -53,6 +53,7 @@
     <string name="reset_not_needed">No es necesario restablecer</string>
     <string name="reset_equalizer">Restablecer ecualizador</string>
     <string name="output_settings">Salida de voz</string>
+    <string name="ignore_ssml">Ignorar etiquetas SSML en el texto</string>
     <string name="eci_tags">Procesar etiquetas ECI</string>
     <string name="volume_gain">Aumento de volumen</string>
     <string name="equalizer_settings">Ajustes del ecualizador</string>

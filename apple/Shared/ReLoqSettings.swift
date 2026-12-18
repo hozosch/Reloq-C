@@ -135,6 +135,7 @@ struct ReLoqSettings: Codable, Equatable {
     var camelCase = false
     /// Process inline ECI commands such as `vs50 in the text.
     var processTags = false
+    var ignoreSSML = false
 
     // MARK: Equalizer
 
@@ -177,6 +178,7 @@ struct ReLoqSettings: Codable, Equatable {
         read(.wordSegmentation, &wordSegmentation)
         read(.camelCase, &camelCase)
         read(.processTags, &processTags)
+        read(.ignoreSSML, &ignoreSSML)
         read(.equalizerEnabled, &equalizerEnabled)
         read(.equalizerPreset, &equalizerPreset)
         read(.customLow, &customLow)

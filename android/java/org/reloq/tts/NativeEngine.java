@@ -4,6 +4,7 @@ final class NativeEngine {
     static { System.loadLibrary("reloq_android"); }
     private NativeEngine() {}
     static native long create();
+    static native String filterSSML(String text);
     static native boolean isEmoji(int codepoint);
     private static native byte[] symbolNameUtf8(int codepoint,int dialect);
     static String symbolName(int codepoint,int dialect) {

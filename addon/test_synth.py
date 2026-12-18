@@ -357,7 +357,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert PitchCommand in driver.supportedCommands
                 assert CharacterModeCommand in driver.supportedCommands
                 assert [setting.id for setting in driver.supportedSettings] == [
-                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "_dictionaryCommunity", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
+                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "_dictionaryCommunity", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
                 assert driver.supportedSettings[0].availableInSettingsRing
                 decline_setting = next(item for item in driver.supportedSettings if item.id == "pitchDeclination")
                 assert decline_setting.availableInSettingsRing
@@ -543,6 +543,17 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 # The speech viewer receives original strings, and callers'
                 # lists remain unchanged when late protection is applied.
                 extensions = sys.modules["speech.extensions"]
+                call = "Incoming voice call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>"
+                assert driver.ignoreSSML is False
+                driver.ignoreSSML = True
+                idx = IndexCommand(86)
+                original = [call, idx, CharacterModeCommand(True), "<speak>X</speak>"]
+                prepared = extensions.filter_speechSequence.apply(original)
+                assert [x for x in prepared if isinstance(x, str)][0] == call
+                extensions.pre_speech.notify(speechSequence=prepared, symbolLevel=100, priority=0)
+                assert original[0] == call and prepared[0] == "Incoming voice call from Rahul Tomar"
+                assert prepared[1] is idx and prepared[-1] == original[-1]
+                driver.ignoreSSML = False
                 # Exercise the late quote filter without changing global
                 # symbol settings, the caller's list or the speech viewer.
                 def quote_probe(sequence, level=100):

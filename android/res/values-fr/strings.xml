@@ -53,6 +53,7 @@
     <string name="reset_not_needed">Réinitialisation inutile</string>
     <string name="reset_equalizer">Réinitialiser l’égaliseur</string>
     <string name="output_settings">Sortie vocale</string>
+    <string name="ignore_ssml">Ignorer les balises SSML du texte</string>
     <string name="eci_tags">Interpréter les balises ECI</string>
     <string name="volume_gain">Gain de volume</string>
     <string name="equalizer_settings">Réglages de l’égaliseur</string>

@@ -52,6 +52,28 @@ See the [Apple signing instructions](apple/README.md#signing) for shared setting
 - **Pause shortening, optional ECI commands, abbreviation dictionaries and phrase prediction.**
 - **Optional mellow mode** at 16 kHz and above, and a choice of question intonation for German and American English.
 
+## Ignore SSML tags in text
+
+This optional reading setting is off by default. Turn it on when an app
+sends literal speech markup. For example, `Call from <say-as interpret-as="telephone">Rahul Tomar</say-as>`
+is read as “Call from Rahul Tomar”. Only the text is kept. The filter
+does not run commands, speak aliases, follow links or load external data.
+
+- In NVDA and Linda, open the ReLoq C voice settings.
+- On Android, open Voice settings.
+- In the SAPI5 voice settings, use the checkbox beside the abbreviation dictionary.
+- On iOS and macOS, use Output and reading, then Reading.
+- In Speech Dispatcher, set `IgnoreSSML 1` in the active `reloq.conf` and restart the service.
+
+The filter looks for complete, recognized tags in one text segment before
+pronunciation lookup. It keeps comparisons like `a < b`, unknown tags,
+and incomplete or mismatched SSML. Ambiguous HTML elements such as `<p>`
+need a surrounding `<speak>` or the `ssml:` prefix. Explicit character
+reading bypasses the filter. To review SSML source as ordinary text,
+leave the option off. The host may already have processed markup or
+expanded punctuation before passing the text to ReLoq C. Apple and
+Speech Dispatcher retain their existing handling of protocol SSML.
+
 ## Goals and platform roadmap
 
 First, make the supported languages and everyday speech reliable. This includes word analysis, compounds, sentence melody and transitions between sounds. Accepted sound improvements, such as the German consonantal r and adjusted nasal vowels, are retained. Speech behaviour is currently evaluated in NVDA.

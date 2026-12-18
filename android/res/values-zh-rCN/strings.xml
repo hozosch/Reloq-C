@@ -53,6 +53,7 @@
     <string name="reset_not_needed">无需重置</string>
     <string name="reset_equalizer">重置</string>
     <string name="output_settings">语音输出</string>
+    <string name="ignore_ssml">忽略文本中的 SSML 标签</string>
     <string name="eci_tags">处理 ECI 标签</string>
     <string name="volume_gain">音量增益</string>
     <string name="equalizer_settings">均衡器设置</string>

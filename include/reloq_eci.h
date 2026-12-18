@@ -152,6 +152,9 @@ enum {
     /* Maximum cumulative phrase fall, 0..100 percent; 100 is native.
      * Chinese and Japanese retain their native contours at every value. */
     RELOQ_ECI_PITCH_DECLINATION = 0x1036,
+    /* Skip literal SSML in each ordinary input string, before dictionaries.
+     * Boolean, disabled by default. Character mode is always literal. */
+    RELOQ_ECI_IGNORE_SSML = 0x1037,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

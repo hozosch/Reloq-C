@@ -77,6 +77,7 @@ public final class SettingsTest {
             require(s.controls(100,200)[7]>55);
         }
         VoiceSettings options=new VoiceSettings(0);options.abbreviations=false;options.prediction=true;options.originalQuestions=true;options.mellowMode=true;options.wordSegmentation=true;options.camelCase=true;options.setOriginalClock(0x10000,true);
+        options.ignoreSSML=true;
         options.pitchDeclination=4;
         options.volumeGainDb=6;
         Map<String,Object> stored=new HashMap<>();Preferences.save(memory(stored),0,options);
@@ -84,8 +85,10 @@ public final class SettingsTest {
         require(restored.pitchDeclination==4&&restored.controls(100,100)[42]==4);
         require(restored.wordSegmentation&&restored.camelCase&&restored.controls(100,100)[40]==1&&restored.controls(100,100)[41]==1);
         require(!restored.abbreviations&&restored.prediction&&restored.originalQuestions&&restored.mellowMode&&restored.originalClock(0x10000)&&restored.controls(100,100)[11]==1&&restored.controls(100,100)[12]==1&&restored.controls(100,100)[13]==1&&restored.controls(100,100)[14]==1&&restored.controls(100,100,0x10000)[39]==1);
+        require(restored.ignoreSSML);
         require(restored.volumeGainDb==6);
         VoiceSettings defaults=Preferences.read(memory(new HashMap<>()),0);
+        require(!defaults.ignoreSSML);
         require(defaults.volumeGainDb==0);
         Map<String,Object> legacyGain=new HashMap<>();legacyGain.put("volumeGain",true);
         require(Preferences.read(memory(legacyGain),0).volumeGainDb==3);

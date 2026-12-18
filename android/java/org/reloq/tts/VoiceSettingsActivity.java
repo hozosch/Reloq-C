@@ -14,7 +14,7 @@ public final class VoiceSettingsActivity extends Activity {
     private LinearLayout content;
     private TextView tempoHelp;
     private Spinner profiles,rates,pauses,models,numberModes,numberThreshold,volumeGain;
-    private CheckBox androidRate,androidPitch,boost,tags,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji;
+    private CheckBox androidRate,androidPitch,boost,tags,ignoreSSML,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji;
     private RadioButton speedEciMode,speedWpmMode,pitchEciMode,pitchHertzMode;
     private RadioGroup speedModes,pitchModes;
     private Numeric speed,pitch,inflection,pitchDeclination,volume,head,roughness,breathiness;
@@ -258,6 +258,7 @@ public final class VoiceSettingsActivity extends Activity {
         smartSymbols=check(R.string.smart_symbols,settings.smartSymbols);
         smartEmoji=check(R.string.smart_emoji,settings.smartEmoji);
         tags=check(R.string.eci_tags,settings.tags);
+        ignoreSSML=check(R.string.ignore_ssml,settings.ignoreSSML);
         initializing=false;
     }
     private void loadVoice(VoiceSettings s) {
@@ -296,6 +297,7 @@ public final class VoiceSettingsActivity extends Activity {
         }
         s.acousticClockMask=acousticClockMask;
         s.tags=tags==null?preferences.getBoolean("tags",false):tags.isChecked();
+        s.ignoreSSML=ignoreSSML==null?preferences.getBoolean("ignoreSSML",false):ignoreSSML.isChecked();
         if(volumeGain!=null)s.volumeGainDb=volumeGain.getSelectedItemPosition()*3;
         Preferences.save(preferences,loadedProfile,s);
         preferences.edit().putInt("profile",loadedProfile)

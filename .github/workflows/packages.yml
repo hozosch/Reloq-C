@@ -108,6 +108,7 @@ jobs:
           make -C eci -j2 libreloq_eci.so test_reloq_native_rules test_reloq_wpm_native test_wpm_arithmetic test_eci_stream_time test_reloq_text_peaks test_reloq_presence test_reloq_hearing_profiles test_reloq_classic_noise test_provider_licence_start test_low_arena_concurrent test_win32_task_start PROVIDER_LTO=-flto=2
       - name: Check number, pitch, pause, source-index and multilingual behavior
         run: |
+          python3 -B tests/test_literal_ssml.py --library eci/libreloq_eci.so
           ./eci/test_reloq_native_rules
           ./eci/test_reloq_wpm_native
           python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so

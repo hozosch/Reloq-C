@@ -56,6 +56,7 @@
     <string name="reset_not_needed">No reset needed</string>
     <string name="reset_equalizer">Reset equalizer</string>
     <string name="output_settings">Speech output</string>
+    <string name="ignore_ssml">Ignore SSML tags in text</string>
     <string name="eci_tags">Process ECI tags</string>
     <string name="volume_gain">Volume gain</string>
     <string name="equalizer_settings">Equalizer settings</string>

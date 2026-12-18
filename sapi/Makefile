@@ -26,7 +26,7 @@ $(BUILD)/pcre2/%.o: $(PCRE_DIR)/%.c $(wildcard $(PCRE_DIR)/*.h)
 $(BUILD)/host-pcre2/%.o: $(PCRE_DIR)/%.c $(wildcard $(PCRE_DIR)/*.h)
 	@mkdir -p $(dir $@)
 	$(HOST_CC) $(PCRE_FLAGS) -c $< -o $@
-$(BUILD)/ReLoqSapi.dll: $(SOURCES) $(PCRE_OBJECTS) sapi_ddk.h settings.h speed.h pitch.h format.h dictionary_diff.h dictionary_merge.h dictionary_hint.h speech_dictionary.h catalogue.inc ui.inc | $(BUILD)
+$(BUILD)/ReLoqSapi.dll: $(SOURCES) $(PCRE_OBJECTS) sapi_ddk.h settings.h speed.h pitch.h format.h ../include/reloq_ssml.h dictionary_diff.h dictionary_merge.h dictionary_hint.h speech_dictionary.h catalogue.inc ui.inc | $(BUILD)
 	$(CC) $(CFLAGS) -shared $(SOURCES) $(PCRE_OBJECTS) $(LDFLAGS) $(LIBS) -o $@
 $(BUILD)/ReLoqSettings.exe: settings_main.c | $(BUILD)
 	$(CC) $(CFLAGS) -municode -mwindows $< $(LDFLAGS) -luser32 -o $@

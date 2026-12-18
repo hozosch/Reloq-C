@@ -8,6 +8,24 @@
 #include "reloq_eci.h"
 #include "reloq_voice_controls.h"
 #include "reloq_unicode.h"
+#define RELOQ_SSML_UNIT jchar
+#include "reloq_ssml.h"
+
+JNIEXPORT jstring JNICALL
+Java_org_reloq_tts_NativeEngine_filterSSML(JNIEnv *env,jclass type,jstring text)
+{
+    (void)type;
+    jsize n=(*env)->GetStringLength(env,text);
+    if(!n)return text;
+    jchar *copy=malloc((size_t)n*sizeof *copy);
+    if(!copy)return text;
+    (*env)->GetStringRegion(env,text,0,n,copy);
+    if((*env)->ExceptionCheck(env)){free(copy);return NULL;}
+    size_t kept=reloq_filter_ssml(copy,(size_t)n,NULL);
+    jstring result=kept==(size_t)n?text:(*env)->NewString(env,copy,(jsize)kept);
+    free(copy);
+    return result;
+}
 
 #define PCM_SAMPLES 1100
 typedef struct {

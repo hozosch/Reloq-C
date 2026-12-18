@@ -97,7 +97,7 @@ ANDROID_OBJECTS := $(patsubst ../src/%.c,$(ANDROID_BUILD)/%.o,$(SOURCE))
 $(ANDROID_BUILD)/%.o: ../src/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(ANDROID_CC) $(CPPFLAGS) $(ANDROID_CFLAGS) $(SECTIONS) -ffp-contract=off -fPIC -fvisibility=hidden -I../include -c $< -o $@
-$(ANDROID_BUILD)/reloq_jni.o: ../android/native/reloq_jni.c ../include/reloq_eci.h ../include/reloq_unicode.h
+$(ANDROID_BUILD)/reloq_jni.o: ../android/native/reloq_jni.c ../include/reloq_eci.h ../include/reloq_ssml.h ../include/reloq_unicode.h
 	@mkdir -p $(dir $@)
 	$(ANDROID_CC) $(ANDROID_CFLAGS) $(SECTIONS) -fPIC -fvisibility=hidden -I../include -c $< -o $@
 libreloq_android.so: $(ANDROID_OBJECTS) $(ANDROID_BUILD)/reloq_jni.o $(RULES61_ANDROID)
@@ -305,7 +305,7 @@ USER_MODULEDIR ?= $(HOME)/.local/libexec/speech-dispatcher-modules
 USER_CONFDIR ?= $(or $(XDG_CONFIG_HOME),$(HOME)/.config)/speech-dispatcher/modules
 USER_BINDIR ?= $(HOME)/.local/bin
 
-build/posix/speechd_reloq.o: ../speechd/reloq.c ../speechd/spd_audio.h ../vendor/speechd-module/spd_module_main.h ../include/reloq_eci.h
+build/posix/speechd_reloq.o: ../speechd/reloq.c ../speechd/spd_audio.h ../include/reloq_ssml.h ../vendor/speechd-module/spd_module_main.h ../include/reloq_eci.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -I../include -I../speechd -I../vendor/speechd-module $(SPEECHD_CFLAGS) -c $< -o $@
 build/posix/speechd_module_%.o: ../vendor/speechd-module/module_%.c ../vendor/speechd-module/spd_module_main.h ../speechd/spd_audio.h

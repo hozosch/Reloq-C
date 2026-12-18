@@ -33,7 +33,7 @@ final class Preferences {
             s.eqFilters[i][0]=p.getBoolean(prefix+"enabled",false)?1:0;
             s.eqFilters[i][1]=p.getInt(prefix+"frequency",s.eqFilters[i][1]);
             s.eqFilters[i][2]=p.getInt(prefix+"gain",0);s.eqFilters[i][3]=p.getInt(prefix+"width",100);}
-        s.tags=p.getBoolean("tags",false);s.rate=p.getInt("rate",1);s.pauses=p.getInt("pauses",0);
+        s.tags=p.getBoolean("tags",false);s.ignoreSSML=p.getBoolean("ignoreSSML",false);s.rate=p.getInt("rate",1);s.pauses=p.getInt("pauses",0);
         s.manualPitch=p.getInt(key+"pitch",s.manualPitch);
         s.pitchHertz=p.getInt(key+"pitchHertz",s.pitchHertz);
         s.pitchHertzMode=p.getBoolean(key+"pitchHertzMode",false);
@@ -61,7 +61,7 @@ final class Preferences {
             .putInt("acousticClockMask",s.acousticClockMask&((1<<Catalog.LANGUAGES.length)-1))
             .putBoolean("eqEnabled",s.eqEnabled).putInt("eqPreset",s.eqPreset)
             .putInt("eqLow",s.eqLow).putInt("eqMid",s.eqMid).putInt("eqHigh",s.eqHigh)
-            .putBoolean("tags",s.tags).putInt("rate",s.rate).putInt("pauses",s.pauses)
+            .putBoolean("tags",s.tags).putBoolean("ignoreSSML",s.ignoreSSML).putInt("rate",s.rate).putInt("pauses",s.pauses)
             .putInt(key+"pitch",s.manualPitch).putInt(key+"pitchHertz",s.pitchHertz)
             .putBoolean(key+"pitchHertzMode",s.pitchHertzMode).putInt(key+"gender",s.gender).putInt(key+"head",s.head)
             .putInt(key+"inflection",s.inflection).putInt(key+"roughness",s.roughness)

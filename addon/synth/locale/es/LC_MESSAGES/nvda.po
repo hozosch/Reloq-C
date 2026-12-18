@@ -519,3 +519,6 @@ msgstr "Notas de la versión"
 
 msgid "No release notes are available."
 msgstr "No hay notas de la versión disponibles."
+
+msgid "Ignore SSML tags in text"
+msgstr "Ignorar etiquetas SSML en el texto"

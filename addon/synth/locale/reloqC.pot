@@ -677,3 +677,6 @@ msgstr ""
 
 msgid "No release notes are available."
 msgstr ""
+
+msgid "Ignore SSML tags in text"
+msgstr ""

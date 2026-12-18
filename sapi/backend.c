@@ -1,6 +1,8 @@
 /* Synthesize on SAPI's caller thread and deliver each native PCM block
  * directly to its site. Each caller owns its initialized ECI contexts. */
 #include "settings.h"
+#define RELOQ_SSML_UNIT WCHAR
+#include "reloq_ssml.h"
 #define RELOQ_ECI_STATIC
 #include "reloq_eci.h"
 #include "reloq_voice_controls.h"
@@ -342,12 +344,12 @@ static HRESULT configure(struct sapi_backend *b,const struct job *j)
 }
 static int sentence_end(WCHAR c)
 {return c==L'.'||c==L'!'||c==L'?'||c==0x3002||c==0xff01||c==0xff1f;}
-static ULONG sentence_length(const SPVTEXTFRAG *fragment,size_t at)
+static ULONG sentence_length(const SPVTEXTFRAG *fragment,size_t at,const size_t *source)
 {
-    uint64_t begin=(uint64_t)fragment->ulTextSrcOffset+at,end=begin;
+    uint64_t begin=(uint64_t)fragment->ulTextSrcOffset+(source?source[at]:at),end=begin;
     for(const SPVTEXTFRAG *f=fragment;f;f=f->pNext,at=0){
         if(f->State.eAction!=SPVA_Speak&&f->State.eAction!=SPVA_SpellOut&&f->State.eAction!=SPVA_Pronounce)continue;
-        for(;at<f->ulTextLen;++at){end=(uint64_t)f->ulTextSrcOffset+at+1;
+        for(;at<f->ulTextLen;++at){end=(uint64_t)f->ulTextSrcOffset+(source&&f==fragment?source[at]:at)+1;
             if(sentence_end(f->pTextStart[at]))return end>begin&&end-begin<=ULONG_MAX?(ULONG)(end-begin):0;}
     }
     return end>begin&&end-begin<=ULONG_MAX?(ULONG)(end-begin):0;
@@ -384,7 +386,8 @@ static int fragment_add(struct sapi_backend *b,const SPVTEXTFRAG *f,const struct
 }
 /* Preserve SAPI's original source offsets while applying substitutions to a
  * whole ordinary fragment before sending its word-boundary chunks to ECI. */
-static int fragment_speak(struct sapi_backend *b,const SPVTEXTFRAG *f,int *sentence,int *has_text)
+static int fragment_speak_mapped(struct sapi_backend *b,const SPVTEXTFRAG *f,int *sentence,
+                                 int *has_text,const size_t *source)
 {
     struct speech_fragment t;if(!fragment_prepare(b,f,&t))return 0;int status=1;
     if(!(b->job.interest&(((ULONGLONG)1<<SPEI_WORD_BOUNDARY)|((ULONGLONG)1<<SPEI_SENTENCE_BOUNDARY)))){
@@ -404,14 +407,36 @@ static int fragment_speak(struct sapi_backend *b,const SPVTEXTFRAG *f,int *sente
                 if(at>=f->ulTextLen)break;c=f->pTextStart[at];
             }while(!iswspace(c)&&!iswpunct(c));
             if(status<0)break;
-            if(start>UINT32_MAX-f->ulTextSrcOffset||at-start>UINT32_MAX){status=0;break;}
-            if(*sentence){if(!event_mark(b,SPEI_SENTENCE_BOUNDARY,f->ulTextSrcOffset+(ULONG)start,sentence_length(f,start),NULL)){status=0;break;}*sentence=0;}
-            if(!event_mark(b,SPEI_WORD_BOUNDARY,f->ulTextSrcOffset+(ULONG)start,(ULONG)(at-start),NULL)||
+            size_t begin=source?source[start]:start,end=source?source[at-1]+1:at;
+            if(begin>UINT32_MAX-f->ulTextSrcOffset||end-begin>UINT32_MAX){status=0;break;}
+            if(*sentence){if(!event_mark(b,SPEI_SENTENCE_BOUNDARY,f->ulTextSrcOffset+(ULONG)begin,sentence_length(f,start,source),NULL)){status=0;break;}*sentence=0;}
+            if(!event_mark(b,SPEI_WORD_BOUNDARY,f->ulTextSrcOffset+(ULONG)begin,(ULONG)(end-begin),NULL)||
                !fragment_add(b,f,&t,start,at)){status=0;break;}
         }
         *has_text|=t.text?t.length!=0:1;
     }
     fragment_free(&t);return status;
+}
+/* Filter before applying imported dictionaries. The dictionary map indexes
+ * the clean text, while SAPI events must index the caller's original text. */
+static int fragment_speak(struct sapi_backend *b,const SPVTEXTFRAG *f,int *sentence,int *has_text)
+{
+    size_t n=f->ulTextLen;
+    if(!b->job.settings.ignore_ssml||f->State.eAction!=SPVA_Speak||!n||
+       !wmemchr(f->pTextStart,L'<',n))
+        return fragment_speak_mapped(b,f,sentence,has_text,NULL);
+    if(n>SIZE_MAX/sizeof(WCHAR)||n>SIZE_MAX/sizeof(size_t))return 0;
+    WCHAR *copy=malloc(n*sizeof *copy);
+    size_t *source=malloc(n*sizeof *source);
+    if(!copy||!source){free(copy);free(source);return 0;}
+    memcpy(copy,f->pTextStart,n*sizeof *copy);
+    size_t kept=reloq_filter_ssml(copy,n,source);
+    SPVTEXTFRAG clean=*f;
+    clean.pTextStart=copy;
+    clean.ulTextLen=(ULONG)kept;
+    int status=!kept||fragment_speak_mapped(b,&clean,sentence,has_text,kept<n?source:NULL);
+    free(copy);free(source);
+    return status;
 }
 struct joined_fragment {SPVTEXTFRAG fragment;WCHAR *owned;};
 static int compatible_fragments(const SPVTEXTFRAG *a,const SPVTEXTFRAG *b)
@@ -524,7 +549,7 @@ static HRESULT synthesize(struct sapi_backend *b)
     HRESULT hr=configure(b,&b->job);if(FAILED(hr))return hr;
     struct joined_fragment *joined=NULL;size_t count=0;
     const SPVTEXTFRAG *original=b->job.fragments;
-    if(b->speech_dictionary&&original){
+    if((b->speech_dictionary||b->job.settings.ignore_ssml)&&original){
         int result=join_fragments(b,original,&joined,&count);
         if(result<0)return S_OK;if(!result)return E_OUTOFMEMORY;
         b->job.fragments=&joined[0].fragment;

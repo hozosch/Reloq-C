@@ -23,9 +23,10 @@ struct sapi_settings {
     DWORD word_segmentation,camel_case;
     DWORD reduced_pitch_declination; /* 2.2.1 compatibility */
     DWORD pitch_declination; /* shared by all language voices */
+    DWORD ignore_ssml;
 };
 #ifndef RELOQ_SAPI_TEST_HOST
-_Static_assert(sizeof(struct sapi_settings)==2272,"SAPI settings must be compatible across x86/x64");
+_Static_assert(sizeof(struct sapi_settings)==2276,"SAPI settings must be compatible across x86/x64");
 #endif
 static inline void sapi_equalizer_gains(const struct sapi_settings *s,int result[3])
 {

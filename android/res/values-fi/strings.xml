@@ -53,6 +53,7 @@
     <string name="reset_not_needed">Palautusta ei tarvita</string>
     <string name="reset_equalizer">Palauta taajuuskorjain</string>
     <string name="output_settings">Puheen ulostulo</string>
+    <string name="ignore_ssml">Ohita tekstin SSML-tunnisteet</string>
     <string name="eci_tags">Käsittele ECI-komennot</string>
     <string name="volume_gain">Äänenvoimakkuuden vahvistus</string>
     <string name="equalizer_settings">Taajuuskorjaimen asetukset</string>

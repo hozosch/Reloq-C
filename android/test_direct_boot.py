@@ -98,6 +98,7 @@ final class NativeEngine { static int created,synthesized;static int[] controls;
  static final java.util.List<Integer> dialects=new java.util.ArrayList<>();
  static final java.util.List<String> texts=new java.util.ArrayList<>();
  static long create(){++created;return 42;} static void dictionary(long c,String p){path=p;}
+ static String filterSSML(String text){return text.replace("<speak>","").replace("</speak>","");}
  static boolean isEmoji(int cp){return cp>=0x1f000;}
  static String symbolName(int cp,int language){return cp=='*'?"Stern":null;}
  static boolean synthesize(long c,int d,int[] v,byte[] t,Object sink,boolean g){++synthesized;controls=v;
@@ -118,6 +119,7 @@ public class DirectBootTest {
   Context.ce.data.put("profile",5);Context.ce.data.put("language",1);Context.ce.data.put("androidVoice",false);
   Context.ce.data.put("rate",2);Context.ce.data.put("androidPitch",false);Context.ce.data.put("voice.5.pitch",48);
   Context.ce.data.put("wordSegmentation",true);Context.ce.data.put("camelCase",true);
+  Context.ce.data.put("ignoreSSML",true);
   Context.ce.data.put("dictionarySources","private URI");
   File first=new File(new Context().getFilesDir(),"dictionaries/snapshots/"+"a".repeat(64));check(first.mkdirs());
   Files.writeString(new File(first,"DEUmain.dic").toPath(),"Apfel\\tApfelwort\\n");
@@ -128,9 +130,12 @@ public class DirectBootTest {
   check(!Context.de.data.containsKey("dictionarySources"));
   Context.locked=true;BootPreferences.refresh(new Context());
   ReLoqService s=new ReLoqService();s.onCreate();
+  check(Boolean.TRUE.equals(Context.de.data.get("ignoreSSML")));
+  SynthesisRequest.text="<speak>Test</speak>";
   check(s.onGetDefaultVoiceNameFor("de","DE","").endsWith("-Sandy"));speak(s);
   check(NativeEngine.created==1&&NativeEngine.synthesized==1&&NativeEngine.path!=null&&NativeEngine.controls[2]==48);
   check(NativeEngine.text.equals("Erfolg")&&NativeEngine.guarded);
+  SynthesisRequest.text=null;
   check(NativeEngine.controls[40]==1&&NativeEngine.controls[41]==1);
   check(Files.readString(new File(NativeEngine.path,"DEUmain.dic").toPath()).contains("Apfelwort"));
   check(Files.readString(new File(NativeEngine.path,".reloq-context-origin").toPath()).contains("P=ENU:MA"));
