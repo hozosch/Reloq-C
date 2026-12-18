@@ -271,8 +271,8 @@ def main():
         assert british == still_british, "a bare language keeps the current variant"
         module.set(language="en-US")
 
-        literal = "Call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>"
-        assert module.speak(literal)[0] != module.speak("Call from Rahul Tomar")[0]
+        literal_call = "Call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>"
+        assert module.speak(literal_call)[0] != module.speak("Call from Rahul Tomar")[0]
         print("speechd: SSML marks and entities", flush=True)
         ssml = ('<speak>The <mark name="first"/>quick &amp; brown '
                 '<mark name="second"/>fox &#x41;.</speak>')
@@ -342,8 +342,8 @@ def main():
         module = start(binary, str(custom))
         try:
             clean = module.speak("Call from Rahul Tomar")[0]
-            assert clean and module.speak(literal)[0] == clean
-            embedded = literal.replace("<", "&lt;").replace(">", "&gt;")
+            assert clean and module.speak(literal_call)[0] == clean
+            embedded = literal_call.replace("<", "&lt;").replace(">", "&gt;")
             assert module.speak("<speak>" + embedded + "</speak>")[0] == module.speak("<speak>Call from Rahul Tomar</speak>")[0]
             assert module.speak(ssml)[2] == ["first", "second"]
         finally:
