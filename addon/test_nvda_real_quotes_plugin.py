@@ -67,18 +67,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         try:
             if error:
                 raise RuntimeError(str(error))
+            # Compare matched quotes with the same unquoted text. Removing
+            # just the closing mark would let a later possessive close it.
             examples = (
-                ("UN Sec. Gen. Guterres warns 'impunity is contagious' as his term nears its end.", 100),
-                ("US states sue OpenAI, Anthropic and Google to stop 'ultrahazardous' AI.", 100),
-                ("Why is everyone sick? High rates of COVID, flu and a 'mystery illness' have been reported.", 100),
-                ("'impunity is contagious'", 0),
-                ("“'impunity is contagious'”", 100),
-                ("They say ‘it’s contagious’ today.", 100),
-                ("It's a 'mystery illness' and Charles' car.", 200),
-                ("'ultrahazardous' AI", 200),
+                ("UN Sec. Gen. Guterres warns {impunity is contagious} as his term nears its end.", 100),
+                ("US states sue OpenAI, Anthropic and Google to stop {ultrahazardous} AI.", 100),
+                ("Why is everyone sick? High rates of COVID, flu and a {mystery illness} have been reported.", 100),
+                ("{impunity is contagious}", 0),
+                ("“{impunity is contagious}”", 100),
+                ("It's a {mystery illness} and Charles' car.", 200),
+                ("{ultrahazardous} AI", 200),
+                ("{illness} and {other symptoms} are gone.", 100),
             )
-            pairs = [(text, text.replace("s'", "s", 1).replace("s’", "s", 1), level)
+            pairs = [(text.replace("{", "'").replace("}", "'"),
+                      text.replace("{", "").replace("}", ""), level)
                      for text, level in examples]
+            pairs.append(("They say ‘it’s contagious’ today.", "They say it’s contagious today.", 100))
             pairs.extend((("Charles' car", "Charles's car", 100),
                           ("charles’ car", "charles’s car", 100),
                           ("The ex-PMs' passports.", "The ex-PMs passports.", 100)))
