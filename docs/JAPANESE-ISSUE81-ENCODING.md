@@ -1159,6 +1159,109 @@ python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --seg
 python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
 ```
 
+## Long and alternative readings, contractions and invalid keys
+
+The [loan change](https://github.com/hozosch/Reloq-C/actions/runs/50352717870)
+covers another 179 spellings and 190 records. These include the eight
+remaining contractions, all ten readings that exceed nine morae and
+the single-letter key i. The checked-in Katakana proposals include
+variations in vowel length, consonant closure, voicing and the use of
+full-size versus small kana. The compatibility comparison selected
+spellings and accents from these variants using the old dictionary.
+Generation uses the project text and the existing pinned sources. The
+pronunciation choices and the historical key set still need provenance
+review.
+
+The new keys include 121 with a shared first accent policy and 58 with
+an explicit mark after a mora. Long readings continue to use the
+planner's separate word storage. Weight changes stay limited to inline
+readings. The generated index also keeps the exceptional grammatical
+attribute of fizz.
+
+All eleven keys with two rows are represented directly. The `repeat`
+option preserves both candidates when they are identical. The `also`
+option gives the second reading and accent separately. A lower-bound
+lookup returns the first candidate first, including when there is room
+for just one in the planner. For example, channel has two different
+readings, while copyright has the same spelling in kana with different
+accents. Prefix references use the expanded index.
+
+### Why eleven old rows were removed without replacement
+
+The old table contains eleven keys with one or three trailing 0xffff
+pairs. The text path cannot produce these byte pairs. The classifier
+accepts only the 52 full-width Latin letters for KIND_LATIN. The context
+pass can relabel such letters as KIND_ENGWORD. The word collector also
+admits the apostrophe at FA56. The two hashes after the collected text
+are outside its declared length.
+
+A direct lookup of any of these eleven malformed keys now returns no
+candidate. The reference test explicitly counts them as negative cases
+and still compares the complete ordered records for all 3,232 valid
+keys. No rule expands an ordinary stem or a period to a removed key.
+The [planner test](../tests/test_japanese_loan_boundaries.c) exercises
+all 65,536 pairs using the real input classifier. It also checks the last
+candidate slot and the last long-word slot and verifies that inline
+candidates are still available when long-word storage is full.
+
+| Source in the Japanese English table | Records |
+| --- | ---: |
+| Spelling rules and compound reader | 1,349 |
+| CMUdict | 1,183 |
+| HISS | 20 |
+| Project Katakana (660 keys) | 671 |
+| Unreachable input keys removed | 11 |
+| Original records still present | 20 |
+| Historical total | 3,254 |
+
+The remaining 557 bytes contain one entry each for beyond, bridegroom,
+busiest, charade, chicago, dandelion, disaster, elsewhere, mason,
+netherlands, palindrome, plague, poultry, radium, schweitzer, shudder,
+sip, souvenir, switzerland and windowpane. The independent candidates
+tested did not reproduce those readings. In particular, Chicago has an
+unusual two-mora output. Revisit these cases separately before changing
+the approved sound.
+
+### Verification of alternative and long readings
+
+The first build and the [expanded test run](https://github.com/hozosch/Reloq-C/actions/runs/50353078241)
+produced byte-identical Linux x64 cores with SHA-256
+`a774216b7563580c3748e3f71280e013f2ebe634951fbfd457e977e4c2aa5888`.
+The core grew by 16,384 bytes from the [previous Japanese build](https://github.com/hozosch/Reloq-C/actions/runs/50339411422).
+The binary audit found 20 original English records, down from 221.
+All 22 packed Japanese word banks and the grammar, function-word and
+number block still match. No historical spelling contexts or Latin
+supplement records matched. This measures exact byte sequences only.
+
+The local dictionary check passed with AddressSanitizer and
+UndefinedBehaviorSanitizer. It compared all fields for every valid
+candidate and rejected 132,016 negative keys. The 2.5.1 comparison
+report is unchanged, including the intended long o in Window and
+Windows. The direct comparison between Japanese builds is separate
+from that check because they both have the same OW policy.
+
+Both workflows passed, including 676,568 regular Latin spelling checks,
+342,841 comparisons of status, morae and accent and 228 pitch decline and
+language switching checks. Against the previous Japanese build, the
+comparison suite yielded 12,229 matching phoneme comparisons and 5,679
+byte-identical audio comparisons. The counts include 396 cases with
+abbreviation and compound boundaries, 1,611 indexed audio cases for
+the 179 changed keys and 1,190 segmented checks across seven sample rates
+for 85 words and abbreviations. The latter count includes the earlier 826
+checks only once. The indexed cases also matched callback positions.
+
+An additional local run matched 2,864 phoneme comparisons across eight
+contexts per changed key with tags on and off, including full-width text,
+numbers, case transitions and explicit spelling. Nine more indexed audio
+comparisons covered mixed sentences and repeated long words. All audio
+checks used Linux x64 and the ECI interface.
+
+```sh
+git show 5c9ccb12b6f1d1a86184cdb690f64dd97b4f9fac:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --segmented --reference-source release-source --previous-keys previous-keys.txt previous.so candidate.so
+python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1170,7 +1273,7 @@ change when integrating this 2.4.2-based branch.
    onsets and stress separately from the source of the pronunciations.
    Evaluate productive rules on unseen forms and keep a separate count
    for changes that affect only the accent.
-2. Replace the remaining 221 English records. Review the compatibility
+2. Replace the remaining 20 English records. Review the compatibility
    choices for ordinary readings and the 45 Latin supplement keys.
    Keep the final vowel of hello and the accepted treatment of Window
    and Windows as regression cases. Use independently sourced candidates
