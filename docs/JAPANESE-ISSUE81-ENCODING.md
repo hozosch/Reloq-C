@@ -2154,8 +2154,10 @@ characters can make an exact split possible even where the pronunciation
 of the compound cannot be derived from its components. The 219 uncovered
 keys refer to NAIST alone, before consulting Unihan or project rules.
 
-### Testing the remaining inline readings
+### Historical inline trial before the Katakana correction
 
+Use revision `c2155d6` for this historical experiment. For the current
+comparison use the instructions under Katakana corrections below.
 The following diagnostic writes only to a new file. Use a disposable
 checkout to build each trial. Replace only its generated Japanese word
 index with the trial file and rebuild the Linux library. Keep an unmodified
@@ -2224,6 +2226,184 @@ reported no changes. The previously approved sample with 髙山, 山﨑 and
 塚崎 reproduced byte for byte. These comparisons do not verify other
 platforms or resolve the remaining source and selection questions.
 
+## Katakana corrections and additional native profiles
+
+This section supersedes the counts above. The comparison baseline is
+`c2155d6`. The current runtime tables are from `081906b`. Neither the
+Latin tokenizer nor the shared speech engine changed in these commits.
+
+### Scope of the pronunciation changes
+
+The ten isolated Katakana entries in the preceding review are active.
+The heard sample used Katakana inputs. In particular, サイバーエージェント
+retains the イ in サイ, アチーヴ ends in a voiced labial and リヴァプール
+uses バ instead of パ. The Latin strings CyberAgent, achieve and Liverpool
+remain separate inputs. No case folding or loanword rule was changed.
+
+The same spelling-based conversion now retains the nasal in オーヴン.
+It also covers six mixed-script names. The generator encodes the written
+Katakana on either side of the kanji. It must find a complete matching
+reading for the remaining kanji, retain the previous mora count of the
+mixed word and preserve the original pitch index. This prevents a spelling
+correction from changing the reading of the rest of the name.
+
+| Written form | Katakana segment before | Katakana segment now |
+| --- | --- | --- |
+| カヤバ工業 | カバヤ | カヤバ |
+| カワチ薬品 | カウチ | カワチ |
+| ミロク情報サービス | ミクロ | ミロク |
+| ミロク製作所 | ミクロ | ミロク |
+| 伊藤忠エネクス | エクネス | エネクス |
+| 東京エネシス | エナシス | エネシス |
+
+The list limits the scope of the migration. It is not a runtime list of
+replacement pronunciations. The sanitized lookup test has independent
+mora fixtures for these 17 changes. Every other slot still has to match
+the original fixture, including identical ordering of alternatives.
+Grammatical bytes and pitch must match for all slots, including the 17.
+
+### Additional source matches
+
+A further 127 readings retain every original mora. Three kinds of source
+are available only when an earlier match failed.
+
+- `g` strips a complete independently attested noun at a written boundary
+  within a NAIST noun. The split must have one possible reading boundary,
+  and cannot cut inside a contracted sound. The remaining piece can cover
+  multiple kanji. Its parent noun supplies no class or accent.
+- `c` covers project components for calendar notation, common expressions,
+  abbreviations and conventional phonetic kanji spellings such as 欧羅巴.
+- `z` handles ウィ, ウェ and ウォ in the offline matcher. After a mora
+  ending in u, the existing vowel can supply the glide. Else the candidate
+  uses the W row. This covers names such as ウィン, クウェート and
+  スウェーデン and several longer compounds without a global change to ウ.
+
+The additional pitch estimator, marked `@p`, looks at the first two or
+one written characters, script and total mora count. A prefix must leave
+at least one character outside the match. The same exclusion by spelling,
+strict majority and minimum of eight unambiguous peers apply as for the
+spoken ending estimator. Estimates from this pass cannot displace an
+existing exact match. Acceptance still depends on the reference. This
+is a compatibility count, not a held-out accuracy estimate.
+
+### Planner metadata
+
+Unclassified forms can now use the grammatical evidence of nominalized
+stems, suffixes, pronouns, prenominals and additional godan forms. The
+strict unselected NAIST experiment continues to use its original class
+consensus. The two flag bytes are proposed independently using script,
+name type, mora count and grammatical category. These are engineering
+defaults for the planner, not a full interpretation of its flag space.
+
+| Field | Generated before | Generated now | Explicit now |
+| --- | ---: | ---: | ---: |
+| Pronunciation | 135,401 | 135,545 | 1,188 |
+| Accent | 110,465 | 112,430 | 24,303 |
+| Class | 105,526 | 107,459 | 29,274 |
+| First flag | 36,362 | 39,510 | 97,223 |
+| Second flag | 92,387 | 96,924 | 39,809 |
+
+The counts apply to 136,733 candidate slots. Of the 24,303 explicit
+accents, 1,188 are inline and 23,115 override generated readings. Of
+those overrides, 18,030 differ from a proposal and 5,085 have no proposal.
+Both flags are generated for 33,155 candidates, including 23,969 pairs
+of neutral values.
+
+Measuring only the net change hides exceptions. The new defaults supply
+7,662 first flags and 4,700 second flags that previously needed an
+override. Conversely, 4,514 first fields and 163 second fields now need
+an override. The values retained include the previous 0x20 for 2,592
+first fields and zero for the rest. In total 6,841 candidates gained
+complete profiles and 2,344 lost them. This leaves 22,633 with all fields
+generated, up by 4,497. No new per-entry rule selector was introduced
+for these flag proposals.
+
+All candidates are linked for 127,412 spellings, 63 use both sources
+and 1,112 use only inline candidates. For the latter group, 185 exact
+spellings occur in NAIST, 705 have one shortest segmentation, 20 have
+several and 202 have none. This is written coverage only. The inventory,
+accepted alternatives, ordering, remaining overrides and other language
+data still require separate provenance work.
+
+### Reproducing the current pronunciation checks
+
+Use a build of `c2155d6` as previous.so and `081906b` as candidate.so.
+The katakana mode now compares the active corrections. Generating the
+historical Katakana trial is no longer needed.
+
+```sh
+python3 -B tools/measure_japanese_inline.py katakana --compare previous.so candidate.so
+python3 -B tools/measure_japanese_inline.py omit --naist build/naist.csv --trial-index build/omit.inc
+python3 -B tools/measure_japanese_inline.py direct --naist build/naist.csv --trial-index build/direct.inc
+```
+
+As above, use a separate disposable build tree per trial. Substitute its
+generated japanese_words.inc, leave all other tables unchanged and rebuild
+the library. Use each build only for the corresponding comparison.
+
+```sh
+python3 -B tools/measure_japanese_inline.py omit --compare candidate.so omit.so
+python3 -B tools/measure_japanese_inline.py direct --naist build/naist.csv --compare candidate.so direct.so
+```
+
+The direct trial is deliberately separate from migration. Start with
+1,102 spellings that have a single inline candidate and no alternatives.
+183 occur in the NAIST spelling column. Of these, 160 have one distinct
+written pronunciation across the CSV rows. Require a single encoded
+profile under strict class consensus, the same class and pitch as the
+existing slot, and an unchanged mora count. Of the 160, two lack a
+single usable profile, 21 differ on class, 59 on pitch and 22 on length,
+in that order. This leaves 56 possible substitutions. They keep all
+planner bytes and change only the sounds. One CSV pronunciation is not
+evidence of a unique reading in Japanese. For example, 何方 can be read
+as どちら or どなた. None of the 56 proposals is active.
+
+For the local trial checks the regenerated arrays were substituted in
+isolated copies of the Linux x64 build. The direct trial kept the lengths
+of all ten arrays and changed 86 mora bytes. The omit trial kept every
+spelling path including those needed by the extended CP932 input.
+Neither trial library is a distribution artifact.
+
+In the new omission test 1,072 spellings differed in all three contexts,
+six matched only before の, two differed only in isolation, two differed
+only with a particle and 93 matched throughout. This covers all 1,175
+spellings with inline candidates. Repeated matches are a useful way to
+prioritize follow-up tests. They do not prove redundancy, especially for
+inflected forms.
+
+For the direct trial, 54 spellings changed in all three contexts.
+貝独楽 matched only before の. コンツェルン gave identical audio
+and markers in all three tests despite different encoded inputs.
+The reading of 何方 changed in every context, illustrating why a
+single source proposal cannot automatically replace the old reading.
+
+### Verification of the expanded profiles
+
+Both generation paths agree on the runtime tables. The sanitized native
+lookup probe checked 136,733 ordered slots and 329,223 missing or empty
+lookups. The Linux x64 initial speech sweep compared 128,587 isolated
+spellings using phoneme traces, checking actual speech on differences
+and silent probes. Exactly the 17 listed corrections differed.
+
+The full audio check selected the union of spellings for which at least
+one ordered candidate changed its source mask for pronunciation, pitch,
+class or either flag. This covers 18,935 spellings. In 56,805 comparisons
+of PCM and index positions, 56,754 matched and 51 differed. The latter
+are exactly the 17 corrections in all three contexts. The other
+18,918 spellings matched in all three. No comparison in this set was
+silent. The separate 14,385-spelling direct-accent cohort was unchanged
+in all three contexts. The 2.5.1 integration report also remained
+unchanged relative to the preceding development build.
+
+Across seven sample rates the 357 indexed audio comparisons for the
+17 corrections all differed from the baseline as intended. All 210
+comparisons for the first ten matched the reviewed sample build.
+Another 525 controls and 112 mixed-script checks matched, including
+the earlier CP932 names and Latin spellings. Both previous listening
+files (the ten Katakana pairs and the three restored names) reproduced
+byte for byte. The [Linux x64 workflow](https://github.com/hozosch/Reloq-C/actions/runs/50404008603)
+passed. These tests do not establish behavior on Windows or Android.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -2242,10 +2422,10 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 1,332 inline Japanese
-   readings, the 24,936 explicit accents on generated readings, the
-   31,207 retained word classes, 100,371 explicit first flag bytes
-   and 44,346 explicit second flag bytes. Review the inventory of
+3. Replace or establish the provenance of the 1,188 inline Japanese
+   readings, the 23,115 explicit accents on generated readings, the
+   29,274 retained word classes, 97,223 explicit first flag bytes
+   and 39,809 explicit second flag bytes. Review the inventory of
    written forms, the CP932 filter, the personal-name components,
    source and accent selection and the ordering of alternatives. Test
    changes in isolation and with particles. Review numbers,
