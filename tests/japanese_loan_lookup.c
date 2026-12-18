@@ -7,6 +7,13 @@
  * independently of any selected word or release record. */
 static void check_prosody(void)
 {
+    uint8_t extended[15] = {0};
+    int16_t len = 15, accent = 0;
+    assert(jp_loan_prosody("test", 4, JP_NATIVE_ACCENT, extended, &len, &accent));
+    assert(len == 15 && accent == 13);
+    assert(!jp_loan_prosody("test", 4, JP_CLOSE_FINAL, extended, &len, &accent));
+    len = 16;
+    assert(!jp_loan_prosody("test", 4, JP_NATIVE_ACCENT, extended, &len, &accent));
     uint8_t m[10] = {0};
     int16_t n = 8, a = 8;
     m[9] = 0xff;
@@ -57,7 +64,7 @@ int main(void)
     assert(!jp_loan_spelling("note", 4, 0, JP_SPELL_FORMATION | JP_SPELL_LITERAL,
                             scratch, &length, &accent));
     assert(!jp_loan_spelling("a", 1, 0, JP_SPELL_FORMATION, scratch, &length, &accent));
-    uint8_t key[36], buffer[JP_LOAN_BYTES];
+    uint8_t key[36], buffer[JP_ENGLISH_BYTES];
     int chars;
     while ((chars = getchar()) != EOF) {
         size_t bytes = 2u * chars;

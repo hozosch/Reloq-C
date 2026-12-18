@@ -10,9 +10,9 @@
 enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_LITERAL = -2, JP_LOAN_JOINED = -3,
        JP_LOAN_JOINED_LITERAL = -4, JP_LOAN_FORMATION = -5, JP_LOAN_KANA = -6 };
 struct jp_loan {
-    char word[14];
+    char word[18];
     int16_t reading;
-    uint8_t split;
+    uint8_t split_or_attribute; /* split for spelling, grammatical attribute for kana */
     uint8_t prosody;
 };
 struct jp_loan_reading {
@@ -31,12 +31,13 @@ extern const uint16_t jajp_legacy_offsets[];
 extern const int32_t jajp_legacy_count;
 
 /* Header, full-width spelling, up to 26 romanized units and attributes. */
-enum { JP_LOAN_BYTES = UH_TEXT + 2 * (sizeof jp_loans[0].word - 1) + 26 + 3 };
+enum { JP_LOAN_BYTES = UH_TEXT + 2 * (sizeof jp_loans[0].word - 1) + 26 + 3,
+       JP_ENGLISH_BYTES = 2 * JP_LOAN_BYTES };
 
 static inline const struct jp_loan *jp_find_loan(const uint8_t *key, int chars)
 {
     char word[sizeof jp_loans[0].word];
-    if (chars < 2 || chars >= (int)sizeof word) return NULL;
+    if (chars < 1 || chars >= (int)sizeof word) return NULL;
     for (int i = 0; i < chars; ++i) {
         unsigned c = key[2*i+1];
         /* Match only the full-width apostrophe emitted by the analyzer.
@@ -49,15 +50,15 @@ static inline const struct jp_loan *jp_find_loan(const uint8_t *key, int chars)
             return NULL;
     }
     word[chars] = 0;
-    int lo = 0, hi = sizeof jp_loans / sizeof jp_loans[0];
+    /* Lower bound keeps equal spellings in the order selected by the generator. */
+    const int count = sizeof jp_loans / sizeof jp_loans[0];
+    int lo = 0, hi = count;
     while (lo < hi) {
         int mid = lo + (hi-lo)/2;
-        int cmp = strcmp(word, jp_loans[mid].word);
-        if (!cmp) return jp_loans + mid;
-        if (cmp < 0) hi = mid;
-        else lo = mid + 1;
+        if (strcmp(jp_loans[mid].word, word) < 0) lo = mid + 1;
+        else hi = mid;
     }
-    return NULL;
+    return lo < count && !strcmp(jp_loans[lo].word, word) ? jp_loans + lo : NULL;
 }
 
 static inline void jp_loan_record(const uint8_t *key, int chars, uint8_t *record,
@@ -75,7 +76,7 @@ static inline void jp_loan_record(const uint8_t *key, int chars, uint8_t *record
 }
 
 /* Use the planner's regular noun interface. Keep the original text for
- * annotation matching. All admitted loans have just one inline reading. */
+ * annotation matching. The planner stores readings above nine morae separately. */
 static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
                                int chars, uint8_t *record)
 {
@@ -84,7 +85,7 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     if (loan->reading <= JP_LOAN_KANA) {
         unsigned index = (unsigned)(JP_LOAN_KANA - loan->reading);
         if (index >= sizeof jp_loan_kana / sizeof *jp_loan_kana) return 0;
-        n = (int16_t)jp_loan_katakana(jp_loan_kana[index], reading, 9, &accent);
+        n = (int16_t)jp_loan_katakana(jp_loan_kana[index], reading, 15, &accent);
         if (!n) return 0;
     } else if (loan->reading < 0) {
         int mode = loan->reading == JP_LOAN_FORMATION ? JP_SPELL_FORMATION : 0;
@@ -92,7 +93,7 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
             mode |= JP_SPELL_LITERAL;
         if (loan->reading == JP_LOAN_JOINED || loan->reading == JP_LOAN_JOINED_LITERAL)
             mode |= JP_SPELL_JOINED;
-        if (!jp_loan_spelling(loan->word, chars, loan->split, mode, reading, &n, &accent))
+        if (!jp_loan_spelling(loan->word, chars, loan->split_or_attribute, mode, reading, &n, &accent))
             return 0;
     } else {
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
@@ -102,6 +103,8 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     if (loan->prosody && !jp_loan_prosody(loan->word, chars, loan->prosody, reading, &n, &accent))
         return 0;
     jp_loan_record(key, chars, record, n, accent);
+    if (loan->reading <= JP_LOAN_KANA)
+        reading[n+1] = loan->split_or_attribute;
     return 1;
 }
 
@@ -153,7 +156,7 @@ static inline int jp_legacy_compare(int index, const uint8_t *key, int chars)
 }
 
 /* The two key sets are disjoint. Keep all alternatives in original order.
- * The caller owns the temporary record for a generated reading. */
+ * The caller provides JP_ENGLISH_BYTES for up to two generated records. */
 static inline const uint8_t *jp_english_records(const uint8_t *key, int chars,
                                                 uint8_t *temporary, int *count)
 {
@@ -162,7 +165,14 @@ static inline const uint8_t *jp_english_records(const uint8_t *key, int chars,
     const struct jp_loan *loan = jp_find_loan(key, chars);
     if (loan) {
         if (!jp_make_loan(loan, key, chars, temporary)) return NULL;
-        *count = 1;
+        const struct jp_loan *next = loan + 1;
+        if (next != jp_loans + sizeof jp_loans / sizeof jp_loans[0] &&
+            !strcmp(loan->word, next->word)) {
+            if (!jp_make_loan(next, key, chars, temporary + temporary[UH_LEN])) return NULL;
+            *count = 2;
+        } else {
+            *count = 1;
+        }
         return temporary;
     }
     int lo = 0, hi = jajp_legacy_count;

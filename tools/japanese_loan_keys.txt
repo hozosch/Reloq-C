@@ -2,7 +2,10 @@
 # + separates components of one lexical candidate. Rules keys use spelling,
 # formation uses the shared compound reader on an entire word, HISS uses
 # marked kana. The kana option gives a project spelling in Katakana and
-# an accent policy. Other readings come from the pinned CMUdict.
+# an accent policy. A marked reading uses ’ after the accented mora.
+# repeat preserves two equal candidates, also introduces a second reading.
+# attr03 preserves the exceptional grammatical attribute of fizz.
+# Other readings come from the pinned CMUdict.
 # See docs/JAPANESE-ISSUE81-ENCODING.md for adaptation and stress choices.
 abandon kana アバンダン native-accent
 abbey
@@ -23,12 +26,15 @@ accustom
 ache
 achiles kana アキレス head-accent
 acintosh kana マッキントッシュ native-accent
+acknowledge kana アクノウレジ stem-accent
 aconcagua rules
 acquire
 acre
 acrobat rules
 acropolis rules
 across rules penult-accent
+actual kana アクテュアル head-accent
+actually kana アクテュアリー head-accent
 adapt rules
 add rules close-stress
 adequate rules heavy-accent
@@ -61,6 +67,7 @@ alexander rules
 alibi written adapted-accent
 alike rules
 allow
+allowance kana アラウオンス early-accent
 almanac rules literal
 almighty rules adapted-accent
 almond orthographic
@@ -166,7 +173,9 @@ australia rules
 australian rules
 austria rules
 austrian rules
+autobiography kana オートバイグラフィー native-accent
 autograph rules penult-accent
+automatically kana オートマ’ティッカリー marked
 automobile kana オートモービル native-accent
 autumn written
 avenue rules formation head-accent
@@ -180,6 +189,7 @@ axie kana アクシー head-accent
 azalea rules literal
 aztec rules adapted-accent
 baby diphthong
+babysit kana ベイビーシッ’ト marked
 babysitter diphthong secondary close-stress heavy-accent
 bach kana バッハ native-accent
 backhand rules
@@ -318,6 +328,7 @@ brazilian rules native-accent
 bread
 breadth written
 break
+breakfast kana ブレ’クファースト marked
 breast
 breath
 briefcase kana ブリーフケーズ native-accent
@@ -327,6 +338,7 @@ brilliant rules early-accent
 bring rules
 broad+cast rules
 broad+casting rules
+broadminded kana ブロードマ’インデッド marked
 brood kana ブラッド native-accent
 brother
 brotherhood clusters close-final stem-accent
@@ -346,6 +358,8 @@ buffalo rules close-stress
 buffet kana ビュッフェ native-accent
 bulb rules
 bulldog rules literal close-final penult-accent
+bullet kana ビュレット head-accent
+bulletin kana ビュレティン head-accent
 bullpen rules literal
 bunny rules
 buoy rules lengthen-final stem-accent
@@ -396,6 +410,7 @@ call written
 callorie kana カロリー head-accent
 callory kana カロリー head-accent
 calm kana コーム native-accent
+calmly kana コームリー adapted-accent
 cals rules adapted-accent
 calves lengthen-stress
 cambodia rules literal
@@ -476,7 +491,9 @@ champion rules literal stem-accent
 championship rules literal close-final penult-accent
 change compact
 changeable hiss
+channel kana チャネル adapted-accent also チャンネル adapted-accent
 character rules head-accent
+characteristic kana キャラクタリスティック early-accent
 charcoal rules formation native-accent
 chase
 check+out rules
@@ -494,6 +511,8 @@ childhood clusters secondary close-stress
 chile
 chimpanzee
 china
+chinese kana チアイニーズ native-accent
+choir kana コール native-accent
 chorus diphthong
 chosen
 christ kana キリスト native-accent
@@ -554,6 +573,7 @@ come
 comedian rules
 comes
 comfortable kana コンファタブル head-accent
+comfortably kana コンファタブリー head-accent
 coming
 comma rules joined flat-accent
 comment rules adapted-accent
@@ -566,6 +586,7 @@ companion rules adapted-accent
 company
 compaq rules close-final
 comparative rules adapted-accent
+comparatively kana コンパ’ラティブリー marked
 comparison rules stem-accent
 compel rules penult-accent
 complex rules
@@ -576,9 +597,11 @@ concert rules adapted-accent
 concise adapted-accent
 condemn
 condense rules adapted-accent
+condor kana コンドー native-accent
 confess rules penult-accent
 connect rules
 connecticut written native-accent
+conscience kana コンシャンス adapted-accent
 considerable written stem-accent
 considerably kana コンシダラブリー head-accent
 consideration compact lengthen-stress heavy-accent
@@ -599,6 +622,7 @@ cookbook rules formation native-accent
 cookery kana クッカリー adapted-accent
 cooperate kana コーオペレート early-accent
 cooperation kana コーオペレーション native-accent
+copyright kana コピーライト native-accent also コピーライト adapted-accent
 coral rules lengthen-stress
 corel rules lengthen-stress
 corkscrew rules formation native-accent
@@ -608,6 +632,7 @@ corp kana コーポレーション native-accent
 correct rules
 correctly rules early-accent
 correspond rules
+correspondence kana コレスポンデンス adapted-accent
 correspondent rules adapted-accent
 corridor kana コリドー native-accent
 cosmos rules joined head-accent
@@ -615,6 +640,7 @@ cosy
 cougar
 cough variant
 could
+couldn't kana クズント head-accent
 countries
 country
 countryside native-accent
@@ -623,6 +649,7 @@ courage kana カレッジ head-accent
 courageous compact close-stress head-accent
 course
 court
+courteous kana コーシャス native-accent
 courtesy kana コーテシー adapted-accent
 cousin reduced
 cover
@@ -643,9 +670,12 @@ crocus rules close-stress
 croquet kana クロケット stem-accent
 crossing rules close-stress
 crossword rules formation native-accent
+crow kana クラウ penult-accent
 crowd
 crowded restore close-final
 crown
+cruel kana クリユエル native-accent
+cruelty kana クリユエルティー early-accent
 crumb
 crutch rules
 cry
@@ -676,6 +706,7 @@ daisy
 danger diphthong
 dangerous compact
 dangerously compact
+data kana データ native-accent repeat
 database native-accent
 datum variant
 david compact close-final
@@ -724,8 +755,10 @@ determined kana デターミンド stem-accent
 detroit rules
 develop rules stem-accent
 developer kana ディベロッパー native-accent
+development kana デベ’ロップメント marked
 diagram
 dial rules formation adapted-accent
+dialect kana ダイィアレクト flat-accent
 dialogue
 diana rules formation native-accent
 die
@@ -739,6 +772,7 @@ digest adapted-accent
 digestion
 digital kana デジタル head-accent
 dignity rules head-accent
+dinosaurs kana ダイノソールズ native-accent
 diploma rules penult-accent
 diplomacy restore
 direct hiss
@@ -764,6 +798,7 @@ display rules
 distance rules head-accent
 distant rules
 distinguish kana ディスティンギッシュ stem-accent
+distinguished kana ディスティンギッシュト early-accent
 district rules adapted-accent
 document rules
 documentary rules adapted-accent
@@ -874,6 +909,7 @@ employment rules adapted-accent
 enable variant syllabic
 encina rules
 encourage kana エンカレッジ stem-accent
+encouragement kana エンカ’レッジメント marked
 encyclopedia rules formation native-accent
 endurance kana エンデュランス adapted-accent
 enemy rules
@@ -891,12 +927,14 @@ entirely rules formation shorten
 entrance rules head-accent
 envelope rules adapted-accent
 environment written
+environmental kana エンバイロンメンタル native-accent
 epoch written
 epoch+making written
 equal kana イコール head-accent
 equally kana イコーリー native-accent
 equator glides syllabic
 equip open glides syllabic native-accent
+equipment kana イク’イプメント marked
 erase kana イレーズ native-accent
 eraser kana イレーザー native-accent
 eskimo rules
@@ -926,9 +964,12 @@ exactly
 exaggerate orthographic syllabic secondary heavy-accent
 exam restore
 examination restore
+examine kana エガザミン native-accent
 example
+exchange kana イクスチェンジ native-accent also エクスチェンジ adapted-accent
 excite kana エキサイト native-accent
 excited kana エキサイテッド early-accent
+excitement kana エキサ’イトメント marked
 exciting kana エキサイティング early-accent
 excursion kana エクスカーション native-accent
 excuse variant
@@ -945,13 +986,17 @@ expect
 expense
 expensive
 experience orthographic
+experienced kana エクスペ’リエンスト marked
 experiment rules formation adapted-accent
+expert kana イクスパート native-accent
 explore rules formation penult-accent
 explorer hiatus
+expo kana イクスポ adapted-accent
 express
 expressway restore
 extensive heavy-accent
 extent
+extraordinary kana エクストラオーディナリー adapted-accent
 eye
 eyeball written native-accent
 eyebrow kana アイブロウ adapted-accent
@@ -970,9 +1015,13 @@ false rules shorten
 familiar rules stem-accent
 famine kana フェミン native-accent
 famous diphthong
+faq kana ファッ’ク marked
 faraway restore penult-accent
 farmhouse rules adapted-accent
 farm+yard rules adapted-accent
+fascinate kana ファッシネー’ト marked
+fascinating kana ファシネー’ティング marked
+fascination kana ファシネー’ション marked
 fashion rules formation close-stress
 fashionable rules formation close-first head-accent
 fasten
@@ -1017,6 +1066,7 @@ fishing rules close-stress
 fishmonger rules close-first head-accent
 five rules formation
 fixed rules formation close-stress
+fizz kana フィズ native-accent attr03
 flag rules
 flatterer kana フラッタラー adapted-accent
 flattery written
@@ -1034,6 +1084,8 @@ florist rules lengthen-stress
 flower written
 flowerpot written native-accent
 flu rules lengthen-stress
+fluent kana フリユーエント adapted-accent
+fluently kana フリユ’ーエントリー marked
 fluid rules literal
 flutter rules
 fly native-accent
@@ -1058,10 +1110,12 @@ foretell rules formation penult-accent
 for+ever rules
 forget variant shorten
 forgetful written reduced shorten
+forgetmonot kana フォゲ’ットモノット marked
 forgetting variant written shorten
 forgive variant
 forgiven variant reduced
 forgot rules shorten
+fortunate kana フォーテュネート adapted-accent
 fortune restore
 four rules joined lengthen-final
 fourteen native-accent
@@ -1161,6 +1215,7 @@ goods kana グッズ native-accent
 good+will adapted-accent
 goose rules
 gorgeous
+gotten kana ゴットゥン native-accent
 govern native-accent
 governer kana ガバナー head-accent
 governess kana ガバーネス adapted-accent
@@ -1207,9 +1262,11 @@ gutenberg hiss
 gutter
 gym rules
 gymnasium kana ジムナジアム stem-accent
+gymnastics kana ジムナ’スティックス marked
 gypsy
 hairbrush kana ヘアーブラッシュ native-accent
 haircut kana ヘアーカット native-accent
+hairdo kana ヘアーズー penult-accent
 hairdresser rules formation close-first native-accent
 half lengthen-stress
 halfway restore lengthen-stress
@@ -1240,6 +1297,7 @@ harpist rules
 harvard rules
 hasn't reduced
 haste
+hasten kana ハスン native-accent
 hastily written
 hasty
 hatred written close-final
@@ -1258,6 +1316,7 @@ headquarters rules formation stem-accent
 heard
 hearing rules formation adapted-accent
 hearn
+hearth kana ヒアス native-accent
 heather kana ヒーザー native-accent
 heaven reduced
 heavenly reduced lengthen-final
@@ -1266,6 +1325,7 @@ heavy
 hebrew rules formation head-accent
 hedgehog rules
 heir kana ヘアー native-accent
+heiress kana ヘアレス head-accent
 helicopter rules adapted-accent
 hello rules
 helmet rules
@@ -1274,8 +1334,10 @@ here kana ヒア native-accent
 here's
 hero variant
 hesitate written clusters secondary heavy-accent
+hesitation kana ヘジイテーション native-accent
 hey rules
 hi
+hidden kana ヒズン native-accent
 hijack native-accent
 hijacker secondary close-stress
 hilltop rules
@@ -1334,6 +1396,7 @@ hudson rules
 hum rules
 human
 humble rules
+hummingbird kana ハンミングバード native-accent
 hump rules
 hundred rules adapted-accent
 hunger
@@ -1345,10 +1408,12 @@ hurried written
 hurriedly written
 hurry rules
 hustle close-stress
+hyacinth kana ヒアシン’ス marked
 hydrogen rules formation native-accent
 hyena kana ハイエナ adapted-accent
 hygiene rules formation native-accent
 hyphen reduced
+i kana アイ native-accent
 i'd
 i'm flat-accent
 ice+berg rules
@@ -1359,6 +1424,7 @@ icy
 idaho written adapted-accent
 idea
 ideal kana アイディアル native-accent
+identify kana アイ’デンティファイ marked
 idiot rules adapted-accent
 idol written
 ignorance rules head-accent
@@ -1376,6 +1442,7 @@ immigrate rules
 immigration rules
 imperial rules adapted-accent
 impossible rules close-first stem-accent
+impress kana インプレス adapted-accent also インプレス penult-accent
 impressive rules close-stress
 imprint rules
 improve
@@ -1391,20 +1458,27 @@ incorrect rules
 increase rules
 incredible rules stem-accent
 indefinite rules literal close-final early-accent
+independence kana インデ’ペンデンス marked
+independent kana インデ’ペンデント marked
+independently kana インデ’ペンデントリー marked
 india rules stem-accent
 indifference written
 indifferent variant written
 indonesia rules
+indoor kana インズア penult-accent
+indoors kana インズアズ native-accent
 industrial
 industrious
 inferior rules adapted-accent
 infinite kana インファイナイト early-accent
 infinitive rules adapted-accent
+influence kana インフリユーエンス adapted-accent
 influenza rules
 inhabit rules stem-accent
 inhabitant rules adapted-accent
 inherit rules stem-accent
 inheritance rules adapted-accent
+initiative kana イニシイアティブ adapted-accent
 injure rules formation native-accent
 injury rules
 injustice
@@ -1460,6 +1534,7 @@ isthmus rules
 it'll written
 italian rules
 italic rules penult-accent
+italy kana イタリー’ marked
 item written
 its rules joined close-stress
 itself rules close-first
@@ -1489,6 +1564,7 @@ jpeg kana ジェイペグ adapted-accent
 judge rules
 judgement rules head-accent
 judgment close-stress
+judy kana ジュディ native-accent repeat
 juke+box rules
 jul kana ジュライ penult-accent
 juliet hiss
@@ -1561,6 +1637,7 @@ lesson reduced close-stress
 let's clusters close-stress
 letter
 lettuce
+leukaemia kana リユーケミア adapted-accent
 liar
 liberty rules shorten
 librarian kana ライブラリアン adapted-accent
@@ -1637,6 +1714,7 @@ magazine rules literal
 magellan kana マゼラン head-accent
 magician
 magnet rules
+magnificient kana マグニ’フィシエント marked
 maiden rules
 maidservant rules adapted-accent
 mail kana メール adapted-accent
@@ -1648,6 +1726,7 @@ makeup kana メークアップ native-accent
 maley kana マレー native-accent
 maleyan kana マレイアン head-accent
 maleysia rules literal stem-accent
+maleysian kana マレイシャン stem-accent
 malice rules literal
 mamma rules
 mammy rules
@@ -1684,6 +1763,7 @@ material rules adapted-accent
 mathematician written
 mathematics rules close-stress
 matter
+mature kana マテュアー head-accent
 matzuda kana マツダ adapted-accent
 mauritius kana モーリシャス adapted-accent
 may rules
@@ -1698,6 +1778,7 @@ me rules
 meadow written
 meadow+lark written
 meant
+measles kana ミースルズ adapted-accent
 measure
 measurement shorten
 mecca rules close-stress
@@ -1707,6 +1788,7 @@ mechanism syllabic secondary
 medal rules adapted-accent
 media rules
 medicine rules literal
+mediterranean kana メディテラニイアン early-accent
 medium compact
 melancholy written adapted-accent
 member+ship rules
@@ -1722,6 +1804,7 @@ metropolitan rules stem-accent
 mexican kana メキシカン native-accent
 mexico kana メキシコ adapted-accent
 miami reduced adapted-accent
+miaow kana ミャオウ native-accent
 michigan
 microphone written native-accent
 microsoft restore native-accent
@@ -1745,6 +1828,9 @@ missing rules close-stress
 mississippi rules
 missouri orthographic lengthen-stress
 mistaken
+misunderstand kana ミスアンダースタンド native-accent
+misunderstanding kana ミスアンダースタンディング stem-accent
+misunderstood kana ミスアンダーストゥッド native-accent
 mitsubishi rules literal joined native-accent
 mitten reduced
 mobile rules lengthen-stress
@@ -1758,6 +1844,7 @@ monday variant
 money kana マネー native-accent
 monitor rules
 monopoly rules adapted-accent
+monotoneous kana モノトニアス adapted-accent
 montana rules
 month
 monthly
@@ -1827,6 +1914,8 @@ neckerchief kana ネッカーチーフ native-accent
 necklace rules shorten stem-accent
 necktie
 neglect rules
+negotiate kana ネゴシエー’ト marked repeat
+negotiation kana ネゴシイェーション native-accent
 neighbor written
 neighborhood written clusters close-final stem-accent
 neighboring written
@@ -1872,6 +1961,7 @@ noble+man adapted-accent
 nobly rules lengthen-stress
 nobody rules lengthen-stress
 noisily written clusters
+noisy kana ノイジイー head-accent
 none
 nonsense
 nor rules joined
@@ -1880,6 +1970,7 @@ northeastern kana ノースイースタン stem-accent
 northern reduced
 northwestern rules early-accent
 norway kana ノルウェイ penult-accent
+norwegian kana ノーウィジアン adapted-accent
 notable rules lengthen-stress
 notebook native-accent
 notes clusters
@@ -1924,6 +2015,7 @@ occur rules penult-accent
 ocean
 odd rules close-stress
 odor rules
+odour kana オドー native-accent
 of written
 offence rules adapted-accent
 offense rules stem-accent
@@ -1954,6 +2046,7 @@ open rules formation lengthen-stress
 openly rules formation lengthen-stress
 opinion rules stem-accent
 opponent written
+opportunity kana オポテュニティー adapted-accent
 oppose written
 opposite variant restore clusters stem-accent
 opposition written
@@ -1976,6 +2069,8 @@ ottawa restore
 ounce rules literal
 outbreak native-accent
 outcome
+outdoor kana アウトズア penult-accent
+outdoors kana アウトズアズ native-accent
 outer rules
 outing rules adapted-accent
 oval rules lengthen-stress
@@ -2015,6 +2110,7 @@ patriot rules
 patrol
 patrolman
 pattern native-accent
+pcmcia kana ピーシーエムシーアイエー penult-accent
 peanut rules adapted-accent
 pearl
 peculiar rules stem-accent
@@ -2058,8 +2154,10 @@ phone+card
 photograph rules adapted-accent
 photographer rules
 photography rules
+photojournalist kana フォトジャーナリスト adapted-accent
 physical
 physician kana フィジシャン penult-accent
+physicist kana フィジシスト’ marked
 physics kana フィジックス adapted-accent
 piano rules literal adapted-accent
 piccolo rules literal close-stress
@@ -2119,6 +2217,7 @@ pony+tail rules
 pop+corn rules
 popeye written
 poplar rules shorten
+popular kana ポピユラー adapted-accent
 portugal kana ポルトガル flat-accent
 portuguese kana ポルトギーズ native-accent
 pos rules adapted-accent
@@ -2158,6 +2257,7 @@ pressure rules formation close-first native-accent
 prettier
 prettiest kana プリティエスト early-accent
 pretty
+pretzel kana プレッテル native-accent
 prevent
 preveous kana プリビアス adapted-accent
 prey rules
@@ -2199,8 +2299,10 @@ pull+over
 pumpkin rules stem-accent
 punish rules
 punishment rules close-first head-accent
+pupil kana ピユーピル adapted-accent
 puppet restore
 purchase kana パーチェス native-accent
+puritan kana ピユーリタン adapted-accent
 purpose
 purposely
 purse rules
@@ -2211,9 +2313,11 @@ pussy close-stress
 puzzle rules
 pyjamas kana パジャマズ head-accent
 pyramid rules
+quay kana クオイー native-accent
 queue
 quicken written
 quiet kana クワイエット early-accent
+quietly kana クワ’イエットリー marked
 quilt kana キルト native-accent
 quiz hiss
 quotation glides
@@ -2235,6 +2339,7 @@ rattle+snake rules
 raven rules
 react head-accent
 reaction head-accent
+read kana リーッド native-accent
 reader rules
 readily written
 reading rules adapted-accent
@@ -2274,6 +2379,7 @@ redbreast kana レッドブレースト native-accent
 red+wood restore
 referee rules head-accent
 reference kana リファレンス adapted-accent
+refugee kana リフュジー penult-accent
 region
 register rules stem-accent
 regular rules head-accent
@@ -2282,6 +2388,7 @@ regulate rules
 regulation rules
 rehearsal
 rehearse compact
+reign kana ライン native-accent
 reindeer rules formation penult-accent
 relative rules head-accent
 relatively
@@ -2299,6 +2406,8 @@ reply head-accent
 report rules
 reporter rules
 represent kana リプレゼント native-accent
+representive kana リプレゼンティブ native-accent
+reputation kana レピユテーション early-accent
 request glides adapted-accent
 rescue
 research compact
@@ -2309,9 +2418,11 @@ resign
 resignation kana レジネーション penult-accent
 resist orthographic penult-accent
 resistance orthographic adapted-accent
+resolution kana レゾリユーション native-accent
 resource compact native-accent
 respond rules
 response rules
+responsibility kana レスポンシビリティー native-accent
 responsible rules adapted-accent
 rest rules
 restaurant kana レストラン head-accent
@@ -2323,7 +2434,10 @@ reverse
 review orthographic
 revival
 revolt rules
+revolution kana レボリユーション native-accent
+revolutionary kana レボリユーショナリー adapted-accent
 reward rules formation native-accent
+rhinoceros kana リノセロス native-accent
 rhythm kana リズム native-accent
 rhythmic native-accent
 rhythmical kana リズミカル adapted-accent
@@ -2335,6 +2449,7 @@ ripen reduced
 risen
 rising
 rival
+river kana リイバー head-accent
 rivet rules stem-accent
 roar rules joined lengthen-final
 robbery restore
@@ -2355,6 +2470,7 @@ rose+bud
 rosy
 rotary rules lengthen-stress
 rotate rules lengthen-stress penult-accent
+rotten kana ロットゥン native-accent
 round+about rules
 route
 routine restore native-accent
@@ -2405,6 +2521,7 @@ scandinavia rules
 scarecrow rules formation penult-accent
 scary hiss
 scatter written
+scenery kana シネリー native-accent
 scholar penult-accent
 scholarship native-accent
 school+bag
@@ -2417,10 +2534,12 @@ scots rules joined close-stress
 scotsman rules joined close-stress
 screw rules formation native-accent
 scsi kana スカジー adapted-accent
+scuba kana スキュー’バ marked
 seacoast secondary heavy-accent
 seaport secondary heavy-accent
 search
 searchlight native-accent
+seasick kana シーシック’ marked
 sea+sickness written native-accent
 season syllabic heavy-accent
 seattle
@@ -2451,6 +2570,7 @@ seventeen kana セブンティーン native-accent
 seventeenth kana セブンティーンス native-accent
 seventh reduced
 seventy reduced lengthen-final
+severe kana シビア’ marked
 severely kana シビアリー native-accent
 sew
 sewing
@@ -2492,6 +2612,7 @@ shuttle
 shuttlecock kana シャトルコック native-accent
 shy
 sidewalk kana サイドウォーク native-accent
+sightseeing kana サイトシー’イング marked
 signal rules
 signature rules head-accent
 sign+board
@@ -2512,6 +2633,7 @@ sites clusters flat-accent
 sixteen rules heavy-accent
 sixteenth rules heavy-accent
 sixth rules formation close-stress heavy-accent
+sixtieth kana シッ’クスティース marked
 sixty rules literal lengthen-final heavy-accent
 skate+board rules
 ski rules lengthen-stress
@@ -2525,7 +2647,9 @@ skyline rules formation native-accent
 skyscraper rules formation native-accent
 slave+holder rules
 sled rules
+sleepyhead kana スリ’ーピイヘッド marked
 sleigh written
+sly kana ヅライ penult-accent
 smog rules
 smooth
 smoothly
@@ -2537,6 +2661,7 @@ so diphthong
 soar rules joined lengthen-final
 soccer close-stress
 social
+society kana ソサ’イエーティー marked
 socket restore native-accent
 socrates rules
 soda rules lengthen-stress
@@ -2553,8 +2678,10 @@ someone
 somersault rules
 sometime
 sometimes
+somewhat kana サムフワット adapted-accent
 somewhere kana サムフェアー adapted-accent
 son
+sony kana ソニー native-accent repeat
 soprano rules literal adapted-accent
 sorry rules lengthen-stress
 soul rules literal
@@ -2578,6 +2705,7 @@ sped rules head-accent
 speech rules
 sphere kana スフェアー native-accent
 spinach rules penult-accent
+spirit kana スピリッ’ト marked
 spiritual rules formation adapted-accent
 spoken
 sponge rules adapted-accent
@@ -2587,6 +2715,9 @@ spot+light rules
 spray kana スプレー native-accent
 spring rules
 spy
+square kana スクエア’ marked
+squid kana スキッド native-accent
+squirrel kana スカーレル native-accent
 stable
 stadium rules
 staff rules close-stress
@@ -2611,6 +2742,7 @@ stomach written
 stomachache kana ストマックエイク native-accent
 stony rules lengthen-stress
 stood
+stopwatch kana スト’ップウォッチ marked
 storey diphthong
 storied diphthong
 story rules lengthen-stress
@@ -2623,6 +2755,7 @@ straw rules stem-accent
 strawberry rules shorten
 streetcar rules
 strengthen reduced
+stridden kana ストリズン native-accent
 string rules
 stroller rules lengthen-stress
 stubborn
@@ -2636,6 +2769,7 @@ stupid kana ステューピッド stem-accent
 subaru rules literal
 submarine written open native-accent
 substance rules head-accent
+suburb kana サブァーブ native-accent
 succeed heavy-accent
 success rules
 successful rules head-accent
@@ -2643,6 +2777,8 @@ successfully kana サクセスフリー head-accent
 succession close-stress
 successor rules close-stress
 such rules
+sudden kana サズン native-accent
+suddenly kana サズンリー head-accent
 suffering written
 sufficient
 suffix rules
@@ -2652,6 +2788,7 @@ suggest
 suggestion
 suicide compact
 suitcase kana スーツケース native-accent
+suite kana スイート native-accent repeat
 summary rules
 summer rules
 summit rules stem-accent
@@ -2669,6 +2806,7 @@ superstar
 superstition
 supplement rules formation close-stress
 supply head-accent
+supreme kana シュープリーム native-accent
 surface kana サーフェス native-accent
 surfboard rules
 surgeon kana サージオン stem-accent
@@ -2683,6 +2821,7 @@ suspicion
 suzuki rules literal adapted-accent
 swahili rules adapted-accent
 swan rules
+swear kana スエア’ marked
 sweat clusters heavy-accent
 sweater clusters lengthen-stress heavy-accent
 swede rules joined lengthen-stress heavy-accent
@@ -2733,6 +2872,7 @@ their
 theirs kana ゼアーズ head-accent
 theory rules
 there
+there'll kana ゼアル native-accent
 there're diphthong reduced
 there's
 therefore hiatus secondary
@@ -2741,14 +2881,17 @@ thermos rules joined
 they written
 they'd written
 they'll written
+they're kana ゼイア native-accent
 they've written
 thirteen native-accent
 thirteenth native-accent
 this kana ディス native-accent
+thorough kana サラー native-accent
 thoroughly kana サラリー head-accent
 those
 though diphthong
 threat
+threaten kana スレットゥン native-accent
 threw
 thrill rules stem-accent
 through
@@ -2768,6 +2911,7 @@ today compact
 toe kana トゥー native-accent
 together written head-accent
 token
+tokyo kana トウキョー adapted-accent
 tollgate rules adapted-accent
 tomb rules formation lengthen-stress
 tomboy kana トムボーイ head-accent
@@ -2789,6 +2933,7 @@ tour kana ツアー native-accent
 tourist kana ツーリスト adapted-accent
 tournament kana トーナメント head-accent
 toward rules formation native-accent
+towel kana タウオル head-accent
 tower written
 town
 toyshop rules adapted-accent
@@ -2808,6 +2953,7 @@ triangle native-accent
 tri+cycle
 tried
 triefle kana トライフル stem-accent
+triefling kana トラ’イフリング marked
 tries
 trio rules literal stem-accent
 triumph kana トライアンフ early-accent
@@ -2818,9 +2964,12 @@ true rules lengthen-stress
 truly
 try
 tub
+tue kana チュウズデイ adapted-accent
+tulip kana テューリップ adapted-accent
 tummy
 tunnel kana トンネル adapted-accent
 turtle+neck rules
+twentieth kana トゥエン’ティース marked
 twilight native-accent
 tying
 typewriter adapted-accent
@@ -2835,7 +2984,9 @@ umm rules literal joined
 unanimous written
 unbelieveble kana アンビリーバブル stem-accent
 uncertain kana アンサートゥン native-accent
+unconfortable kana アンコ’ンフォータブル marked
 uncover
+undercloths kana アンダークロウズ native-accent
 understood
 underwear stem-accent
 undo glides
@@ -2847,6 +2998,8 @@ uneven kana アンイーブン native-accent
 unfamiliar rules stem-accent
 unfasten kana アンファスン native-accent
 unfold rules
+unfortunate kana アンフォーテュネート early-accent
+unfortunately kana アンフォ’ーテュネートリー marked
 unhappily rules formation adapted-accent
 unhappy rules
 unimportant rules adapted-accent
@@ -2856,6 +3009,8 @@ unix rules formation
 unless rules penult-accent
 unlike rules
 unlikely
+unpleasant kana アンプリーザント adapted-accent
+unpopular kana アンポピユラー early-accent
 unreasonable rules adapted-accent
 untie
 unusual
@@ -2871,8 +3026,10 @@ usually kana ユージュアリー head-accent
 utah hiss
 utopia compact lengthen-first
 utter
+vacant kana ベーカント adapted-accent repeat
 vacuum native-accent
 vague adapted-accent
+valuable kana バリユアブル adapted-accent
 value
 van rules
 vapour kana ベーパー native-accent
@@ -2894,6 +3051,7 @@ vespucci kana ベスプッチ native-accent
 vessel rules close-stress
 veteran rules adapted-accent
 vibrate native-accent
+vicious kana バイシャス head-accent
 victoria rules native-accent
 videocassette rules
 vienna rules penult-accent
@@ -2907,6 +3065,7 @@ vine+yard rules
 viola rules adapted-accent
 violin rules formation adapted-accent
 virginia rules
+virus kana ウイルス native-accent repeat
 visa restore
 visible written clusters
 visit
@@ -2918,6 +3077,7 @@ vocabulary kana ボキャブラリー early-accent
 vocal rules lengthen-stress
 volcano rules literal adapted-accent
 volleyball kana バレーボール native-accent
+volume kana ボリユーム flat-accent
 voluntary rules adapted-accent
 vomit rules stem-accent
 vowel written
@@ -2927,20 +3087,26 @@ waffle rules close-stress
 waist+coat restore
 waken restore reduced
 wales restore
+walkie kana ウォーキートーキー native-accent
 walnut kana ウォルナット early-accent
 waltz kana ワルツ native-accent
 war rules
 wardrobe rules
+warehouse kana ウェ’アーハウス marked
 warp rules
 warship rules
 was kana ウォズ penult-accent
 washington rules joined head-accent
+wasn't kana ウォズント stem-accent
 waste restore
+wastebasket kana ウェ’ーストバスケット marked
 wastepaper restore native-accent
 watch kana ウォッチ native-accent
 watchdog kana ウォッチドッグ early-accent
 watercolour kana ウォーターカラー native-accent
 watering kana ウォータリング early-accent
+watermelon kana ウォ’ーターメロン marked
+waterpower kana ウォー’ターパワー marked
 wave restore diphthong
 we rules
 we'd
@@ -2965,13 +3131,25 @@ western rules early-accent
 westminster rules adapted-accent
 westward rules
 westwards rules joined
+what's kana ファッ’ツ marked
 whatever kana ファットエバー penult-accent
+wheelbarrow kana フィールバロウ’ marked
+wheelchair kana フィールチェアー’ marked
+whenever kana フェンネバー’ marked
+where kana フェアー’ marked
+where're kana フェアラー penult-accent
+where's kana フェアー’ズ marked
+wherever kana フェアエバー’ marked
+which kana フィッチ’ marked
 whichever kana フィッチエバー adapted-accent
 while kana ファイル penult-accent
+whip kana フィップ’ marked
 whirl kana ホワール native-accent
+whistle kana ホイッ’スル marked
 white kana ホワイト native-accent
 whole
 wholly
+why kana ファイ’ marked
 wicked rules formation close-stress
 widen rules
 wildcat written native-accent
@@ -2996,6 +3174,7 @@ wonderful reduced
 wonderfully reduced lengthen-final stem-accent
 wonderland stem-accent
 woodcutter kana ウッドカッター native-accent
+wooden kana ウズン native-accent
 wood+working restore adapted-accent
 woollen restore reduced lengthen-stress
 workshop rules formation native-accent
@@ -3003,6 +3182,7 @@ worried written native-accent
 worry written
 worse
 would restore
+wouldn't kana ウズント head-accent
 wound variant restore
 wounded restore close-final
 woven kana ウーブン native-accent
@@ -3013,6 +3193,7 @@ written kana リトゥン native-accent
 wyoming hiss
 xerox kana ゼロックス native-accent
 xmas kana クリスマス native-accent
+xylophone kana クシロフォーン stem-accent
 yacht kana ヨット native-accent
 yak rules
 yamaha rules adapted-accent
@@ -3034,6 +3215,7 @@ zaurus rules literal
 zeus rules literal
 zigzag rules literal adapted-accent
 zip rules adapted-accent
+zipcode kana ジップコー’ド marked
 zodiac rules adapted-accent
 zoologist rules head-accent
 zzz kana ズー native-accent

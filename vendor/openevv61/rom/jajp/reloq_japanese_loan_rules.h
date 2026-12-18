@@ -134,7 +134,8 @@ static inline int jp_loan_prosody(const char *word, int len, unsigned policy,
 {
     int n = *length, a = *accent;
     unsigned weight = policy & JP_WEIGHT_MASK;
-    if (n < 1 || n > 9 || a < 0 || a > n) return 0;
+    /* Accent alone also applies to long kana. Only inline words can change weight. */
+    if (n < 1 || n > (weight ? 9 : 15) || a < 0 || a > n) return 0;
     if (weight == JP_SHORTEN) {
         /* Contract the first long vowel and keep the stress aligned. */
         int pos = 1;

@@ -353,6 +353,26 @@ ACCENTS = ('native-accent', 'adapted-accent', 'stem-accent', 'head-accent',
 KANA_ACCENTS = frozenset(ACCENTS) - {'heavy-accent'}
 
 
+def kana_choices(options):
+    """Expand one project key to at most two ordered candidates."""
+    if len(options) not in (3, 4, 6) or options[0] != 'kana':
+        raise ValueError(f'Invalid project reading: {options}')
+    choices = [tuple(options[1:3])]
+    tail = options[3:]
+    if tail == ['repeat']:
+        choices *= 2
+    elif len(tail) == 3 and tail[0] == 'also':
+        choices.append(tuple(tail[1:]))
+    elif tail and tail != ['attr03']:
+        raise ValueError(f'Invalid project modifiers: {tail}')
+    for spelling, policy in choices:
+        if (not re.fullmatch('[ァ-ヶ][ァ-ヶー’]{0,14}', spelling)
+                or spelling.count('’') != int(policy == 'marked')
+                or (policy != 'marked' and policy not in KANA_ACCENTS)):
+            raise ValueError(f'Invalid loan spelling or accent: {spelling} {policy}')
+    return choices
+
+
 def selection(path):
     """Normalize marked spellings, keeping the component boundary as the last option."""
     entries = {}
@@ -365,19 +385,18 @@ def selection(path):
         if len(parts) > 2 or (len(parts) == 2 and min(map(len, parts)) < 3):
             raise ValueError(f'Invalid compound: {spelling}')
         key = ''.join(parts)
+        project = options[:1] == ['kana']
         if "'" in key:
-            # One internal apostrophe in a whole CMUdict word only.
+            # Only the normalized apostrophe within a single word is admitted.
             if (len(parts) != 1 or len(key) > 13 or not re.fullmatch("[a-z]+'[a-z]+", key)
-                    or set(options).intersection(('hiss', 'rules', 'prefix', 'kana'))):
+                    or set(options).intersection(('hiss', 'rules', 'prefix'))):
                 raise ValueError(f'Unsupported apostrophe spelling: {key}')
-        elif not re.fullmatch('[a-z]{2,13}', key):
+        elif not re.fullmatch('[a-z]{1,17}' if project else '[a-z]{2,13}', key):
             raise ValueError(f'Unsupported loan spelling: {key}')
-        if 'kana' in options:
-            # One unmarked spelling and a contour independent of source stress.
-            if (len(parts) != 1 or len(options) != 3 or options[0] != 'kana'
-                    or not re.fullmatch('[ァ-ヶー]{1,15}', options[1])
-                    or options[2] not in KANA_ACCENTS):
-                raise ValueError(f'Invalid project reading: {line}')
+        if project:
+            if len(parts) != 1 or ('attr03' in options and key != 'fizz'):
+                raise ValueError(f'Unsupported project key: {key}')
+            kana_choices(options)
             allowed = options
         elif 'hiss' in options and len(parts) == 1:
             allowed = ['hiss']
@@ -450,8 +469,6 @@ def render_loans(cmudict, entries):
     hiss = hiss_readings()
     if {k for k, flags in entries.items() if 'hiss' in flags} != hiss.keys():
         raise ValueError('HISS selection differs from the checked subset')
-    if len(entries) > 32767:
-        raise ValueError('Loan index exceeds int16_t')
     lines = [
         '/* Generated with tools/japanese_loan_trial.py. See NOTICE for CMUdict and HISS.',
         ' * Compatibility choices in tools/japanese_loan_keys.txt (issue 81).',
@@ -460,14 +477,22 @@ def render_loans(cmudict, entries):
     ]
     readings = []
     kana = {}
+    indices = {}
+    cursor = 0
     for key, options in entries.items():
+        indices[key] = cursor
+        if 'hiss' in options or 'kana' in options:
+            variants = [(hiss[key], 'marked')] if 'hiss' in options else kana_choices(options)
+            attr = '0x03' if 'attr03' in options else '0x18'
+            for spelling, policy in variants:
+                index = kana.setdefault(spelling, len(kana))
+                prosody = '0' if policy == 'marked' else 'JP_' + policy.upper().replace('-', '_')
+                lines.append(f'    {{"{key}", JP_LOAN_KANA - {index}, {attr}, {prosody}}},')
+            cursor += len(variants)
+            continue
+        cursor += 1
         prosody = ' | '.join('JP_' + flag.upper().replace('-', '_') for flag in options
                              if flag in WEIGHTS or flag in ACCENTS) or '0'
-        if 'hiss' in options or 'kana' in options:
-            spelling = hiss[key] if 'hiss' in options else options[1]
-            index = kana.setdefault(spelling, len(kana))
-            lines.append(f'    {{"{key}", JP_LOAN_KANA - {index}, 0, {prosody}}},')
-            continue
         parts = loan_parts(key, options)
         if 'rules' in options:
             split = len(parts[0]) if len(parts) == 2 else 0
@@ -488,6 +513,8 @@ def render_loans(cmudict, entries):
             raise ValueError(f'Unsupported loan dimensions for {key}')
         lines.append(f'    {{"{key}", {len(readings)}, 0, {prosody}}},')
         readings.append(f'    {{"{sounds}", {stress}}},')
+    if cursor > 32767 or len(kana) > 32763:
+        raise ValueError('Loan index exceeds int16_t')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])
     lines.extend(['};', 'static const uint16_t jp_loan_kana[][16] = {'])
@@ -495,7 +522,7 @@ def render_loans(cmudict, entries):
         escaped = spelling.encode('unicode_escape').decode('ascii')
         lines.append(f'    u"{escaped}",')
     lines.append('};')
-    lines.extend(render_prefixes(entries))
+    lines.extend(render_prefixes(entries, indices))
     return '\n'.join(lines + [''])
 
 
@@ -547,11 +574,10 @@ PREFIX_KANA = (
 COMMON_NOUNS = {'END', 'TODO', 'ToDo', 'WYSIWYG', 'W杯'}
 
 
-def render_prefixes(entries):
+def render_prefixes(entries, indices):
     # Sort in analyzer byte order. The C lookup can then compare the
     # input directly, without changing its case, offsets, or punctuation.
     result = []
-    indices = {word: i for i, word in enumerate(entries)}
     rows = {}
 
     def add(key, index, name, stress):

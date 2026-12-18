@@ -21,13 +21,22 @@ def corpus(reference, cmudict):
     for row in english_records(reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'):
         records[row[4:4+2*row[1]]].append(row)
     assert len(records) == 3243 and sum(map(len, records.values())) == 3254
+    # ic_GetCharType only admits fullwidth letters as KIND_LATIN, and
+    # ds_LookupEngWordDictFromText also accepts FA56. The reference
+    # contains eleven keys with trailing FFFF, outside that domain.
+    padded = {k for k in records if k.endswith(b'\xff\xff')}
+    assert len(padded) == 11 and all(len(records[k]) == 1 for k in padded)
+    assert all(re.fullmatch(rb'(?:\x82[\x81-\x9a])+(?:\xff\xff){1,3}', k) for k in padded)
+    for k in padded:
+        del records[k]
+    assert all(re.fullmatch(rb'(?:\x82[\x81-\x9a]|\xfa\x56){1,17}', k) for k in records)
     entries = check_loans(cmudict)
     keys = {fullwidth(k.encode('ascii')) for k in entries}
     rules = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'rules' in flags}
     adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
     hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
     project = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'kana' in flags}
-    assert len(project) == 481 and not project & (rules | hiss)
+    assert len(project) == 660 and not project & (rules | hiss)
     assert all(fullwidth(k) in project for k in (b'ctrl', b'jpeg', b'alcohol', b'tunnel', b'wireless'))
     # Legacy misspellings remain distinct keys. No autocorrection or
     # substitution of unlisted variants should occur during lookup.
@@ -74,11 +83,21 @@ def corpus(reference, cmudict):
         assert sum(flag in opts for opts in entries.values() if 'kana' not in opts) == size
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
     assert all(fullwidth(k) in rules for k in required)
-    assert all(len(records[k]) == 1 for k in keys)
+    double = {k for k in keys if len(records[k]) == 2}
+    assert len(double) == 11 and double <= project
+    assert {k for k in double if records[k][0] != records[k][1]} == {
+        fullwidth(k) for k in (b'channel', b'exchange', b'copyright', b'impress')}
+    assert all(fullwidth(k) in project for k in (b'i', b'fizz', b'pcmcia', b'misunderstanding'))
+    assert sum(records[k][0][2] > 9 for k in project) == 10
     # Include misses, longer prefixes, unnormalized capitals, and both
     # sides of the length guard. Only the exact folded key may match.
     probes = {fullwidth(w) for w in re.findall(rb'^([a-z]{2,17}) ', cmudict.read_bytes(), re.M)}
     probes.update(records)
+    probes.update(padded)
+    for k in padded:
+        stem = k.rstrip(b'\xff')
+        probes.update((stem, stem + b'\x81\x44', k + fullwidth(b'x')))
+    probes.update(fullwidth(bytes([ch])) for ch in range(97, 123))
     probes.update(k + fullwidth(b'x') for k in records)
     probes.update(fullwidth(k.upper().encode('ascii')) for k in entries)
     # Keep the older off-by-one uppercase probes as malformed or shifted keys.
@@ -86,9 +105,9 @@ def corpus(reference, cmudict):
                         for i, c in enumerate(fullwidth(k.upper().encode('ascii')))) for k in entries)
     apostrophe = fullwidth(b"'")
     marked = {key for key in keys if apostrophe in key}
-    assert len(marked) == 30 and not marked & (rules | kana | compounds)
+    assert len(marked) == 38 and len(marked & project) == 8 and not marked & (rules | hiss | compounds)
     assert all(fullwidth(w) in marked for w in (b"i'm", b"o'clock", b"we're"))
-    assert fullwidth(b"couldn't") in records.keys() - keys
+    assert fullwidth(b"couldn't") in project
     # The distinct CP932 alias, double quotes and repeated apostrophes
     # must not accidentally pick up an English contraction.
     for key in marked:
@@ -105,7 +124,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, project, probes, flags_by_key = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 221 and blob == b''.join(residual)
+    assert len(residual) == 20 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # the ordinary spelling and every case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -142,7 +161,7 @@ def check(reference, cmudict, library=None, binary=None):
         image = library.read_bytes()
         assert blob in image
         assert not any(row in image for row in parts)
-        removed = [records[k][0] for k in keys]
+        removed = [row for row in english_records(original) if row not in residual]
         assert not matched_english_records(image, removed), 'Original loan entries still present'
     with tempfile.TemporaryDirectory() as name:
         invalid = Path(name) / 'invalid-keys.txt'
@@ -159,7 +178,14 @@ def check(reference, cmudict, library=None, binary=None):
                      'word kana', 'word kana ワード', 'word kana word flat-accent',
                      'word kana ワー’ド head-accent', 'word kana ワード heavy-accent',
                      'word kana ワード flat-accent prefix', 'check+out kana ア native-accent',
-                     "i'm kana アイム flat-accent", 'word kana アアアアアアアアアアアアアアアア flat-accent',
+                     "'i kana アイ flat-accent", "i'm kana アイム marked",
+                     'word kana ワード attr03', 'word kana ワード native-accent attr03',
+                     'word kana ワード native-accent also', 'word kana ワード marked',
+                     'word kana ワ’ー’ド marked', 'word kana ワード native-accent repeat repeat',
+                     'word kana ワード native-accent also ウード wrong',
+                     'word kana ワード native-accent also ウード flat-accent repeat',
+                     'word kana ーワド head-accent', 'abcdefghijklmnopqr kana ア flat-accent',
+                     'word kana アアアアアアアアアアアアアアアア flat-accent',
                      'word rules heavy-accent early-accent', 'word formation',
                      'word rules literal formation', 'word rules formation joined',
                      'check+out rules formation', "i'm rules formation",
@@ -198,6 +224,7 @@ def check(reference, cmudict, library=None, binary=None):
                 source = b'V'
             elif key in hiss or key in project:
                 source = b'K'
+                flags = flags[:3]  # The C probe reports the first reading's policy.
             weight = next((i for i, flag in enumerate(WEIGHTS, 1) if flag in flags), 0)
             accent = next((i for i, flag in enumerate(ACCENTS, 1) if flag in flags), 0)
             source += f'{accent:x}{weight:x}'.encode()
@@ -206,6 +233,7 @@ def check(reference, cmudict, library=None, binary=None):
             raise AssertionError((key, source, expected.hex(), actual))
     print(f'{len(rules)} rule readings, {len(keys-rules-hiss-project)} CMUdict readings, '
           f'{len(hiss)} HISS readings, {len(project)} project readings, '
+          f'{sum(len(records[k]) for k in project)} project records, '
           f'{len(residual)} retained records, '
           f'{len(probes)-len(records)} negative keys, all candidate fields matched')
 

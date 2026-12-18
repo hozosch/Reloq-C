@@ -634,7 +634,7 @@ int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
     if (slot < 0 || slot >= DS_ENTRY_N || want <= 0) return 0;
     int context = DS_INCONTEXT(d);
     if (context && DS_CONTEXT(d)[SN_CHARS] != want) return 0;
-    uint8_t temporary[JP_LOAN_BYTES];
+    uint8_t temporary[JP_ENGLISH_BYTES];
     int count;
     const uint8_t *p = jp_english_records(roman, want, temporary, &count);
     int16_t written = 0;
@@ -654,8 +654,9 @@ int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
 /* The run of full-width letters starting here, as one English word.
  *
  * It lowercases as it goes and stops at a capital following a small letter,
- * which is how a name written as one run comes apart into its words. Two
- * hashes are appended, which is what the dictionary's own records end with. */
+ * which is how a name written as one run comes apart into its words. The
+ * length-delimited lookup admits letters and the analyzer apostrophe only.
+ * A 0xffff pair can never occur inside this span. */
 int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at)
 {
     uint8_t *in = DS_INPUT(d);
