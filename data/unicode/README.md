@@ -30,3 +30,18 @@ former width table is an input to the implementation or converter generator.
 The standalone test compares Unicode NFKC results and the separately
 supplied 2.4.2 reference slice. The Japanese analyzer-specific voiced-u
 compatibility case is intentionally separate from standard Unicode VU.
+
+## Character readings
+
+`kJapanese.txt` is the [Unicode 17.0.0 Unihan kJapanese
+file](https://github.com/unicode-org/unicodetools/blob/2e3bb5013860aca6f16e24e29a46bcdd46327d28/unicodetools/data/ucd/17.0.0/Unihan/kJapanese.txt).
+Git blob `a035852572ad86dbe96ccafadc1cfb57d9d74163`, SHA-256
+`18238d3e59ea3aadeb478f45cdb3ee1dd2b4b61e776a7c2e976dcdab5e897362`.
+The accompanying [Unicode License v3](LICENSE-Unicode.txt) is the
+repository license at the same revision. A copy is also in the root NOTICE.
+
+The offline Japanese generator uses the ordered readings at a character
+or character range. It converts hiragana to katakana and can derive long
+vowels, a voiced onset or a geminated boundary. No word accent is supplied
+by this file. This is separate from the JIS converter and leaves its set of
+accepted input characters unchanged.

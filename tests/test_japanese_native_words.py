@@ -7,16 +7,22 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_naist import JP, selected_rows
+from generate_japanese_naist import JP, PLANNER_POS, annotate, selected_rows
 from migrate_japanese_words import original, LONG
 
 
 def check(reference, naist, sanitize):
     groups, words = original(reference)
     sources = selected_rows(naist)
+    tagged = annotate(naist, sources)
+    classes = {}
+    for seq, (word, meta) in tagged.items():
+        category = meta[0] >> 4
+        if 0 < category < len(PLANNER_POS) and len(meta) <= 15:
+            classes[word, meta[1:]] = PLANNER_POS[category]
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
-    assert len(sources) == 116455
+    assert len(sources) == 130103
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -29,7 +35,7 @@ def check(reference, naist, sanitize):
     for text in list(probes):
         if len(text) < 20:
             probes.setdefault(text + b'\xff\xff', '')
-    matches = retained = total = 0
+    matches = retained = total = source_pos = 0
     used = set()
     for text, surface in probes.items():
         payload.append(len(text)//2)
@@ -41,6 +47,9 @@ def check(reference, naist, sanitize):
                 used.add(key)
                 source = 1 if (surface, value) in pairs else 2
                 retained += source == 2
+                if classes.get(key) == attributes[2]:
+                    source_pos += 1
+                    source += 2
             length = len(value)-1
             if length > 15:
                 assert LONG[surface] == length
@@ -50,8 +59,10 @@ def check(reference, naist, sanitize):
             total += 1
             matches += bool(source)
         expected.append(0)
-    assert len(words) == 128587 and total == 136733 and matches == 119853
-    assert used == readings and retained == 39186
+    assert source_pos == 55456
+    print(f'{source_pos} noun classes from NAIST')
+    assert len(words) == 128587 and total == 136733 and matches == 133607
+    assert used == readings and retained == 51273
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())
@@ -68,7 +79,7 @@ def check(reference, naist, sanitize):
         first = next((i for i, (a, b) in enumerate(zip(result.stdout, expected)) if a != b),
                      min(len(result.stdout), len(expected)))
         raise AssertionError(f'Native dictionary mismatch at output byte {first}')
-    print(f'{len(words)} surfaces, {total} ordered readings, {matches} NAIST matches, '
+    print(f'{len(words)} surfaces, {total} ordered readings, {matches} source matches, '
           f'{retained} retained accents, {len(probes)-len(words)} empty or missing keys verified')
 
 

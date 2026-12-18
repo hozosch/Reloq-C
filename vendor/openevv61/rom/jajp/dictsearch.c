@@ -112,25 +112,28 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     return NULL;
 }
 
-/* Each node owns a list of readings. An inline reading uses a nonzero
- * low nibble for its length. A zero low nibble and nonzero high nibble
- * select a NAIST table by mora count. Index bytes use base 255 because
- * byte 255 is the node separator. An optional prefix before the index
- * keeps a compatibility accent separate from the NAIST pronunciation.
- * Header zero extends inline lengths
- * to sixteen or more. All three forms retain the planner attributes. */
+/* Each node contains a bounded list of candidates.
+ *   0x00   extended inline record, with a second length/accent byte
+ *   0xN0   external table for N morae, with three planner attributes
+ *   0xFN   external table for N = 1..14, with two attributes and
+ *          a noun class supplied by the source record
+ *   other  inline accent and mora count
+ * A base-255 reference cannot contain the node separator. An optional
+ * prefix keeps a compatibility accent out of the generated table. */
 struct jp_candidate {
-    const uint8_t *attributes, *morae;
+    const uint8_t *morae;
     unsigned length, accent;
+    uint8_t attributes[3];
 };
 
 static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
                                        struct jp_candidate *out)
 {
-    if (end - p < 4) return NULL;
+    if (end - p < 4 || *p == 255) return NULL;
     unsigned header = *p++;
     unsigned n = header & 15;
-    if (n || !header) {
+    int source_pos = header > 0xf0;
+    if (!header || (n && !source_pos)) {
         if (!header) {
             header = *p++;
             n = 16 + (header >> 4);
@@ -139,30 +142,40 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
             out->accent = header >> 4;
         }
         if (n > TA_LONGWORD_SIZE || (size_t)(end - p) < 3 + n) return NULL;
-        out->attributes = p;
+        memcpy(out->attributes, p, 3);
         out->length = n;
         out->morae = p + 3;
         return p + 3 + n;
     }
-    n = header >> 4;
-    if (end - p < (n == 1 ? 4 : 5)) return NULL;
-    out->attributes = p;
-    p += 3;
+    if (!source_pos) n = header >> 4;
+    unsigned attributes = source_pos ? 2 : 3;
+    const unsigned digits = 2;
+    if ((size_t)(end - p) < attributes + digits) return NULL;
+    out->attributes[0] = *p++;
+    out->attributes[1] = *p++;
+    if (!source_pos) out->attributes[2] = *p++;
     unsigned index = *p++;
-    unsigned override = index >= JP_COMPAT_ACCENT;
-    unsigned accent = index - JP_COMPAT_ACCENT;
-    if (override) {
-        if (accent > 15 || end - p < (n == 1 ? 1 : 2)) return NULL;
+    unsigned accent = 255;
+    if (index >= JP_COMPAT_ACCENT) {
+        accent = index - JP_COMPAT_ACCENT;
+        if (accent > 15 || (size_t)(end - p) < digits) return NULL;
         index = *p++;
         if (index >= JP_COMPAT_ACCENT) return NULL;
     }
-    if (n > 1) index = index * 255 + *p++;
+    if (*p == 255) return NULL;
+    index = index * 255 + *p++;
     const struct jp_word_bank *table = &jp_naist[n];
     unsigned offset = index * (n + 1);
     if (offset + n + 1 > table->size) return NULL;
+    unsigned meta = table->data[offset];
+    if (source_pos) {
+        unsigned category = meta >> 4;
+        if (!category || category > sizeof jp_noun_pos) return NULL;
+        out->attributes[2] = jp_noun_pos[category-1];
+    }
+    if (accent == 255 && meta == 255) return NULL;
+    out->accent = accent == 255 ? meta & 15 : accent;
     out->length = n;
-    out->accent = override ? accent : table->data[offset];
-    if (out->accent > 15) return NULL; /* Missing compound accent. */
     out->morae = table->data + offset + 1;
     return p;
 }
