@@ -310,6 +310,11 @@ def hiss_readings(source=None):
     return readings
 
 
+WEIGHTS = ('close-stress', 'close-final', 'lengthen-stress', 'lengthen-final')
+ACCENTS = ('native-accent', 'adapted-accent', 'stem-accent', 'head-accent',
+           'flat-accent', 'penult-accent')
+
+
 def selection(path):
     """Normalize marked spellings, keeping the component boundary as the last option."""
     entries = {}
@@ -336,10 +341,16 @@ def selection(path):
                 if len(parts) == 1:
                     allowed.extend(['diphthong', 'reduced', 'glides', 'orthographic'])
                 allowed.append('left' if len(parts) == 2 else 'secondary')
-                if 'left' not in options and 'secondary' not in options:
-                    allowed.append('native-accent')
-            if not {'native-accent', 'left', 'secondary'}.intersection(options):
-                allowed.append('adapted-accent' if 'stem-accent' not in options else 'stem-accent')
+            # Keep source stress until after a possible extra mora.
+            # At most one weight and one accent policy may apply.
+            weights = [w for w in WEIGHTS if w in options]
+            accents = [a for a in ACCENTS if a in options]
+            if len(weights) > 1 or len(accents) > 1:
+                raise ValueError(f'Conflicting loan policies: {line}')
+            if len(parts) == 1:
+                allowed.extend(weights)
+            if not {'left', 'secondary'}.intersection(options):
+                allowed.extend(accents)
             if len(parts) == 1:
                 allowed.append('prefix')
         if key in entries or options != [flag for flag in allowed if flag in options]:
@@ -392,8 +403,10 @@ def render_loans(cmudict, entries):
     readings = []
     kana = []
     for key, options in entries.items():
+        prosody = ' | '.join('JP_' + flag.upper().replace('-', '_') for flag in options
+                             if flag in WEIGHTS or flag in ACCENTS) or '0'
         if 'hiss' in options:
-            lines.append(f'    {{"{key}", JP_LOAN_HISS - {len(kana)}, 0}},')
+            lines.append(f'    {{"{key}", JP_LOAN_HISS - {len(kana)}, 0, 0}},')
             escaped = hiss[key].encode('unicode_escape').decode('ascii')
             kana.append(f'    u"{escaped}", /* {key} */')
             continue
@@ -404,22 +417,13 @@ def render_loans(cmudict, entries):
                 marker = 'JP_LOAN_LITERAL'
             else:
                 marker = 'JP_LOAN_FROM_LETTERS'
-            for policy in ('adapted', 'stem'):
-                if policy + '-accent' in options:
-                    kind = 'LITERAL' if 'literal' in options else 'LETTERS'
-                    marker = f'JP_LOAN_{policy.upper()}_{kind}'
-            lines.append(f'    {{"{key}", {marker}, {split}}},')
+            lines.append(f'    {{"{key}", {marker}, {split}, {prosody}}},')
             continue
         sounds, stress = cmu_reading(lexicon, parts, options)
         if len(sounds) > 15 or not 0 <= stress < len(sounds)-1:
             raise ValueError(f'Unsupported loan dimensions for {key}')
-        accent = 'JP_LOAN_NATIVE_ACCENT' if 'native-accent' in options else stress
-        if 'adapted-accent' in options:
-            accent = 'JP_LOAN_ADAPTED_ACCENT'
-        if 'stem-accent' in options:
-            accent = 'JP_LOAN_STEM_ACCENT'
-        lines.append(f'    {{"{key}", {len(readings)}, 0}},')
-        readings.append(f'    {{"{sounds}", {accent}}},')
+        lines.append(f'    {{"{key}", {len(readings)}, 0, {prosody}}},')
+        readings.append(f'    {{"{sounds}", {stress}}},')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])
     lines.extend(['};', 'static const uint16_t jp_hiss[][16] = {', *kana])

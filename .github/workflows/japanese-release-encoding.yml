@@ -7,6 +7,8 @@ on:
       - 'vendor/openevv61/rom/jajp/**'
       - 'tests/**japanese**'
       - 'tools/generate_japanese_ow.py'
+      - 'tools/japanese_loan*'
+      - 'tools/audit_japanese_english_lookup.py'
       - 'tools/audit_issue81_payloads.py'
   workflow_dispatch:
 permissions:
@@ -89,6 +91,8 @@ jobs:
           python3 -B tools/generate_japanese_ow.py build/cmudict.dict --check
       - name: Compare Japanese word formation, stress and automatic spelling
         run: python3 -B tests/test_japanese_romaji.py --reference release-source --cmudict build/cmudict.dict --library build/candidate/libreloq_eci.so
+      - name: Verify the independent spelling policies and CMUdict conversion
+        run: python3 -B tools/audit_japanese_english_lookup.py --reference-source release-source --cmudict build/cmudict.dict
       - name: Strict phoneme, PCM and index comparison
         run: |
           python3 -B tests/test_japanese_width_integration.py --release build/release/libreloq_eci.so --candidate build/candidate/libreloq_eci.so --report build/width-report.json

@@ -4,14 +4,23 @@
 
 int main(int argc, char **argv)
 {
-    int literal = 0, adapted = 0, stem = 0;
+    int literal = 0, weight = 0, accent_policy = 0;
     for (int i = 1; i < argc; ++i) {
-        if (!strcmp(argv[i], "--literal")) literal = 1;
-        else if (!strcmp(argv[i], "--adapted")) adapted = 1;
-        else if (!strcmp(argv[i], "--stem")) stem = 1;
+        const char *arg = argv[i];
+        if (!strcmp(arg, "--literal")) literal = 1;
+        else if (!weight && !strcmp(arg, "--close-stress")) weight = JP_CLOSE_STRESS;
+        else if (!weight && !strcmp(arg, "--close-final")) weight = JP_CLOSE_FINAL;
+        else if (!weight && !strcmp(arg, "--lengthen-stress")) weight = JP_LENGTHEN_STRESS;
+        else if (!weight && !strcmp(arg, "--lengthen-final")) weight = JP_LENGTHEN_FINAL;
+        else if (accent_policy) return 2;
+        else if (!strcmp(arg, "--native")) accent_policy = JP_NATIVE_ACCENT;
+        else if (!strcmp(arg, "--adapted")) accent_policy = JP_ADAPTED_ACCENT;
+        else if (!strcmp(arg, "--stem")) accent_policy = JP_STEM_ACCENT;
+        else if (!strcmp(arg, "--head")) accent_policy = JP_HEAD_ACCENT;
+        else if (!strcmp(arg, "--flat")) accent_policy = JP_FLAT_ACCENT;
+        else if (!strcmp(arg, "--penult")) accent_policy = JP_PENULT_ACCENT;
         else return 2;
     }
-    if (stem && adapted) return 2;
     char word[32];
     while (scanf("%31s", word) == 1) {
         uint8_t morae[26];
@@ -23,13 +32,12 @@ int main(int argc, char **argv)
             split = (int)(plus - word);
             memmove(plus, plus+1, strlen(plus));
         }
-        if (!jp_loan_spelling(word, (int)strlen(word), split, literal, morae, &n, &accent)) {
+        int len = (int)strlen(word);
+        if (!jp_loan_spelling(word, len, split, literal, morae, &n, &accent) ||
+            !jp_loan_prosody(word, len, weight | accent_policy, morae, &n, &accent)) {
             puts("1");
             continue;
         }
-        if (stem) accent = (int16_t)jp_stem_accent(morae, n);
-        if (adapted)
-            accent = (int16_t)jp_adapted_accent(word, (int)strlen(word), morae, n);
         if (n < 1 || n > 9 || accent < 0 || accent > n) return 1;
         printf("0 %d %d ", n, accent);
         for (int i = 0; i < n; ++i) printf("%02x", morae[i]);

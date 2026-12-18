@@ -16,7 +16,7 @@ import tempfile
 import unicodedata
 
 from audit_issue81_payloads import arrays
-from japanese_loan_trial import KEYS, candidates, loan_parts, pronunciations, selection
+from japanese_loan_trial import ACCENTS, WEIGHTS, KEYS, candidates, loan_parts, pronunciations, selection
 from measure_japanese_english import GROUPS, JP, probe
 
 
@@ -88,22 +88,26 @@ def score_rules(folder, keys, records):
     data = ('\n'.join(keys) + '\n').encode('ascii')
     entries = selection(KEYS)
     total = set()
-    for literal, accent in product((False, True), ('', 'adapted', 'stem')):
+    # Report the original six baseline variants, then verify every
+    # additional policy used by the active spelling index as its own group.
+    groups = defaultdict(set)
+    for k, flags in entries.items():
+        if 'rules' in flags:
+            groups[tuple(f for f in flags if f in ('literal', *WEIGHTS, *ACCENTS))].add(k)
+    baselines = [literal + accent for literal, accent in product(
+        ((), ('literal',)), ((), ('adapted-accent',), ('stem-accent',)))]
+    for policy in baselines + sorted(groups.keys() - set(baselines)):
+        literal = 'literal' in policy
         command = [exe]
-        if literal:
-            command.append('--literal')
-        if accent:
-            command.append('--' + accent)
+        command.extend('--' + flag.removesuffix('-accent') for flag in policy)
         results = subprocess.run(command, input=data, stdout=subprocess.PIPE,
                                  check=True).stdout.splitlines()
         label = 'Literal' if literal else 'English vowel shifts'
-        score(f'{label}, {accent or "default"}', keys, results, records)
+        options = ' '.join(f for f in policy if f != 'literal') or 'default'
+        score(f'{label}, {options}', keys, results, records)
         exact = {k for k, row in zip(keys, results)
                  if classify(row, records[k]) == 'morae and accent match'}
-        active = {k for k, flags in entries.items()
-                  if 'rules' in flags and ('literal' in flags) == literal
-                  and ('adapted-accent' in flags) == (accent == 'adapted')
-                  and ('stem-accent' in flags) == (accent == 'stem')}
+        active = groups[policy]
         compounds = sorted(k for k in active if len(loan_parts(k, entries[k])) == 2)
         if not active.difference(compounds) <= exact:
             raise ValueError('Selected spelling no longer matches release')
@@ -116,7 +120,7 @@ def score_rules(folder, keys, records):
             raise ValueError('Compound spelling no longer matches release')
         print(f'{len(active)} active rule spellings including {len(compounds)} compounds')
         total.update(exact)
-    print(f'{len(total)} unsegmented spellings match with at least one accent pattern')
+    print(f'{len(total)} unsegmented spellings match with at least one tested policy')
 
 
 def main():

@@ -100,6 +100,71 @@ static inline int jp_stem_accent(const uint8_t *morae, int n)
     return jp_loan_accent(morae, n >= 5 ? n - 1 : n);
 }
 
+/* A loan can acquire a second mora on the stressed syllable or at
+ * the end of the word. Apply weight before selecting the Japanese
+ * pitch accent. The two choices share one byte in the loan index. */
+enum {
+    JP_CLOSE_STRESS = 1, JP_CLOSE_FINAL, JP_LENGTHEN_STRESS, JP_LENGTHEN_FINAL,
+    JP_WEIGHT_MASK = 15,
+    JP_NATIVE_ACCENT = 16, JP_ADAPTED_ACCENT = 32, JP_STEM_ACCENT = 48,
+    JP_HEAD_ACCENT = 64, JP_FLAT_ACCENT = 80, JP_PENULT_ACCENT = 96
+};
+
+static inline int jp_loan_dependent(uint8_t mora)
+{
+    return mora / 8 == JP_LONG || mora == 0xfd || mora == 0xfe;
+}
+
+static inline int jp_loan_can_double(uint8_t mora)
+{
+    switch (mora / 8) {
+    case JP_K: case JP_KY: case JP_S: case JP_SH: case JP_T: case JP_CH:
+    case JP_TS: case JP_P: case JP_PY: case JP_F: case JP_G: case JP_GY:
+    case JP_J: case JP_D: case JP_B: case JP_BY:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static inline int jp_loan_prosody(const char *word, int len, unsigned policy,
+                                  uint8_t *m, int16_t *length, int16_t *accent)
+{
+    int n = *length, a = *accent;
+    unsigned weight = policy & JP_WEIGHT_MASK;
+    if (n < 1 || n > 9 || a < 0 || a > n) return 0;
+    if (weight) {
+        if (n == 9 || weight > JP_LENGTHEN_FINAL) return 0;
+        int close = weight == JP_CLOSE_STRESS || weight == JP_CLOSE_FINAL;
+        /* Accent is one-based. Its value is also the insertion offset
+         * immediately after that mora. Never split an existing heavy pair. */
+        int pos = weight == JP_CLOSE_FINAL ? n-1 : weight == JP_LENGTHEN_FINAL ? n : a;
+        if (pos < 1 || jp_loan_dependent(m[pos-1]) ||
+            (pos < n && jp_loan_dependent(m[pos]))) return 0;
+        if (close && (pos == n || !jp_loan_can_double(m[pos]))) return 0;
+        memmove(m+pos+1, m+pos, (size_t)(n-pos));
+        m[pos] = close ? 0xfd : jp_length(m[pos-1] % 8);
+        if (a > pos) ++a;
+        ++n;
+    }
+    switch (policy & ~JP_WEIGHT_MASK) {
+    case 0: break;
+    case JP_NATIVE_ACCENT: a = jp_loan_accent(m, n); break;
+    case JP_ADAPTED_ACCENT: a = jp_adapted_accent(word, len, m, n); break;
+    case JP_STEM_ACCENT: a = jp_stem_accent(m, n); break;
+    case JP_HEAD_ACCENT: a = 1; break;
+    case JP_FLAT_ACCENT: a = 0; break;
+    case JP_PENULT_ACCENT:
+        a = n > 1 ? n-1 : 1;
+        while (a > 1 && jp_loan_dependent(m[a-1])) --a;
+        break;
+    default: return 0;
+    }
+    *length = (int16_t)n;
+    *accent = (int16_t)a;
+    return 1;
+}
+
 /* Treat weak prefixes separately from unstressed suffixes. The suffix
  * occupies morae but the stem can still carry the original accent. */
 static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m,

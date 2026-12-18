@@ -1,9 +1,38 @@
 /* Report the source and complete ordered matches for each test key. */
+#include <assert.h>
 #include <stdio.h>
 #include "reloq_japanese_lookup.h"
 
+/* Test the nine-mora limit and the order of the two operations
+ * independently of any selected word or release record. */
+static void check_prosody(void)
+{
+    uint8_t m[10] = {0};
+    int16_t n = 8, a = 8;
+    m[9] = 0xff;
+    assert(jp_loan_prosody("ka", 2, JP_CLOSE_FINAL, m, &n, &a));
+    assert(n == 9 && a == 9 && m[7] == 0xfd && m[8] == 0 && m[9] == 0xff);
+    assert(!jp_loan_prosody("ka", 2, JP_LENGTHEN_FINAL, m, &n, &a));
+    assert(m[9] == 0xff);
+    n = 2;
+    a = 1;
+    m[0] = jp_mora(JP_K, JP_O);
+    m[1] = jp_mora(JP_R, JP_U);
+    assert(!jp_loan_prosody("koru", 4, JP_CLOSE_STRESS, m, &n, &a));
+    assert(jp_loan_prosody("koru", 4, JP_LENGTHEN_STRESS | JP_PENULT_ACCENT, m, &n, &a));
+    assert(n == 3 && a == 1 && m[1] == jp_length(JP_O) && m[2] == jp_mora(JP_R, JP_U));
+    assert(!jp_loan_prosody("koru", 4, JP_LENGTHEN_STRESS, m, &n, &a));
+    m[2] = 0xfe;
+    assert(!jp_loan_prosody("kon", 3, JP_LENGTHEN_FINAL, m, &n, &a));
+    n = 1;
+    assert(!jp_loan_prosody("ko", 2, JP_CLOSE_STRESS, m, &n, &a));
+    assert(jp_loan_prosody("ko", 2, JP_LENGTHEN_FINAL | JP_FLAT_ACCENT, m, &n, &a));
+    assert(n == 2 && a == 0 && m[1] == jp_length(JP_O));
+}
+
 int main(void)
 {
+    check_prosody();
     uint8_t key[36], buffer[JP_LOAN_BYTES];
     int chars;
     while ((chars = getchar()) != EOF) {
@@ -19,15 +48,10 @@ int main(void)
         if (p == buffer) {
             const struct jp_loan *loan = jp_find_loan(key, chars);
             if (!loan) return 3;
-            if (loan->reading <= JP_LOAN_HISS) putchar('H');
-            else if (loan->reading == JP_LOAN_ADAPTED_LETTERS) putchar('A');
-            else if (loan->reading == JP_LOAN_ADAPTED_LITERAL) putchar('B');
-            else if (loan->reading == JP_LOAN_STEM_LITERAL) putchar('S');
-            else if (loan->reading == JP_LOAN_LITERAL) putchar('V');
-            else if (loan->reading == JP_LOAN_STEM_LETTERS) putchar('T');
-            else if (loan->reading == JP_LOAN_FROM_LETTERS) putchar('R');
-            else if (jp_cmu_readings[loan->reading].stress == JP_LOAN_STEM_ACCENT) putchar('E');
-            else putchar(jp_cmu_readings[loan->reading].stress == JP_LOAN_ADAPTED_ACCENT ? 'D' : 'C');
+            putchar(loan->reading <= JP_LOAN_HISS ? 'H' :
+                    loan->reading == JP_LOAN_LITERAL ? 'V' :
+                    loan->reading == JP_LOAN_FROM_LETTERS ? 'R' : 'C');
+            printf("%02x", (unsigned)loan->prosody);
         } else putchar(p ? 'L' : '-');
         for (int i = 0; i < n; ++i, p += p[UH_LEN]) {
             if (!p[UH_LEN]) return 2;

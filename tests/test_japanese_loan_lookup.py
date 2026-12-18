@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from audit_issue81_payloads import arrays, english_records, matched_english_records
-from japanese_loan_trial import JP, check_loans, loan_parts, selection
+from japanese_loan_trial import ACCENTS, WEIGHTS, JP, check_loans, loan_parts, selection
 
 
 def fullwidth(key):
@@ -28,25 +28,31 @@ def corpus(reference, cmudict):
     hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
     compounds = {fullwidth(k.encode('ascii')) for k, flags in entries.items()
                  if len(loan_parts(k, flags)) == 2}
-    assert len(compounds & rules) == 86 and len(compounds - rules) == 62
+    assert len(compounds & rules) == 86 and len(compounds - rules) == 59
     assert all(fullwidth(k) in compounds & rules for k in (b'checkout', b'weekend', b'skateboard'))
     assert all(fullwidth(k) in compounds - rules for k in (b'network', b'policeman'))
     assert fullwidth(b'bonnet') not in compounds
     assert len(hiss) == 20 and not hiss & (rules | adapted)
     assert all(fullwidth(k) in hiss for k in (b'macintosh', b'quiz', b'readme', b'penguin'))
-    assert len(rules) == 913 and len(keys - rules - hiss) == 1188 and keys <= records.keys()
-    assert len(adapted & rules) == 179 and len(adapted - rules) == 50
+    assert len(rules) == 1118 and len(keys - rules - hiss) == 1185 and keys <= records.keys()
+    assert len(adapted & rules) == 179 and len(adapted - rules) == 49
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
-    for key, policy in (('baby', 'diphthong'), ('story', 'diphthong'),
+    for key, policy in (('baby', 'diphthong'), ('story', 'lengthen-stress'),
                         ('cousin', 'reduced'), ('heaven', 'reduced'),
                         ('correctly', 'orthographic'), ('present', 'orthographic'),
                         ('camera', 'literal'), ('fuji', 'literal'), ('radio', 'literal'),
                         ('suzuki', 'literal'), ('orchestra', 'stem-accent'),
                         ('tomorrow', 'stem-accent'), ('friday', 'variant'), ('wednesday', 'variant'),
+                        ('message', 'close-stress'), ('english', 'close-final'),
+                        ('coffee', 'penult-accent'), ('sofa', 'lengthen-final'),
+                        ('nintendo', 'flat-accent'), ('character', 'head-accent'),
                         ('frequent', 'glides'), ('undo', 'glides')):
         assert policy in entries[key]
-    for flag, size in (('literal', 92), ('stem-accent', 65), ('variant', 37)):
+    for flag, size in (('literal', 124), ('stem-accent', 74), ('variant', 38),
+                       ('close-stress', 70), ('close-final', 20), ('lengthen-stress', 120),
+                       ('lengthen-final', 27), ('head-accent', 45), ('flat-accent', 7),
+                       ('penult-accent', 50)):
         assert sum(flag in opts for opts in entries.values()) == size
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
     assert all(fullwidth(k) in rules for k in required)
@@ -66,7 +72,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, probes, flags_by_key = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 1133 and blob == b''.join(residual)
+    assert len(residual) == 931 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -95,7 +101,10 @@ def check(reference, cmudict, library=None, binary=None):
                      'check+out rules secondary', 'checkout left', 'check+out prefix',
                      'check+out glides', 'baby rules diphthong', 'camera orthographic orthographic',
                      'radio literal', 'radio rules variant', 'police+man variant',
-                     'radio rules stem-accent adapted-accent', 'book native-accent stem-accent'):
+                     'radio rules stem-accent adapted-accent', 'book native-accent stem-accent',
+                     'message close-final close-stress', 'check+out rules lengthen-final',
+                     'word rules head-accent penult-accent', 'word hiss lengthen-stress',
+                     'word lengthen-stress lengthen-stress', 'word secondary flat-accent'):
             invalid.write_text(line, encoding='ascii')
             try:
                 selection(invalid)
@@ -119,16 +128,16 @@ def check(reference, cmudict, library=None, binary=None):
             raise AssertionError((key, expected_prefix, extra))
         source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'
         flags = flags_by_key.get(key, ())
-        if 'literal' in flags:
-            source = b'S' if 'stem-accent' in flags else b'B' if key in adapted else b'V'
-        elif 'stem-accent' in flags:
-            source = b'T' if key in rules else b'E'
-        elif key in hiss:
-            source = b'H'
-        elif key in adapted:
-            source = b'A' if key in rules else b'D'
+        if key in keys:
+            if 'literal' in flags:
+                source = b'V'
+            elif key in hiss:
+                source = b'H'
+            weight = next((i for i, flag in enumerate(WEIGHTS, 1) if flag in flags), 0)
+            accent = next((i for i, flag in enumerate(ACCENTS, 1) if flag in flags), 0)
+            source += f'{accent:x}{weight:x}'.encode()
         expected = b''.join(records.get(key, ()))
-        if actual[:1] != source or bytes.fromhex(actual[1:].decode('ascii')) != expected:
+        if not actual.startswith(source) or bytes.fromhex(actual[len(source):].decode('ascii')) != expected:
             raise AssertionError((key, source, expected.hex(), actual))
     print(f'{len(rules)} rule readings, {len(keys-rules-hiss)} CMUdict readings, '
           f'{len(hiss)} HISS readings, '

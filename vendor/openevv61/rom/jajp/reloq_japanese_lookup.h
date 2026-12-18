@@ -7,14 +7,12 @@
 #include "dictsearch.h"
 #include "reloq_japanese_loan_rules.h"
 
-enum { JP_LOAN_NATIVE_ACCENT = -1, JP_LOAN_ADAPTED_ACCENT = -2, JP_LOAN_STEM_ACCENT = -3 };
-enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_ADAPTED_LETTERS = -2, JP_LOAN_STEM_LETTERS = -3,
-       JP_LOAN_LITERAL = -4, JP_LOAN_ADAPTED_LITERAL = -5, JP_LOAN_STEM_LITERAL = -6,
-       JP_LOAN_HISS = -7 };
+enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_LITERAL = -2, JP_LOAN_HISS = -3 };
 struct jp_loan {
     char word[14];
     int16_t reading;
     uint8_t split;
+    uint8_t prosody;
 };
 struct jp_loan_reading {
     char sounds[16];
@@ -57,8 +55,6 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
 {
     uint8_t *reading = record + UH_TEXT + 2*chars;
     int16_t n, accent;
-    int adapted = loan->reading == JP_LOAN_ADAPTED_LETTERS || loan->reading == JP_LOAN_ADAPTED_LITERAL;
-    int stem = loan->reading == JP_LOAN_STEM_LETTERS || loan->reading == JP_LOAN_STEM_LITERAL;
     if (loan->reading <= JP_LOAN_HISS) {
         unsigned index = (unsigned)(JP_LOAN_HISS - loan->reading);
         if (index >= sizeof jp_hiss / sizeof *jp_hiss) return 0;
@@ -72,13 +68,9 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
         if (jp_roman_reading((const uint8_t *)source->sounds, source->stress,
                              reading, &n, &accent) || n < 1 || n > 9) return 0;
-        stem = source->stress == JP_LOAN_STEM_ACCENT;
-        adapted = source->stress == JP_LOAN_ADAPTED_ACCENT;
-        if (source->stress == JP_LOAN_NATIVE_ACCENT)
-            accent = (int16_t)jp_loan_accent(reading, n);
     }
-    if (stem) accent = (int16_t)jp_stem_accent(reading, n);
-    if (adapted) accent = (int16_t)jp_adapted_accent(loan->word, chars, reading, n);
+    if (loan->prosody && !jp_loan_prosody(loan->word, chars, loan->prosody, reading, &n, &accent))
+        return 0;
     record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
     record[UH_CHARS] = (uint8_t)chars;
     record[UH_KANALEN] = (uint8_t)n;
