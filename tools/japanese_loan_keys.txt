@@ -1933,7 +1933,7 @@ neighbourhood written clusters close-final stem-accent
 neighbouring written
 nepal kana ネパール native-accent
 nephew
-netherlands kana オランダ flat-accent
+netherlands kana ネザーランズ native-accent
 net+scape rules
 netware kana ネットウェアー native-accent
 net+work
@@ -2848,7 +2848,7 @@ sweetheart clusters secondary heavy-accent
 swimmer kana スイマー penult-accent
 swimming kana スイミング native-accent
 swiss rules joined native-accent
-switzerland kana スイス native-accent
+switzerland kana スイッツァーランド native-accent
 sword rules joined heavy-accent
 sworn rules joined heavy-accent
 sybase native-accent
