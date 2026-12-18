@@ -42,7 +42,7 @@ def main():
     rate_id, pauses_id, mellow_id = 103, 104, 123
     clock_id = 154
     segmentation_id, camel_id = 156, 157
-    reduced_pitch_id = 158
+    reduced_pitch_id, ssml_id = 158, 159
     overrides_id, own_rate_id, own_rate_value_id, own_pitch_id, own_volume_id, own_volume_value_id = range(126, 132)
     (rate_eci_id, rate_wpm_id, rate_wpm_value_id, pitch_eci_id,
      pitch_hz_id, pitch_value_id, pitch_hz_value_id) = range(132, 139)
@@ -202,7 +202,23 @@ def main():
         assert user32.SendMessageW(decline, tbm_getpos, 0, 0) == 4
         user32.SendMessageW(decline, tbm_setpos, 1, saved_reduced_pitch)
         user32.SendMessageW(window, wm_hscroll, 0, decline)
-        assert user32.GetNextDlgTabItem(window, tags, False) == segmentation
+        ssml = user32.GetDlgItem(window, ssml_id)
+        assert ssml and text(window, ssml_id)
+        assert user32.GetNextDlgTabItem(window, tags, False) == ssml
+        assert user32.GetNextDlgTabItem(window, ssml, False) == segmentation
+        assert user32.GetNextDlgTabItem(window, ssml, True) == tags
+        tags_rect, ssml_rect = wintypes.RECT(), wintypes.RECT()
+        assert user32.GetWindowRect(tags, ctypes.byref(tags_rect))
+        assert user32.GetWindowRect(ssml, ctypes.byref(ssml_rect))
+        assert tags_rect.bottom <= ssml_rect.top
+        previous = checked(window, ssml_id)
+        process_eci = checked(window, 110)
+        try:
+            set_checked(window, ssml_id, not previous)
+            assert checked(window, ssml_id) != previous
+            assert checked(window, 110) == process_eci
+        finally:
+            set_checked(window, ssml_id, previous)
         assert user32.GetNextDlgTabItem(window, segmentation, False) == prediction
         assert user32.GetNextDlgTabItem(window, prediction, False) == camel
         prediction_rect, camel_rect = wintypes.RECT(), wintypes.RECT()

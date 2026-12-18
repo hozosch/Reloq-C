@@ -61,7 +61,7 @@ does not run commands, speak aliases, follow links or load external data.
 
 - In NVDA and Linda, open the ReLoq C voice settings.
 - On Android, open Voice settings.
-- In the SAPI5 voice settings, use the checkbox beside the abbreviation dictionary.
+- In the SAPI5 voice settings, use the checkbox after Process ECI tags.
 - On iOS and macOS, use Output and reading, then Reading.
 - In Speech Dispatcher, set `IgnoreSSML 1` in the active `reloq.conf` and restart the service.
 
