@@ -43,6 +43,20 @@ static inline int jp_prefix_cluster(struct jp_sounds *s, const char *p)
  * that consonant in the input, so it can join the following nucleus. */
 static inline int jp_initial(struct jp_sounds *s, const char *p)
 {
+    const struct jp_component *modifier = jp_component_find(jp_modifiers, JP_COUNT(jp_modifiers), p, 0);
+    if (modifier) {
+        /* Do not detach inter- or our- from the start of a vowel group. */
+        int guarded = jp_begins(p, "inter") || jp_begins(p, "our");
+        if (!guarded || jp_checked(p[modifier->used])) {
+            int stress = 1;
+            if (jp_begins(p, "any")) stress = 3;
+            else if (jp_begins(p, "after") || jp_begins(p, "aqua") ||
+                     jp_begins(p, "hum") || jp_begins(p, "iden")) stress = 2;
+            return jp_part(s, modifier->used, modifier->sounds, stress);
+        }
+    }
+    /* Treat initial y as a short vowel after the sibilant. */
+    if (*p == 's' && p[1] == 'y') return jp_part(s, 2, "si", 2);
     int cluster = jp_prefix_cluster(s, p);
     if (cluster) return cluster;
     char a = p[0], b = p[1], c = p[2];
@@ -113,9 +127,38 @@ static inline int jp_palatal_ending(struct jp_sounds *s, const char *p)
     return 0;
 }
 
-/* Only a subset of compound heads supports regular inflection. Keep
- * the inherited singular in the audit. Append the allomorph selected
- * by its final consonant, with no second stress on the plural. */
+/* A final head takes precedence over a free stem. For example, the
+ * head of a compound in -land can take stress from its modifier. */
+static inline int jp_compound_stem(struct jp_sounds *s, const char *p, int n)
+{
+    if (n < 3) return 0;
+    if (n <= 6) {
+        const struct jp_component *head = jp_component_find(jp_heads, JP_COUNT(jp_heads), p, n);
+        if (head) return jp_part(s, n, head->sounds, 7);
+    }
+    /* Read the Greek combining form literally, preserving hiatus. */
+    if (jp_begins(p, "aero")) {
+        char literal[] = {p[0], p[1], p[2], p[3], 0};
+        return jp_part(s, 4, literal, 5);
+    }
+    const struct jp_component *root = jp_component_find(jp_roots, JP_COUNT(jp_roots), p, 0);
+    if (!root) return 0;
+    /* Check the letter following the component before shortening a
+     * vowel or forming a long one in a closed syllable. */
+    if ((jp_begins(p, "how") || jp_begins(p, "accu") ||
+         jp_begins(p, "brea") || jp_begins(p, "bui")) &&
+        !jp_checked(p[root->used])) return 0;
+    int stress = 2;
+    if (jp_begins(p, "two")) stress = 0;
+    else if (jp_begins(p, "down") || jp_begins(p, "ysis")) stress = 1;
+    else if (jp_begins(p, "door") || jp_begins(p, "heart") || jp_begins(p, "cei")) stress = 3;
+    else if (jp_begins(p, "accu") || jp_begins(p, "creat") || jp_begins(p, "ouble")) stress = 5;
+    else if (jp_begins(p, "stion")) stress = -8;
+    return jp_part(s, root->used, root->sounds, stress);
+}
+
+/* Append the allomorph selected by the final consonant. The plural
+ * and the nominal ending never introduce a second stress. */
 static inline int jp_inflect_head(struct jp_sounds *s, const char *p, int n)
 {
     if (n < 4 || n > 6 || !jp_among(p[n-1], "sy")) return 0;
@@ -124,22 +167,16 @@ static inline int jp_inflect_head(struct jp_sounds *s, const char *p, int n)
     int ph = final == 'h' && p[n-3] == 'p';
     int sibilant = final == 'e' && p[n-3] == 's';
     if (!ph && (nominal || (!sibilant && !jp_among(final, "dlmry")))) return 0;
-    int count = sizeof jp_context_exceptions / sizeof *jp_context_exceptions;
-    int start = jp_context_start(jp_context_exceptions, count, *p);
-    for (int i = start; i < count && jp_context_exceptions[i].key[0] == *p; ++i) {
-        const struct jp_context *item = jp_context_exceptions + i;
-        if (item->weight != 7 || item->previous || item->key[n-1] != '#' ||
-            memcmp(p, item->key, n-1)) continue;
-        char root[sizeof item->sounds];
-        memcpy(root, item->sounds, sizeof root);
-        size_t len = strlen(root);
-        if (len < 2) return 0;
-        if (final == 'd') root[len-2] = 0;
-        else if (nominal || sibilant) root[len-1] = 'i';
-        jp_emit(s, root, item->weight);
-        return jp_part(s, n, nominal ? "-" : ph ? "su" : "zu", 0);
-    }
-    return 0;
+    const struct jp_component *head = jp_component_find(jp_heads, JP_COUNT(jp_heads), p, n-1);
+    if (!head) return 0;
+    char root[sizeof head->sounds];
+    memcpy(root, head->sounds, sizeof root);
+    size_t len = strlen(root);
+    if (len < 2) return 0;
+    if (final == 'd') root[len-2] = 0;
+    else if (nominal || sibilant) root[len-1] = 'i';
+    jp_emit(s, root, 7);
+    return jp_part(s, n, nominal ? "-" : ph ? "su" : "zu", 0);
 }
 
 /* Split the consonant preceding -ive and -ual from the common tail.

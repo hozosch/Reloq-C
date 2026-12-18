@@ -1,5 +1,5 @@
 /* Only for measure_japanese_english.py. The temporary source tree makes
- * the exception arrays writable and keeps all normal lookup paths intact. */
+ * the component arrays writable and keeps all normal lookup paths intact. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "dictsearch.c"
@@ -25,10 +25,10 @@ static struct reading convert(const char *word)
 }
 
 static void measure(const struct sample *samples, size_t count, const char *group,
-                    struct jp_context *items, size_t size)
+                    struct jp_component *items, size_t size)
 {
     for (size_t j = 0; j < size; ++j) {
-        char *key = items[j].key;
+        char *key = items[j].word;
         if (strlen(key) < 2) exit(3);
         /* Keep the sorted initial and the width. The second byte participates
          * in suffix, direct and inflected spelling matches. */
@@ -51,8 +51,8 @@ static void measure(const struct sample *samples, size_t count, const char *grou
     }
 }
 
-#define MEASURE(group) measure(samples, count, #group, jp_##group##_exceptions, \
-    sizeof jp_##group##_exceptions / sizeof *jp_##group##_exceptions)
+#define MEASURE(group) measure(samples, count, #group, jp_##group##s, \
+    sizeof jp_##group##s / sizeof *jp_##group##s)
 
 int main(int argc, char **argv)
 {
@@ -66,9 +66,11 @@ int main(int argc, char **argv)
         strcat(samples[i].word, "##");
         samples[i].reference = convert(samples[i].word);
     }
-    MEASURE(suffix);
-    MEASURE(end);
-    MEASURE(context);
+    MEASURE(modifier);
+    MEASURE(head);
+    MEASURE(root);
+    MEASURE(ending);
+    MEASURE(final);
     free(samples);
     return ferror(stdin) || ferror(stdout);
 }

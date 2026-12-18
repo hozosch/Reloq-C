@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Measure inherited English exceptions in isolation from dictionary lookup.
+"""Measure English compound readings in isolation from dictionary lookup.
 
-Only builds temporary probes. Each experiment masks one exception group
-or all three. --rank additionally masks each record in isolation.
+Only builds temporary probes. Each experiment masks one role
+or all roles. --rank additionally masks each record in isolation.
 No generated pronunciation is saved as replacement data.
 """
 import argparse
@@ -16,7 +16,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDER = ROOT / 'vendor/openevv61'
 JP = PROVIDER / 'rom/jajp'
-GROUPS = ('suffix', 'end', 'context')
+GROUPS = ('modifier', 'head', 'root', 'ending', 'final')
 CMU_SHA256 = '81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22'
 
 
@@ -33,33 +33,31 @@ def build(folder, sources):
 
 def rank(folder, words):
     # The temporary probe includes dictsearch.c so it can mask static records.
-    name = 'legacy_english_context.inc'
+    name = 'reloq_japanese_compounds.inc'
     text = (JP / name).read_text(encoding='ascii')
-    (folder / name).write_text(text.replace('static const struct jp_context',
-                                            'static struct jp_context'), encoding='ascii')
+    (folder / name).write_text(text.replace('static const struct jp_component',
+                                            'static struct jp_component'), encoding='ascii')
     exe = build(folder, [ROOT / 'tools/japanese_english_impact.c'])
     data = b'\n'.join(words) + b'\n'
     rows = subprocess.run([exe, str(len(words))], input=data, stdout=subprocess.PIPE,
                           check=True).stdout.decode('ascii').splitlines()
     if len(rows) != len(re.findall(r'^\s*\{"', text, re.M)):
-        raise ValueError('Incomplete exception ranking')
+        raise ValueError('Incomplete compound ranking')
     print('changed stress_only group key')
     for row in sorted(rows, key=lambda x: -int(x.split()[0])):
         print(row)
 
 
 def probe(folder, words, disabled):
-    exceptions = 'legacy_english_context.inc'
+    exceptions = 'reloq_japanese_compounds.inc'
     text = (JP / exceptions).read_text(encoding='ascii')
     for group in disabled:
         # A nonalphabetic key cannot match a letter, initial guard or boundary.
         # Keep a nonempty array so the probe can use standard C.
-        key = '!~#' if group == 'suffix' else '~'
-        pattern = rf'(jp_{group}_exceptions\[\] = \{{\n).*?(\n\}};)'
-        text, changes = re.subn(pattern, rf'\g<1>    {{"{key}", "", "", 0, 0}},\g<2>',
-                                text, flags=re.S)
+        pattern = rf'(jp_{group}s\[\] = \{{\n).*?(\n\}};)'
+        text, changes = re.subn(pattern, r'\g<1>    {"~~", "", 0},\g<2>', text, flags=re.S)
         if changes != 1:
-            raise ValueError(f'Cannot isolate {group} exceptions')
+            raise ValueError(f'Cannot isolate {group} components')
     (folder / exceptions).write_text(text, encoding='ascii')
     exe = build(folder, [ROOT / 'tests/japanese_roman_probe.c', folder / 'dictsearch.c'])
     data = b'\n'.join(words) + b'\n'

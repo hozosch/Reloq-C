@@ -1,18 +1,12 @@
-/* English words in Japanese text. Productive spellings share a small
- * phonological reader. The remaining inherited exceptions are listed in
- * legacy_english_context.inc and remain subject to the provider NOTICE. */
+/* English word formation in Japanese text. See NOTICE for the source
+ * of generated compound pronunciations and the compatibility notes in
+ * docs/JAPANESE-ISSUE81-ENCODING.md. */
 #ifndef RELOQ_JAPANESE_ENGLISH_H
 #define RELOQ_JAPANESE_ENGLISH_H
 #include <string.h>
 #include "reloq_japanese_romaji.h"
 
 enum { JP_WORD_LIMIT = 26 };
-
-struct jp_context {
-    char key[9], sounds[9], resume[3];
-    int8_t weight, previous;
-};
-#include "legacy_english_context.inc"
 
 struct jp_sounds {
     uint8_t text[JP_WORD_LIMIT + 1];
@@ -68,40 +62,6 @@ static inline int jp_part(struct jp_sounds *s, int consumed, const char *sound, 
     return consumed;
 }
 
-/* Dispatch only the relevant initial. The retained contexts are grouped
- * by initial, in their original precedence order within the group. */
-static inline int jp_context_start(const struct jp_context *list, int count, char initial)
-{
-    int start = 0, end = count;
-    while (start < end) {
-        int mid = (start + end) / 2;
-        if (list[mid].key[0] < initial) start = mid + 1;
-        else end = mid;
-    }
-    return start;
-}
-
-/* All remaining lookahead belongs to the literal spelling or tests
- * the following consonant. Leave the unmatched tail for the next syllable. */
-static inline int jp_exception(struct jp_sounds *s, const char *p,
-                               const struct jp_context *list, int count)
-{
-    int start = *p == '%' ? 0 : jp_context_start(list, count, p[0]);
-    for (int i = start; i < count && list[i].key[0] == p[0]; ++i) {
-        const struct jp_context *item = list + i;
-        if (item->key[1] != p[1]) continue;
-        int n = 2;
-        while (item->key[n] && item->key[n] == p[n]) ++n;
-        if (item->key[n]) {
-            if (item->key[n] != '@' || !jp_checked(p[n])) continue;
-        } else if (item->resume[0]) {
-            n -= item->resume[1] ? 2 : 1;
-        }
-        return jp_part(s, n, item->sounds, item->previous ? -item->weight : item->weight);
-    }
-    return 0;
-}
-
 static inline const char *jp_closed_sound(char c)
 {
     switch (c) {
@@ -136,6 +96,29 @@ static inline const char *jp_long_spelling(char c)
     }
 }
 
+/* A compound can share its last consonant with the next syllable.
+ * Match the complete spelling even when the consumed span is shorter. */
+struct jp_component {
+    char word[7], sounds[9];
+    uint8_t used;
+};
+#include "reloq_japanese_compounds.inc"
+#define JP_COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+static inline const struct jp_component *jp_component_find(
+    const struct jp_component *list, size_t count, const char *p, int exact)
+{
+    /* Within a role, spellings are sorted and prefix-free. An exact
+     * length selects a head at the end of the stem or before inflection. */
+    for (size_t i = 0; i < count && list[i].word[0] <= *p; ++i) {
+        const struct jp_component *part = list + i;
+        if (part->word[0] != *p || part->word[1] != p[1]) continue;
+        size_t n = strlen(part->word);
+        if ((!exact || n == (size_t)exact) && !memcmp(p, part->word, n))
+            return part;
+    }
+    return NULL;
+}
 #include "reloq_japanese_patterns.h"
 
 /* Long spellings survive inflection. Emit just the vowel and leave the
@@ -294,9 +277,12 @@ static inline int jp_word_end(struct jp_sounds *s, const char *p, int n)
     }
     used = jp_weak_end(s, p, n);
     if (used) return used;
-    used = jp_exception(s, p, jp_end_exceptions,
-                        sizeof jp_end_exceptions / sizeof *jp_end_exceptions);
-    if (used) return used;
+    const struct jp_component *final = jp_component_find(jp_finals, JP_COUNT(jp_finals), p, n);
+    if (final) {
+        /* -sition carries a stronger accent than -sory. */
+        int stress = jp_begins(p, "sition") ? 4 : jp_begins(p, "sory") ? 1 : 2;
+        return jp_part(s, n, final->sounds, stress);
+    }
     if (n == 3 && *p == 'o' && p[1] == 'i' && jp_among(p[2], "dt"))
         return jp_part(s, n, p[2] == 't' ? "oito" : "oido", 2);
     if (n == 2 && jp_vowel(*p) &&
@@ -487,8 +473,6 @@ static inline int jp_cluster(struct jp_sounds *s, const char *p)
     return jp_single(s, p);
 }
 
-#define JP_COUNT(a) (sizeof(a) / sizeof((a)[0]))
-
 /* Suffixes are read after the stem and do not participate in its accent.
  * Keep the two parts separate so inflection can share a base. */
 struct jp_tail {
@@ -549,14 +533,11 @@ static inline int jp_detach(const char *word, int n, int initial, struct jp_tail
         tail->ending = jp_closed_sound('l');
         return 3;
     }
-    /* The four remaining lexical suffixes have equal width. */
     if (jp_can_detach(n, 4, initial)) {
-        for (size_t j = 0; j < JP_COUNT(jp_suffix_exceptions); ++j) {
-            const struct jp_context *item = jp_suffix_exceptions + j;
-            if (!memcmp(end-4, item->key+1, 4)) {
-                tail->ending = item->sounds + 1;
-                return 4;
-            }
+        const struct jp_component *part = jp_component_find(jp_endings, JP_COUNT(jp_endings), end-4, 4);
+        if (part) {
+            tail->ending = part->sounds;
+            return 4;
         }
     }
     return 0;
@@ -604,8 +585,8 @@ static inline int jp_english_word(const uint8_t *input, int n, uint8_t *out,
             used = jp_part(&s, 3, *p == 'a' ? "air" : "iar", 5);
         if (!used && !memcmp(p, "ear", 3) && jp_among(p[3], "aeiouy"))
             used = jp_part(&s, 2, "ia", 3);
-        if (!used) used = jp_exception(&s, p, jp_context_exceptions, JP_COUNT(jp_context_exceptions));
         if (!used && !pos) used = 1 + jp_initial(&s, p+1);
+        if (!used) used = jp_compound_stem(&s, p, left);
         if (!used) used = jp_inflect_head(&s, p, left);
         if (!used && left >= 4) used = jp_palatal_ending(&s, p);
         if (!used) used = jp_spelling_group(&s, p);

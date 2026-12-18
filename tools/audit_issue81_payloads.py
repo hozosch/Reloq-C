@@ -33,9 +33,10 @@ def arrays(source, pattern):
 
 
 def english_exceptions(reference):
-    """Check retained records against 2.4.2, including both stress fields.
+    """Track the same 76 historical records even after their removal.
 
-    Only used by the audit. No spelling or pronunciation data are written.
+    These zero-based indices refer to the 2.4.2 table. They select the
+    rows retained at c37d36d4. This test never feeds the generator.
     """
     if len(reference) != 61254:
         raise ValueError('Expected the 2.4.2 English spelling group')
@@ -48,46 +49,16 @@ def english_exceptions(reference):
         points = vector(offsets, 971)
         return [reference[base+start+a:base+start+b] for a, b in zip(points, points[1:])]
 
-    original = set(zip(segments(0, 6848), segments(3384, 8792), segments(6216, 10736),
-                       vector(12680, 970), vector(14624, 970)))
-    path = Path(__file__).resolve().parents[1] / 'vendor/openevv61/rom/jajp/legacy_english_context.inc'
-    rows = []
-    group = None
-    counts = {}
-    for line in path.read_bytes().splitlines():
-        declaration = re.search(rb'jp_(suffix|end|context)_exceptions\[\]', line)
-        if declaration:
-            group = declaration[1]
-            counts[group] = 0
-            initial = b''
-            continue
-        if not line.lstrip().startswith(b'{'):
-            continue
-        match = re.fullmatch(rb'    \{"([^"]+)", "([^"]*)", "([^"]*)", (\d+), (-?\d+)\},', line)
-        if not match:
-            raise ValueError('Malformed English exception')
-        key, sounds, resume, weight, previous = match.groups()
-        counts[group] += 1
-        if group != b'suffix' and (key[:1] < initial or b'@' in key[:2] or len(key) < 2):
-            raise ValueError('Exception order or literal prefix changed')
-        if group == b'suffix' and not (re.fullmatch(rb'![a-z]{4}#', key) and
-                                       sounds.startswith(b'!')):
-            raise ValueError('Lexical suffix length or marker changed')
-        if (not key.endswith(resume) or
-                (b'@' in key and (resume != b'@' or key.count(b'@') != 1))):
-            raise ValueError('Lookahead must preserve the input suffix')
-        if group == b'end' and (not key.endswith(b'#') or not 3 <= len(key) <= 7):
-            raise ValueError('Word ending outside reader bounds')
-        initial = key[:1]
-        row = (key, sounds, resume, int(weight), int(previous))
-        if row not in original or not (len(resume) < len(key) <= 8 and
-                                       len(sounds) <= 8 and len(resume) <= 2):
-            raise ValueError('Unexpected English exception or field width')
-        rows.append(struct.pack('<9s9s3sbb', *row))
-    if counts != {b'suffix': 4, b'end': 3, b'context': 69}:
-        raise ValueError('Unexpected Japanese exception inventory')
-    if len(rows) != len(set(rows)):
-        raise ValueError('Repeated English exception')
+    original = list(zip(segments(0, 6848), segments(3384, 8792), segments(6216, 10736),
+                        vector(12680, 970), vector(14624, 970), strict=True))
+    indices = (12, 17, 18, 19, 142, 186, 191, *range(242, 263), 264, 266, 268, 270,
+               273, 275, 277, 279, 280, 281, 286, 287, 288, 289, 300, 303, 304, 305,
+               309, 311, 314, 323, 340, 341, 358, 359, 360, 361, 364, 366, 367, 369,
+               370, 376, 378, 379, 380, 381, 387, 388, 397, 407, 417, 428, 453, 507,
+               611, 649)
+    rows = [struct.pack('<9s9s3sbb', *original[i]) for i in indices]
+    if len(set(rows)) != 76:
+        raise ValueError('Unexpected historical spelling inventory')
     return rows
 
 
@@ -134,8 +105,8 @@ def payloads(provider):
             ('roman_to_kana', 0xa1b8, 0xae90),
             ('english_to_roman', 0xae90, 61254)):
         yield group, tables[start:end]
-    # Overlaps the English group semantically. Count the retained
-    # original exceptions separately in the new record layout.
+    # Overlaps the English group semantically. Count the historical
+    # exceptions separately in the former reader layout.
     for row in english_exceptions(tables):
         yield 'english_context_records', row
     for name, body in arrays(jp / 'rom_dict_jajp.c', r'jajp_s_sz\w+\d+'):

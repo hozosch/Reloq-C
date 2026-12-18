@@ -141,7 +141,7 @@ def main():
         score_rules(folder, keys, records)
         for file in ('dictsearch.c', 'reloq_japanese_english.h'):
             shutil.copyfile(JP / file, folder / file)
-        for label, disabled in [('current', ()), ('without retained exceptions', GROUPS)]:
+        for label, disabled in [('current', ()), ('without generated compounds', GROUPS)]:
             results = probe(folder, words, disabled)
             score(label, keys, results, records)
             subset = [row for key, row in zip(keys, results) if key in lexicon]

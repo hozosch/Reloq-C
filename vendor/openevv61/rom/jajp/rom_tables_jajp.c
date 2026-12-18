@@ -27,8 +27,8 @@
 typedef struct { int32_t what; const char *how; }
     jajp_symbol;
 
-/* Original-derived grammar, numbers and phrase data. The remaining English
- * exceptions are identified separately in legacy_english_context.inc. */
+/* Original-derived grammar, numbers and phrase data. The English
+ * compound reader uses a separate CMUdict source (see NOTICE). */
 static const uint8_t dictman_tables[27560] __attribute__((aligned(8))) = {
     0,0,0,11,255,255,0,200,255,255,2,64,255,255,2,186,255,255,3,44,3,76,3,224,
     4,60,4,160,4,205,5,52,5,101,5,172,6,53,6,79,6,91,6,210,6,222,7,204,

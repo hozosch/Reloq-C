@@ -369,7 +369,7 @@ vowels around r, nasal groups, affricates and derivational endings
 use common operations. For example, -ity and -ogy both shift stress
 to the preceding nucleus and end in a long i.
 
-The [76 remaining entries](../vendor/openevv61/rom/jajp/legacy_english_context.inc)
+The [76 remaining entries](https://github.com/hozosch/Reloq-C/blob/c37d36d4ffbdd66649585a15fb28841885a168b7/vendor/openevv61/rom/jajp/legacy_english_context.inc)
 include four detachable suffixes, three word endings and 69 other contexts.
 Their matcher now reads the input without rewriting the following letters.
 The audit checks that all retained lookahead is a literal suffix or one
@@ -934,6 +934,49 @@ git show 02e9561c18b9c763551d18b234238fdd339f8e8c:tools/japanese_loan_keys.txt >
 python3 -B tools/compare_japanese_latin_lookup.py --reference-source release-source previous.so candidate.so --contexts --apostrophes --previous-keys previous-keys.txt
 ```
 
+## Compound pronunciation from CMUdict
+
+This change retires the last standalone English spelling exception table.
+Its 76 entries covered word formation and stress, separately from the
+748 remaining English dictionary records. The reader distinguishes
+modifiers such as over-, compound heads such as -land, internal roots,
+detachable endings and final syllables. It can reuse the same head for
+a plural or derivative and return an onset to the next syllable.
+For example, the reader recognizes the full spelling of “friend” but
+leaves the d for the next step. Initial sy- and the combining form
+aero- use spelling rules.
+
+The [compound generator](../tools/generate_japanese_compounds.py) takes
+only the pinned CMUdict as pronunciation input. It applies the existing
+phone adapter to whole words or to marked spans of related words.
+For example, the reading of -sition comes from the last five phones of
+“position”. The program checks the input digest, spelling boundaries
+and generated field sizes. The build uses the checked-in output without
+loading an external dictionary at runtime.
+
+The inventory, word boundaries, adaptation options and stress priorities
+were chosen with access to the previous reader. Reproducible CMUdict
+pronunciations do not establish independent origin of those choices or
+the rest of the system. The binary audit still checks exactly the same
+76 historical records, now identified by their positions in the pinned
+2.4.2 reference. It checks the complete packed spelling table separately.
+No reference rows go into generation.
+
+On the 117,432 letter-only test inputs, disabling the new components
+together changed 4,384 results, including 992 stress-only changes.
+Removing Mc- alone changed 966 results. Removing -land changed 273
+accents without changing any morae. The 342,841 local comparisons with
+2.4.2 include 10,745 new component and boundary cases. All matched on
+status, morae and accent.
+
+```sh
+python3 -B tools/generate_japanese_compounds.py cmudict.dict --check
+python3 -B tools/measure_japanese_english.py cmudict.dict --rank
+python3 -B tests/test_japanese_romaji.py --reference release-source --cmudict cmudict.dict --library candidate.so
+python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
+python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --reference-source release-source previous.so candidate.so
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -941,10 +984,10 @@ for Windows, Linux, Android and Apple. The published 2.5.0 rebuild
 excludes the scanner sources from its native provider build. Keep that
 change when integrating this 2.4.2-based branch.
 
-1. Replace the remaining English contexts in groups with independently
-   justified rules and data. Prioritize internal and initial spelling
-   patterns, which produced the most differences in the isolation test.
-   Check stress separately even when the sequence of sounds matches.
+1. Review the compatibility choices for the compound inventory, shared
+   onsets and stress separately from the source of the pronunciations.
+   Evaluate productive rules on unseen forms and keep a separate count
+   for changes that affect only the accent.
 2. Replace the remaining 748 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted

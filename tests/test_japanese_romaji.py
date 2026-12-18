@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from audit_issue81_payloads import arrays, english_exceptions
 from test_japanese_loan_lookup import check as check_loans
+from generate_japanese_compounds import MODIFIERS, HEADS, ROOTS, ENDINGS, FINALS, generate
 
 
 def generated():
@@ -87,6 +88,20 @@ def boundaries():
     yield from ('ly' * 8, 'a' + 'ly' * 8, 'ab' + 'ly' * 7, 'bically', 'awoman')
 
 
+def compounds():
+    # Boundaries before and after each component, including shared onsets,
+    # dependent syllables, pronoun forms and stacked detachable endings.
+    for stem, part, suffix in product(
+            ('', 'a', 'aa', 'de', 'non', 'sy', 'i'),
+            sorted(set(MODIFIERS + HEADS + ROOTS + ENDINGS + FINALS + ['sy', 'aero'])),
+            ('', 's', 'ly', 'ers', 'u', 'able', 'ic', 'ing', 'hood', 'sly', 'ship',
+             'girl', 'book', 'ness', 'sion', 'y', 'k', 'er', 'way', 'ry', 'xe')):
+        yield stem + part + suffix
+    yield from ('McDonald', 'McKenzie', 'friendship', 'mainland', 'photography',
+                'waterproof', 'schoolteacher', 'aerodynamics', 'hypothesis',
+                'underground', 'equipment', 'identity', 'suggestion', 'municipal')
+
+
 def check_dependencies(root, library):
     source = root / 'vendor/openevv61/rom/jajp/rom_tables_jajp.c'
     reference = dict(arrays(source, 'dictman_tables'))['dictman_tables']
@@ -95,8 +110,8 @@ def check_dependencies(root, library):
     if library:
         image = library.read_bytes()
         assert reference[0xae90:] not in image
-        assert all(row in image for row in rows)
-    print(f'{len(rows)} retained original English contexts accounted for')
+        assert not any(row in image for row in rows)
+        print(f'{len(rows)} historical English contexts absent')
 
 
 def build(root, binary, release):
@@ -135,6 +150,9 @@ if __name__ == '__main__':
     parser.add_argument('--library', type=Path)
     args = parser.parse_args()
     check_dependencies(args.reference, args.library)
+    folder = ROOT / 'vendor/openevv61/rom/jajp'
+    assert not (folder / 'legacy_english_context.inc').exists()
+    assert generate(args.cmudict) == (folder / 'reloq_japanese_compounds.inc').read_text()
     check_loans(args.reference, args.cmudict, args.library)
     words = sorted(set(re.findall(rb'^([a-z]{2,17}) ', args.cmudict.read_bytes(), re.M)))
     assert len(words) == 117432
@@ -147,3 +165,4 @@ if __name__ == '__main__':
         check(before, after, [s.encode('ascii') for s in inflections()])
         check(before, after, [s.encode('ascii') for s in combinations()])
         check(before, after, [s.encode('ascii') for s in boundaries()])
+        check(before, after, [s.encode('ascii') for s in compounds()])

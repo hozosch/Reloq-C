@@ -57,7 +57,14 @@ CONTEXT_WORDS = (
     'macintosh Macintosh readme README quiz penguin Massachusetts Georgia '
     'checkout Checkout checkOut checkouts Ｃｈｅｃｋｏｕｔ weekend skateboard network '
     'networking networkName nightdress headAche pineapple library machine '
-    'chamber weathercock pickpocket policeman checkoutCounter bonnet'
+    'chamber weathercock pickpocket policeman checkoutCounter bonnet '
+    'McDonald McKenzie McArthur Sylvia synthesis synergy overland islander '
+    'photography photographs underground grandchild homeowner schoolteacher '
+    'freedom compulsory advisory position question suggestion analysis '
+    'accountability accusation creation creative imaginary identify identity '
+    'beauty build breathe double trouble receive friendship friendly childhood '
+    'nightfall polygraph northland southbound waterproof motorboat municipality '
+    'hypothesis highland shortwave aerodynamics kilometer kilometres themselves'
 ).split()
 
 
