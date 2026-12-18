@@ -45,3 +45,22 @@ or character range. It converts hiragana to katakana and can derive long
 vowels, a voiced onset or a geminated boundary. No word accent is supplied
 by this file. This is separate from the JIS converter and leaves its set of
 accepted input characters unchanged.
+
+## Supplemental CP932 input
+
+The Japanese text adapter in `unicodeconvt.c` also handles IBM-extension
+kanji that the standard converter replaces with a space. The table comes
+from the Python standard library CP932 decoder for lead bytes FA through FC.
+Encoding a character directly can choose its NEC alias, which misses the
+actual index key. The generator uses the active spelling inventory to
+restrict this mapping to 283 ideographs. It reads no pronunciations for the
+mapping. Removing the inventory dependency is a separate task.
+
+The adapter converts U+FFE0 and U+FFE1 to 8191 and 8192 hex respectively.
+All additional mappings are confined to the Japanese text interface.
+The low-level JIS conversion tests keep their original digests.
+
+```sh
+python3 -B tools/generate_japanese_extensions.py --check
+python3 -B tests/test_japanese_extensions.py build/release/libreloq_eci.so build/candidate/libreloq_eci.so
+```

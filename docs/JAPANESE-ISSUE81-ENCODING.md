@@ -9,7 +9,9 @@ change. The release-compatible port therefore does not include unrelated
 Latin experiments, changes to other languages or common rule migrations.
 
 The first port covered Unicode/JIS conversion, hiragana-to-katakana conversion
-and width normalization. Subsequent work below also changes Latin analysis. See [the Unicode data provenance](../data/unicode/README.md).
+and width normalization. Subsequent work covers Latin analysis and Japanese vocabulary.
+[Current dictionary coverage and outstanding dependencies](#supplementary-input-characters-and-native-dictionary-coverage)
+are recorded below. See [the Unicode data provenance](../data/unicode/README.md).
 The original 129,160-byte encoding block and 492-byte hiragana conversion
 block have been removed from the source. The complete 896-byte reading
 block, including the former 342-byte width slice, and a duplicate 126-byte
@@ -1690,6 +1692,185 @@ that the 302 silent inputs or partial readings of unsupported characters
 are desirable. No Windows, NVDA, SAPI or Android listening test is
 included.
 
+## Supplementary input characters and native dictionary coverage
+
+Results below supersede the counts in the preceding development steps.
+All 136,733 candidate slots are counted, including alternative readings of
+the same written form. Counts for different fields overlap.
+
+| Field | Previous generated count | Current generated count | Still supplied explicitly by the compatibility index |
+| --- | ---: | ---: | ---: |
+| Pronunciation | 133,607 | 134,608 | 2,125 |
+| Accent | 82,334 | 106,069 | 30,664 |
+| Word class | 55,456 | 90,117 | 46,616 |
+| Pair of planner flags using a neutral default | 0 | 12,631 | 124,102 |
+
+Of the 30,664 explicit accents, 2,125 accompany inline pronunciations,
+22,257 override different predictions and 6,282 lack a prediction.
+Of the 128,587 spellings, 126,487 have generated pronunciation data for
+every reading, 114 have both types and 1,986 have only inline records.
+The 2,125 inline candidates include 1,099 two-character forms and 161
+single-character forms. The six extended records remain inline.
+
+### How to reproduce a reading
+
+The new pass starts only after the previous matches have been fixed.
+The following conventions extend the source sequence format above.
+
+- An x reference selects a symbol, a date, a full-width Latin letter
+  or a digit name. A separator with no sound must be inside the word.
+  A j reference selects a Japanese numeral or counter form.
+- A suffix of :l represents a long vowel across two components.
+  A suffix of :p changes the h-series onset after a closure or nasal.
+  The check for a permissible onset after a closure runs after both
+  parts have been realized.
+- An s reference uses a native Unihan reading without its final
+  inflectional kana. A leading d writes the preceding kanji as 々
+  and allows the second reading to undergo its own sound changes.
+- An m reference infers a name component from two or more different
+  NAIST neighbors. It uses Unihan to read the neighboring character.
+  The earlier n references continue to use NAIST for both sides.
+
+The first new pass covers 774 candidates and the additional pass covers
+227. The generator reconstructs the whole spelling and mora sequence.
+It takes 131,083 selected sequences to produce 101,217 distinct table
+entries. The 22 index banks occupy 1,671,046 bytes and the pronunciation
+tables occupy 543,793 bytes, a combined reduction of 91,630 bytes.
+This measures the arrays alone.
+
+### Pitch and grammatical information
+
+A trailing @ selects an alternative accent. For 4,780 such sequences,
+the generator uses a flat project default for isolated Unihan readings.
+For the remaining 18,607 it uses estimates from NAIST-JDIC. The estimator
+groups spellings into five partitions by CRC32 of their UTF-8 bytes.
+It excludes the target partition, including all analyses of the target
+spelling. Each different spelling, mora count and accent votes once.
+At fixed mora count, try the last two characters within the same writing
+system, the last character, spelling length, writing system alone and
+finally all scripts. Require at least eight votes and use the smallest
+accent position in a tie.
+
+The compatibility step accepts an alternative only when it preserves
+a prior reading and no already matching accent for that sequence is
+displaced. The 23,387 marked sequences supply accents to 23,457 candidate
+slots. These are selected matches. They cannot measure the accuracy of
+the estimator on new words. The diagnostic for the 14,385 original
+spellings uses the raw source accents to keep its comparison set stable.
+
+Direct entries require a consistent class across analyses of a spelling
+and pronunciation. Additional classes use verb conjugation, adjective
+stems, the final component of a compound, names and isolated kanji.
+The decoder uses these classes only where they agree with the planner.
+A 0xEN header with a nonzero low nibble carries a two-byte table index.
+It uses the source class, source accent and two neutral flags. A 0xFN
+header with N from 1 through 14 retains two explicit flags. Both 0xE0
+and 0xF0 remain ordinary length references. The decoder rejects a
+compatibility accent prefix on a record with neutral defaults.
+
+Even a record with neutral defaults still relies on the index for its
+presence, position and choice of source. Reproducing the external table
+without the old dictionary does not reproduce those decisions independently.
+
+### Japanese text input
+
+The Japanese text adapter now reaches 283 additional CP932 kanji found
+in the word index. Of these, 281 are also standalone keys. Together
+with the two full-width currency signs, 283 formerly silent single
+inputs produce audio. Another 45 spellings contain an affected character.
+For example, 髙山 now yields タカヤマ and 山﨑 yields ヤマサキ. These
+are readings for the tested spellings. Individual people may use other
+readings. The base JIS mappings and unsupported characters are unchanged.
+See [the mapping sources](../data/unicode/README.md).
+
+### Testing an inventory chosen without the compatibility list
+
+The following diagnostic builds a proposal before it reads the reference
+dictionary. The shipped voices do not use this proposal.
+
+```sh
+python3 -B tools/measure_japanese_native_selection.py --reference-source release-source --naist build/naist.csv
+```
+
+Consider only direct rows with one to ten written characters that round-trip
+through CP932. Collapse repeated identical analyses. Require exactly one
+candidate with a known class per spelling and give it neutral flags.
+CP932 representability alone cannot establish that the analyzer visits a key.
+
+The 483,939 eligible rows contain 397,462 spellings. Of the 217,316
+unambiguous proposals with a class, 160,276 would introduce a new spelling.
+71,547 reference spellings have no proposal. For the 57,040 shared spellings,
+the first difference in each comparison was as follows.
+
+| First difference | Spellings |
+| --- | ---: |
+| More than one reference reading | 1,584 |
+| Mora sequence | 3,036 |
+| Accent | 8,062 |
+| Class | 2,856 |
+| Non-neutral flags | 37,419 |
+| Identical single candidate | 4,083 |
+
+Flags are the largest remaining difference within this overlap. Even
+the identical candidates may change segmentation if other words are
+added or removed. Test the surrounding sentence before adopting a new
+inventory.
+
+### Verification
+
+The [input change](https://github.com/hozosch/Reloq-C/actions/runs/50378270719),
+[accent and class change](https://github.com/hozosch/Reloq-C/actions/runs/50379221096)
+and [additional readings](https://github.com/hozosch/Reloq-C/actions/runs/50379904819)
+use the Linux x64 comparison with 2.4.2. The local verification also uses
+the earlier development library and the 2.5.1 integration suite.
+
+The C reader under AddressSanitizer and UndefinedBehaviorSanitizer returned
+the expected 136,733 ordered candidates and 329,223 empty or missing keys.
+All candidate morae, accents and planner bytes matched. An isolated lookup
+benchmark on the same 128,581 shuffled keys before and after the change
+gave median CPU times of 0.411 and 0.410 microseconds per lookup over 12
+passes of six traversals each. The checksums matched. These results cover
+the lookup loop only and are too close to infer a speed improvement.
+
+The separate input check requires changed indexed audio for all 328
+affected forms, prior silence for the 283 single inputs and a nonempty
+phoneme trace in the new build. The controls include 髙山, 山﨑, 塚崎, ￠ and ￡
+compared with their kana readings without pitch markers. For binaries
+from before the input extension, use the additional switch shown here.
+
+```sh
+python3 -B tools/compare_japanese_native.py --reference-source release-source --naist build/naist.csv --before-extensions build/previous/libreloq_eci.so build/candidate/libreloq_eci.so
+```
+
+An additional test used Windows, windows, window, Window, Chicago, hello,
+he, Switzerland, Netherlands and NVDA across all seven sample rates.
+The 210 indexed audio comparisons in isolation and with の and を matched
+the previous development build. Another 210 comparisons combining those
+words with the three restored names matched the build that introduced the
+CP932 extension. The report against 2.5.1 retained exactly the previously
+accepted Latin differences.
+
+The remaining 19 silent results in the dictionary sweep comprise two
+punctuation inputs and 17 stems. All 17 produced matching nonempty audio
+and markers in full forms alone and in two sentence contexts. The forms
+tested were 囁く, 堪る, 忝ない, 悄気込む, 扨置く, 架する, 架かる, 痺れる,
+竦み上がる, 聳やかす, 舐め回す, 舐め尽くす, 褄どる, 褄取る, 訝しい,
+辷る and 靡く. This does not guarantee useful output for an incomplete
+fragment during character navigation.
+
+The original 14,385-spelling accent set matched in all three contexts.
+A separate check took the union of spellings marked @ and the 328
+extension cases. Comparing against the build with just the input fix,
+23,275 spellings had matching traces in isolation and with both particles.
+褄ど and 舐め回 were silent in all three contexts on both builds.
+The two samples overlap and should not be added together.
+
+Without the additional switch, the full comparison between the input
+fix and the final build matched 130,962 nonempty phoneme traces, 19
+silent PCM and marker results, 1,862 indexed audio controls and 14
+sentences. All six extended inputs rendered. These checks cover Linux
+x64. They do not include a listening test in NVDA, SAPI or Android.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1708,13 +1889,12 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 3,126 inline Japanese
-   readings, the 51,273 retained accents on generated readings, the
-   81,277 retained word classes and both other attributes of all 136,733
-   candidates. Review the inventory of written forms, source selection
-   and ordering of alternatives. For accent changes test words in
-   isolation and with particles. Investigate characters missing from
-   the input converter and empty phoneme probes. Review numbers,
+3. Replace or establish the provenance of the 2,125 inline Japanese
+   readings, the 28,539 explicit accents on generated readings, the
+   46,616 retained word classes and the remaining flag pairs on 124,102
+   candidates. Review the inventory of written forms, the CP932 filter,
+   source and accent selection and the ordering of alternatives. Test
+   changes in isolation and with particles. Review numbers,
    function words, word selection and sentence accent code.
    The research branch contains a separate lexicon and lattice prototype.
    Direct substitution has not demonstrated release-compatible speech.
