@@ -43,7 +43,7 @@ from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionarie
 from ._reloq_nvda_dicts import ImportedDictionaries, migrate_nvda_sources
 from ._reloq_wordseg import (WordSegmenter, dictionary_keys, split_camel, protected_native_spans,
                              transform_unmatched, native_compound_spans, uppercase_candidates, word_runs, camel_word,
-                             builtin_acronym)
+                             builtin_acronym, plural_acronym)
 from ._reloq_languages import (GERMAN, LANGUAGES, LANGUAGE_ALIASES, LANGUAGE_DISPLAY_ORDER, LanguageEngine, language_for,
                                ACOUSTIC_CLOCK_BITS, ACOUSTIC_CLOCK_DEFAULT, ACOUSTIC_CLOCK_MAX)
 from ._speech_tags import (EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand,
@@ -678,6 +678,17 @@ class SynthDriver(BaseSynthDriver):
         return result
 
     @staticmethod
+    def _native_word_runs(text, language):
+        # word_runs includes apostrophes for contractions. Keep a plural
+        # initialism intact for builtin.dic, but process the trailing mark
+        # with its original neighbors and the user's punctuation level.
+        for start, end in word_runs(text):
+            if (language in (0x10000, 0x10001) and text[end - 1] in "'’"
+                    and plural_acronym(text[start:end - 1])):
+                end -= 1
+            yield start, end
+
+    @staticmethod
     def _native_following_boundary(text, start, end, words, starts, locale, symbol_level, normalize):
         """Process a protected word's trailing symbols in their original context.
 
@@ -759,7 +770,7 @@ class SynthDriver(BaseSynthDriver):
                     # separates them and still consults native dictionaries
                     # for each resulting component.
                     language = self._languages[selected]
-                    words = tuple(word_runs(item))
+                    words = tuple(self._native_word_runs(item, selected))
                     starts = tuple(start for start, _end in words)
                     chunks, cursor = [], 0
                     for start, end in words:
@@ -802,7 +813,7 @@ class SynthDriver(BaseSynthDriver):
                 if segment or _BUILTIN_BOUNDARY.search(item):
                     language = self._languages[selected]
                     native_keys = keys.get(selected, frozenset()) if keys is not None else frozenset()
-                    words = tuple(word_runs(item))
+                    words = tuple(self._native_word_runs(item, selected))
                     word_starts = tuple(start for start, _end in words)
                     # NVDA's builtin.dic runs after this filter. Protect the
                     # complete original CamelCase spelling so the shared C

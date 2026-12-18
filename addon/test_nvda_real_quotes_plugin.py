@@ -53,13 +53,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self.builtin_original = list(self.builtin)
             if not self.builtin_original:
                 raise RuntimeError('NVDA builtin dictionary fixture is empty')
-            self.trace, self.errors = [], []
-            original = reloq._parts
-            def traced(sequence, *args, **kwargs):
-                result = original(sequence, *args, **kwargs)
-                self.trace.append((repr(sequence), repr(result)))
-                return result
-            reloq._parts = traced
             nvwave.WavePlayer = self.player
             reloq.SynthDriver._make_player = staticmethod(self.player)
             speech.cancelSpeech()
@@ -92,7 +85,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             pairs.append(("They say ‘it’s contagious’ today.", "They say it’s contagious today.", 100))
             pairs.extend((("Charles' car", "Charles's car", 100),
                           ("charles’ car", "charles’s car", 100),
-                          ("The ex-PMs' passports.", "The ex-PMs passports.", 100)))
+                          ("The ex-PMs’ passports.", "The ex-PMs passports.", 100),
+                          ("Government investigating breach appearing to expose royals and ex-PMs' passports.",
+                           "Government investigating breach appearing to expose royals and ex-PMs passports.", 100)))
             self.cases = [(locale, builtin, level, text, ref)
                           for locale in ('en_US', 'en_GB') for builtin in (True, False)
                           for source, reference, level in pairs
@@ -105,8 +100,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         try:
             if self.case == len(self.cases):
                 self.builtin[:] = self.builtin_original
-                if self.errors:
-                    raise AssertionError(repr(self.errors))
                 RESULT.write_text(json.dumps({'ok': True, 'comparisons': self.case // 2}), encoding='utf8')
                 return
             locale, builtin, level, text, reference = self.cases[self.case]
@@ -116,7 +109,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self.synth._wordSegmentation = self.synth._camelCase = False
             self.synth.voiceTags = False
             self.before = {id(player): len(player.chunks) for player in self.players}
-            self.trace.clear()
             self.speech.speak([text], symbolLevel=self.symbols.SymbolLevel(level))
             wx.CallLater(1000, self.capture)
         except BaseException:
@@ -129,9 +121,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             if not audio:
                 raise RuntimeError('No speech for ' + repr(self.cases[self.case]))
             digest = hashlib.sha256(audio).hexdigest()
-            self.results.append((self.cases[self.case], digest, self.trace.copy()))
+            self.results.append((self.cases[self.case], digest))
             if self.cases[self.case][-1] and digest != self.results[-2][1]:
-                self.errors.append(self.results[-2:])
+                raise AssertionError('Speech differs: ' + repr(self.results[-2:]))
             self.case += 1
             self.next()
         except BaseException:
