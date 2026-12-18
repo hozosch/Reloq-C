@@ -34,8 +34,14 @@ static inline const struct jp_loan *jp_find_loan(const uint8_t *key, int chars)
     if (chars < 2 || chars >= (int)sizeof word) return NULL;
     for (int i = 0; i < chars; ++i) {
         unsigned c = key[2*i+1];
-        if (key[2*i] != 0x82 || c < 0x81 || c > 0x9a) return NULL;
-        word[i] = (char)('a' + c - 0x81);
+        /* Match only the full-width apostrophe emitted by the analyzer.
+         * Do not normalize other punctuation or extend the input span. */
+        if (key[2*i] == 0xfa && c == 0x56)
+            word[i] = 0x27;
+        else if (key[2*i] == 0x82 && c >= 0x81 && c <= 0x9a)
+            word[i] = (char)('a' + c - 0x81);
+        else
+            return NULL;
     }
     word[chars] = 0;
     int lo = 0, hi = sizeof jp_loans / sizeof jp_loans[0];

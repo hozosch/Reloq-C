@@ -107,6 +107,7 @@ arabia rules
 arabian rules adapted-accent
 architect written
 architecture written adapted-accent
+aren't
 argue
 argument rules head-accent
 arizona rules
@@ -626,6 +627,7 @@ district rules adapted-accent
 document rules
 documentary rules adapted-accent
 does
+doesn't reduced
 dog rules
 dog+house rules
 dog+wood restore
@@ -1024,16 +1026,20 @@ harmonica rules adapted-accent
 harmonious compact
 harpist rules
 harvard rules
+hasn't reduced
 haste
 hastily written
 hasty
 hatred written close-final
 have rules literal
+haven't reduced
 having rules
 hawaii hiss
 hawaiian rules literal shorten stem-accent
 hazy
 he rules
+he'd
+he's
 head+ache
 headmaster written adapted-accent
 headquarters written glides secondary
@@ -1048,6 +1054,7 @@ helicopter rules adapted-accent
 hello rules
 helmet rules
 hercules rules literal
+here's
 hero variant
 hesitate written clusters secondary heavy-accent
 hey rules
@@ -1117,6 +1124,8 @@ hustle close-stress
 hydrogen written native-accent
 hygiene native-accent
 hyphen reduced
+i'd
+i'm flat-accent
 ice+berg rules
 ice+box rules
 ice+land rules
@@ -1196,10 +1205,12 @@ irony written
 irregular rules penult-accent
 is
 island
+isn't reduced
 isolate written native-accent
 israel rules
 israeli rules
 isthmus rules
+it'll written
 italian rules
 italic rules penult-accent
 item written
@@ -1282,6 +1293,7 @@ leisure
 lengthen reduced
 lenin rules lengthen-stress
 lesson reduced close-stress
+let's clusters close-stress
 letter
 lettuce
 liar
@@ -1335,6 +1347,7 @@ loyal rules literal lengthen-stress
 lullaby
 lying
 lyric rules
+ma'am lengthen-stress
 mac rules
 macaroni rules adapted-accent
 machine restore
@@ -1470,6 +1483,7 @@ mummy rules
 murderer written
 museum
 mustache orthographic secondary close-stress
+mustn't reduced
 mutter
 mutton
 my adapted-accent
@@ -1546,6 +1560,7 @@ nurse rules
 nursery written
 nut rules
 nymph rules
+o'clock written close-first
 oar rules joined lengthen-final
 oasis rules literal
 oatmeal rules
@@ -1581,6 +1596,7 @@ olympics rules close-stress
 olympus rules
 once
 one
+one's
 oneself
 onion rules
 ontario rules literal
@@ -2022,6 +2038,8 @@ shaken
 shall rules literal
 shampoo rules
 shaven reduced
+she'd
+she's
 shed rules
 shiny
 shipbuilding secondary close-first
@@ -2039,6 +2057,7 @@ shorten rules joined
 shot+gun rules
 should open
 shoulder compact
+shouldn't reduced
 shower written
 show+room
 shrug rules
@@ -2252,14 +2271,21 @@ thames lengthen-stress
 than
 thanksgiving
 that
+that'll reduced close-stress
+that's clusters close-stress
 the
 their
 theory rules
 there
+there're diphthong reduced
+there's
 therefore hiatus secondary
 thermometer rules lengthen-stress
 thermos rules joined
 they written
+they'd written
+they'll written
+they've written
 thirteen native-accent
 thirteenth native-accent
 those
@@ -2413,6 +2439,9 @@ waste restore
 wastepaper restore native-accent
 wave restore diphthong
 we rules
+we'd
+we're variant lengthen-stress
+we've heavy-accent
 weapon
 wear lengthen-final
 weasel written
@@ -2425,6 +2454,7 @@ weight written restore
 welcome
 well+done
 wellington rules joined early-accent
+weren't
 western rules early-accent
 westminster rules adapted-accent
 westward rules

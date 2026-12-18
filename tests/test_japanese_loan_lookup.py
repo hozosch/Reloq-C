@@ -13,7 +13,7 @@ from japanese_loan_trial import ACCENTS, WEIGHTS, JP, check_loans, loan_parts, s
 
 
 def fullwidth(key):
-    return b''.join(bytes([0x82, c + 0x20]) for c in key)
+    return b''.join(b'\xfa\x56' if c == 0x27 else bytes([0x82, c + 0x20]) for c in key)
 
 
 def corpus(reference, cmudict):
@@ -34,7 +34,7 @@ def corpus(reference, cmudict):
     assert fullwidth(b'bonnet') not in compounds
     assert len(hiss) == 20 and not hiss & (rules | adapted)
     assert all(fullwidth(k) in hiss for k in (b'macintosh', b'quiz', b'readme', b'penguin'))
-    assert len(rules) == 1220 and len(keys - rules - hiss) == 1236 and keys <= records.keys()
+    assert len(rules) == 1220 and len(keys - rules - hiss) == 1266 and keys <= records.keys()
     assert len(adapted & rules) == 179 and len(adapted - rules) == 46
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'manual'))
@@ -53,12 +53,12 @@ def corpus(reference, cmudict):
                         ('nintendo', 'flat-accent'), ('character', 'head-accent'),
                         ('frequent', 'glides'), ('undo', 'glides')):
         assert policy in entries[key]
-    for flag, size in (('literal', 134), ('stem-accent', 86), ('variant', 43),
-                       ('close-stress', 72), ('close-final', 25), ('lengthen-stress', 131),
-                       ('lengthen-final', 29), ('head-accent', 54), ('flat-accent', 14),
-                       ('penult-accent', 51), ('joined', 45), ('clusters', 25),
+    for flag, size in (('literal', 134), ('stem-accent', 86), ('variant', 44),
+                       ('close-stress', 75), ('close-final', 25), ('lengthen-stress', 133),
+                       ('lengthen-final', 29), ('head-accent', 54), ('flat-accent', 15),
+                       ('penult-accent', 51), ('joined', 45), ('clusters', 27),
                        ('hiatus', 11), ('syllabic', 17), ('shorten', 22),
-                       ('early-accent', 21), ('heavy-accent', 29), ('close-first', 21),
+                       ('early-accent', 21), ('heavy-accent', 30), ('close-first', 22),
                        ('lengthen-first', 3)):
         assert sum(flag in opts for opts in entries.values()) == size
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
@@ -69,7 +69,19 @@ def corpus(reference, cmudict):
     probes = {fullwidth(w) for w in re.findall(rb'^([a-z]{2,17}) ', cmudict.read_bytes(), re.M)}
     probes.update(records)
     probes.update(k + fullwidth(b'x') for k in records)
-    probes.update(bytes(c-0x21 if i % 2 else c for i, c in enumerate(k)) for k in keys)
+    probes.update(fullwidth(k.upper().encode('ascii')) for k in entries)
+    apostrophe = fullwidth(b"'")
+    marked = {key for key in keys if apostrophe in key}
+    assert len(marked) == 30 and not marked & (rules | hiss | compounds)
+    assert all(fullwidth(w) in marked for w in (b"i'm", b"o'clock", b"we're"))
+    assert fullwidth(b"couldn't") in records.keys() - keys
+    # The distinct CP932 alias, double quotes and repeated apostrophes
+    # must not accidentally pick up an English contraction.
+    for key in marked:
+        for alt in (b'\xee\xfb', b'\xfa\x57', apostrophe * 2):
+            probes.add(key.replace(apostrophe, alt))
+    probes.update(fullwidth(w) for w in re.findall(rb"^([a-z]+'[a-z]+) ", cmudict.read_bytes(), re.M)
+                  if len(w) <= 17)
     probes.update((b'', fullwidth(b'a'*18)))
     flags_by_key = {fullwidth(k.encode('ascii')): v for k, v in entries.items()}
     return records, keys, rules, adapted, hiss, sorted(probes), flags_by_key
@@ -79,7 +91,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, probes, flags_by_key = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 778 and blob == b''.join(residual)
+    assert len(residual) == 748 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # both the retained span and the case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -114,7 +126,9 @@ def check(reference, cmudict, library=None, binary=None):
                      'word lengthen-stress lengthen-stress', 'word secondary flat-accent',
                      'word rules clusters', 'word joined', 'word syllabic hiatus',
                      'word secondary early-accent', 'word shorten close-first',
-                     'word rules heavy-accent early-accent'):
+                     'word rules heavy-accent early-accent',
+                     "'word", "word'", "i''m", "i'm rules", "i'm hiss", "i'm prefix",
+                     "he's+here", "i'd've", "averylong'word"):
             invalid.write_text(line, encoding='ascii')
             try:
                 selection(invalid)

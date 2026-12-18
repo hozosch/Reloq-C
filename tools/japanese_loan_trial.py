@@ -32,7 +32,7 @@ def pronunciations(path, alternate=()):
     for line in data.decode('utf-8').splitlines():
         spelling, *phones = line.partition('#')[0].split()
         key = spelling.partition('(')[0]
-        if re.fullmatch('[a-z]{2,17}', key):
+        if 2 <= len(key) <= 17 and re.fullmatch("[a-z]+('[a-z]+)?", key):
             groups[key].append(phones)
     # Favor a full vowel over reduced schwa, retaining file order on ties.
     lexicon = {key: min(options, key=lambda seq: seq.count('AH0'))
@@ -362,7 +362,12 @@ def selection(path):
         if len(parts) > 2 or (len(parts) == 2 and min(map(len, parts)) < 3):
             raise ValueError(f'Invalid compound: {spelling}')
         key = ''.join(parts)
-        if not re.fullmatch('[a-z]{2,13}', key):
+        if "'" in key:
+            # One internal apostrophe in a whole CMUdict word only.
+            if (len(parts) != 1 or len(key) > 13 or not re.fullmatch("[a-z]+'[a-z]+", key)
+                    or set(options).intersection(('hiss', 'rules', 'prefix'))):
+                raise ValueError(f'Unsupported apostrophe spelling: {key}')
+        elif not re.fullmatch('[a-z]{2,13}', key):
             raise ValueError(f'Unsupported loan spelling: {key}')
         if 'hiss' in options and len(parts) == 1:
             allowed = ['hiss']
