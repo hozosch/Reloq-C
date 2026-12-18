@@ -12,7 +12,7 @@ from pathlib import Path
 import random
 import sys
 
-from generate_japanese_naist import ROOT, selected_rows
+from generate_japanese_naist import ROOT, ROWS, selected_rows
 from migrate_japanese_words import LONG, original
 
 sys.path.insert(0, str(ROOT / 'tests'))
@@ -96,14 +96,19 @@ def compare_audio(previous, candidate, sample):
 
 
 def compare_new_readings(previous, candidate, selected, prior_recipes, long_support):
-    """Check audio and marker offsets for every newly selected spelling."""
-    existing = {tuple(line.split()) for line in prior_recipes.read_text(encoding='ascii').splitlines()}
-    existing = {seq[:-1] if seq and seq[-1] == '@' else seq for seq in existing}
-    words = {word for seq, (word, _) in selected.items() if seq not in existing}
+    """Check audio and offsets for new sequences and changed pitch sources."""
+    existing = set(prior_recipes.read_text(encoding='ascii').splitlines())
+    words = set()
+    for line in ROWS.read_text(encoding='ascii').splitlines():
+        if line not in existing:
+            seq = tuple(line.split())
+            if seq[-1] in ('@', '@m'):
+                seq = seq[:-1]
+            words.add(selected[seq][0])
     if not long_support:
         words.difference_update(LONG)
     if not words:
-        raise ValueError('No new spellings compared with the supplied recipe list')
+        raise ValueError('No affected spellings compared with the supplied recipe list')
     total = silent = 0
     with voices(previous, candidate) as cores:
         for word in sorted(words):
@@ -114,7 +119,7 @@ def compare_new_readings(previous, candidate, selected, prior_recipes, long_supp
                     raise AssertionError((word, tail, a[1], b[1]))
                 total += 1
                 silent += not a[0]
-    print(f'{len(words)} new spellings, {total} matching audio and index results, '
+    print(f'{len(words)} affected spellings, {total} matching audio and index results, '
           f'{silent} silent results', flush=True)
 
 
@@ -123,7 +128,7 @@ def main():
     parser.add_argument('--reference-source', type=Path, required=True)
     parser.add_argument('--naist', type=Path, required=True)
     parser.add_argument('--previous-recipes', type=Path,
-                        help='Also compare indexed audio for new source sequences')
+                        help='Also compare indexed audio for new source sequences and pitch sources')
     parser.add_argument('--previous-has-long-support', action='store_true',
                         help='Include long keys in the extra check only with a corrected prior decoder')
     parser.add_argument('--before-extensions', action='store_true',

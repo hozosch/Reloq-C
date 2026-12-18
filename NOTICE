@@ -132,7 +132,8 @@ Open JTalk's NAIST-JDIC at revision 462fc38e7520aa89e4d32b2611749208528c901e
 and Unicode 17.0.0 Unihan readings and variant mappings. See data/unicode/README.md.
 See docs/JAPANESE-ISSUE81-ENCODING.md for the source and build steps.
 The original-derived index, grammatical data, compatibility accents and remaining readings in
-japanese_words.inc are separate and do not acquire the following licenses.
+japanese_words.inc and tools/japanese_native_compat.txt are separate and do
+not acquire the following licenses.
 
 Copyright (c) 2009, Nara Institute of Science and Technology, Japan.
 

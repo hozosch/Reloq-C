@@ -2035,6 +2035,100 @@ for the six long records, 126 for restored names and currency controls,
 was byte-identical after re-rendering. These tests cover Linux x64 and
 do not establish Windows, NVDA, SAPI or Android performance.
 
+## Rebuilding the native tables without a reference checkout
+
+Normal generation needs the pinned NAIST CSV described above, the checked-in
+Unicode data, the project encoder, the source sequences and the separate
+compatibility file. No release tree, engine or previously generated Japanese
+word tables are required. The encoder now includes the shared mora header
+directly, so it does not pull in the English compound table.
+
+```sh
+python3 -B tools/generate_japanese_native.py build/naist.csv --output-dir build/native
+python3 -B tools/generate_japanese_native.py build/naist.csv --check
+python3 -B tests/test_japanese_native_rebuild.py build/naist.csv
+```
+
+Omit both options to write into the Japanese source directory. The clean
+build test copies just the declared inputs into a temporary directory, runs
+the generator there and compares all three outputs byte for byte. It also
+checks malformed data, ambiguous groups and stale fingerprints. Separately,
+the original migration and sanitized C comparison still require the pinned
+2.4.2 source. Changing the compatibility selection is distinct from
+reproducing the current tables.
+
+### What the compatibility file contains
+
+The first line of `tools/japanese_native_compat.txt` binds two SHA-256
+digests to the format version. The first covers ordered recipes, their
+spellings and encoded profiles. The second covers the remaining lines
+with LF endings. Recipe numbers start at one in sorted order. Each field
+is a hex byte or `--` to take the source value. The fields are the first
+flag, second flag, class and pitch, in that order.
+
+- A line starting with `@` applies the same four-field patch to a list
+  of single-candidate recipe numbers.
+- For ordered alternatives, each number can have a slash and its own
+  patch. Reusing an ID allows different grammatical analyses of one
+  pronunciation. An exclamation mark introduces four fields and the
+  remaining morae, all in hex, for a reading without a recipe.
+- Only a spelling without any linked reading needs a literal key. The
+  equals sign introduces its UTF-8 bytes in hex. Otherwise the key comes
+  from the linked recipes and all must agree.
+- A single recipe without a patch needs no entry in this file. Any
+  unspecified field in that recipe is an error.
+
+Of 128,587 spellings, 127,338 are assembled from the selected sequences.
+16,500 need no patch or ordering entry, 104,555 have a single patched
+candidate and 6,283 have an explicit group with at least one linked
+reading. The other 1,249 keys use only inline candidates. Reproducing
+a key from a sequence does not explain why it was selected for inclusion.
+The inventory, recipe choices, order and remaining values are still
+compatibility decisions. The new file separates these decisions from the
+source profiles. It does not change their provenance or licensing.
+
+### Additional sources and pitch estimates
+
+All 131,641 earlier recipes are retained. The next 230 matched readings
+use Unihan alternatives (code e), proper-name components (code f), or
+both. Names must share a written edge with at least three different
+neighboring kanji and two different sounds beyond the hypothesized cut.
+Only complete matches enter the pool. The inferred boundaries are
+hypotheses and do not supply a default reading for unfamiliar names.
+The Unihan sources and their scope are listed in data/unicode/README.md.
+
+After trying the existing written-ending estimator, the marker `@m`
+selects an estimate based on the last three or two spoken morae and
+the total mora count. At least one earlier mora must remain outside the
+ending. Each NAIST spelling gets one vote, conflicting accents for a
+spelling abstain, and all spellings in the target's fifth of the data
+are excluded. A strict majority of at least eight contributing spellings
+is required. The estimator never reads reference accents. The migration
+chooses an estimate only when it preserves a candidate and displaces no
+earlier match. This selection uses the reference, so the 3,911 selected
+estimates covering 3,919 candidate slots are not a prediction accuracy
+measurement.
+
+### Updated counts
+
+These figures supersede the counts in the preceding section. The unit
+is an ordered candidate, so a word can contribute more than once.
+
+| Field | Generated | Still explicit |
+| --- | ---: | ---: |
+| Pronunciation | 135,401 | 1,332 |
+| Pitch accent | 110,465 | 26,268 |
+| Word class | 105,526 | 31,207 |
+| First planner flag | 36,362 | 100,371 |
+| Second planner flag | 92,387 | 44,346 |
+
+Of 26,268 explicit accents, 1,332 accompany inline readings. For the other
+24,936 candidates, 19,460 override a different estimate and 5,476 have no
+estimate. Of 28,805 generated pairs of flags, 24,150 are neutral. All fields
+are generated for 18,136 candidates, including some in groups that still
+require an explicit order. The 1,332 inline readings occur in 1,317
+spellings, including 68 with both generated and inline candidates.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -2053,10 +2147,10 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 1,562 inline Japanese
-   readings, the 28,797 explicit accents on generated readings, the
-   31,375 retained word classes, 100,459 explicit first flag bytes
-   and 44,553 explicit second flag bytes. Review the inventory of
+3. Replace or establish the provenance of the 1,332 inline Japanese
+   readings, the 24,936 explicit accents on generated readings, the
+   31,207 retained word classes, 100,371 explicit first flag bytes
+   and 44,346 explicit second flag bytes. Review the inventory of
    written forms, the CP932 filter, the personal-name components,
    source and accent selection and the ordering of alternatives. Test
    changes in isolation and with particles. Review numbers,

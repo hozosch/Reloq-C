@@ -1,6 +1,6 @@
 /* Offline NAIST pronunciation conversion. No lexical data are linked. */
 #include <stdio.h>
-#include "reloq_japanese_loan_rules.h"
+#include "reloq_japanese_mora.h"
 
 int main(void)
 {

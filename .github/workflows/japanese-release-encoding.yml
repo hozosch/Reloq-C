@@ -14,7 +14,9 @@ on:
       - 'tools/*japanese_naist*'
       - 'tools/generate_japanese_extensions.py'
       - 'tools/audit_japanese_native_sources.py'
-      - 'data/unicode/kJapanese.txt'
+      - 'data/unicode/k*.txt'
+      - 'tools/generate_japanese_native.py'
+      - 'tools/japanese_native*'
       - 'tools/migrate_japanese_words.py'
       - 'tools/audit_japanese_english_lookup.py'
       - 'tools/audit_issue81_payloads.py'
@@ -98,7 +100,7 @@ jobs:
       - name: Reproduce NAIST and Unihan readings and check all Japanese candidates
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o build/naist.csv
-          python3 -B tools/generate_japanese_naist.py build/naist.csv --check
+          python3 -B tests/test_japanese_native_rebuild.py build/naist.csv
           python3 -B tools/migrate_japanese_words.py --reference-source release-source --naist build/naist.csv --check
           python3 -B tests/test_japanese_native_words.py --reference-source release-source --naist build/naist.csv --sanitize
       - name: Reproduce English OW keys

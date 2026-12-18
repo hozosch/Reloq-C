@@ -82,3 +82,64 @@ def predictions(path, rows):
         elif (word, n) in estimates:
             result[seq] = estimates[word, n]
     return result
+
+
+def endings(sounds):
+    # Keep at least one preceding mora outside the suffix.
+    for size in (3, 2):
+        if len(sounds) > size:
+            yield len(sounds), sounds[-size:]
+
+
+def ending_votes(rows, samples):
+    """One vote per spelling for an unambiguous accent on a given ending."""
+    wanted = {key for _, value in rows.values() for key in endings(value[1:])}
+    votes = defaultdict(dict)
+    for word, sounds, accent in samples:
+        for key in endings(sounds):
+            if key in wanted:
+                by_word = votes[key]
+                if by_word.setdefault(word, accent) != accent:
+                    by_word[word] = None
+    predictions = {}
+    for key, by_word in votes.items():
+        total = Counter()
+        held_out = defaultdict(Counter)
+        for word, accent in by_word.items():
+            if accent is not None:
+                total[accent] += 1
+                held_out[fold(word)][accent] += 1
+        for group in range(5):
+            support = total - held_out[group]
+            n = sum(support.values())
+            if n >= 8:
+                accent, count = support.most_common(1)[0]
+                if 2*count > n:
+                    predictions[key, group] = accent
+    result = {}
+    for seq, (word, value) in rows.items():
+        for key in endings(value[1:]):
+            if (key, fold(word)) in predictions:
+                result[seq] = predictions[key, fold(word)]
+                break
+    return result
+
+
+def ending_predictions(path, rows):
+    """Estimate pitch from spoken endings, independent of written endings."""
+    from generate_japanese_naist import encode
+    lengths = {len(value)-1 for _, value in rows.values() if len(value) > 3}
+    if not lengths:
+        return {}
+    samples = []
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.reader(stream):
+            if not row[0] or not re.fullmatch('[0-9]+/[0-9]+', row[13]):
+                continue
+            accent, n = map(int, row[13].split('/'))
+            if (n in lengths and 0 <= accent <= n <= 15
+                    and re.fullmatch('[ァ-ヶー]{1,30}', row[12])):
+                samples.append((row[0], row[12], n, accent))
+    codes = encode(kana for _, kana, _, _ in samples)
+    return ending_votes(rows, ((word, codes[kana], accent) for word, kana, n, accent in samples
+                               if len(codes[kana]) == n))

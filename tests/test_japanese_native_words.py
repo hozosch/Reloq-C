@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_naist import JP, Part, annotate, compose, selected_rows
 from migrate_japanese_words import original, LONG
 from audit_japanese_native_sources import profiles, records
-from japanese_naist_accent import estimate, fold
+from japanese_naist_accent import estimate, fold, ending_votes
 
 
 def check_boundaries():
@@ -39,6 +39,14 @@ def check_estimator():
     target = '日本語'
     peers = [chr(i) + '本語' for i in range(0x4e00, 0x4e40)
              if fold(chr(i) + '本語') != fold(target)][:8]
+    rows = {('a',): (target, bytes([255, 4, 3, 2, 1]))}
+    ending = bytes([9, 3, 2, 1])
+    votes = [(w, ending, 2) for w in peers]
+    assert ending_votes(rows, votes) == {('a',): 2}
+    assert not ending_votes(rows, votes[:-1] + [(target, ending, 1), votes[0]])
+    assert not ending_votes(rows, votes + [(peers[0], ending, 1)])
+    assert not ending_votes(rows, [(w, s, i % 2) for i, (w, s, _) in enumerate(votes)])
+    assert not ending_votes(rows, [(w, s[1:], a) for w, s, a in votes])
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'votes.csv'
         for n in (7, 8):
@@ -119,10 +127,10 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 105526 and complete == 17713
+    assert source_pos == 105526 and complete == 18136
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 135401
-    assert used == readings and retained == 28855
+    assert used == readings and retained == 24936
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

@@ -130,6 +130,38 @@ static inline int16_t jp_small_kana(unsigned cp)
     return -1;
 }
 
+/* The shared Katakana encoder accepts an optional HISS pitch mark
+ * after a complete mora. Unmarked words have a flat default accent. */
+static inline int jp_loan_katakana(const uint16_t *p, uint8_t *out, int capacity,
+                                    int16_t *accent)
+{
+    int n = 0;
+    *accent = 0;
+    while (*p) {
+        unsigned cp = *p++;
+        if (cp == 0x2019) {
+            if (!n || *accent) return 0;
+            *accent = (int16_t)n;
+            continue;
+        }
+        if (n == capacity) return 0;
+        if (cp == u'ー') {
+            if (!n || out[n-1] % 8 > 4) return 0;
+            uint8_t previous = out[n-1];
+            out[n++] = jp_length(previous % 8);
+            continue;
+        }
+        if (cp < u'ァ' || cp > u'ヶ') return 0;
+        unsigned base = cp - u'ァ' + (cp >= u'ム');
+        if (jp_kana_letter(base) != cp) return 0;
+        int small = jp_small_kana(*p);
+        int joined = small >= 10 && small <= 17 ? jp_join_mora(base, small, 0) : -1;
+        if (joined >= 0) ++p;
+        out[n++] = joined < 0 ? jp_plain_mora(base) : (uint8_t)joined;
+    }
+    return n;
+}
+
 /* Conventional Japanese letter names for explicit spelling and the
  * one-character fallback. Reuse the same encoder as ordinary kana. */
 static inline unsigned jp_spell_letter(unsigned letter, uint8_t out[4])

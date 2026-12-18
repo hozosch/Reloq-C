@@ -552,14 +552,14 @@ def compose(keys, parts):
 
 
 def selected_rows(path, *, raw=False):
-    from japanese_naist_accent import predictions
+    from japanese_naist_accent import predictions, ending_predictions
     recipes = []
-    alternatives = set()
+    alternatives = {}
     for line in ROWS.read_text(encoding='ascii').splitlines():
         seq = tuple(line.split())
-        if seq and seq[-1] == '@':
+        if seq and seq[-1] in ('@', '@m'):
+            alternatives[seq[:-1]] = seq[-1]
             seq = seq[:-1]
-            alternatives.add(seq)
         recipes.append(seq)
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
@@ -576,7 +576,11 @@ def selected_rows(path, *, raw=False):
         raise ValueError('Missing or invalid NAIST source record')
     rows = {seq: compose(seq, parts) for seq in recipes}
     if not raw:
-        estimates = predictions(path, {seq: rows[seq] for seq in alternatives})
+        estimates = {}
+        for marker, predict in (('@', predictions), ('@m', ending_predictions)):
+            subset = {seq: rows[seq] for seq, kind in alternatives.items() if kind == marker}
+            if subset:
+                estimates.update(predict(path, subset))
         for seq in alternatives:
             word, value = rows[seq]
             if seq not in estimates or estimates[seq] == value[0]:
