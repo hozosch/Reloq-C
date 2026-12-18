@@ -1262,6 +1262,119 @@ python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --seg
 python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
 ```
 
+## Japanese readings for the final 20 Latin words
+
+The Latin lookup now has a single generated index. It produces 3,243
+ordered candidates for 3,232 valid spellings. Eleven malformed historical
+rows remain excluded. Of the 3,243 candidates, 1,349 use spelling rules
+or the compound reader, 1,183 use CMUdict, 20 use HISS and 691 use
+project Katakana. The old 557-byte fallback, offset index and second
+search are gone. The former data file now handles key matching and the planner
+record format. The dictionary and productive spelling paths use the same
+compiled word formation code. A miss returns zero entries to the existing
+planner, which can still use productive readings for unknown words.
+
+The final 20 are deliberate pronunciation changes. Their targets are
+project choices written in Japanese, independent of the old record
+bytes. Prefer Japanese names for places and established Japanese forms
+for loanwords. For less common words, use a phonetic approximation in
+Katakana. Keep the approved ウインドー of Window in windowpane. Examples
+of usage checked when choosing spellings include the
+[Japanese foreign ministry](https://www.mofa.go.jp/mofaj/area/netherlands/data.html),
+[a wedding glossary](https://www.jhs.ac.jp/weddingplanner/glossary/sp/ha/hu/147-2.php),
+[a clothing glossary](https://www.fastretailing.com/jp/glossary/4037.html)
+and [Tokyo Disney Resort](https://www.tokyodisneyresort.jp/tdr/resortline/souvenir.html).
+These sites are not build inputs. The target accents follow the sound
+of the Japanese text in the reference synthesizer. Agreement with that
+voice does not establish that each accent is idiomatic.
+
+| Latin word | Japanese target |
+| --- | --- |
+| beyond | ビヨンド |
+| bridegroom | ブライドグルーム |
+| busiest | ビジエスト |
+| charade | シャレード |
+| chicago | シカゴ |
+| dandelion | ダンデライオン |
+| disaster | ディザスター |
+| elsewhere | エルスウェア |
+| mason | メイソン |
+| netherlands | オランダ |
+| palindrome | パリンドローム |
+| plague | プレイグ |
+| poultry | ポールトリー |
+| radium | ラジウム |
+| schweitzer | シュバイツァー |
+| shudder | シャダー |
+| sip | シップ |
+| souvenir | スーベニア |
+| switzerland | スイス |
+| windowpane | ウインドーペーン |
+
+The first comparison caught an early accent in dandelion and an extra
+vowel in elsewhere. The revised readings use the regular third-from-last
+accent in both cases. In エルスウェア the Japanese text analyzer joins ウェ
+after ス. The Latin reader expresses the resulting morae as エルスエア to
+avoid an extra u. The expected text in the test remains エルスウェア.
+An explicit accent on the last mora of プレイグ matters before a particle.
+
+The [dictionary test](../tests/test_japanese_loan_lookup.py) still compares
+every byte of every other valid candidate to 2.4.2, including alternatives.
+For revised words it checks the text span, attribute bytes and length
+bounds. The [speech test](../tests/test_japanese_width_integration.py)
+checks all 20 against spoken Japanese text in three contexts, with
+upper, lower and initial capitals, at both widths and both tag settings.
+Explicit spelling must still match the old letter-by-letter output.
+The comparison tool uses Japanese text for these words only when
+requested with `--kana-targets`. For indexed audio on isolated words,
+the tool supplies a Japanese full stop on both sides to equalize the
+different end pauses normally applied to Latin and Japanese input.
+The phoneme checks also cover unpunctuated words.
+
+### Verification of the final Latin readings
+
+The [pronunciation build](https://github.com/hozosch/Reloq-C/actions/runs/50358702917)
+and the [shared reader build](https://github.com/hozosch/Reloq-C/actions/runs/50359032553)
+passed the Linux x64 workflow. Each run includes 720 comparisons to
+Japanese targets, 342,841 spelling conversions, the full dictionary
+check and 228 pitch decline and language switching checks. The local
+lookup test with AddressSanitizer and UndefinedBehaviorSanitizer also
+passed with 132,056 negative keys.
+
+The reference for general regression checks was the
+[previous Japanese development build](https://github.com/hozosch/Reloq-C/commit/3b7e47558a19db5b2681b07158d0ab23cd97e810).
+In the comparison against the pronunciation build, 12,169 phoneme and
+4,068 audio comparisons matched the previous input unchanged. The
+remaining 60 phoneme and 180 indexed audio comparisons matched the
+Japanese targets for the revised words. Between the two new builds
+all 12,229 phoneme and 4,248 audio comparisons used identical input.
+The local segmented comparison of the revised readings with Japanese
+text passed for 20 keys, three case variants, two particles and seven
+sample rates (840 PCM and callback comparisons). The checks compare
+callback offsets as reported by ECI. They do not measure screen reader
+navigation on a device.
+
+The final Linux x64 core is 53,985,584 bytes (48 bytes smaller than
+the previous development build). SHA-256 is
+`81b2cf640235a0bb4fe77b4b21d257bdee120db610f159667a68b47e72e92421`.
+A second comparison against the published Linux x64 core from 2.5.1
+passed the width and pronunciation suite. Both poultry and windowpane
+also occur in the OW inventory. Their new Japanese readings are tested
+directly. Window, Windows and hello keep their previous expectations.
+
+The binary audit found zero of the 3,254 exact English records and
+zero of the 45 Latin supplement records. It still found all 22 packed
+Japanese banks and the grammar, function-word and number block. Exact
+byte checks cannot establish the origin or permission to redistribute
+the remaining data, the word selection or past compatibility decisions.
+
+```sh
+git show 3b7e47558a19db5b2681b07158d0ab23cd97e810:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --segmented --kana-targets --reference-source release-source --previous-keys previous-keys.txt previous.so pronunciation.so
+python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --segmented --reference-source release-source --previous-keys previous-keys.txt pronunciation.so shared.so
+python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so shared.so
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1273,7 +1386,7 @@ change when integrating this 2.4.2-based branch.
    onsets and stress separately from the source of the pronunciations.
    Evaluate productive rules on unseen forms and keep a separate count
    for changes that affect only the accent.
-2. Replace the remaining 20 English records. Review the compatibility
+2. Review the provenance of the key list and the compatibility
    choices for ordinary readings and the 45 Latin supplement keys.
    Keep the final vowel of hello and the accepted treatment of Window
    and Windows as regression cases. Use independently sourced candidates
