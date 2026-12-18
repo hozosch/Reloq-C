@@ -93,7 +93,7 @@ def score_rules(folder, keys, records):
     groups = defaultdict(set)
     for k, flags in entries.items():
         if 'rules' in flags:
-            groups[tuple(f for f in flags if f in ('literal', *WEIGHTS, *ACCENTS))].add(k)
+            groups[tuple(f for f in flags if f in ('literal', 'joined', *WEIGHTS, *ACCENTS))].add(k)
     baselines = [literal + accent for literal, accent in product(
         ((), ('literal',)), ((), ('adapted-accent',), ('stem-accent',)))]
     for policy in baselines + sorted(groups.keys() - set(baselines)):

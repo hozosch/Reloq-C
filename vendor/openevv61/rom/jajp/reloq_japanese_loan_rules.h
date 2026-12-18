@@ -105,9 +105,11 @@ static inline int jp_stem_accent(const uint8_t *morae, int n)
  * pitch accent. The two choices share one byte in the loan index. */
 enum {
     JP_CLOSE_STRESS = 1, JP_CLOSE_FINAL, JP_LENGTHEN_STRESS, JP_LENGTHEN_FINAL,
+    JP_CLOSE_FIRST, JP_LENGTHEN_FIRST, JP_SHORTEN,
     JP_WEIGHT_MASK = 15,
     JP_NATIVE_ACCENT = 16, JP_ADAPTED_ACCENT = 32, JP_STEM_ACCENT = 48,
-    JP_HEAD_ACCENT = 64, JP_FLAT_ACCENT = 80, JP_PENULT_ACCENT = 96
+    JP_HEAD_ACCENT = 64, JP_FLAT_ACCENT = 80, JP_PENULT_ACCENT = 96,
+    JP_HEAVY_ACCENT = 112, JP_EARLY_ACCENT = 128
 };
 
 static inline int jp_loan_dependent(uint8_t mora)
@@ -133,12 +135,31 @@ static inline int jp_loan_prosody(const char *word, int len, unsigned policy,
     int n = *length, a = *accent;
     unsigned weight = policy & JP_WEIGHT_MASK;
     if (n < 1 || n > 9 || a < 0 || a > n) return 0;
-    if (weight) {
-        if (n == 9 || weight > JP_LENGTHEN_FINAL) return 0;
-        int close = weight == JP_CLOSE_STRESS || weight == JP_CLOSE_FINAL;
+    if (weight == JP_SHORTEN) {
+        /* Contract the first long vowel and keep the stress aligned. */
+        int pos = 1;
+        while (pos < n && m[pos] / 8 != JP_LONG) ++pos;
+        if (pos == n) return 0;
+        memmove(m+pos, m+pos+1, (size_t)(n-pos-1));
+        if (a > pos) --a;
+        --n;
+    } else if (weight) {
+        if (n == 9) return 0;
         /* Accent is one-based. Its value is also the insertion offset
          * immediately after that mora. Never split an existing heavy pair. */
-        int pos = weight == JP_CLOSE_FINAL ? n-1 : weight == JP_LENGTHEN_FINAL ? n : a;
+        int pos;
+        int close = weight == JP_CLOSE_STRESS || weight == JP_CLOSE_FINAL || weight == JP_CLOSE_FIRST;
+        switch (weight) {
+        case JP_CLOSE_FIRST:
+            for (pos = 1; pos < n; ++pos)
+                if (!jp_loan_dependent(m[pos-1]) && jp_loan_can_double(m[pos])) break;
+            break;
+        case JP_CLOSE_FINAL: pos = n-1; break;
+        case JP_LENGTHEN_FIRST: pos = 1; break;
+        case JP_LENGTHEN_FINAL: pos = n; break;
+        case JP_CLOSE_STRESS: case JP_LENGTHEN_STRESS: pos = a; break;
+        default: return 0;
+        }
         if (pos < 1 || jp_loan_dependent(m[pos-1]) ||
             (pos < n && jp_loan_dependent(m[pos]))) return 0;
         if (close && (pos == n || !jp_loan_can_double(m[pos]))) return 0;
@@ -154,6 +175,17 @@ static inline int jp_loan_prosody(const char *word, int len, unsigned policy,
     case JP_STEM_ACCENT: a = jp_stem_accent(m, n); break;
     case JP_HEAD_ACCENT: a = 1; break;
     case JP_FLAT_ACCENT: a = 0; break;
+    case JP_HEAVY_ACCENT:
+        /* Some loans carry the pitch change at the end of the stressed
+         * heavy syllable, including a following nasal or closure. */
+        if (!a || a >= n || !jp_loan_dependent(m[a])) return 0;
+        ++a;
+        break;
+    case JP_EARLY_ACCENT:
+        /* Discount a two-mora ending before counting back in a long loan. */
+        if (n < 6) return 0;
+        a = jp_loan_accent(m, n-2);
+        break;
     case JP_PENULT_ACCENT:
         a = n > 1 ? n-1 : 1;
         while (a > 1 && jp_loan_dependent(m[a-1])) --a;
@@ -194,14 +226,17 @@ static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m
     return initial;
 }
 
+enum { JP_SPELL_LITERAL = 1, JP_SPELL_JOINED = 2 };
+
 /* Write romanized sound units, then reuse the native mora encoder.
  * The input is a lowercase ASCII word. Pad lookahead once and bound the
  * output independently of the final nine-mora inline limit. The caller
  * provides 26 bytes, including scratch space for rejected readings. */
-static inline int jp_loan_from_letters(const char *word, int len, int literal, uint8_t *out,
+static inline int jp_loan_from_letters(const char *word, int len, int mode, uint8_t *out,
                                        int16_t *length, int16_t *accent)
 {
     if (len < 2 || len > 17) return 0;
+    int literal = mode & JP_SPELL_LITERAL, joined = mode & JP_SPELL_JOINED;
     char spelling[17 + 5] = {0};
     for (int i = 0; i < len; ++i) {
         if (word[i] < 'a' || word[i] > 'z') return 0;
@@ -209,7 +244,7 @@ static inline int jp_loan_from_letters(const char *word, int len, int literal, u
     }
     /* Restore an inflected stem before treating final e as silent.
      * Carry the base accent through voiced plurals. */
-    int plural = len > 3 && word[len-1] == 's' &&
+    int plural = !joined && len > 3 && word[len-1] == 's' &&
                  jp_loan_in(word[len-2], "abdglmnorvwy");
     if (plural) spelling[--len] = 0;
     uint8_t sound[27];
@@ -227,7 +262,15 @@ static inline int jp_loan_from_letters(const char *word, int len, int literal, u
             /* The literal path keeps hiatus and short written vowels.
              * It shares the consonant and common suffix rules, but skips
              * the English silent-e vowel shifts and final stop doubling. */
-            if (literal && c == 'e' && !d) {
+            /* In the joined reading, resolve r-colored vowels before
+             * the ordinary vowel shifts (floor, store, course). */
+            if (joined && c == 'o' && (d == 'o' || d == 'u' || d == 'a') && e == 'r') {
+                part = "oa"; take = 3;
+            } else if (joined && c == 'o' && d == 'r' && (!e || e == 'e')) {
+                part = "oa"; take = 2;
+            } else if (joined && c == 'i' && d == 'e' && e == 'r' && left == 3) {
+                part = "aiya-"; take = 3;
+            } else if (literal && c == 'e' && !d) {
                 part = "";
             } else if (literal && c == 'y') {
                 part = "i";
@@ -282,6 +325,20 @@ static inline int jp_loan_from_letters(const char *word, int len, int literal, u
                 part = "yu";
             } else if (c == 'u' && !jp_loan_vowel(d)) part = "a";
             else if (c == 'y') part = "i";
+        } else if (joined && c == 't' && d == 's') {
+            part = jp_loan_vowel(e) ? "ts" : "tsu"; take = 2;
+        } else if (joined && c == 'd' && d == 's' && !e) {
+            part = "zu"; take = 2;
+        } else if (joined && (c == 'n' || c == 'm') && c == d) {
+            part = "N"; /* Keep the next onset for the following vowel. */
+        } else if (joined && c == 'n' && d == 'g' && !jp_loan_vowel(e)) {
+            part = "N"; take = 2;
+        } else if (joined && !strncmp(p, "hood", 4)) {
+            part = "fuQdo"; take = 4;
+        } else if (joined && c == 's' && d == 'w' && jp_loan_vowel(e)) {
+            part = "su"; take = 2;
+        } else if (joined && c == 't' && d == 'e' && e == 'n' && left == 3) {
+            part = "tuN"; take = 3;
         } else if (!strncmp(p, "tch", 3)) {
             part = "Qchi"; take = 3;
         } else if (!strncmp(p, "dge", 3)) {
@@ -368,15 +425,15 @@ static inline int jp_loan_from_letters(const char *word, int len, int literal, u
 /* The boundary belongs to the loan, never to the input tokenizer. Treat
  * each component as a complete spelling. Use a separate scratch buffer
  * for the right side, since each reader may write up to 26 bytes. */
-static inline int jp_loan_spelling(const char *word, int len, int split, int literal,
+static inline int jp_loan_spelling(const char *word, int len, int split, int mode,
                                    uint8_t *out, int16_t *length, int16_t *accent)
 {
-    if (!split) return jp_loan_from_letters(word, len, literal, out, length, accent);
+    if (!split) return jp_loan_from_letters(word, len, mode, out, length, accent);
     if (split < 3 || split > len - 3) return 0;
     uint8_t right[26];
     int16_t left_n, right_n, left_accent, right_accent;
-    if (!jp_loan_from_letters(word, split, literal, out, &left_n, &left_accent) ||
-        !jp_loan_from_letters(word + split, len - split, literal, right, &right_n, &right_accent) ||
+    if (!jp_loan_from_letters(word, split, mode, out, &left_n, &left_accent) ||
+        !jp_loan_from_letters(word + split, len - split, mode, right, &right_n, &right_accent) ||
         left_n + right_n > 9) return 0;
     memcpy(out + left_n, right, (size_t)right_n);
     *length = (int16_t)(left_n + right_n);

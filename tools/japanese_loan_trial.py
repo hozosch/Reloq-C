@@ -87,7 +87,8 @@ def written_vowel(vowel, phone, spelling, after, word):
 
 def adapt(phones, word=None, *, written=False, restore=False, compact=False,
           open_syllables=False, secondary=False, diphthong=False,
-          reduced=False, glides=False, orthographic=False):
+          reduced=False, glides=False, orthographic=False,
+          clusters=False, hiatus=False, syllabic=False):
     sounds = ''
     accent = -1
     units = [symbol.rstrip('012') for symbol in phones]
@@ -97,6 +98,13 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
         unit = units[i]
         after = units[i+1] if i+1 < len(units) else None
         following = units[i+2] if i+2 < len(units) else None
+        # Some loans merge consonants into one kana onset. Work in
+        # phone space so that all later stress positions still count the
+        # emitted units. Do not merge a stop into the next vowel onset.
+        if clusters and (unit, after) in (('T', 'S'), ('D', 'Z')) and following not in VOWEL:
+            sounds += 'tsu' if unit == 'T' else 'zu'
+            i += 2
+            continue
         if unit in VOWEL:
             if phones[i].endswith('2' if secondary else '1') and accent < 0:
                 accent = len(sounds)
@@ -207,6 +215,23 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
                     vowel = group
                 if unit == 'ER' and group in ('o', 'e') and after in VOWEL:
                     vowel = group + 'r'
+            if hiatus:
+                # A non-rhotic reading can give an independent vowel to
+                # postvocalic r, or a glide to the ending in buyer.
+                if unit == 'AO' and after == 'R':
+                    vowel = 'oa'
+                if unit == 'ER' and i and units[i-1] in ('AY', 'IY'):
+                    vowel = 'ya-'
+                if unit == 'ER' and i and units[i-1] in ('AW', 'UW'):
+                    vowel = 'wa-'
+            if syllabic:
+                # Let the consonant carry a weak vowel, after sibilants.
+                # Preserve the short vowel of an unstressed IH syllable.
+                if phones[i] == 'AH0' and i and not coda_r:
+                    if units[i-1] in ('S', 'Z', 'SH') and after in ('M', 'N', 'L'):
+                        vowel = 'u'
+                if phones[i] == 'IH0' and not coda_r:
+                    vowel = 'i'
             if coda_r:
                 i += 1
             sounds += vowel
@@ -236,6 +261,13 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
                     onset = 'z'
                 if unit == 'W' and i and units[i-1] in ('K', 'G'):
                     onset = ''
+            if clusters:
+                if unit == 'HH' and after in ('UH', 'UW'):
+                    onset = 'f'
+                if unit == 'W' and i and units[i-1] == 'S':
+                    onset = ''
+                if unit == 'Z' and after == 'AH' and following != 'M':
+                    onset = 'j'
             sounds += onset
         else:
             # Close nasals as a single mora and supply a vowel to stops.
@@ -255,6 +287,8 @@ def adapt(phones, word=None, *, written=False, restore=False, compact=False,
                 support = 'o' if c in ('t', 'd') else 'i' if c in ('ch', 'j') else 'u'
                 if orthographic and unit == 'JH' and i and units[i-1] in SHORT:
                     sounds += 'Q'
+                if clusters and unit == 'Z' and after is None:
+                    c = 's'
                 sounds += c + support
         i += 1
     if open_syllables:
@@ -310,9 +344,10 @@ def hiss_readings(source=None):
     return readings
 
 
-WEIGHTS = ('close-stress', 'close-final', 'lengthen-stress', 'lengthen-final')
+WEIGHTS = ('close-stress', 'close-final', 'lengthen-stress', 'lengthen-final',
+           'close-first', 'lengthen-first', 'shorten')
 ACCENTS = ('native-accent', 'adapted-accent', 'stem-accent', 'head-accent',
-           'flat-accent', 'penult-accent')
+           'flat-accent', 'penult-accent', 'heavy-accent', 'early-accent')
 
 
 def selection(path):
@@ -333,13 +368,14 @@ def selection(path):
             allowed = ['hiss']
         else:
             if 'rules' in options:
-                allowed = ['rules', 'literal']
+                allowed = ['rules', 'literal', 'joined']
             else:
                 allowed = ['variant'] if len(parts) == 1 else []
                 allowed.extend(['written', 'restore', 'compact', 'open'])
             if 'rules' not in options:
                 if len(parts) == 1:
-                    allowed.extend(['diphthong', 'reduced', 'glides', 'orthographic'])
+                    allowed.extend(['diphthong', 'reduced', 'glides', 'orthographic',
+                                    'clusters', 'hiatus', 'syllabic'])
                 allowed.append('left' if len(parts) == 2 else 'secondary')
             # Keep source stress until after a possible extra mora.
             # At most one weight and one accent policy may apply.
@@ -349,7 +385,9 @@ def selection(path):
                 raise ValueError(f'Conflicting loan policies: {line}')
             if len(parts) == 1:
                 allowed.extend(weights)
-            if not {'left', 'secondary'}.intersection(options):
+            # A heavy accent extends the selected source stress, including
+            # secondary stress. Other contours would discard that choice.
+            if 'left' not in options and ('secondary' not in options or accents == ['heavy-accent']):
                 allowed.extend(accents)
             if len(parts) == 1:
                 allowed.append('prefix')
@@ -376,7 +414,9 @@ def cmu_reading(lexicon, parts, options):
                               restore='restore' in options, compact='compact' in options,
                               open_syllables='open' in options, secondary='secondary' in options,
                               diphthong='diphthong' in options, reduced='reduced' in options,
-                              glides='glides' in options, orthographic='orthographic' in options)
+                              glides='glides' in options, orthographic='orthographic' in options,
+                              clusters='clusters' in options, hiatus='hiatus' in options,
+                              syllabic='syllabic' in options)
         if stress < 0:
             raise ValueError(f'No requested stress in {part}')
         if not sounds or 'left' not in options:
@@ -413,7 +453,9 @@ def render_loans(cmudict, entries):
         parts = loan_parts(key, options)
         if 'rules' in options:
             split = len(parts[0]) if len(parts) == 2 else 0
-            if 'literal' in options:
+            if 'joined' in options:
+                marker = 'JP_LOAN_JOINED_LITERAL' if 'literal' in options else 'JP_LOAN_JOINED'
+            elif 'literal' in options:
                 marker = 'JP_LOAN_LITERAL'
             else:
                 marker = 'JP_LOAN_FROM_LETTERS'

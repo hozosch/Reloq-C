@@ -28,6 +28,24 @@ static void check_prosody(void)
     assert(!jp_loan_prosody("ko", 2, JP_CLOSE_STRESS, m, &n, &a));
     assert(jp_loan_prosody("ko", 2, JP_LENGTHEN_FINAL | JP_FLAT_ACCENT, m, &n, &a));
     assert(n == 2 && a == 0 && m[1] == jp_length(JP_O));
+
+    n = 3;
+    a = 3;
+    m[2] = jp_mora(JP_T, JP_O);
+    assert(jp_loan_prosody("koto", 4, JP_SHORTEN, m, &n, &a));
+    assert(n == 2 && a == 2 && m[1] == jp_mora(JP_T, JP_O));
+    assert(!jp_loan_prosody("koto", 4, JP_SHORTEN, m, &n, &a));
+    assert(jp_loan_prosody("koto", 4, JP_CLOSE_FIRST, m, &n, &a));
+    assert(n == 3 && a == 3 && m[1] == 0xfd && m[2] == jp_mora(JP_T, JP_O));
+    assert(!jp_loan_prosody("koto", 4, JP_CLOSE_FIRST, m, &n, &a));
+    assert(!jp_loan_prosody("koto", 4, JP_EARLY_ACCENT, m, &n, &a));
+    a = 1;
+    assert(jp_loan_prosody("koto", 4, JP_HEAVY_ACCENT, m, &n, &a) && a == 2);
+    assert(!jp_loan_prosody("koto", 4, JP_HEAVY_ACCENT, m, &n, &a));
+    n = 1;
+    a = 1;
+    assert(jp_loan_prosody("ko", 2, JP_LENGTHEN_FIRST | JP_HEAVY_ACCENT, m, &n, &a));
+    assert(n == 2 && a == 2 && m[1] == jp_length(JP_O));
 }
 
 int main(void)
@@ -49,6 +67,8 @@ int main(void)
             const struct jp_loan *loan = jp_find_loan(key, chars);
             if (!loan) return 3;
             putchar(loan->reading <= JP_LOAN_HISS ? 'H' :
+                    loan->reading == JP_LOAN_JOINED_LITERAL ? 'J' :
+                    loan->reading == JP_LOAN_JOINED ? 'G' :
                     loan->reading == JP_LOAN_LITERAL ? 'V' :
                     loan->reading == JP_LOAN_FROM_LETTERS ? 'R' : 'C');
             printf("%02x", (unsigned)loan->prosody);

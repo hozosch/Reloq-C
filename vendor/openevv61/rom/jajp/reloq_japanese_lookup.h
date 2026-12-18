@@ -7,7 +7,8 @@
 #include "dictsearch.h"
 #include "reloq_japanese_loan_rules.h"
 
-enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_LITERAL = -2, JP_LOAN_HISS = -3 };
+enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_LITERAL = -2, JP_LOAN_JOINED = -3,
+       JP_LOAN_JOINED_LITERAL = -4, JP_LOAN_HISS = -5 };
 struct jp_loan {
     char word[14];
     int16_t reading;
@@ -61,8 +62,12 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
         n = (int16_t)jp_loan_katakana(jp_hiss[index], reading, 9, &accent);
         if (!n) return 0;
     } else if (loan->reading < 0) {
-        int literal = loan->reading <= JP_LOAN_LITERAL;
-        if (!jp_loan_spelling(loan->word, chars, loan->split, literal, reading, &n, &accent))
+        int mode = 0;
+        if (loan->reading == JP_LOAN_LITERAL || loan->reading == JP_LOAN_JOINED_LITERAL)
+            mode |= JP_SPELL_LITERAL;
+        if (loan->reading == JP_LOAN_JOINED || loan->reading == JP_LOAN_JOINED_LITERAL)
+            mode |= JP_SPELL_JOINED;
+        if (!jp_loan_spelling(loan->word, chars, loan->split, mode, reading, &n, &accent))
             return 0;
     } else {
         const struct jp_loan_reading *source = jp_cmu_readings + loan->reading;
