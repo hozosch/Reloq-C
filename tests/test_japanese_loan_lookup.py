@@ -27,8 +27,12 @@ def corpus(reference, cmudict):
     adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
     hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
     project = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'kana' in flags}
-    assert len(project) == 314 and not project & (rules | hiss)
+    assert len(project) == 481 and not project & (rules | hiss)
     assert all(fullwidth(k) in project for k in (b'ctrl', b'jpeg', b'alcohol', b'tunnel', b'wireless'))
+    # Legacy misspellings remain distinct keys. No autocorrection or
+    # substitution of unlisted variants should occur during lookup.
+    assert all(fullwidth(k) in project for k in (b'behavior', b'behaviour', b'jersy', b'cammand'))
+    assert entries['behavior'][1] == entries['behaviour'][1]
     kana = hiss | project
     compounds = {fullwidth(k.encode('ascii')) for k, flags in entries.items()
                  if len(loan_parts(k, flags)) == 2}
@@ -101,7 +105,7 @@ def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, project, probes, flags_by_key = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 388 and blob == b''.join(residual)
+    assert len(residual) == 221 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # the ordinary spelling and every case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
