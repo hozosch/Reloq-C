@@ -111,7 +111,12 @@ PHONES = {
     "Girona i a Tarragona.": ".0yA.0tA.0RA.1go.0nA", "Ell i ella.": ".1ye.0LA",
     "Hola nois i noies.": ".0i.1nO.0yAs", "Gats i gossos.": ".0i.1go.0sus",
     "pa i vi": ".1pay", "i ara": ".1ya.0rA", "ni carn ni peix": ".0ni.1karn",
-    "si cal": ".0si.1kal", "sí": ".1si", "què": ".1kE", "pa o vi": ".1O",
+    "si cal": ".0si.1kal", "sí": ".1si", "què": ".1kE", "pa o vi": ".0O.1bi",
+    "Sí O no?": ".0O.1no", "O bé": ".0O.1be", "ò": ".1O", "ó": ".1o",
+    "Vols un dia amb pa o sense pa?": ".0O.0sen.0sA.1pa",
+    "Anem a la piscina o a la platja?": ".0O.0A.0lA.1plad.0ZA",
+    "sense pa": ".0sen.0sA.1pa", "amb pa o sense?": ".0O.1sen.0sA",
+    "sense amics": ".0sen.0sA.1miks", "sense aigua": ".0sen.0sA.1ay.0gwA",
     "i": ".1i", "a": ".1a", "o": ".1o", "I si no?": ".0i.0si.1no",
     "a casa": ".0A.1ka.0zA", "amb tu": ".0Am.1tu", "en tu": ".0An.1tu",
     "de casa": ".0dA.1ka.0zA", "per tu": ".0pAr.1tu", "per a tu": ".0pA.0rA.1tu",
@@ -269,6 +274,10 @@ def check_intonation(ca):
 
     early, low, end = contour("Teniu mandarines?", 340, 500, 630)
     assert end > early > 1.12 * low, (early, low, end)
+    # In a choice question the voice comes down through o. Check
+    # the last vowel of piscina, the conjunction and the a of platja.
+    pool, conjunction, beach = contour("Anem a la piscina o a la platja?", 680, 745, 1050)
+    assert pool > conjunction > 1.1 * beach, (pool, conjunction, beach)
     for text, rise in (("L'heu llogada?", True), ("Que l'heu llogada?", False)):
         start, end = contour(text, 165, 475)
         assert (end > start) == rise, (text, start, end)
@@ -300,6 +309,7 @@ def main():
                      "La lluna i `0 la pruna.", "La lluna i.", "La lluna í la pruna."):
             assert ".0nAy" not in phonemes(ca, text), text
         for separator in (", ", " `0 "):
+            assert "[.1sen.0sA]" in phonemes(ca, "sense" + separator + "pa")
             assert "[.0A.1stEm]" in phonemes(ca, "aquí" + separator + "estem")
             assert "[.1Za]" in phonemes(ca, "ja" + separator + "està")
             assert "[.0u]" in phonemes(ca, "aquí" + separator + "ho deixem")
@@ -328,7 +338,9 @@ def main():
         for ordinary, joined in (("hi ha", "hi  ha"), ("dues centes", "dues-centes"),
                                  ("tres centes", "tres-centes"), ("vint i dos", "vint-i-dos")):
             assert render(ca, [ordinary]) == render(ca, [joined]), ordinary
-        for text, ending in (("Com estàs?", "."), ("Que hi ets?", "."), ("Vindràs demà?", "?")):
+        for text, ending in (("Com estàs?", "."), ("Que hi ets?", "."), ("Vindràs demà?", "?"),
+                             ("Vols un dia amb pa o sense pa?", "."), ("O vols anar-hi?", "?"),
+                             ("Pa o vi? Vols pa?", "?"), ("2 o 3?", ".")):
             assert phonemes(ca, text).endswith(ending), text
         for digits, expanded in NUMBERS.items():
             actual = phonemes(ca, digits)
@@ -352,6 +364,8 @@ def main():
                            ("Anem a ", "Tarragona."), ("Girona i ", "a Tarragona."),
                            ("A les ", "10:30."), ("El ", "Dr. Martí"), ("5", "1%"),
                            ("aquí ", "estem"), ("aquí h", "o deixem"), ("que ", "ara"),
+                           ("amb pa o ", "sense pa?"), ("amb pa o sense ", "pa?"),
+                           ("Anem a la piscina o a ", "la platja?"),
                            ("I ja ", "està."), ("d’anar-", "hi"), ("fer-", "ho")):
             pcm, marks = render(ca, [start, EciIndex(42), end, EciIndex(43)])
             assert pcm == render(ca, [start + end])[0], start
@@ -389,6 +403,8 @@ def main():
                 for written, spoken in (("anar-hi", "anari"), ("hem d'anar-hi, no?", "hem d'anari, no?"),
                                         ("fer-ho", "feru"), ("i ja està", "`[.0i.0ZA.1sta]"),
                                         ("jo", "`[.1ZO]"), ("ja", "`[.1Za]"),
+                                        ("o sense pa", "`[.0O.0sen.0sA.1pa]"),
+                                        ("o a la platja", "`[.0O.0A.0lA.1plad.0ZA]"),
                                         ("aquí estem", "`[.0A.1ki] `[.0A.1stEm]")):
                     assert render(ca, [written]) == render(ca, [spoken]), (rate, speed, written)
                 assert render(ca, ["ja"]) != render(ca, ["hi ha"])

@@ -67,7 +67,11 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   conjunction *i* can [form a glide with a neighbouring vowel](https://llenguanacional.cat/pdf/67.pdf#page=39),
   as in *La lluna i la pruna* and *Girona i a Tarragona*. Between
   consonants, as in *nois i noies*, it keeps an unstressed vowel. The
-  [conjunction o](https://ca.wiktionary.org/wiki/o) takes open [ɔ].
+  [conjunction o](https://ca.wiktionary.org/wiki/o) keeps open [ɔ]
+  and joins the following group without an accent. The letter *o* on
+  its own keeps stressed [o]. In *amb pa o sense pa*, the last *pa*
+  carries the accent of *o sense pa*. The first *e* of *sense* stays
+  closed. At the end of *amb pa o sense?*, *sense* has its own accent.
   [Vowels in contact](https://www.esadir.cat/gramatica/criteris/vocalenllac)
   can share a syllable. Compare *una miqueta això* with *una miqueta, això*.
   In *aquí estem* the initial *e* of *estem* keeps its own unstressed
@@ -116,6 +120,10 @@ The recordings are research references and are not distributed with the engine.
   more of the final vowel for the rise. Initial *que* and interrogative
   words select a falling ending. Compare *L'heu llogada?* with *Que l'heu
   llogada?* in [Rigau and Prieto's Central Catalan examples](https://clt.uab.cat/publicacions_clt/reports/especials/ggt-05-8/index.html).
+- A question that offers alternatives such as *Anem a la piscina o a la
+  platja?* falls through the second choice. The voice uses an *o* inside
+  the clause as the cue. An initial *o* alone leaves the rising ending
+  in *O vols anar-hi?*.
 
 For new words, names, homographs such as [*dona*](https://www.esadir.cat/entrades/fitxa/node/dona),
 and number agreement, local context can give the wrong reading. Dictionary

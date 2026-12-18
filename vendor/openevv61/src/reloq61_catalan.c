@@ -330,8 +330,9 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
             }
             if(i==stress)st=len;
             if(i==secondary)sec=len;
-            /* The conjunction o has open o. Keep the letter name closed. */
-            if(n==1&&raw[0]=='o')ph[len++]=isolated?'o':'O';
+            /* The conjunction keeps [ɔ] even without stress. The
+             * standalone letter has stressed [o]. */
+            if(n==1&&raw[0]=='o')ph[len++]=weak?'O':'o';
             else ph[len++]=central_vowel(w,raw,i,stress,secondary,accent,verb);
             continue;
         }
@@ -430,6 +431,9 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
     int elide=part==AFTER_VOWEL&&st>0&&ph[0]=='A'&&
         ((!one_of(ph[1],"aeiouAEOyw")&&one_of(ph[2],"aeiouAEO"))||
          (ph[1]=='s'&&one_of(ph[2],"ptk")));
+    /* Before a complement, keep the closed e of sense but give the
+     * following word the accent. Leave phrase-final sense independent. */
+    if(next&&!strcmp(raw,"sense"))st=-1;
     /* Keep the full vowel of the tens (especially open e in trenta)
      * but give only the unit a pitch accent in a compound numeral. */
     syllables(b,ph+elide,part==TENS?-1:st-elide,sec-elide,part);
@@ -925,7 +929,6 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
             previous[0]=0;
         } else if(letter(c)) {
             int prefix=0,suffix=0;
-            if(new_clause){fall=wh_question(s+i);new_clause=0;}
             if(one_of(lower(c),"ldmtns")&&apostrophe(s[i+1])&&letter(s[i+2])) {
                 prefix=lower(c);i+=2;
             }
@@ -947,6 +950,12 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
             int isolated=!from&&!next&&!*skip_spaces(s+i);
             int weak=from&&s[from-1]=='-'&&listed(key,"me te se nos vos los ne ho hi li les la lo");
             const char *entry=map?reloq61_ca_entry(s+from,i-from):NULL;
+            /* Attach o to the following alternative. Only a choice
+             * inside the clause changes the question's final contour. */
+            int choice=!entry&&i==from+1&&lower(c)=='o'&&space(s[i])&&next;
+            if(new_clause){fall=wh_question(s+from);new_clause=0;}
+            else if(choice)fall=1;
+            if(choice)weak=1;
             const char *abbr=map&&b->abbreviations&&!prefix&&!suffix&&s[i]=='.'&&
                 (!s[i+1]||space(s[i+1])||digit(s[i+1]))?abbreviation(key):NULL;
             size_t joined=0;
@@ -1006,8 +1015,7 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                     verb=listed(after,"el els la les un una uns unes per a al als");
                 }
                 const unsigned char *link=skip_spaces(s+i);
-                /* In ja està the accent falls on the verb. Allow the
-                 * two schwas to merge, as after other final schwas. */
+                /* In ja està the accent falls on the verb. */
                 int weak_ja=0;
                 if(!prefix&&!suffix&&!strcmp(key,"ja")&&space(s[i])&&lower(*link)=='e') {
                     char host[WORD_LIMIT+1];
@@ -1029,7 +1037,10 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                     part=WHOLE;
                 enum word_result result=word(b,s+begin,len,prefix,suffix,next,weak||weak_ja,isolated,enclitic,verb,part);
                 if(result==LINKED_GLIDE)i=(size_t)(link-s)+link_len;
-                after_vowel=(result==OPEN_WORD||weak_ja)&&space(s[i]);
+                /* Both ja està and sense amics can share a schwa
+                 * across the word boundary even after losing stress. */
+                after_vowel=space(s[i])&&(result==OPEN_WORD||
+                    (result==WEAK_WORD&&listed(key,"ja sense")));
                 group_words(b,group,old,result);
                 ordinary=result!=NO_WORD;
             }
