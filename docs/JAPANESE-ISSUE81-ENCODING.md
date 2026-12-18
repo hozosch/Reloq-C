@@ -977,6 +977,81 @@ python3 -B tools/audit_issue81_payloads.py --reference-source release-source pre
 python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --reference-source release-source previous.so candidate.so
 ```
 
+### Verification and use for selected loanwords
+
+The [compound reader build](https://github.com/hozosch/Reloq-C/actions/runs/50331053223)
+passed the Linux x64 comparison. The same 76 historical records that
+matched the previous binary were absent. This checks one representation
+of the data. Source provenance requires separate review. At this step,
+all 748 English dictionary records and all 44 supplement records still
+matched. All 10,437 phoneme and 2,532 audio comparisons against the
+previous Japanese build passed, including 1,266 with indices.
+
+The [loanword build](https://github.com/hozosch/Reloq-C/actions/runs/50331718942)
+uses the compound reader for 129 whole-word loans including beautifully,
+buyer, doorknob and manual. Each key exists in the pinned CMUdict.
+The reader works within the folded word. It performs no recursive
+dictionary lookup. The generated index selects the source before applying
+the existing weight and pitch options. The key list and adaptation
+choices were tested against the reference, so pronunciation coverage on
+unseen words remains a separate question.
+
+Of the 129 spellings, 46 replace original records. Another 83 previously
+stored their own CMUdict-derived pronunciations. None of those 83 needs
+more weight or accent choices than its previous set of options.
+
+| Japanese reading source | Before | After |
+| --- | ---: | ---: |
+| Spelling rules, including the compound reader | 1,220 | 1,349 |
+| Individual CMUdict readings | 1,266 | 1,183 |
+| HISS readings | 20 | 20 |
+| Original English records | 748 | 702 |
+
+This accounts for 2,552 of 3,254 records in one table (78.4%). The
+remaining 702 records cover 691 spellings, including all 11 spellings
+with two alternatives. The separate converter probe now gives an upper
+bound of 114 matching nouns with six possible pitch choices. The original
+BEP probe matched 113 of these. Neither dictionary enters the build.
+
+### Case-sensitive supplement lookup
+
+The [supplement build](https://github.com/hozosch/Reloq-C/actions/runs/50332188780)
+reuses 13 more readings, including Microsoft, Office and LINUX. It
+requires the exact capitalization before producing a prefix candidate.
+The generated index preserves the phrase class of proper names and
+selects a separate accent for GATEWAY, LINUX and UNIX. It leaves the
+ordinary folded reading untouched. With the earlier element change,
+14 of the 45 Latin supplement entries now share the loan reader. The
+original supplement shrinks from 991 to 704 bytes (31 records).
+All 45 keys are prefix-free as a set. No match can displace an earlier
+candidate by moving to the shared lookup.
+
+### Combined verification
+
+All three Linux x64 workflows passed. In the final lookup test every
+field matched for 3,243 spellings, including the order of alternatives.
+The 130,628 negative probes concern the exact word lookup. The separate
+prefix check covers every supplement spelling, truncated and extended
+inputs, and case changes. The test now encodes uppercase A at 82 60 and
+also retains the older shifted probes. The lookup passed AddressSanitizer
+and UndefinedBehaviorSanitizer on the same inputs.
+
+Compared with the [preceding Japanese build](https://github.com/hozosch/Reloq-C/actions/runs/50309772353),
+the final library at `7dac3660efd272ac4c8a13e75fece6a89ae48f46` matched
+all 11,833 phoneme comparisons and 4,039 audio comparisons. These include
+1,161 additional checks of audio and index positions for the 129 changed
+words at three rates. The comparison report against the published 2.5.0
+Linux x64 library was unchanged, including the intentional OW differences.
+The binary scan found 0 of 76 historical contexts, 702 of 3,254 English
+records, 31 of 45 Latin supplement records and all 22 packed Japanese
+word banks. The grammar, number and function-word block also remains.
+These automated tests cover Linux x64.
+
+```sh
+git show c37d36d4ffbdd66649585a15fb28841885a168b7:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --reference-source release-source --previous-keys previous-keys.txt previous.so candidate.so
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -988,7 +1063,7 @@ change when integrating this 2.4.2-based branch.
    onsets and stress separately from the source of the pronunciations.
    Evaluate productive rules on unseen forms and keep a separate count
    for changes that affect only the accent.
-2. Replace the remaining 748 English records and 44 original
+2. Replace the remaining 702 English records and 31 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently
