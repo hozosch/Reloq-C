@@ -120,10 +120,19 @@ def lengths(kana):
     return re.sub('([ウクグスズツヅヌフブプムユルュゥ])ウ', r'\1ー', kana)
 
 
-def character_parts(*, selected=None, surfaces=None):
-    """Expand Unihan ranges and map written Kana without consulting a lexicon."""
+def unihan_chars():
     if hashlib.sha256(UNIHAN.read_bytes()).hexdigest() != UNIHAN_SHA256:
         raise ValueError('Unexpected Unicode kJapanese input')
+    with UNIHAN.open(encoding='utf-8') as stream:
+        for line in stream:
+            span, readings = line.split('\t')
+            limits = [int(x, 16) for x in span.split('..')]
+            for code in range(limits[0], min(limits[-1], 0xffff)+1):
+                yield chr(code), readings.split()
+
+
+def character_parts(*, selected=None, surfaces=None):
+    """Expand Unihan ranges and map written Kana without consulting a lexicon."""
     candidates = {}
 
     def add(key, word, kana, kanji):
@@ -154,16 +163,10 @@ def character_parts(*, selected=None, surfaces=None):
             elif key.startswith('k'):
                 data = key[1:].rstrip('l')
                 surfaces.add(''.join(chr(int(data[i:i+4], 16)) for i in range(0, len(data), 4)))
-    with UNIHAN.open(encoding='utf-8') as stream:
-        for line in stream:
-            span, readings = line.split('\t')
-            limits = [int(x, 16) for x in span.split('..')]
-            for code in range(limits[0], min(limits[-1], 0xffff)+1):
-                char = chr(code)
-                if char not in surfaces:
-                    continue
-                for index, kana in enumerate(readings.split(), 1):
-                    add(f'u{code:04X}.{index}', char, katakana(kana), True)
+    for char, readings in unihan_chars():
+        if char in surfaces:
+            for index, kana in enumerate(readings, 1):
+                add(f'u{ord(char):04X}.{index}', char, katakana(kana), True)
     for word in sorted(surfaces):
         if re.fullmatch('[ぁ-ゖァ-ヶー]{1,10}', word):
             key = 'k' + ''.join(f'{ord(c):04X}' for c in word)
@@ -174,7 +177,7 @@ def character_parts(*, selected=None, surfaces=None):
 
 
 def inferred_parts(path, *, selected=None, surfaces=None):
-    """Infer name components and omitted okurigana from NAIST alone.
+    """Infer names and omitted okurigana from NAIST with two anchor sets.
 
     This runs after naist_parts has checked the CSV digest. A proposed name
     reading must occur with at least two different neighboring characters.
@@ -212,30 +215,86 @@ def inferred_parts(path, *, selected=None, surfaces=None):
                         break
                     add(f'o{i}.{n}', word[:-n], kana, int(row[13].split('/')[0]))
 
-    evidence = defaultdict(set)
-    for word, kana in pairs:
-        for side in (0, 1):
-            char, other = word[side], word[1-side]
-            for known in single[other]:
-                if len(known) >= len(kana):
-                    continue
-                if side == 0 and kana.endswith(known):
-                    part = kana[:-len(known)]
-                elif side == 1 and kana.startswith(known):
-                    part = kana[len(known):]
-                else:
-                    continue
-                if part[0] not in 'ァィゥェォッャュョンー':
-                    evidence[char, part].add(other)
-    count = defaultdict(int)
-    for (char, reading), neighbors in sorted(evidence.items()):
-        if len(neighbors) >= 2:
-            count[char] += 1
-            add(f'n{ord(char):04X}.{count[char]}', char, reading)
+    def infer(known_readings, prefix):
+        evidence = defaultdict(set)
+        for word, kana in pairs:
+            for side in (0, 1):
+                char, other = word[side], word[1-side]
+                for known in known_readings[other]:
+                    if len(known) >= len(kana):
+                        continue
+                    if side == 0 and kana.endswith(known):
+                        part = kana[:-len(known)]
+                    elif side == 1 and kana.startswith(known):
+                        part = kana[len(known):]
+                    else:
+                        continue
+                    if part[0] not in 'ァィゥェォッャュョンー':
+                        evidence[char, part].add(other)
+        count = defaultdict(int)
+        for (char, reading), neighbors in sorted(evidence.items()):
+            if len(neighbors) >= 2:
+                count[char] += 1
+                add(f'{prefix}{ord(char):04X}.{count[char]}', char, reading)
+
+    infer(single, 'n')
+    # A separate pass permits the neighboring kanji to be read from
+    # Unihan. Both attestations still have to be distinct NAIST names.
+    anchors = defaultdict(set)
+    for ch, sounds in unihan_chars():
+        for sound in sounds:
+            anchors[ch].add(katakana(sound))
+            anchors[ch].add(lengths(katakana(sound)))
+    infer(anchors, 'm')
     codes = encode(form for _, form, _ in variants.values())
     return {key: Part(word, codes[kana], a, '*')
             for key, (word, kana, a) in variants.items()
             if codes[kana] and (a == UNSPECIFIED or a <= len(codes[kana]))}
+
+
+def additional_parts(*, selected=None, surfaces=None):
+    """Read counters, short Japanese stems and numerals in identifiers."""
+    entries = {}
+
+    def add(key, word, kana):
+        if selected is not None and key not in selected:
+            return
+        if surfaces is None or word in surfaces:
+            entries[key] = word, kana
+
+    # Keep reference numbers separate from the English digit names in x.
+    digits = ('レイ マル ゼロ', 'イチ イッ ヒト', 'ニ フタ', 'サン ミ ミッ',
+              'シ ヨ ヨン', 'ゴ イツ', 'ロク ロッ ム', 'シチ ナナ', 'ハチ ハッ ヤ',
+              'ク キュー ココノ')
+    for i, variants in enumerate(digits):
+        for j, kana in enumerate(variants.split(), 1):
+            add(f'j{i}.{j}', chr(0xff10+i), kana)
+    # Irregular people counters and the ten-place contraction in e.g. 二十世紀.
+    for i, kana in enumerate(('ヒトリ', 'フタリ'), 1):
+        add(f'j{i}.0', chr(0xff10+i)+'人', kana)
+    units = ('', 'イチ', 'ニ', 'サン', 'ヨン', 'ゴ', 'ロク', 'ナナ', 'ハチ', 'キュー')
+    for number in range(10, 100):
+        tens, ones = divmod(number, 10)
+        prefix = units[tens] if tens > 1 else ''
+        word = chr(0xff10+tens) + chr(0xff10+ones)
+        add(f'j{number}.0', word, prefix+'ジュー'+units[ones])
+        if not ones:
+            add(f'j{number}.1', word, prefix+'ジュッ')
+    for char, readings in unihan_chars():
+        if surfaces is not None and char not in surfaces:
+            continue
+        for index, kana in enumerate(readings, 1):
+            # Only native kana forms, never trim the last sound
+            # from a katakana on-reading to manufacture a stem.
+            if re.fullmatch('[ぁ-ゖ]+[うくぐすつぬぶむるい]', kana):
+                base = katakana(kana[:-1])
+                key = f's{ord(char):04X}.{index}'
+                add(key, char, base)
+                if lengths(base) != base:
+                    add(key+'l', char, lengths(base))
+    codes = encode(kana for _, kana in entries.values())
+    return {key: Part(word, codes[kana], UNSPECIFIED, '*')
+            for key, (word, kana) in entries.items() if codes[kana]}
 
 
 def written_parts(selected=None, surfaces=None):
@@ -278,7 +337,8 @@ def boundary(first, previous):
 
 
 def split_key(key):
-    return key.partition(':')
+    # A leading d repeats the preceding kanji as an iteration mark.
+    return key.removeprefix('d').partition(':')
 
 
 def source_parts(path, *, selected=None, surfaces=None):
@@ -287,6 +347,7 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(character_parts(selected=selected, surfaces=surfaces))
     parts.update(inferred_parts(path, selected=selected, surfaces=surfaces))
     parts.update(written_parts(selected=selected, surfaces=surfaces))
+    parts.update(additional_parts(selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -324,7 +385,11 @@ def compose(keys, parts):
         key, _, rule = split_key(token)
         part = parts[key]
         following = parts[split_key(keys[i+1])[0]].morae if i+1 < len(keys) else b''
-        if token != key and rule not in ('l', 'p'):
+        if token.startswith('d'):
+            if not re.fullmatch('[一-鿿]', part.surface) or not surface.endswith(part.surface):
+                raise ValueError(f'Invalid iteration mark in {keys}')
+            part = part._replace(surface='々')
+        if ':' in token and rule not in ('l', 'p'):
             raise ValueError(f'Invalid operation in {keys}')
         if rule:
             options = dict(boundary(part.morae, morae[-1] if morae else None))
@@ -358,8 +423,9 @@ def selected_rows(path, *, raw=False):
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
-    pattern = (r'(?:x[1-9][0-9]*|[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
-               r'k(?:[0-9A-F]{4}){1,10}l?|n[0-9A-F]{4}\.[1-9][0-9]*|o[1-9][0-9]*\.[1-9][0-9]*)')
+    pattern = (r'(?:j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
+               r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
+               r'k(?:[0-9A-F]{4}){1,10}l?|[nm][0-9A-F]{4}\.[1-9][0-9]*|o[1-9][0-9]*\.[1-9][0-9]*)')
     if not all(re.fullmatch(pattern, key) for key in keys):
         raise ValueError('Invalid Japanese source reference')
     parts = source_parts(path, selected=keys)
@@ -408,7 +474,8 @@ def annotate(path, rows):
     For direct readings require agreement across every analysis of this
     spelling and pronunciation, including records with a different accent.
     """
-    ids = {int(re.match('[0-9]+', k)[0]) for seq in rows for k in seq if k[0].isdigit()}
+    ids = {int(re.match('[0-9]+', key)[0]) for seq in rows for k in seq
+           if (key := split_key(k)[0])[0].isdigit()}
     direct = {int(seq[0]) for seq in rows if len(seq) == 1 and seq[0].isdigit()}
     surfaces = {rows[(str(i),)][0] for i in direct}
     classes = {}
@@ -438,7 +505,7 @@ def annotate(path, rows):
             category = classes[identity]
         elif len(seq) == 1 and key.startswith('u'):
             category = 5
-        elif any(k.startswith('n') for k in seq):
+        elif any(k.startswith(('n', 'm')) for k in seq):
             category = 2
         else:
             category = 0

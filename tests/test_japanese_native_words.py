@@ -8,10 +8,25 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_naist import JP, PLANNER_POS, annotate, selected_rows
+from generate_japanese_naist import JP, PLANNER_POS, Part, annotate, compose, selected_rows
 from migrate_japanese_words import original, LONG
 from audit_japanese_native_sources import records
 from japanese_naist_accent import estimate, fold
+
+
+def check_boundaries():
+    # 々 must refer to the preceding kanji. A contracted final mora
+    # requires the actual next onset after the change from h to p.
+    parts = {'1': Part('人', b'\x08', 0, '*'), '2': Part('力', b'\x01', 0, '*'),
+             '3q': Part('一', bytes([253]), 0, '*'), '4': Part('杯', bytes([72]), 0, '*')}
+    assert compose(('1', 'd1'), parts)[0] == '人々'
+    assert compose(('3q', '4:p'), parts)[1][1:] == bytes([253, 56])
+    for seq in [('d1',), ('1', 'd2'), ('3q', '4'), ('1', '4:p'), ('1:',)]:
+        try:
+            compose(seq, parts)
+        except ValueError:
+            continue
+        raise AssertionError(f'Unexpected boundary accepted in {seq}')
 
 
 def check_estimator():
@@ -31,6 +46,7 @@ def check_estimator():
 
 
 def check(reference, naist, sanitize):
+    check_boundaries()
     check_estimator()
     groups, words = original(reference)
     # Decode the prefix flags separately from C. The expected planner
@@ -53,7 +69,7 @@ def check(reference, naist, sanitize):
         classes.setdefault((word, meta[1:]), set()).add(pos)
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
-    assert len(sources) == 130860
+    assert len(sources) == 131083
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -99,10 +115,10 @@ def check(reference, naist, sanitize):
             total += 1
             matches += bool(source)
         expected.append(0)
-    assert source_pos == 90035 and defaults == 12624
+    assert source_pos == 90117 and defaults == 12631
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 134381
-    assert used == readings and retained == 28446
+    assert len(words) == 128587 and total == 136733 and matches == 134608
+    assert used == readings and retained == 28539
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

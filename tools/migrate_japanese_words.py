@@ -13,7 +13,7 @@ from audit_issue81_payloads import arrays
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
     PLANNER_POS, allowed, annotate, character_parts, compose, inferred_parts,
-    join_accent, naist_parts, pool, save, written_parts, boundary,
+    join_accent, naist_parts, pool, save, written_parts, boundary, additional_parts,
 )
 
 ORIGINAL = '15855883b92b1b877658b9d2c4ba8af540341f32a981b062508b0eab14794b64'
@@ -135,7 +135,7 @@ def pack(groups, records):
     return '\n'.join(lines + ['};', ''])
 
 
-def find_reading(word, value, lexicon, *, joins=False):
+def find_reading(word, value, lexicon, *, joins=False, iteration=False):
     """Match both the written form and the sounds, consuming both completely.
 
     At each pair of boundaries only the accent can affect the next join.
@@ -149,7 +149,10 @@ def find_reading(word, value, lexicon, *, joins=False):
         if not states:
             continue
         for end in range(start+1, len(word)+1):
-            for part, key in lexicon.get(word[start:end], ()):
+            piece = word[start:end]
+            repeat = (iteration and start > 0 and piece == '々'
+                      and '一' <= word[start-1] <= '鿿')
+            for part, key in lexicon.get(word[start-1] if repeat else piece, ()):
                 for (offset, accent), (size, changes, keys) in states.items():
                     token = key
                     if not part.morae and (not start or end == len(word)):
@@ -162,6 +165,8 @@ def find_reading(word, value, lexicon, *, joins=False):
                         if not rule:
                             continue
                         token = key + ':' + rule
+                    if repeat:
+                        token = 'd' + token
                     stop = offset + len(part.morae)
                     if (end == len(word)) != (stop == len(target)):
                         continue
@@ -209,16 +214,27 @@ def migrate(source, csv, check):
             else:
                 remaining.append((word, value))
     # Restrict character-based decompositions to otherwise unmatched words.
-    for build in (character_parts, lambda **kw: inferred_parts(csv, **kw), written_parts):
+    anchored = {}
+    for build in (character_parts, inferred_parts, written_parts, additional_parts):
         missing = {word[i:j] for word, _ in remaining for i in range(len(word))
                    for j in range(i+1, len(word)+1)}
-        extra = build(surfaces=missing)
+        if build is inferred_parts:
+            inferred = build(csv, surfaces=missing)
+            anchored = {k: v for k, v in inferred.items() if k.startswith('m')}
+            extra = {k: v for k, v in inferred.items() if k not in anchored}
+        else:
+            extra = build(surfaces=missing)
+        if build is additional_parts:
+            # Do not displace a previously confirmed, simpler reading.
+            extra.update(anchored)
         parts.update(extra)
         for key, part in extra.items():
             lexicon[part.surface].append((part, key))
         unmatched = []
         for word, value in remaining:
-            recipe = find_reading(word, value, lexicon, joins=build is written_parts)
+            recipe = find_reading(word, value, lexicon,
+                                  joins=build in (written_parts, additional_parts),
+                                  iteration=build is additional_parts)
             if recipe:
                 links[word, value] = recipe
             else:
@@ -268,8 +284,12 @@ def migrate(source, csv, check):
                     result.extend(bytes([n << 4]) + attr)
                 if recipe in alternatives and source_value[0] == value[0]:
                     counts['estimated_accent'] += 1
-                if any(key.startswith('x') or ':' in key for key in recipe):
+                if any(key.startswith(('j', 's', 'd')) for key in recipe):
+                    kind = 'number_stem_or_iteration'
+                elif any(key.startswith('x') or ':' in key for key in recipe):
                     kind = 'boundary_or_symbol'
+                elif any(key.startswith('m') for key in recipe):
+                    kind = 'anchored_name'
                 elif any(key.startswith('n') for key in recipe):
                     kind = 'name'
                 elif any(key.startswith('o') for key in recipe):
