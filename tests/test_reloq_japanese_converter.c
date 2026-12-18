@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_extensions.inc"
 
 static int fail_alloc;
 void *cpp_new(uint32_t size) { return fail_alloc ? NULL : malloc(size); }
@@ -54,6 +55,19 @@ int main(void)
     };
     CHECK(uc_MBCSToUCS2(&c, sjis, &wide) == 0);
     CHECK(memcmp(wide, expected_wide, sizeof expected_wide) == 0);
+
+    static const uint16_t name[] = {0x9ad9,0x5c71,0xfa11,0xffe0,0xffe1,0};
+    static const uint8_t name_bytes[] = {0xfb,0xfc,0x8e,0x52,0xfa,0xb1,0x81,0x91,0x81,0x92,0};
+    CHECK(uc_UCS2ToMBCS(&c, name, &bytes, 0) == 0);
+    CHECK(memcmp(bytes, name_bytes, sizeof name_bytes) == 0);
+    for (size_t i = 0; i < sizeof jp_extra_kanji / sizeof *jp_extra_kanji; ++i) {
+        uint32_t item = jp_extra_kanji[i];
+        uint16_t input[] = {(uint16_t)(item >> 16), 0};
+        CHECK(uc_UCS2ToMBCS(&c, input, &bytes, 1) == 0);
+        CHECK((uint8_t)bytes[0] == ((item >> 8) & 255) && (uint8_t)bytes[1] == (item & 255));
+        CHECK(bytes[2] == 0 && uc_MBCSToUCS2(&c, bytes, &wide) == 0);
+        CHECK(wide[0] == input[0] && wide[1] == 0);
+    }
 
     /* A final lead byte has no trail and must not read beyond the NUL. */
     static const char incomplete[] = {'A', (char)0x81, 0};

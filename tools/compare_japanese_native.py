@@ -99,6 +99,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-source', type=Path, required=True)
     parser.add_argument('--naist', type=Path, required=True)
+    parser.add_argument('--before-extensions', action='store_true',
+                        help='Check previously missing CP932 words separately')
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('previous', type=Path)
     parser.add_argument('candidate', type=Path)
@@ -110,8 +112,16 @@ def main():
     words = sorted(original(args.reference_source)[1].keys() - LONG.keys())
     selected = selected_rows(args.naist)
     surfaces = sorted({word for word, _ in selected.values()})
+    controls = CONTROLS
+    if args.before_extensions:
+        from test_japanese_extensions import check, extension_words
+        check(args.previous, args.candidate)
+        restored = set(extension_words())
+        words = [w for w in words if w not in restored]
+        surfaces = [w for w in surfaces if w not in restored]
+        controls = ['高山' if w == '髙山' else w for w in controls]
     rng = random.Random(81)
-    audio = rng.sample(surfaces, 100) + CONTROLS
+    audio = rng.sample(surfaces, 100) + controls
     context = rng.sample(surfaces, 1200)
     words.extend('これは' + w + 'の音です。' for w in context)
     words.extend(w + 'を使います。' for w in context)
