@@ -78,6 +78,9 @@ msgstr "anglais (États-Unis)"
 msgid "Apply to which voices?"
 msgstr "Appliquer à quelles voix ?"
 
+msgid "Catalan (Central)"
+msgstr "Catalan central"
+
 msgid "Aragonese"
 msgstr "aragonais"
 
@@ -354,8 +357,8 @@ msgstr "Dictionnaires de prononciation de NVDA"
 msgid "NVDA speech dictionary"
 msgstr "Dictionnaire vocal NVDA"
 
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
-msgstr "Synthétiseur C natif avec quinze variantes linguistiques de 8 à 48 kHz, dont l’aragonais, le japonais, le coréen, le chinois et le grec."
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
+msgstr "Synthétiseur C natif avec seize variantes linguistiques de 8 à 48 kHz, dont le catalan central, l’aragonais, le japonais, le coréen, le chinois et le grec."
 
 msgid "Never"
 msgstr "Jamais"

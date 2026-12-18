@@ -55,6 +55,7 @@ enum ReLoqCatalog {
         .init(dialect: 0x000a_0000, locale: "ko-KR", name: "Korean", sample: "안녕하세요, ReLoq C입니다."),
         .init(dialect: 0x0012_0000, locale: "el-GR", name: "Greek", sample: "Γεια σας, εδώ ReLoq C."),
         .init(dialect: 0x0013_0000, locale: "an-ES", name: "Aragonese", sample: "Ola, soi ReLoq C."),
+        .init(dialect: 0x0014_0000, locale: "ca-ES", name: "Catalan (Central)", sample: "Bon dia. Aquesta és una prova de veu en català central."),
     ]
 
     static let presets: [ReLoqPreset] = [

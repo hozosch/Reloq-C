@@ -23,15 +23,15 @@ def main():
  CB=(ctypes.WINFUNCTYPE if hasattr(ctypes,'WINFUNCTYPE') else ctypes.CFUNCTYPE)(I,H,I,I,H)
  lib.eciRegisterCallback.argtypes=(H,CB,H);lib.eciRegisterCallback.restype=None
  checks=0;count=I(0)
- assert lib.eciGetAvailableLanguages(None,ctypes.byref(count))==0 and count.value==16
- languages=(ctypes.c_uint*18)(*([0xdeadbeef]*18));capacity=I(16)
- assert not lib.eciGetAvailableLanguages(languages,ctypes.byref(capacity));assert capacity.value==16
- assert languages[16]==languages[17]==0xdeadbeef;checks+=3
+ assert lib.eciGetAvailableLanguages(None,ctypes.byref(count))==0 and count.value==17
+ languages=(ctypes.c_uint*18)(*([0xdeadbeef]*18));capacity=I(17)
+ assert not lib.eciGetAvailableLanguages(languages,ctypes.byref(capacity));assert capacity.value==17
+ assert languages[15]==0x130000 and languages[16]==0x140000 and languages[17]==0xdeadbeef;checks+=3
  small=(ctypes.c_uint*2)(0,0xdeadbeef);n=I(1)
  assert lib.eciGetAvailableLanguages(small,ctypes.byref(n))==0 and n.value==1 and small[1]==0xdeadbeef
  bad=I(-1);assert lib.eciGetAvailableLanguages(None,ctypes.byref(bad))==0x80;checks+=2
  h=lib.eciNew();assert h and lib.eciGetParam(h,9)==0x10000;lib.eciDelete(h);checks+=1
- for language in languages[:16]:
+ for language in languages[:17]:
   h=lib.eciNewEx(language);assert h and lib.eciGetParam(h,9)==language;lib.eciDelete(h);checks+=1
  h=lib.eciNewEx(0x10000);buffer=(ctypes.c_short*1100)();audio=bytearray();indices=[]
  @CB
@@ -69,6 +69,7 @@ def main():
   assert lib.eciSetVoiceName(h,9,b'My voice');name=ctypes.create_string_buffer(30)
   assert lib.eciGetVoiceName(h,9,name) and name.value==b'My voice';checks+=1
   corpus=[(0x10000,'cp1252','The time is 13:28:25.'),(0x40000,'cp1252','Größe und zehn.'),
+   (0x140000,'cp1252','La lluna, el col·legi i els 22 veïns.'),
    (0x120000,'cp1253','Καλημέρα.'),(0x60000,'gbk','你好。'),(0x60001,'cp950','你好。'),
    (0x80000,'cp932','こんにちは。'),(0xa0000,'cp949','안녕하세요.')]
   for language,encoding,text in corpus:

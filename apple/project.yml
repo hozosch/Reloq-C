@@ -73,6 +73,7 @@ targets:
           dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses"
           mkdir -p "$dst"
           cp vendor/openevv61/LICENSE "$dst/OpenEVV-LICENSE.txt"
+          cp vendor/openevv61/FestCat-LICENSE.txt "$dst/FestCat-LICENSE.txt"
           cp vendor/openevv61/NOTICE "$dst/OpenEVV-NOTICE.txt"
           cp nvda/wordseg-data/LICENSE "$dst/OpenEVV-wordseg-LICENSE.txt"
           cp nvda/wordseg-data/NOTICE "$dst/OpenEVV-wordseg-NOTICE.txt"

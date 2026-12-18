@@ -98,7 +98,7 @@ public final class SettingsTest {
         require(Preferences.read(memory(legacyDecline),7).pitchDeclination==17);
         legacyDecline.put("pitchDeclination",-1);
         require(Preferences.read(memory(legacyDecline),0).pitchDeclination==0);
-        require(defaults.originalClock(0x20000)&&defaults.originalClock(0x120000)&&defaults.originalClock(0x130000)&&!defaults.originalClock(0x20001)&&!defaults.originalClock(0x10000));
+        require(defaults.originalClock(0x20000)&&defaults.originalClock(0x120000)&&defaults.originalClock(0x130000)&&defaults.originalClock(0x140000)&&!defaults.originalClock(0x20001)&&!defaults.originalClock(0x10000));
         require(defaults.controls(100,100,0x20000)[39]==1&&defaults.controls(100,100,0x120000)[39]==1&&defaults.controls(100,100,0x10000)[39]==0);
         Map<String,Object> oldClock=new HashMap<>();oldClock.put("originalAcousticClock",true);
         require(Preferences.read(memory(oldClock),0).originalClock(0x10000));

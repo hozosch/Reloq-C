@@ -64,8 +64,8 @@ public final class DictionaryActivity extends Activity {
         list=new ListView(this);list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         list.setContentDescription(getString(R.string.own_dictionaries));
         content.addView(list,new LinearLayout.LayoutParams(-1,(int)(200*getResources().getDisplayMetrics().density)));
-        int first=DictionaryStore.prefs(this).getInt("language",3);
-        language=select(R.string.dictionary_language,Catalog.LANGUAGES,first);
+        int first=AutoLanguage.fromPreference(DictionaryStore.prefs(this).getInt("language",AutoLanguage.toPreference(3)));
+        language=select(R.string.dictionary_language,Catalog.LANGUAGES,first==AutoLanguage.INDEX?3:first);
         int savedFormat=VoiceSettings.bounded(DictionaryStore.prefs(this).getInt("dictionaryFormat",0),0,2);
         format=select(R.string.dictionary_format,getResources().getStringArray(R.array.dictionary_formats),savedFormat);
         volume=select(R.string.dictionary_volume,getResources().getStringArray(R.array.dictionary_volumes),0);

@@ -39,7 +39,7 @@ final class DictionaryData {
         case 0x40000:return "DEU";case 0x50000:return "ITA";case 0x60000:return "CHS";
         case 0x60001:return "CHT";
         case 0x70000:return "PTB";case 0x80000:return "JPN";case 0x90000:return "FIN";
-        case 0xa0000:return "KOR";case 0x120000:return "ELL";case 0x130000:return "ARA";default:throw new IllegalArgumentException("language");
+        case 0xa0000:return "KOR";case 0x120000:return "ELL";case 0x130000:return "ARA";case 0x140000:return "CAT";default:throw new IllegalArgumentException("language");
         }
     }
     static String name(int language,int volume) {

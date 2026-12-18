@@ -45,12 +45,12 @@ for language in ReLoqCatalog.languages {
               "voice identity " + id)
     }
 }
-check(ids.count == 128, "expected 16 dialects with eight voices each")
+check(ids.count == 136, "expected 17 dialects with eight voices each")
 
 let samples: [String: String] = [
     "en": "Hello world.", "es": "Hola mundo.", "fr": "Bonjour le monde.", "de": "Hallo Welt.",
     "it": "Ciao mondo.", "zh": "你好世界。", "pt": "Olá mundo.", "ja": "こんにちは世界。",
-    "fi": "Hei maailma.", "ko": "안녕하세요 세계.", "el": "Γεια σου κόσμε.", "an": "Hola mundo.",
+    "fi": "Hei maailma.", "ko": "안녕하세요 세계.", "el": "Γεια σου κόσμε.", "an": "Hola mundo.", "ca": "Hola, món.",
 ]
 for rate in [ReLoqCatalog.sampleRate(hertz: 11025), ReLoqCatalog.sampleRate(hertz: 22050), ReLoqCatalog.sampleRate(hertz: 48000)] {
     let engine = ReLoqEngine(sampleRate: rate)

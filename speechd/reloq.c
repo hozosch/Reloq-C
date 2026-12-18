@@ -45,7 +45,7 @@ typedef struct {
     const char *name;
 } Language;
 
-/* The fifteen language variants offered by the NVDA add-on. Taiwanese
+/* The language variants offered by the NVDA add-on. Taiwanese
  * Mandarin (0x60001) is an alias of the Mandarin module in the engine; a
  * request for zh-TW selects Mandarin through the language root. */
 static const Language languages[] = {
@@ -64,6 +64,7 @@ static const Language languages[] = {
     { 0x000a0000, "ko-KR", "Korean" },
     { 0x00120000, "el-GR", "Greek" },
     { 0x00130000, "an-ES", "Aragonese" },
+    { 0x00140000, "ca-ES", "Central Catalan" },
 };
 #define LANGUAGE_COUNT (sizeof(languages) / sizeof(languages[0]))
 

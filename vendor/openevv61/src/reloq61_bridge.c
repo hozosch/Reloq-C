@@ -19,6 +19,7 @@
 #include "eci_instance.h"
 #include "eci_eloqc.h"
 #include "reloq_greek.h"
+#include "reloq61_catalan.h"
 #include "reloq61_english_clock.h"
 #include "reloq61_german_clock.h"
 #include "reloq61_german_final.h"
@@ -1052,8 +1053,35 @@ static int greek_generate(const struct reloq61_request *q,struct reloq61_result 
     greek_user_prominence=saved;return result;
 }
 
+const char *reloq61_ca_entry(const unsigned char *key,size_t size)
+{
+    struct provider_worker *w=owner_worker;
+    if(!w||w->language!=RELOQ61_CATALAN||!w->dictionary||size>=128)return NULL;
+    char word[128];
+    memcpy(word,key,size);word[size]=0;
+    for(int volume=0;volume<3;++volume) {
+        const char *entry=es_engsynDictLookup(w->dictionary,volume,word);
+        if(entry)return entry;
+    }
+    return NULL;
+}
+
+static int catalan_generate(const struct reloq61_request *q,struct reloq61_result *r,
+    reloq61_phoneme_sink sink,void *context)
+{
+    char *text=NULL;
+    size_t *map=NULL;
+    initialize();
+    memset(r,0,sizeof *r);
+    if(reloq61_ca_text(q->text,q->annotations,!text_options.dictionary_disabled,&text,&map))return -1;
+    struct reloq61_request request=*q;
+    request.annotations=1;
+    return projected_generate(&request,r,sink,context,text,map);
+}
+
 int reloq61_generate(const struct reloq61_request *q,struct reloq61_result *r)
 {
+    if(q&&r&&q->text&&q->language==RELOQ61_CATALAN)return catalan_generate(q,r,NULL,NULL);
     if(q&&r&&q->language==0x120000){initialize();memset(r,0,sizeof *r);return greek_generate(q,r,NULL,NULL);}
     if(q&&r&&q->text&&(q->language==0x10000||q->language==0x10001))
         return english_clock_generate(q,r,NULL,NULL);
@@ -1066,6 +1094,7 @@ int reloq61_generate_phonemes(const struct reloq61_request *q,struct reloq61_res
 {
     if(!q||!r||!q->phonemes_only||!sink)return -1;
     struct reloq61_request request=*q;request.phonemes=NULL;request.phonemes_capacity=0;
+    if(request.text&&request.language==RELOQ61_CATALAN)return catalan_generate(&request,r,sink,context);
     if(request.language==0x120000) {
         initialize();memset(r,0,sizeof *r);return greek_generate(&request,r,sink,context);
     }
@@ -1076,11 +1105,11 @@ int reloq61_generate_phonemes(const struct reloq61_request *q,struct reloq61_res
     return generate_core(&request,r,sink,context);
 }
 
-/* Greek's own text frontend emits one closed SPR group per word. Those
+/* The Greek and Catalan text frontends emit one closed SPR group per word. Those
  * groups describe pronunciation and do not leave an annotation mode set.
  * Any other tag, including explicit user controls and spelling modes, keeps
  * the conservative full-reset path. */
-static int greek_closed_spr_only(const char *text)
+static int closed_spr_only(const char *text)
 {
     int found=0;const char *p=text;
     while((p=strchr(p,'`'))!=NULL) {
@@ -1110,7 +1139,7 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
     if(q->phonemes && q->phonemes_capacity)q->phonemes[0]=0;
     struct provider_worker *worker=owner_worker&&owner_worker->language==q->language?owner_worker:NULL;
     int annotated=strchr(q->text,'`')!=NULL;
-    int reusable_text=!annotated||(q->language==0x120000&&greek_closed_spr_only(q->text));
+    int reusable_text=!annotated||((q->language==0x120000||q->language==RELOQ61_CATALAN)&&closed_spr_only(q->text));
     int controls_changed=worker&&(worker->last_phonemes!=q->phonemes_only||
         worker->last_annotations!=q->annotations||worker->last_sample_rate!=q->sample_rate||
         worker->last_text_options.dictionary_disabled!=text_options.dictionary_disabled||

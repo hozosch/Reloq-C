@@ -25,6 +25,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
 #include "reloq61_aragonese.h"
 
 /* Where each global the rules touch lands in the state,
@@ -5504,6 +5505,16 @@ int32_t reloq_eses61_span_ph_L(void *state, int32_t p0)
     if ((int16_t)(STATE(int16_t, s324)) == (int16_t)(STATE(int16_t, s318))) goto L132;
     goto L143;
 L132:;
+    if(delta_lang_now()->id==RELOQ61_CATALAN) {
+        /* Retain lateral voicing and bandwidths instead of the Castilian
+           frication. Raise F2 as the tongue body approaches the palate. */
+        r0=reloq_call_eses61_span_ph_l(state,(int32_t)(FIELD(0)));
+        STATE(int16_t,s448)=STATE(int16_t,s449)=320;
+        STATE(int16_t,s450)=1730;
+        STATE(int16_t,s451)=2020;
+        STATE(int16_t,s452)=STATE(int16_t,s453)=2660;
+        goto L178;
+    }
     r0 = reloq_call_eses61_cast_ph_L(state, (int32_t)(FIELD(0)));
 L143:;
     r0 = reloq_call_eses61_span_high_pal_Fv(state, (int32_t)(FIELD(0)));

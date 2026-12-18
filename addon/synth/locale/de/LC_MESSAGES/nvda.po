@@ -288,8 +288,8 @@ msgstr "ReLoq C: fünfzehn Sprachvarianten"
 
 #. Translators: Add-on description; this refers to the spoken language.
 #: addon/build_translations.py:32
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
-msgstr "Nativer C-Synthesizer mit fünfzehn Sprachvarianten bei 8 bis 48 kHz, einschließlich Aragonesisch, Japanisch, Koreanisch, Chinesisch und Griechisch."
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
+msgstr "Nativer C-Synthesizer mit sechzehn Sprachvarianten bei 8 bis 48 kHz, einschließlich Zentralkatalanisch, Aragonesisch, Japanisch, Koreanisch, Chinesisch und Griechisch."
 
 msgid "English (United States)"
 msgstr "Englisch (USA)"
@@ -329,6 +329,9 @@ msgstr "Chinesisch"
 
 msgid "Greek"
 msgstr "Griechisch"
+
+msgid "Catalan (Central)"
+msgstr "Zentralkatalanisch"
 
 msgid "Aragonese"
 msgstr "Aragonesisch"

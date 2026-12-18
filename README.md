@@ -43,7 +43,7 @@ See the [Apple signing instructions](apple/README.md#signing) for shared setting
 
 ## Current features
 
-- **15 language choices in NVDA**, including German, American and British English, Chinese, Japanese, Korean, Greek and Aragonese.
+- **16 language choices in NVDA**, including German, American and British English, Chinese, Japanese, Korean, Greek, Aragonese and [Central Catalan](docs/CATALAN.md).
 - **Eight voice presets:** Reed, Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa, with adjustable head size, pitch, roughness and breathiness.
 - **Optional exact base pitch in hertz**, alongside the normal pitch controls.
 - **Seven sample rates from 8 to 48 kHz**, covering the classic sound and an extended frequency range.
@@ -78,7 +78,7 @@ The [Android instructions](android/README.md) explain installation, building and
 
 ## iOS and macOS
 
-ReLoq C runs on iPhone, iPad and Mac as a system speech voice for VoiceOver, Spoken Content and apps that use `AVSpeechSynthesizer`. It's an Audio Unit speech synthesis extension with a companion settings app. Apple and Android list Mandarin for mainland China (zh-CN) and Taiwan (zh-TW) separately. NVDA combines both writing systems into one Mandarin entry. This gives Apple 16 language choices and NVDA 15, with eight voice presets each. The project also builds for Intel Macs. We recommend iOS 17 or later and macOS 14 or later. See the [Apple instructions](apple/README.md) for setup and building with Xcode.
+ReLoq C runs on iPhone, iPad and Mac as a system speech voice for VoiceOver, Spoken Content and apps that use `AVSpeechSynthesizer`. It's an Audio Unit speech synthesis extension with a companion settings app. Apple and Android list Mandarin for mainland China (zh-CN) and Taiwan (zh-TW) separately. NVDA combines both writing systems into one Mandarin entry. This gives Apple 17 language choices and NVDA 16, with eight voice presets each. The project also builds for Intel Macs. We recommend iOS 17 or later and macOS 14 or later. See the [Apple instructions](apple/README.md) for setup and building with Xcode.
 
 ## Linux
 

@@ -669,10 +669,11 @@ def main():
                 assert run(["adictive drums"]) == fine, "clock setting did not switch back"
                 for language, text in (("el_GR", "Αυτή είναι μια δοκιμή."),
                                        ("es_ES", "Esta es una prueba."),
+                                       ("ca_ES", "Això és una prova."),
                                        ("en_US", "This is a test."),
                                        ("es_MX", "Esta es una prueba.")):
                     driver.language = language
-                    expected = language in ("el_GR", "es_ES")
+                    expected = language in ("el_GR", "es_ES", "ca_ES")
                     assert driver.originalAcousticClock == expected
                     automatic = run([text])
                     assert spoken_engines[-1].calls[-1][1][str(native.ORIGINAL_ACOUSTIC_CLOCK)] == expected

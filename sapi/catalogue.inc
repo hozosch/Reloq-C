@@ -15,6 +15,7 @@ static const struct sapi_language sapi_languages[] = {
     {0x70000,0x416,L"Brazilian Portuguese",L"pt_BR",L"Este é um teste de voz."},
     {0x120000,0x408,L"Greek",L"el_GR",L"Αυτή είναι μια δοκιμή ομιλίας."},
     {0x130000,0xc0a,L"Aragonese",L"an_ES",L"Esta ye una preba de voz."},
+    {0x140000,0x403,L"Catalan (Central)",L"ca_ES",L"Bon dia. Aquesta és una prova de veu en català central."},
 };
 static const int sapi_rates[]={8000,11025,22050,16000,32000,44100,48000};
 static const WCHAR *const sapi_profiles[]={L"Reed",L"Shelly",L"Bobby",L"Rocko",L"Glen",L"Sandy",L"Grandma",L"Grandpa"};

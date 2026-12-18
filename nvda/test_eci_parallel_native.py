@@ -9,6 +9,7 @@ from test_eci_german_clock_native import phonemes, render
 
 
 SAMPLES = (
+    (0x140000, 'La lluna i vint-i-dues estrelles.'),
     (0x130000, "d'os libros y dos amigos"),
     (0x40000, 'Diese Sprache ist sehr schoen.'),
     (0x10000, 'These are several examples for testing.'),
@@ -50,7 +51,7 @@ def main():
 
     with ThreadPoolExecutor(max_workers=len(SAMPLES)) as pool:
         list(pool.map(check, enumerate(SAMPLES)))
-    print('Parallel ECI instances: 400 phoneme and 80 audio comparisons passed')
+    print(f'Parallel ECI instances: {100*len(SAMPLES)} phoneme and {20*len(SAMPLES)} audio comparisons passed')
 
 
 if __name__ == '__main__':

@@ -41,6 +41,7 @@ TEXTS = {
     0xa0000: '한국어로 읽습니다. chocolate jam watch Windows.',
     0x120000: 'Καλημέρα σας! clock shop Nevada why computer.',
     0x130000: 'Dotze libros y tretze casas. Chent y casa.',
+    0x140000: 'He llegit vint-i-dues pàgines en català.',
 }
 
 # Taiwan remains a supported ECI dialect even though NVDA presents both

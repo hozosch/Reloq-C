@@ -5,7 +5,7 @@ ReLoq C runs on 64-bit Intel and AMD (`x64`) and 64-bit ARM (`arm64`, also calle
 - **Speech Dispatcher module** `reloq`, for Orca and every other program that speaks through Speech Dispatcher. It comes in `reloq-c-linux-<arch>-<version>.tar.gz`.
 - **Linda add-on** `reloq-c-synth-linux-<arch>-<version>.nvda-addon`, for [Linda](https://github.com/Mudb0y/linda), the NVDA port to Linux. It has the same voices, settings, dictionaries and update checks as the NVDA add-on on Windows.
 
-Both contain the same C engine as the Windows and Android packages, with all fifteen language variants and the eight voice presets.
+Both contain the same C engine as the Windows and Android packages, with all sixteen language variants including Central Catalan and the eight voice presets.
 
 ## Requirements
 
