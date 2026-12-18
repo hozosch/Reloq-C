@@ -12,7 +12,7 @@ from pathlib import Path
 from audit_issue81_payloads import arrays
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
-    aligned_parts, supplemental_parts, allowed, annotate, character_parts, compose, inferred_parts,
+    aligned_parts, supplemental_parts, variant_parts, allowed, annotate, character_parts, compose, inferred_parts,
     join_accent, naist_parts, pool, save, written_parts, boundary, additional_parts,
 )
 
@@ -238,14 +238,14 @@ def migrate(source, csv, check):
                 remaining.append((word, value))
     # Restrict character-based decompositions to otherwise unmatched words.
     anchored = {}
-    for build in (character_parts, inferred_parts, written_parts, additional_parts, aligned_parts, supplemental_parts):
+    for build in (character_parts, inferred_parts, written_parts, additional_parts, aligned_parts, supplemental_parts, variant_parts):
         missing = {word[i:j] for word, _ in remaining for i in range(len(word))
                    for j in range(i+1, len(word)+1)}
         if build is inferred_parts:
             inferred = build(csv, surfaces=missing)
             anchored = {k: v for k, v in inferred.items() if k.startswith('m')}
             extra = {k: v for k, v in inferred.items() if k not in anchored}
-        elif build is aligned_parts:
+        elif build in (aligned_parts, variant_parts):
             extra = build(csv, surfaces=missing)
         else:
             extra = build(surfaces=missing)
@@ -258,8 +258,8 @@ def migrate(source, csv, check):
         unmatched = []
         for word, value in remaining:
             recipe = find_reading(word, value, lexicon,
-                                  joins=build in (written_parts, additional_parts, aligned_parts, supplemental_parts),
-                                  iteration=build in (additional_parts, aligned_parts, supplemental_parts))
+                                  joins=build in (written_parts, additional_parts, aligned_parts, supplemental_parts, variant_parts),
+                                  iteration=build in (additional_parts, aligned_parts, supplemental_parts, variant_parts))
             if recipe:
                 links[word, value] = recipe
             else:
@@ -311,7 +311,9 @@ def migrate(source, csv, check):
                 counts['full'] += mask == 7 and source_value[0] == value[0]
                 if recipe in alternatives and source_value[0] == value[0]:
                     counts['estimated_accent'] += 1
-                if any(key.startswith(('y', 'w')) for key in recipe):
+                if any(key.startswith(('e', 'f')) for key in recipe):
+                    kind = 'variant'
+                elif any(key.startswith(('y', 'w')) for key in recipe):
                     kind = 'supplemental'
                 elif any(key.startswith(('a', 'b', 'h', 'i', 't')) for key in recipe):
                     kind = 'aligned'

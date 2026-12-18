@@ -15,6 +15,11 @@ from japanese_naist_accent import estimate, fold
 
 
 def check_boundaries():
+    from japanese_naist_variants import transcribe
+    assert transcribe("SHIN") == "シン"
+    assert transcribe("CHOU") == "チョウ"
+    assert transcribe("GAKKOU") == "ガッコウ"
+    assert transcribe("KYO?") is None
     # 々 must refer to the preceding kanji. A contracted final mora
     # requires the actual next onset after the change from h to p.
     parts = {'1': Part('人', b'\x08', 0, '*'), '2': Part('力', b'\x01', 0, '*'),
@@ -61,7 +66,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 131641
+    assert len(sources) == 131871
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -114,10 +119,10 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 105358 and complete == 17647
+    assert source_pos == 105526 and complete == 17713
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135171
-    assert used == readings and retained == 28797
+    assert len(words) == 128587 and total == 136733 and matches == 135401
+    assert used == readings and retained == 28855
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

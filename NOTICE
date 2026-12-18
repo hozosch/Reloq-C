@@ -129,7 +129,7 @@ Japanese NAIST-JDIC, Kana and Unihan readings
 The accent and pronunciation pool in vendor/openevv61/rom/jajp/reloq_japanese_naist.inc
 and the source sequences in tools/japanese_naist_rows.txt use
 Open JTalk's NAIST-JDIC at revision 462fc38e7520aa89e4d32b2611749208528c901e
-and Unicode 17.0.0 Unihan kJapanese. See data/unicode/README.md.
+and Unicode 17.0.0 Unihan readings and variant mappings. See data/unicode/README.md.
 See docs/JAPANESE-ISSUE81-ENCODING.md for the source and build steps.
 The original-derived index, grammatical data, compatibility accents and remaining readings in
 japanese_words.inc are separate and do not acquire the following licenses.
@@ -235,7 +235,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /* POSSIBILITY OF SUCH DAMAGE.                                       */
 /* ----------------------------------------------------------------- */
 
-Unicode 17.0.0 Unihan kJapanese
+Unicode 17.0.0 Unihan readings and variant mappings
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE

@@ -4,6 +4,7 @@ Normal generation only needs the public source files and selected sequences.
 The separate migration tool checks the correspondence to historical
 spellings and updates the residual index when the selection changes.
 """
+from japanese_naist_variants import variant_parts
 import argparse
 import csv
 from collections import defaultdict
@@ -485,6 +486,7 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(additional_parts(selected=selected, surfaces=surfaces))
     parts.update(aligned_parts(path, selected=selected, surfaces=surfaces))
     parts.update(supplemental_parts(selected=selected, surfaces=surfaces))
+    parts.update(variant_parts(path, selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -562,7 +564,7 @@ def selected_rows(path, *, raw=False):
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
-    pattern = (r'(?:y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
+    pattern = (r'(?:[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
                r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
                r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
                r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
@@ -652,11 +654,11 @@ def annotate(path, rows, *, strict=False):
             # an option, but never silently overwrite the planner class.
             if strict or consensus:
                 category = consensus
-        elif len(seq) == 1 and keys[0].startswith('u'):
+        elif len(seq) == 1 and keys[0].startswith(('u', 'e')):
             category = 5
         elif keys[0].startswith('t'):
             category = 16
-        elif any(k.startswith(('n', 'm', 'b', 'y')) for k in keys):
+        elif any(k.startswith(('n', 'm', 'b', 'y', 'f')) for k in keys):
             category = 2
         elif len(seq) > 1 and re.fullmatch('[一-鿿々豈-﫿]+', word):
             # Preserve the proper name in e.g. a place plus a district.

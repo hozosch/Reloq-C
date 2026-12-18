@@ -76,7 +76,7 @@ def predictions(path, rows):
     result = {}
     for seq, (word, value) in rows.items():
         n = len(value) - 1
-        if len(seq) == 1 and seq[0].startswith('u'):
+        if len(seq) == 1 and seq[0].startswith(('u', 'e')):
             # Project default for isolated character readings.
             result[seq] = 0
         elif (word, n) in estimates:

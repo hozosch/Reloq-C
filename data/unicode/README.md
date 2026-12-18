@@ -64,3 +64,24 @@ The low-level JIS conversion tests keep their original digests.
 python3 -B tools/generate_japanese_extensions.py --check
 python3 -B tests/test_japanese_extensions.py build/release/libreloq_eci.so build/candidate/libreloq_eci.so
 ```
+
+## Additional Unihan readings and spelling variants
+
+The following files are siblings of kJapanese.txt in the same pinned
+[Unicode 17.0.0 directory](https://github.com/unicode-org/unicodetools/tree/2e3bb5013860aca6f16e24e29a46bcdd46327d28/unicodetools/data/ucd/17.0.0/Unihan)
+under the same Unicode License v3. The generator verifies their SHA-256
+digests before use.
+
+| File | Git blob |
+| --- | --- |
+| kJapaneseOn.txt | 139216d168ff64642495957899e7b3b1dc269cdd |
+| kJapaneseKun.txt | 4037ae9d4be848094df856e65b5bc6b781a59cbe |
+| kTraditionalVariant.txt | 7facbc5c947eb8782231908f7f5ec42bc5c11888 |
+| kSimplifiedVariant.txt | 74af90f4fb1954d74f235dc09b1cbe27d65b0b6a |
+
+The offline matcher transcribes complete supported romanizations. It
+tries short and long vowel forms, possible stems of Japanese kun readings
+and noninitial voicing. A single variant edge can suggest a character
+with a Japanese reading. This never changes the input spelling. Variant
+relationships do not imply that readings are interchangeable in general.
+Only selected whole-word matches are used.
