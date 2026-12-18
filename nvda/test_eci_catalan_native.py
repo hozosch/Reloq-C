@@ -28,21 +28,9 @@ NUMBERS = {
     "18": "divuit",
     "19": "dinou",
     "20": "vint",
-    "21": "vint-i-u",
-    "22": "vint-i-dos",
-    "29": "vint-i-nou",
     "30": "trenta",
-    "31": "trenta-u",
-    "32": "trenta-dos",
-    "33": "trenta-tres",
     "32 persones": "trenta-dues persones",
-    "45": "quaranta-cinc",
-    "56": "cinquanta-sis",
-    "67": "seixanta-set",
-    "78": "setanta-vuit",
-    "89": "vuitanta-nou",
     "90": "noranta",
-    "99": "noranta-nou",
     "100": "cent",
     "101": "cent u",
     "200": "dos-cents",
@@ -64,7 +52,16 @@ NUMBERS = {
     "1 234 567": "un milió dos-cents trenta-quatre mil cinc-cents seixanta-set",
     "1.000.000.000": "mil milions",
     "1000000000000": "un bilió",
+    "1%": "un per cent",
     "25%": "vint-i-cinc per cent",
+    "34 %": "trenta-quatre per cent",
+    "51%": "cinquanta-un per cent",
+    "100%": "cent per cent",
+    "0,5%": "zero coma cinc per cent",
+    "A les 11.": "A les onze.",
+    "A les 10:30.": "A les deu i trenta.",
+    "51 persones": "cinquanta-una persones",
+    "51 anys": "cinquanta-un anys",
     "1000000 €": "un milió d'euros",
     "23,45 €": "vint-i-tres euros i quaranta-cinc cèntims",
     "0,01 €": "un cèntim",
@@ -96,12 +93,41 @@ NUMBERS = {
     "101 persones": "cent una persones",
     "1.002.003.004": "mil dos milions tres mil quatre"
 }
+TENS = ("vint-i-", "trenta-", "quaranta-", "cinquanta-", "seixanta-",
+        "setanta-", "vuitanta-", "noranta-")
+UNITS = ("u", "dos", "tres", "quatre", "cinc", "sis", "set", "vuit", "nou")
+for decade, stem in enumerate(TENS, 2):
+    for unit, name in enumerate(UNITS, 1):
+        NUMBERS[str(10 * decade + unit)] = stem + name
+
 ABBREVIATIONS = {
     "Pàg. 22": "pàgina vint-i-dos",
     "El Dr. Martí": "El doctor Martí",
     "La Sra. Puig": "La senyora Puig"
 }
 PHONES = {
+    "La lluna i la pruna.": ".0lA.1Lu.0nAy", "Anem a Tarragona.": ".0A.0tA.0RA.1go.0nA",
+    "Girona i a Tarragona.": ".0yA.0tA.0RA.1go.0nA", "Ell i ella.": ".1ye.0LA",
+    "Hola nois i noies.": ".0i.1nO.0yAs", "Gats i gossos.": ".0i.1go.0sus",
+    "pa i vi": ".1pay", "i ara": ".1ya.0rA", "ni carn ni peix": ".0ni.1karn",
+    "si cal": ".0si.1kal", "sí": ".1si", "què": ".1kE", "pa o vi": ".1O",
+    "i": ".1i", "a": ".1a", "o": ".1o", "I si no?": ".0i.0si.1no",
+    "a casa": ".0A.1ka.0zA", "amb tu": ".0Am.1tu", "en tu": ".0An.1tu",
+    "de casa": ".0dA.1ka.0zA", "per tu": ".0pAr.1tu", "per a tu": ".0pA.0rA.1tu",
+    "al parc": ".0Al.1park", "als fills": ".0Als.1fiLs", "del parc": ".0dAl.1park",
+    "dels fills": ".0dAls.1fiLs", "pel parc": ".0pAl.1park", "pels fills": ".0pAls.1fiLs",
+    "com a casa": ".1kOm", "cap a casa": ".1kap", "des de casa": ".1dez",
+    "fins a casa": ".1finz", "tot i que sí": ".0i.0kA.1si", "encara que sí": ".0kA.1si",
+    "sinó": ".0si.1no", "però": ".0pA.1rO", "perquè": ".0pAr.1kE",
+    "doncs": ".1dOHs", "mentre": ".1men.0trA", "quan": ".1kwaH",
+    "sobre": ".1so.0brA", "sota": ".1so.0tA", "entre": ".1en.0trA",
+    "envers": ".0Am.1bErs", "sense": ".1sen.0sA", "segons": ".0sA.1gons",
+    "malgrat": ".0mAl.1grat", "contra": ".1kOn.0trA", "durant": ".0du.1raH",
+    "Guillem": ".0gi.1LEm", "Guilem": ".0gi.1lem",
+    "noi": ".1nOy", "nois": ".1nOys", "noia": ".1nO.0yA", "noies": ".1nO.0yAs",
+    "heroi": ".0A.1rOy", "herois": ".0A.1rOys", "combois": ".0kum.1bOys",
+    "xirois": ".0Si.1rOys", "nóis": ".1noys", "heroïna": ".0A.0ru.1i.0nA",
+    "boira": ".1bOy.0rA", "aire": ".1ay.0rA", "agrairé": ".0A.0grA.0i.1re",
     "lluna": ".1Lu.0nA", "palla": ".1pa.0LA", "cavall": ".0kA.1baL",
     "any": ".1aN", "casa": ".1ka.0zA", "caixa": ".1ka.0SA",
     "català": ".0kA.0tA.1la", "plaça": ".1pla.0sA", "l'enllaç": ".0lAn.1Las",
@@ -110,45 +136,75 @@ PHONES = {
     "reunió": ".0RA.0u.1nyo", "reiniciar": ".0RA.0i.0ni.0si.1a",
     "aquesta": ".0A.1kE.0stA", "pàgines": ".1pa.0Zi.0nAs",
     "Girona": ".0Zi.1ro.0nA", "Tarragona": ".0tA.0RA.1go.0nA",
-    "Barcelona": ".0bAr.0sA.1lo.0nA", "Que bé!": ".0kA", "anirem": ".0A.0ni.1rem",
+    "Barcelona": ".0bAr.0sA.1lo.0nA", "Que bé!": ".0kA.1be", "anirem": ".0A.0ni.1rem",
     "hi ha": ".1ya", "N’hi ha dos": ".1nya",
-    "21": ".1bin.0ti.1u", "22": ".1bin.0ti.1dos", "23": ".1bin.0ti.1trEs",
-    "vint-i-una": ".1bin.0ti.1u.0nA", "vint-i-dues": ".1bin.0ti.1du.0As",
-    "30": ".1trEn.0tA", "32": ".1trEn.0tA.1dos", "10:30": ".1trEn.0tA",
+    "vint-i-una": ".0bin.0ti.1u.0nA", "vint-i-dues": ".0bin.0ti.1du.0As",
+    "30": ".1trEn.0tA", "32": ".0trEn.0tA.1dos", "10:30": ".0i.1trEn.0tA",
     "dos-cents": ".1do.1sens", "dues-centes": ".1du.0A.1sen.0tAs",
     "tres": ".1trEs", "tres-cents": ".0trA.1sens", "tres-centes": ".0trA.1sen.0tAs",
     "vaig": ".1baC", "fer-ho": ".1fer", "fer": ".1fe",
 }
 CHARACTERS = {
-    "ç": "ce trencada", "ll": "ela ela", "è": "è amb accent greu",
+    "%": "per cent", "ç": "ce trencada", "ll": "ela ela", "è": "è amb accent greu",
     ".": "punt", " ": "espai", "b": "bé", "2": "dos", "·": "punt volat",
     "×": "signe de multiplicació", "\\": "barra inversa", "`": "accent greu",
 }
 
 
-def check_schwa_transitions(ca):
-    """Catch the short, spurious drop of the second formant around 'i'."""
-    ca.set_parameter(NATIVE_SPEED, 58)
-    pcm, _ = render(ca, ["Girona i a Tarragona."])
-    samples = array("h", pcm)
+def band_power(samples, ms, bins):
     # At 22050 Hz a 20 ms window spans 441 samples, i.e. 50 Hz per bin.
-    # Measure the end of each schwa with a Hann window. Mixing a negative
+    center = round(22050 * ms / 1000)
+    frame = [v * (1 - math.cos(math.tau * i / 440))
+             for i, v in enumerate(samples[center - 220:center + 221])]
+
+    def power(bin_index):
+        coeff = 2 * math.cos(math.tau * bin_index / 441)
+        x = y = 0.0
+        for sample in frame:
+            x, y = sample + coeff * x - y, x
+        return x*x + y*y - coeff*x*y
+
+    return sum(power(k) for k in bins)
+
+
+def pitch(samples, ms):
+    """Estimate F0 by normalized autocorrelation in a voiced 30 ms window."""
+    center = round(22050 * ms / 1000)
+    frame = samples[center - 330:center + 331]
+
+    def correlation(lag):
+        a, b = frame[:-lag], frame[lag:]
+        energy = sum(x*x for x in a) * sum(y*y for y in b)
+        return sum(x*y for x, y in zip(a, b)) / math.sqrt(energy) if energy else 0
+
+    lag = max(range(122, 262), key=correlation)
+    assert correlation(lag) > 0.5, (ms, lag)
+    return 22050 / lag
+
+
+def check_transitions(ca):
+    """Windows refer to the default preset at 22.05 kHz and native speed 58."""
+    ca.set_parameter(NATIVE_SPEED, 58)
+    samples = array("h", render(ca, ["Girona i a Tarragona."])[0])
+    # Measure each schwa either side of the glide. Mixing a negative
     # transition flag into the vowel target caused two dips to ~850 Hz.
-    for ms in (275, 385):
-        center = round(22050 * ms / 1000)
-        frame = [v * (1 - math.cos(math.tau * i / 440))
-                 for i, v in enumerate(samples[center - 220:center + 221])]
-
-        def power(bin_index):
-            coeff = 2 * math.cos(math.tau * bin_index / 441)
-            x = y = 0.0
-            for sample in frame:
-                x, y = sample + coeff * x - y, x
-            return x*x + y*y - coeff*x*y
-
-        low = sum(power(k) for k in range(15, 23))
-        middle = sum(power(k) for k in range(25, 36))
+    for ms in (255, 350):
+        low = band_power(samples, ms, range(15, 23))
+        middle = band_power(samples, ms, range(25, 36))
         assert middle > 0.5 * low, (ms, middle, low)
+
+    # At the lateral release in Guillem, F2 should rise above that of l.
+    # Hold the following vowel constant so open e cannot mask a regression.
+    for text, palatal in (("Guillem.", True), ("Guilèm.", False)):
+        samples = array("h", render(ca, [text])[0])
+        low = band_power(samples, 145, range(29, 36))
+        high = band_power(samples, 145, range(36, 43))
+        assert (high > low) == palatal, (text, high, low)
+
+    # Two primary accents caused a rise to ~147 Hz at the join in 51.
+    samples = array("h", render(ca, ["51."])[0])
+    first, join = pitch(samples, 265), pitch(samples, 420)
+    assert join < 1.08 * first and join < 125, (first, join)
 
 
 def main():
@@ -164,6 +220,14 @@ def main():
         for word, spr in PHONES.items():
             actual = phonemes(ca, word)
             assert f"`[{spr}]" in actual, (word, actual)
+        for text in ("La lluna, i la pruna.", "La lluna `0 i la pruna.",
+                     "La lluna i `0 la pruna.", "La lluna i.", "La lluna í la pruna."):
+            assert ".0nAy" not in phonemes(ca, text), text
+        for text, spoken in (("La lluna i la pruna.", "`[.0lA.1Lu.0nAy] `[.0lA.1pru.0nA]."),
+                             ("Anem a Tarragona.", "`[.0A.1nEm] `[.0A.0tA.0RA.1go.0nA]."),
+                             ("Hola nois i noies.", "Hola nòis i nòies."),
+                             ("Herois i combois.", "Heròis i combòis.")):
+            assert render(ca, [text]) == render(ca, [spoken]), text
         for text in ("hi havia", "hi haurà", "hi, ha", "hi han"):
             assert "[.1ya]" not in phonemes(ca, text), text
         for ordinary, joined in (("hi ha", "hi  ha"), ("dues centes", "dues-centes"),
@@ -172,7 +236,10 @@ def main():
         for text, ending in (("Com estàs?", "."), ("Que hi ets?", "."), ("Vindràs demà?", "?")):
             assert phonemes(ca, text).endswith(ending), text
         for digits, expanded in NUMBERS.items():
-            assert phonemes(ca, digits) == phonemes(ca, expanded), digits
+            actual = phonemes(ca, digits)
+            assert actual == phonemes(ca, expanded), (digits, actual)
+            if digits.isdigit() and 20 < int(digits) < 100 and int(digits) % 10:
+                assert actual.count("`[") == actual.count(".1") == 1, (digits, actual)
             assert render(ca, [digits]) == render(ca, [expanded]), digits
         for short, expanded in ABBREVIATIONS.items():
             assert render(ca, [short]) == render(ca, [expanded]), short
@@ -180,11 +247,14 @@ def main():
             assert render(ca, [short]) != render(ca, [expanded]), short
             ca.set_parameter(DICTIONARY, 0)
         pair = phonemes(ca, "La dona em dona la mà.")
-        assert pair.index("[.1dO.0nA]") < pair.index("[.1do.0nA]"), pair
+        assert pair.index("[.0lA.1dO.0nA]") < pair.index("[.0Am.1do.0nA]"), pair
         for char, name in CHARACTERS.items():
             assert render(ca, [EciText(char, True)]) == render(ca, [name]), char
         for start, end in (("ca", "vall"), ("1.234", ".567,89 euros."), ("L’a", "igua."),
-                           ("Hi ", "ha 21 persones."), ("dues-", "centes"), ("vint-i-", "dos")):
+                           ("Hi ", "ha 21 persones."), ("dues-", "centes"), ("vint-i-", "dos"),
+                           ("La lluna ", "i la pruna."), ("La lluna i ", "la pruna."),
+                           ("Anem a ", "Tarragona."), ("Girona i ", "a Tarragona."),
+                           ("A les ", "10:30."), ("El ", "Dr. Martí"), ("5", "1%")):
             pcm, marks = render(ca, [start, EciIndex(42), end, EciIndex(43)])
             assert pcm == render(ca, [start + end])[0], start
             assert [n for n, _ in marks] == [42, 43]
@@ -194,12 +264,13 @@ def main():
         long_word = phonemes(ca, "a" * 100)
         assert long_word.count("`[") == 4 and "ko.1mi.0La" not in long_word
         with TemporaryDirectory() as folder:
-            (Path(folder) / "CATmain.dic").write_bytes(b"prova\tcasa\n")
+            (Path(folder) / "CATmain.dic").write_bytes(b"prova\tcasa\ni\tamb\n")
             ca.set_dictionary_path(folder)
             assert render(ca, ["prova"]) == render(ca, ["casa"])
+            assert ".0nAy" not in phonemes(ca, "La lluna i la pruna.")
             ca.set_dictionary_path(None)
         assert render(ca, ["prova"]) != render(ca, ["casa"])
-        check_schwa_transitions(ca)
+        check_transitions(ca)
         # Compare actual waveforms. The parent voice also calls its phone L.
         for rate in (1, 2, 6):
             for engine in (ca, es):

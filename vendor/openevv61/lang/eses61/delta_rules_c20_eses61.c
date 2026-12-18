@@ -5510,9 +5510,9 @@ L132:;
            frication. Raise F2 as the tongue body approaches the palate. */
         r0=reloq_call_eses61_span_ph_l(state,(int32_t)(FIELD(0)));
         STATE(int16_t,s448)=STATE(int16_t,s449)=320;
-        STATE(int16_t,s450)=1630;
-        STATE(int16_t,s451)=1770;
-        STATE(int16_t,s452)=STATE(int16_t,s453)=2600;
+        STATE(int16_t,s450)=1730;
+        STATE(int16_t,s451)=2020;
+        STATE(int16_t,s452)=STATE(int16_t,s453)=2660;
         goto L178;
     }
     r0 = reloq_call_eses61_cast_ph_L(state, (int32_t)(FIELD(0)));

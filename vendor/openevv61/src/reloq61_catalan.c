@@ -149,7 +149,10 @@ static char central_mid(const char *w,const char *raw,int at)
     /* Current spelling drops the diacritic in soc. */
     if(!strcmp(w,"soc"))return 'o';
     if(listed(w,"festa festes"))return 'e';
-    if(!strcmp(w,"trenta"))return 'E';
+    if(listed(w,"trenta guillem guillems guillema guillemes envers"))return 'E';
+    /* Stressed -oi and its plural keep open o (noi, herois, combois).
+     * An explicit accent was handled before the lexical lookup. */
+    if(v=='o'&&listed(w+at,"oi ois oira oires")&&!listed(w,"coi cois"))return 'O';
     size_t lo=0,hi=sizeof ca_mid_vowels/sizeof *ca_mid_vowels;
     while(lo<hi) {
         size_t mid=lo+(hi-lo)/2;
@@ -204,7 +207,7 @@ static int prefix_hiatus(const char *w,int i)
 
 static int keep_r(const char *w)
 {
-    return listed(w,"mar mars car cars cor cors or ors por pors pur purs dur durs clar clars curt bar bars far fars par pars rar rars mur murs tir tirs gir girs amor amors favor favors motor motors interior interiors exterior exteriors superior inferiors inferior superiors error errors autor autors valor valors color colors honor honors calor humor futur futurs segur segurs particular particulars popular populars escolar escolars regular regulars familiar familiars militar militars singular singulars caracter caracters per")||
+    return listed(w,"mar mars car cars cor cors or ors por pors pur purs dur durs clar clars curt bar bars far fars par pars rar rars mur murs tir tirs gir girs amor amors favor favors motor motors interior interiors exterior exteriors superior inferiors inferior superiors error errors autor autors valor valors color colors honor honors calor humor futur futurs segur segurs particular particulars popular populars escolar escolars regular regulars familiar familiars militar militars singular singulars caracter caracters per envers")||
         ends(w,"ior")||ends(w,"iors");
 }
 
@@ -216,7 +219,7 @@ static int onset_pair(char a,char b)
 
 /* Phones are syllabified after digraph resolution. The stress index
  * refers to a vowel in the phone string, never a spelling offset. */
-enum group_part { WHOLE, FIRST_NUMBER, LAST_NUMBER };
+enum group_part { WHOLE, TENS, FIRST_NUMBER, LAST_NUMBER };
 static void syllables(struct ca_output *b,char *ph,int stress,int secondary,enum group_part part)
 {
     int first=0;
@@ -238,12 +241,13 @@ static void syllables(struct ca_output *b,char *ph,int stress,int secondary,enum
         append(b,ph+first,(size_t)(stop-first));
         first=stop;
     }
-    if(part!=FIRST_NUMBER)put(b,"]");
+    if(part!=FIRST_NUMBER&&part!=TENS)put(b,"]");
 }
 
 /* A weak word loses stress in running speech. Pronouns following a
  * hyphen have their own reduction pattern. */
-static void word(struct ca_output *b,const unsigned char *src,int n,
+enum word_result { NO_WORD, WEAK_WORD, STRONG_WORD, LINKED_I };
+static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
                  int prefix,int suffix,int next,int weak,int isolated,int enclitic,int verb,
                  enum group_part part)
 {
@@ -276,14 +280,19 @@ static void word(struct ca_output *b,const unsigned char *src,int n,
              * Keep an isolated stressed i and the hiatus of dia, via, etc. */
             if((after=='o'&&(accent==i+1||ends(w,"ions")))||
                (one_of(after,"ae")&&accent>=0&&accent<i))glide[i]='y';
+        } else if(c=='i'&&vowel(prev)&&!glide[i-1]&&
+                  (listed(w+i,"ir int irs irem ireu iria iries irien")||
+                   (accent>i&&listed(w+i,"ire ira iran")))) {
+            /* Infinitives, gerunds and inflections such as agrair and
+             * agrairé have hiatus. Aire and boira have a falling glide. */
         } else if(one_of(c,"iu")&&i!=accent&&lower(src[i])!=0xef&&lower(src[i])!=0xfc&&
                   ((!i&&c=='i'&&vowel(after))||(i==1&&prev=='h'&&vowel(after)&&c=='i')||
-                  (vowel(prev)&&!glide[i-1]&&!(c=='i'&&listed(w+i,"ir int irs ire ira irem ireu iran iria iries irien"))))) {
+                  (vowel(prev)&&!glide[i-1]))) {
             glide[i]=c=='i'?'y':'w';
         }
         if(!glide[i])nucleus[count++]=i;
     }
-    if(!count)return;
+    if(!count)return NO_WORD;
     int last=n-(raw[n-1]=='s'&&n>1);
     int penult=(vowel(w[last-1])&&!glide[last-1])||ends(w,"en")||ends(w,"in");
     int stress=accent>=0?accent:nucleus[count-1-(penult&&count>1)];
@@ -292,7 +301,7 @@ static void word(struct ca_output *b,const unsigned char *src,int n,
         else secondary=nucleus[count-(ends(w,"ament")?3:2)];
         stress=nucleus[count-1];
     }
-    if(!isolated&&accent<0&&listed(w,"el la els les un una uns unes de del dels pel pels per en amb al als a i o que si em et es ens us me te se li ho hi ma ta sa mon ton son mos tos sos"))weak=1;
+    if(!isolated&&accent<0&&listed(w,"el la els les un una uns unes de del dels pel pels per en amb al als a i ni que si em et es ens us me te se li ho hi ma ta sa mon ton son mos tos sos"))weak=1;
     /* In tres-cents and tres-centes, stress falls on cent. Standalone
      * tres and the last part of vint-i-tres retain open e. */
     if(part==FIRST_NUMBER&&!strcmp(w,"tres"))weak=1;
@@ -309,7 +318,9 @@ static void word(struct ca_output *b,const unsigned char *src,int n,
             }
             if(i==stress)st=len;
             if(i==secondary)sec=len;
-            ph[len++]=central_vowel(w,raw,i,stress,secondary,accent,verb);
+            /* The conjunction o has open o. Keep the letter name closed. */
+            if(n==1&&raw[0]=='o')ph[len++]=isolated?'o':'O';
+            else ph[len++]=central_vowel(w,raw,i,stress,secondary,accent,verb);
             continue;
         }
         switch(c) {
@@ -381,7 +392,7 @@ static void word(struct ca_output *b,const unsigned char *src,int n,
     /* dues-centes, dos-cents, tres-cents and sis-cents have a single
      * continuous sibilant where the two spellings meet. */
     if(part==FIRST_NUMBER&&next=='s'&&len&&ph[len-1]=='s')ph[--len]=0;
-    if(suffix)ph[len++]=(char)suffix;
+    if(suffix&&suffix!='y')ph[len++]=(char)suffix;
     if(listed(w,"amb")&&vowel(next))ph[len++]='b';
     if(listed(w,"molt sant vint")&&vowel(next))ph[len++]='t';
     if(!strcmp(w,"per")&&len)ph[len-1]='r';
@@ -394,7 +405,14 @@ static void word(struct ca_output *b,const unsigned char *src,int n,
         if(ph[i]=='n'&&one_of(right,"pbm"))ph[i]='m';
         if(ph[i]=='n'&&one_of(right,"kgq"))ph[i]='H';
     }
-    syllables(b,ph,st,sec,part);
+    /* Link a following conjunction i to a vowel as a falling glide.
+     * With two adjacent i sounds a single vowel suffices. */
+    int linked=suffix=='y'&&st>=0&&len&&one_of(ph[len-1],"aeiouAEO");
+    if(linked&&ph[len-1]!='i')ph[len++]='y';
+    /* Keep the full vowel of the tens (especially open e in trenta)
+     * but give only the unit a pitch accent in a compound numeral. */
+    syllables(b,ph,part==TENS?-1:st,sec,part);
+    return linked?LINKED_I:st<0?WEAK_WORD:STRONG_WORD;
 }
 
 static const char *const units[]={"zero","un","dos","tres","quatre","cinc",
@@ -508,6 +526,7 @@ static size_t calendar_date(struct ca_output *b,const unsigned char *s,size_t i,
 static size_t measure(struct ca_output *b,const unsigned char *s,uint64_t value,int fractional)
 {
     static const struct {const char *symbol,*one,*many;} units_of_measure[]={
+        {"%","per cent","per cent"},
         {"km/h","quil\362metre per hora","quil\362metres per hora"},
         {"km","quil\362metre","quil\362metres"},{"cm","cent\355metre","cent\355metres"},
         {"mm","mil\267l\355metre","mil\267l\355metres"},{"m","metre","metres"},
@@ -600,9 +619,9 @@ static size_t number_text(struct ca_output *b,const unsigned char *s)
         if(used)return i+used;
         enum gender g=following_gender(s+i);
         const unsigned char *unit=skip_spaces(s+i);
-        if(*unit==128||*unit=='%')g=MASCULINE;
+        if(*unit==128)g=MASCULINE;
         cardinal(b,value,g);
-        if(value>=1000000&&value%1000000==0&&g!=ABSOLUTE&&*unit!='%') {
+        if(value>=1000000&&value%1000000==0&&g!=ABSOLUTE) {
             if(*unit==128) {
                 put(b," d'euros");
                 return (size_t)(unit-s)+1;
@@ -697,6 +716,14 @@ static int initial(const unsigned char *s)
 {
     if(*s=='-')++s;
     s=skip_spaces(s);
+    /* Use the spoken onset for assimilation in expressions like a les 11. */
+    if(digit(*s)) {
+        struct ca_output num={0};
+        number_text(&num,s);
+        int onset=num.text&&!num.failed?initial((const unsigned char *)num.text):0;
+        free(num.text);
+        return onset;
+    }
     if(lower(*s)=='h')++s;
     if(!letter(*s))return 0;
     int c=base_letter(*s);
@@ -733,8 +760,8 @@ static size_t compound(struct ca_output *b,const unsigned char *src,int len,
     int n=read_key(tail,right,WORD_LIMIT);
     if(!listed(right,hundreds?"cents centes":"u un una dos dues tres quatre cinc sis set vuit nou")
        ||apostrophe(tail[n])||(lookup&&reloq61_ca_entry(tail,n)))return 0;
-    if(twenty)put(b,"`[.1bin.0ti");
-    else word(b,src,len,0,0,initial(tail),0,1,0,0,FIRST_NUMBER);
+    if(twenty)put(b,"`[.0bin.0ti");
+    else word(b,src,len,0,0,initial(tail),0,1,0,0,hundreds?FIRST_NUMBER:TENS);
     word(b,tail,n,0,0,tail[n]?initial(tail+n):following,0,1,0,0,LAST_NUMBER);
     return (size_t)(tail+n-sep);
 }
@@ -761,10 +788,20 @@ static int wh_question(const unsigned char *s)
     return !strcmp(w,"per")&&space(s[3])&&lower(*skip_spaces(s+3))=='q';
 }
 
-static void sentence(struct ca_output *,const unsigned char *,size_t *,int,int);
+/* An unstressed SPR on its own can still receive a pitch movement.
+ * Attach up to three proclitics to the following stressed word. Keep
+ * standalone pronunciations if no host follows or the SPR would overflow.
+ * Only generated pronunciations are eligible, never user annotations. */
+struct proclitics {
+    size_t boundary,begin[4],end[4];
+    int count;
+};
+
+static void sentence(struct ca_output *,const unsigned char *,size_t *,int,int,struct proclitics *);
 static void expansion(struct ca_output *b,const char *s,int next)
 {
-    if(s&&*s)sentence(b,(const unsigned char *)s,NULL,0,next);
+    struct proclitics group={0};
+    if(s&&*s)sentence(b,(const unsigned char *)s,NULL,0,next,&group);
 }
 static void spell(struct ca_output *b,const unsigned char *s,size_t n)
 {
@@ -777,14 +814,50 @@ static void spell(struct ca_output *b,const unsigned char *s,size_t n)
     }
 }
 
-static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int tags,int following)
+static void group_words(struct ca_output *b,struct proclitics *g,size_t old,enum word_result result)
+{
+    if(b->failed||result==NO_WORD)return;
+    if(g->count==3&&result==WEAK_WORD)g->count=0;
+    g->begin[g->count]=old;
+    g->end[g->count]=b->length;
+    if(result==WEAK_WORD){++g->count;return;}
+    int last=g->count;
+    g->count=0;
+    if(!last||b->length-g->begin[0]>96)return;
+    size_t dst=g->begin[0]+2;
+    for(int k=0;k<=last;++k) {
+        size_t start=g->begin[k]+2,len=g->end[k]-start-1;
+        char *p=b->text+start;
+        /* Before a vowel, i becomes the onset of the next syllable. */
+        if(k<last&&len==3&&!memcmp(p,".0i",3)&&
+           one_of(b->text[g->begin[k+1]+4],"aeouAEO")) {
+            size_t next=g->begin[++k]+2;
+            b->text[dst++]='.';
+            b->text[dst++]=b->text[next+1];
+            b->text[dst++]='y';
+            p=b->text+next+2;
+            len=g->end[k]-next-3;
+        }
+        memmove(b->text+dst,p,len);
+        dst+=len;
+    }
+    b->text[dst++]=']';
+    b->text[dst]=0;
+    b->length=dst;
+    if(g->begin[0]<g->boundary)g->boundary=dst;
+}
+
+static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int tags,int following,
+                     struct proclitics *group)
 {
     size_t n=strlen((const char *)s);
     int spelling=0,new_clause=1,fall=0;
     char previous[WORD_LIMIT+1]={0};
     for(size_t i=0;i<n&&!b->failed;) {
         size_t from=i,old=b->length;
-        int c=s[i];
+        size_t pending=group->count?group->begin[0]:old;
+        if(map)group->boundary=old;
+        int c=s[i],ordinary=0;
         struct reloq_inline_tag tag=tags?reloq_inline_tag_read(s+i,n-i,1):(struct reloq_inline_tag){0};
         if(tag.length) {
             if(tag.kind==RELOQ_TAG_SPELL) {
@@ -812,7 +885,10 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
             }
             i+=number_text(&num,s+i);
             if(num.failed)b->failed=1;
-            else expansion(b,num.text,initial(s+i));
+            else if(num.text) {
+                sentence(b,(const unsigned char *)num.text,NULL,0,initial(s+i),group);
+                ordinary=1;
+            }
             free(num.text);
             if(letter(s[i]))put(b," ");
             new_clause=0;
@@ -851,12 +927,14 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                 else expansion(b,entry,next);
             }
             else if(abbr) {
-                expansion(b,abbr,initial(s+i+1));
+                sentence(b,(const unsigned char *)abbr,NULL,0,initial(s+i+1),group);
+                ordinary=1;
                 if(s[i+1]&&*skip_spaces(s+i+1))++i;
             }
             else if(!prefix&&!suffix&&(s[i]=='-'||space(s[i]))&&
                     (joined=compound(b,s+begin,len,key,following,map!=NULL))) {
                 i+=joined;
+                group_words(b,group,old,STRONG_WORD);
             }
             else if(map&&(!has_vowel||(all_caps&&listed(key,"nvda usb pdf html gps dni tv pc cpu sms tts"))||
                      (isolated&&len==1&&lower(c)==231)))spell(b,s+begin,len);
@@ -889,7 +967,16 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                     read_key(skip_spaces(s+i),after,WORD_LIMIT);
                     verb=listed(after,"el els la les un una uns unes per a al als");
                 }
-                word(b,s+begin,len,prefix,suffix,next,weak,isolated,enclitic,verb,WHOLE);
+                const unsigned char *and_i=skip_spaces(s+i);
+                if(!suffix&&space(s[i])&&lower(*and_i)=='i'&&space(and_i[1])&&
+                   (!map||!reloq61_ca_entry(and_i,1))) {
+                    const unsigned char *after=skip_spaces(and_i+1);
+                    if((letter(*after)||digit(*after))&&!vowel(initial(after)))suffix='y';
+                }
+                enum word_result result=word(b,s+begin,len,prefix,suffix,next,weak,isolated,enclitic,verb,WHOLE);
+                if(result==LINKED_I)i=(size_t)(and_i-s)+1;
+                group_words(b,group,old,result);
+                ordinary=result!=NO_WORD;
             }
             strcpy(previous,key);
             if(letter(s[i])||digit(s[i]))put(b," ");
@@ -904,9 +991,13 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
             if(!space(c))previous[0]=0;
             if(one_of(c,".!?;:\n")){new_clause=1;fall=0;}
         }
+        if(!ordinary&&!space(c))group->count=0;
         /* Never insert an ECI control or mark in the middle of an SPR. */
         if(map) {
-            map[from]=old;
+            /* A number or abbreviation may have supplied the host. */
+            if(group->boundary!=old)
+                for(size_t k=from;k&&map[k-1]>pending;--k)map[k-1]=group->boundary;
+            map[from]=group->boundary;
             for(size_t k=from+1;k<=i;++k)map[k]=b->length;
         }
     }
@@ -919,7 +1010,8 @@ int reloq61_ca_text(const char *text,int tags,int abbreviations,char **out,size_
     size_t *positions=calloc(n+1,sizeof *positions);
     struct ca_output b={.abbreviations=abbreviations};
     if(!positions)return -1;
-    sentence(&b,(const unsigned char *)text,positions,tags,0);
+    struct proclitics group={0};
+    sentence(&b,(const unsigned char *)text,positions,tags,0,&group);
     if(!b.text)b.text=calloc(1,1);
     if(b.failed||!b.text){free(b.text);free(positions);return -1;}
     *out=b.text;*map=positions;

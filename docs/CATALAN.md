@@ -16,8 +16,11 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
 
 - **Lateral consonants.** The Castilian voice's `L` sounds like a Spanish
   *y*. In Catalan it uses lateral voicing and a higher second formant for
-  /ʎ/, with a shorter duration than the parent consonant. Compare *llac* and *iac*, *pala*, *palla* and *paia*, and *cabal*
-  and *cavall*. A separate lengthened lateral handles *l·l* in *col·legi*.
+  /ʎ/, with a shorter duration than the parent consonant. The second
+  formant rises through the release to distinguish *ll* from *l* even
+  after *i*. Compare [Guillem](https://ca.wiktionary.org/wiki/Guillem)
+  with *Guilèm*, *llac* with *iac*, and *pala* with *palla* and *paia*.
+  A separate lengthened lateral handles *l·l* in *col·legi*.
   See [Llisterri on acoustic characteristics of speech sounds](https://joaquimllisterri.cat/phonetics/fon_anal_acus/caract_acust.html).
 - **Vowels.** Written accents take priority. For unmarked stressed *e*
   and *o*, the voice consults a Central Catalan table before applying
@@ -26,7 +29,11 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   have explicit formant targets so the transition in *Girona i a Tarragona*
   stays smooth. The closed [o] in *Girona*
   and *Tarragona* has a lower first formant than the open [ɔ] in *dona*
-  (the noun). See [Central Catalan vowel
+  (the noun). Stressed *-oi* and *-ois* normally take open [ɔ], as in
+  [nois](https://ca.wiktionary.org/wiki/nois),
+  [herois](https://ca.wiktionary.org/wiki/heroi) and
+  [combois](https://ca.wiktionary.org/wiki/comboi).
+  See [Central Catalan vowel
   reduction](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/abs/phonetic-and-phonological-vowel-reduction-in-central-catalan/2504EBA97D38B2935317A6A4593A1E92)
   and [CPNL on vowels](https://www.cpnl.cat/gramatica/37/2-les-vocals).
   Compare *raïm*, *reunió* and *aigua* for [hiatus and diphthongs](https://www.cpnl.cat/gramatica/32/16-la-separacio-de-sil-labes-amb-diftongs-i-hiats/nivell/superior).
@@ -35,9 +42,21 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   and [infinitives with attached pronouns](https://www.esadir.cat/gramatica/criteris/cons_infger).
   Compare *fer* and *fer-ho*. The common phrase *hi ha* uses a single
   syllable [ja] unless punctuation or a speech control intervenes.
+- **Connected speech.** The [IEC list of unstressed function words](https://oiec.iec.cat/assets/documents/Act_OIEC_1_juliol_2021_PUBLIC.pdf#page=28)
+  includes *a, amb, de, en, per, per a* and *i, ni, que, si*. The engine
+  normally groups them with the following stressed word. In *Anem a Tarragona*,
+  the preposition shares the pitch contour of *Tarragona*. The
+  conjunction *i* can [form a glide with a neighbouring vowel](https://llenguanacional.cat/pdf/67.pdf#page=39),
+  as in *La lluna i la pruna* and *Girona i a Tarragona*. Between
+  consonants, as in *nois i noies*, it keeps an unstressed vowel. The
+  [conjunction o](https://ca.wiktionary.org/wiki/o) takes open [ɔ].
 - **Numbers.** Examples include *vint-i-u* for 21, *vint-i-una persones*
   for 21 persones and *dues-centes vint-i-dues pàgines* for 222 pàgines.
-  Each hyphenated compound has one phonetic group. In *dues-centes*
+  Each hyphenated compound has one phonetic group. In
+  [trenta-quatre](https://ca.wiktionary.org/wiki/trenta-quatre) and
+  [trenta-un](https://ca.wiktionary.org/wiki/trenta-un), the tens retain
+  their vowel quality and only the unit receives a primary pitch accent.
+  The percent sign expands to *per cent*. In *dues-centes*
   the two adjacent sibilants share one [s]. The first vowel of *tres*
   reduces in *tres-cents*, while *trenta* uses open [ɛ] in counts and
   times alike. Compare [vint-i-un](https://ca.wiktionary.org/wiki/vint-i-un)
