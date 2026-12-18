@@ -1,4 +1,4 @@
-"""Verify every English dictionary candidate and the rule, CMUdict, kana and legacy paths."""
+"""Verify every English dictionary candidate and the rule, CMUdict, kana and prefix paths."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -8,6 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from test_japanese_width_integration import JAPANESE_READINGS
 from audit_issue81_payloads import arrays, english_records, matched_english_records
 from japanese_loan_trial import ALIASES, ACCENTS, WEIGHTS, JP, check_loans, loan_parts, selection
 
@@ -36,7 +37,7 @@ def corpus(reference, cmudict):
     adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
     hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
     project = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'kana' in flags}
-    assert len(project) == 660 and not project & (rules | hiss)
+    assert len(project) == 680 and not project & (rules | hiss)
     assert all(fullwidth(k) in project for k in (b'ctrl', b'jpeg', b'alcohol', b'tunnel', b'wireless'))
     # Legacy misspellings remain distinct keys. No autocorrection or
     # substitution of unlisted variants should occur during lookup.
@@ -54,7 +55,7 @@ def corpus(reference, cmudict):
     formation = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'formation' in flags}
     assert len(formation) == 129 and formation <= rules and not formation & compounds
     assert all(fullwidth(k) in formation for k in (b'manual', b'buyer', b'beautifully', b'doorknob'))
-    assert len(rules) == 1349 and len(keys - rules - kana) == 1183 and keys <= records.keys()
+    assert len(rules) == 1349 and len(keys - rules - kana) == 1183 and keys == records.keys()
     assert len(adapted & rules) == 199 and len(adapted - rules - project) == 38
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary', b'manual'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'event'))
@@ -122,9 +123,13 @@ def corpus(reference, cmudict):
 
 def check(reference, cmudict, library=None, binary=None):
     records, keys, rules, adapted, hiss, project, probes, flags_by_key = corpus(reference, cmudict)
-    residual = [r for k in sorted(records) if k not in keys for r in records[k]]
-    blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 20 and blob == b''.join(residual)
+    corrected = {fullwidth(k.encode('ascii')): v for k, v in JAPANESE_READINGS.items()}
+    assert len(corrected) == 20 and corrected.keys() <= project
+    for key, kana in corrected.items():
+        assert flags_by_key[key][1].replace('’', '') == kana
+        assert len(records[key]) == 1
+    for filename in ('rom_dict_jajp.c', 'reloq_japanese_lookup.h'):
+        assert 'jajp_legacy_' not in (JP / filename).read_text()
     # The final supplement key was also an exact English record. Check
     # the ordinary spelling and every case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -159,9 +164,8 @@ def check(reference, cmudict, library=None, binary=None):
     assert all(fullwidth(w) in probes for w in (b'element', b'elements', b'elementary'))
     if library:
         image = library.read_bytes()
-        assert blob in image
         assert not any(row in image for row in parts)
-        removed = [row for row in english_records(original) if row not in residual]
+        removed = list(english_records(original))
         assert not matched_english_records(image, removed), 'Original loan entries still present'
     with tempfile.TemporaryDirectory() as name:
         invalid = Path(name) / 'invalid-keys.txt'
@@ -213,7 +217,7 @@ def check(reference, cmudict, library=None, binary=None):
         expected_prefix = b'P' + all_parts[match].hex().encode() if match else b''
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))
-        source = b'R' if key in rules else b'C' if key in keys else b'L' if key in records else b'-'
+        source = b'R' if key in rules else b'C' if key in keys else b'-'
         flags = flags_by_key.get(key, ())
         if key in keys:
             if 'formation' in flags:
@@ -229,13 +233,22 @@ def check(reference, cmudict, library=None, binary=None):
             accent = next((i for i, flag in enumerate(ACCENTS, 1) if flag in flags), 0)
             source += f'{accent:x}{weight:x}'.encode()
         expected = b''.join(records.get(key, ()))
-        if not actual.startswith(source) or bytes.fromhex(actual[len(source):].decode('ascii')) != expected:
+        assert actual.startswith(source), (key, source, actual)
+        result = bytes.fromhex(actual[len(source):].decode('ascii'))
+        if key in corrected:
+            # ECI checks the new pronunciation against independently spelled
+            # Japanese text. Keep all non-reading fields and record bounds strict.
+            assert result != expected and result[1] == len(key)//2
+            assert result[0] == len(result) == 7 + len(key) + result[2]
+            assert 0 < result[2] <= 9 and result[3] <= result[2]
+            assert result[4:4+len(key)] == key and result[-3:] == expected[-3:]
+        elif result != expected:
             raise AssertionError((key, source, expected.hex(), actual))
     print(f'{len(rules)} rule readings, {len(keys-rules-hiss-project)} CMUdict readings, '
           f'{len(hiss)} HISS readings, {len(project)} project readings, '
           f'{sum(len(records[k]) for k in project)} project records, '
-          f'{len(residual)} retained records, '
-          f'{len(probes)-len(records)} negative keys, all candidate fields matched')
+          f'{len(corrected)} revised readings, no retained records, '
+          f'{len(probes)-len(records)} negative keys, all candidate checks passed')
 
 
 if __name__ == '__main__':

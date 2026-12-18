@@ -1,8 +1,8 @@
 /* Japanese candidate search. The active Japanese lexical path is
  * japanese_word_candidates. The previous normal, kana, single-kanji and
  * single-kanji kana dictionaries and their access paths have been removed.
- * Latin input uses spelling rules, CMUdict loans, remaining English records
- * and the supplement. */
+ * Latin input uses spelling rules, CMUdict, Katakana readings and
+ * case-sensitive prefixes. */
 #include <string.h>
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
@@ -63,7 +63,7 @@ static const char ENG_ROMAN_MARK[] = "\xfa\x56";
 
 /* A Japanese word is found by its written characters. Each level contains
    sorted character records and the next level's bounded range. Reading data
-   is immutable; Latin analysis still includes legacy dictionaries and rules. */
+   is immutable. Latin words use a separate generated index. */
 static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span)
 {
@@ -635,8 +635,8 @@ int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
     int context = DS_INCONTEXT(d);
     if (context && DS_CONTEXT(d)[SN_CHARS] != want) return 0;
     uint8_t temporary[JP_ENGLISH_BYTES];
-    int count;
-    const uint8_t *p = jp_english_records(roman, want, temporary, &count);
+    int count = jp_english_records(roman, want, temporary);
+    const uint8_t *p = temporary;
     int16_t written = 0;
     for (int i = 0; i < count && slot < DS_ENTRY_N; ++i, p += p[UH_LEN]) {
         if (ds_WriteUserData(d, p, slot, at) != 1) continue;

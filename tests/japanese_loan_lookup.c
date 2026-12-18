@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "reloq_japanese_lookup.h"
+#include "reloq_japanese_loan_rules.h"
 
 /* Test the nine-mora limit and the order of the two operations
  * independently of any selected word or release record. */
@@ -74,9 +75,9 @@ int main(void)
             for (int j = 0; j < buffer[UH_LEN]; ++j) printf("%02x", buffer[j]);
         }
         putchar('|');
-        int n;
-        const uint8_t *p = jp_english_records(key, chars, buffer, &n);
-        if (p == buffer) {
+        int n = jp_english_records(key, chars, buffer);
+        const uint8_t *p = buffer;
+        if (n) {
             const struct jp_loan *loan = jp_find_loan(key, chars);
             if (!loan) return 3;
             putchar(loan->reading <= JP_LOAN_KANA ? 'K' :
@@ -86,7 +87,7 @@ int main(void)
                     loan->reading == JP_LOAN_FORMATION ? 'F' :
                     loan->reading == JP_LOAN_FROM_LETTERS ? 'R' : 'C');
             printf("%02x", (unsigned)loan->prosody);
-        } else putchar(p ? 'L' : '-');
+        } else putchar('-');
         for (int i = 0; i < n; ++i, p += p[UH_LEN]) {
             if (!p[UH_LEN]) return 2;
             for (int j = 0; j < p[UH_LEN]; ++j) printf("%02x", p[j]);

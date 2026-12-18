@@ -266,6 +266,7 @@ besides clusters
 best rules
 bet rules
 better
+beyond kana ビヨンド native-accent
 bible
 bicycle
 big rules
@@ -331,6 +332,7 @@ break
 breakfast kana ブレ’クファースト marked
 breast
 breath
+bridegroom kana ブライドグルーム native-accent
 briefcase kana ブリーフケーズ native-accent
 briefs
 brighten rules
@@ -370,6 +372,7 @@ burma kana ビルマ native-accent
 bury
 bush rules literal close-stress
 busier
+busiest kana ビジエスト native-accent
 busily written clusters
 business kana ビジネス head-accent
 businessman kana ビジネスマン penult-accent
@@ -494,6 +497,7 @@ changeable hiss
 channel kana チャネル adapted-accent also チャンネル adapted-accent
 character rules head-accent
 characteristic kana キャラクタリスティック early-accent
+charade kana シャレード native-accent
 charcoal rules formation native-accent
 chase
 check+out rules
@@ -505,6 +509,7 @@ chemist
 chemistry
 cheque rules close-stress
 chestnut
+chicago kana シカゴ native-accent
 chicken kana チキン native-accent
 child
 childhood clusters secondary close-stress
@@ -703,6 +708,7 @@ cymbals
 cynical
 dairy rules
 daisy
+dandelion kana ダンデライオン adapted-accent
 danger diphthong
 dangerous compact
 dangerously compact
@@ -779,6 +785,7 @@ direct hiss
 directly kana ダイレクトリー head-accent
 director rules adapted-accent
 directory rules early-accent
+disaster kana ディザスター native-accent
 discipline kana ディシプリン flat-accent
 disco rules literal
 discourage kana ディスカレッジ stem-accent
@@ -901,6 +908,7 @@ eleven variant reduced
 eleventh variant reduced stem-accent
 elizabeth rules
 else rules
+elsewhere kana エルスウェア stem-accent
 email
 embarrass rules
 emerald rules literal
@@ -1756,6 +1764,7 @@ marx rules literal
 mary
 mary+land
 mascot rules
+mason kana メイソン native-accent
 massachusetts hiss
 masterpiece rules formation native-accent
 matchbox rules
@@ -1924,6 +1933,7 @@ neighbourhood written clusters close-final stem-accent
 neighbouring written
 nepal kana ネパール native-accent
 nephew
+netherlands kana オランダ flat-accent
 net+scape rules
 netware kana ネットウェアー native-accent
 net+work
@@ -2089,6 +2099,7 @@ pakistan rules stem-accent
 palace rules shorten
 palestine kana パレスチナ penult-accent
 palette rules
+palindrome kana パリンドローム native-accent
 palm orthographic
 pansy
 panther rules
@@ -2180,6 +2191,7 @@ pit+fall rules
 pixie
 pizza rules
 pl kana ピーエル adapted-accent
+plague kana プレイグ’ marked
 planetarium rules literal
 plastic rules penult-accent
 platform rules close-first
@@ -2231,6 +2243,7 @@ postbox rules
 postscript rules flat-accent
 potato written compact native-accent
 potomac rules
+poultry kana ポールトリー native-accent
 poverty rules shorten
 powder
 power written
@@ -2326,6 +2339,7 @@ racket restore
 radio rules literal
 radioactive rules literal adapted-accent
 radioactivity rules literal lengthen-final stem-accent
+radium kana ラジウム native-accent
 railroad rules
 raincoat rules
 rainstorm rules
@@ -2527,6 +2541,7 @@ scholarship native-accent
 school+bag
 schoolboy rules formation flat-accent
 schooling
+schweitzer kana シュバイツァー native-accent
 scissors clusters native-accent
 scooter rules
 scot+land rules
@@ -2606,6 +2621,7 @@ shouldn't reduced
 shower written
 show+room
 shrug rules
+shudder kana シャダー flat-accent
 shut rules
 shutter rules
 shuttle
@@ -2627,6 +2643,7 @@ simm rules adapted-accent
 sincerely penult-accent
 singapore rules
 singular written heavy-accent
+sip kana シップ flat-accent
 siren
 site
 sites clusters flat-accent
@@ -2690,6 +2707,7 @@ sour written
 source
 southern kana サウザーン head-accent
 southwestern rules early-accent
+souvenir kana スーベニア native-accent
 souvereign kana ソベリン head-accent
 soviet rules literal
 soybean rules
@@ -2830,6 +2848,7 @@ sweetheart clusters secondary heavy-accent
 swimmer kana スイマー penult-accent
 swimming kana スイミング native-accent
 swiss rules joined native-accent
+switzerland kana スイス native-accent
 sword rules joined heavy-accent
 sworn rules joined heavy-accent
 sybase native-accent
@@ -3156,6 +3175,7 @@ wildcat written native-accent
 wind rules
 wind+mill rules
 window rules
+windowpane kana ウインドーペーン native-accent
 windows rules
 windy rules
 wired

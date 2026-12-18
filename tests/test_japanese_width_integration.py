@@ -16,6 +16,38 @@ from test_eci_german_clock_native import render
 def extract(text):
     return " ".join(re.findall(r"`\[[^]]+\]", text))
 
+# Whole words with an intentional change from the original English table.
+# Test the public output against Japanese text, including pitch and particles.
+JAPANESE_READINGS = {
+    'beyond': 'ビヨンド',
+    'bridegroom': 'ブライドグルーム',
+    'busiest': 'ビジエスト',
+    'charade': 'シャレード',
+    'chicago': 'シカゴ',
+    'dandelion': 'ダンデライオン',
+    'disaster': 'ディザスター',
+    'elsewhere': 'エルスウェア',
+    'mason': 'メイソン',
+    'netherlands': 'オランダ',
+    'palindrome': 'パリンドローム',
+    'plague': 'プレイグ',
+    'poultry': 'ポールトリー',
+    'radium': 'ラジウム',
+    'schweitzer': 'シュバイツァー',
+    'shudder': 'シャダー',
+    'sip': 'シップ',
+    'souvenir': 'スーベニア',
+    'switzerland': 'スイス',
+    'windowpane': 'ウインドーペーン',
+}
+
+
+def word_forms(word):
+    for form in (word, word.capitalize(), word.upper()):
+        yield form
+        yield ''.join(chr(ord(c) + 0xfee0) for c in form)
+
+
 WORDS = (
     'kaki', 'Kaki', 'KAKI', 'kupa', 'manu', 'nono', 'motorola', 'kikaku',
     'kibako', 'tomato', 'siro', 'banda', 'babinda', 'BANBINDO', 'kanban',
@@ -91,7 +123,16 @@ def main():
             for text, ending in [('hello', 'rO]'), ('Windows', 'dO.0zu]'), ('Window', 'dO]')]:
                 check('required_ending', [tags, text], phones(text)[1].endswith(ending))
 
-        for word in ('Windows', 'window', 'snow', 'yellow'):
+            for key, kana in JAPANESE_READINGS.items():
+                for left, right in (('', ''), ('', 'の音です。'), ('これは', 'を使います。')):
+                    expected = extract(release._phonemes_for_probe(left + kana + right))
+                    for form in word_forms(key):
+                        text = left + form + right
+                        actual = extract(candidate._phonemes_for_probe(text))
+                        check('japanese_reading', [tags, text, expected, actual],
+                              bool(expected) and actual == expected)
+
+        for word in ('Windows', 'window', 'snow', 'yellow', *JAPANESE_READINGS):
             old, new = phones(f'`ts2 {word} `ts0')
             check('spelling', word, bool(old) and old == new)
 
@@ -103,6 +144,10 @@ def main():
             for word in keys:
                 text = word + suffix
                 old, new = phones(text)
+                if word in JAPANESE_READINGS:
+                    expected = extract(release._phonemes_for_probe(JAPANESE_READINGS[word] + suffix))
+                    check('corrected_ow', [text, old, new], new == expected and old != new, True)
+                    continue
                 # If the separate u carried the accent, the same mora now
                 # belongs to the preceding O (wheelbarrow before a particle).
                 expected = re.sub(r'\.0([^.\]]*)o\.1u', r'.1\1O', old, count=1)
