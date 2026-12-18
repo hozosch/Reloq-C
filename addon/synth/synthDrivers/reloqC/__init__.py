@@ -546,7 +546,11 @@ class SynthDriver(BaseSynthDriver):
         """
         if not any(isinstance(x, str) and _OPEN_TICK.search(x) for x in sequence):
             return sequence
-        endings = {m[0][-1] for x in sequence if isinstance(x, str) for m in _S_TICK.finditer(x)}
+        # Closers may follow an IndexCommand. Keep only the last position
+        # of each kind, so a preceding possessive cannot protect a later
+        # unmatched opener. Actual pairing is done by the native core.
+        endings = {m[0][-1]: (i, m.start()) for i, x in enumerate(sequence)
+                   if isinstance(x, str) for m in _S_TICK.finditer(x)}
         if not endings:
             return sequence
         try:
@@ -557,18 +561,22 @@ class SynthDriver(BaseSynthDriver):
             return sequence
 
         home = selected = self._selectedLanguage
+        # NVDA can be configured to use its UI language's symbol rules.
+        import speech
+        default_locale = getattr(speech, "getCurrentLanguage", lambda: self._languages[home].locale)()
+        locale = default_locale
         spelling = guarded = False
         result = []
-        for item in sequence:
+        for index, item in enumerate(sequence):
             if isinstance(item, LangChangeCommand):
                 selected = language_for(item.lang, home, self._languages) or selected
+                locale = item.lang or default_locale
             elif isinstance(item, CharacterModeCommand):
                 spelling = bool(item.state)
             elif isinstance(item, SegmentationGuard):
                 guarded = item.enabled
             elif (isinstance(item, str) and not spelling and not guarded and
                   selected in (0x10000, 0x10001) and _OPEN_TICK.search(item)):
-                locale = self._languages[selected].locale
                 spans = self._nvda_dictionary_matches(item)
                 if spans is None:
                     result.append(item)
@@ -579,12 +587,16 @@ class SynthDriver(BaseSynthDriver):
                     if any(left <= pos < right for left, right in spans):
                         continue
                     closing = {"'": "'", "‘": "’", "‚": "‘’"}[opening]
-                    if not any(c in endings and symbols.processSpeechSymbols(locale, "s" + c, level) == "s" + c
-                               for c in closing):
+                    try:
+                        if not any(c in endings and endings[c] > (index, pos) and
+                                   symbols.processSpeechSymbols(locale, "s" + c, level) == "s" + c
+                                   for c in closing):
+                            continue
+                        # Preserve spoken labels. A literal opener that NVDA
+                        # already sends to the synth needs no intervention.
+                        prefix = symbols.processSpeechSymbols(locale, opening + "a", level)
+                    except (AttributeError, LookupError, TypeError, ValueError):
                         continue
-                    # Respect the user's symbol rules, including a literal
-                    # opening mark that NVDA is already passing through.
-                    prefix = symbols.processSpeechSymbols(locale, opening + "a", level)
                     if not prefix.endswith("a") or opening in prefix:
                         continue
                     if pos > cursor:

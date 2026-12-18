@@ -543,6 +543,38 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 # The speech viewer receives original strings, and callers'
                 # lists remain unchanged when late protection is applied.
                 extensions = sys.modules["speech.extensions"]
+                # Exercise the late quote filter without changing global
+                # symbol settings, the caller's list or the speech viewer.
+                def quote_probe(sequence, level=100):
+                    original = list(sequence)
+                    prepared = extensions.filter_speechSequence.apply(sequence)
+                    assert [s for s in prepared if isinstance(s, str)] == [s for s in sequence if isinstance(s, str)]
+                    extensions.pre_speech.notify(speechSequence=prepared, symbolLevel=level, priority=0)
+                    assert original == sequence
+                    return [x.text for x in prepared if isinstance(x, driver_module.NativeDictionaryWord)]
+
+                def ticks(locale, text, level):
+                    if level == 300:
+                        return text.replace("'", " tick ")
+                    return re.sub(r"(?<!\w)'", " ", text)
+
+                symbols = types.SimpleNamespace(SymbolLevel=types.SimpleNamespace(UNCHANGED=-1),
+                                                processSpeechSymbols=ticks)
+                with mock.patch.dict(sys.modules, {"characterProcessing": symbols}):
+                    en = LangChangeCommand("en-US")
+                    quoted = "'mystery illness'"
+                    assert quote_probe([en, quoted]) == ["'"]
+                    assert quote_probe([en, "'mystery ", IndexCommand(4), "illness'"]) == ["'"]
+                    assert not quote_probe([en, quoted], 300)
+                    assert not quote_probe([en, "Charles' car and Charles's car"])
+                    assert not quote_probe([en, "Charles' car and 'more"])
+                    assert not quote_probe([en, CharacterModeCommand(True), quoted])
+                    assert not quote_probe([LangChangeCommand("de-DE"), quoted])
+                    speech_dicts.dictionaries["default"] = [types.SimpleNamespace(type=0, compiled=re.compile(quoted))]
+                    assert not quote_probe([en, quoted])
+                    speech_dicts.dictionaries["default"] = []
+                    symbols.processSpeechSymbols = lambda locale, text, level: text
+                    assert not quote_probe([en, quoted])
                 original_sequence = ["CDs und Text"]
                 def copy_as_plain_list(sequence): return list(sequence)
                 extensions.filter_speechSequence.register(copy_as_plain_list)

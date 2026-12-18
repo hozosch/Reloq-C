@@ -52,7 +52,7 @@ def check(library, previous, dialect):
         for left, right in (("'", "'"), ('‘', '’'), ('‚', '‘')):
             for text in EXAMPLES:
                 opened = text.replace('{', left)
-                compare(opened.replace('}', right), opened.replace('}', ''))
+                compare(opened.replace('}', right), text.replace('{', '').replace('}', '') if "Charles'" in text else opened.replace('}', ''))
         for left, right in (("“", "”"), ("„", "“"), ("«", "»"), ("»", "«")):
             compare(left + "'impunity is contagious'" + right, left + "'impunity is contagious" + right)
         for apostrophe in ("'", "’"):
