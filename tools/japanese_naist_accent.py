@@ -91,12 +91,12 @@ def endings(sounds):
             yield len(sounds), sounds[-size:]
 
 
-def ending_votes(rows, samples):
-    """One vote per spelling for an unambiguous accent on a given ending."""
-    wanted = {key for _, value in rows.values() for key in endings(value[1:])}
+def ending_votes(rows, samples, features=endings):
+    """One vote per spelling for an unambiguous accent on a shared sound sequence."""
+    wanted = {key for _, value in rows.values() for key in features(value[1:])}
     votes = defaultdict(dict)
     for word, sounds, accent in samples:
-        for key in endings(sounds):
+        for key in features(sounds):
             if key in wanted:
                 by_word = votes[key]
                 if by_word.setdefault(word, accent) != accent:
@@ -104,19 +104,18 @@ def ending_votes(rows, samples):
     predictions = majority(votes)
     result = {}
     for seq, (word, value) in rows.items():
-        for key in endings(value[1:]):
+        for key in features(value[1:]):
             if (key, fold(word)) in predictions:
                 result[seq] = predictions[key, fold(word)]
                 break
     return result
 
 
-def ending_predictions(path, rows):
-    """Estimate pitch from spoken endings, independent of written endings."""
+def spoken_samples(path, rows):
     from generate_japanese_naist import encode
     lengths = {len(value)-1 for _, value in rows.values() if len(value) > 3}
     if not lengths:
-        return {}
+        return
     samples = []
     with path.open(encoding='utf-8', newline='') as stream:
         for row in csv.reader(stream):
@@ -127,8 +126,46 @@ def ending_predictions(path, rows):
                     and re.fullmatch('[ァ-ヶー]{1,30}', row[12])):
                 samples.append((row[0], row[12], n, accent))
     codes = encode(kana for _, kana, _, _ in samples)
-    return ending_votes(rows, ((word, codes[kana], accent) for word, kana, n, accent in samples
-                               if len(codes[kana]) == n))
+    for word, kana, n, accent in samples:
+        if len(codes[kana]) == n:
+            yield word, codes[kana], accent
+
+
+def ending_predictions(path, rows):
+    """Estimate pitch from spoken endings, independent of written endings."""
+    return ending_votes(rows, spoken_samples(path, rows))
+
+
+def onsets(sounds):
+    if len(sounds) >= 3:
+        yield len(sounds), sounds[:2]
+
+
+def onset_predictions(path, rows):
+    return ending_votes(rows, spoken_samples(path, rows), onsets)
+
+
+def rhythm(word, sounds):
+    """Preserve length, nasal and closure positions, ignoring segment identity."""
+    pattern = bytes(m if m in (253, 254) else 240 if 240 <= m <= 244 else 0
+                    for m in sounds)
+    return script(word), len(word), pattern
+
+
+def rhythm_votes(rows, samples):
+    keys = {seq: (rhythm(w, v[1:]), fold(w)) for seq, (w, v) in rows.items() if len(v) > 3}
+    wanted = {k for k, _ in keys.values()}
+    votes = defaultdict(dict)
+    for word, sounds, accent in samples:
+        key = rhythm(word, sounds)
+        if key in wanted and votes[key].setdefault(word, accent) != accent:
+            votes[key][word] = None
+    estimates = majority(votes)
+    return {seq: estimates[key] for seq, key in keys.items() if key in estimates}
+
+
+def rhythm_predictions(path, rows):
+    return rhythm_votes(rows, spoken_samples(path, rows))
 
 
 def majority(votes):
@@ -179,4 +216,5 @@ def prefix_predictions(path, rows):
 
 # Try alternatives in order. Never let a later proposal replace an
 # existing exact match. All callers share the same recipe markers.
-ESTIMATORS = {'@': predictions, '@m': ending_predictions, '@p': prefix_predictions}
+ESTIMATORS = {'@': predictions, '@m': ending_predictions, '@p': prefix_predictions,
+              '@r': rhythm_predictions, '@s': onset_predictions}

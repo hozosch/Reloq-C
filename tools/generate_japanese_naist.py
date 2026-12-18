@@ -566,7 +566,7 @@ def selected_rows(path, *, raw=False):
     if recipes != sorted(set(recipes)) or not all(recipes):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
-    pattern = (r'(?:[cg](?:[0-9A-F]{4}){1,10}\.[1-9][0-9]*|z(?:[0-9A-F]{4}){1,10}|'
+    pattern = (r'(?:[cgrv](?:[0-9A-F]{4}){1,10}\.[1-9][0-9]*|z(?:[0-9A-F]{4}){1,10}|'
                r'[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
                r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
                r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
@@ -595,8 +595,8 @@ def selected_rows(path, *, raw=False):
 # Index zero means that the planner must take the class from the residual
 # index. The numeric values here are the existing planner's POS interface.
 NOUN_CLASSES = {'一般': 1, '固有名詞': 2, 'サ変接続': 3, '形容動詞語幹': 4}
-PLANNER_POS = (None, 0, 126, 1, 3, 120, 20, 7, 21, 10, 19, 25, 8, 26, 18, 6, 23)
-GODAN = {'カ': 10, 'ガ': 14, 'サ': 8, 'マ': 11, 'ワ': 12, 'タ': 13, 'ラ': 7}
+PLANNER_POS = (None, 0, 126, 1, 3, 120, 20, 7, 21, 10, 19, 25, 8, 26, 18, 6, 23, 45, 9)
+GODAN = {'カ': 10, 'ガ': 14, 'サ': 8, 'マ': 11, 'ワ': 12, 'タ': 13, 'ラ': 7, 'バ': 17}
 
 
 def row_class(tags, stem=False):
@@ -618,7 +618,7 @@ def row_class(tags, stem=False):
     return 0
 
 
-def planner_flags(word, n, pos, head):
+def planner_flags(word, n, pos, head, *, compound=False):
     """Propose the two bytes independently of any selected legacy record.
 
     These are category defaults. The index retains each disagreement,
@@ -627,13 +627,26 @@ def planner_flags(word, n, pos, head):
     first = second = 0
     hira = re.fullmatch('[ぁ-ゖ]+', word)
     kata = re.fullmatch('[ァ-ヶー]+', word)
+    kanji = re.fullmatch('[一-鿿々]+', word)
     if pos == 126 and head and head[2] == '人名':
         if head[3] == '名':
             first = 0x21 if n >= 3 else 0x20
         elif head[3] == '姓':
             first = 0x40
-    elif pos == 1 and re.fullmatch('[一-鿿々]+', word):
-        # Sino-Japanese verbal nouns typically allow suru.
+    elif pos == 126 and kanji:
+        if head and head[2] in ('地域', '一般'):
+            first = 0x40 if len(word) == 2 and n >= 4 else 0x03
+        elif compound and len(word) == 2:
+            first = 0x20
+        elif compound and len(word) == 3:
+            first = 0x10
+    elif pos == 0 and kanji:
+        if len(word) == 1:
+            first = 0x1b
+        elif not compound or len(word) >= 4:
+            first = 0x03
+    elif pos in (1, 3) and kanji and not (compound and len(word) > 2):
+        # Simple verbal and adjectival nouns share a nominal default.
         first = 0xbd
     elif pos == 0 and kata:
         first = 0x1d
@@ -641,7 +654,7 @@ def planner_flags(word, n, pos, head):
         first = 0x5b
     elif hira and pos == 10:
         first = 0x5d
-    if pos == 1 and not kata:
+    if pos == 1 and not kata and not (compound and kanji and len(word) > 2):
         second = 0x10
     if hira:
         second |= 1
@@ -658,6 +671,12 @@ def residual_class(word, keys, head):
             return 2
         return 0
     pos, kind, _, _, group, form = head
+    if pos == '接続詞':
+        return 18
+    if pos == '名詞' and kind == 'ナイ形容詞語幹':
+        return 1
+    if pos == '動詞' and group.startswith('サ変') and form == '未然レル接続':
+        return 6
     if pos == '副詞':
         return 15
     if pos == '名詞' and kind in ('副詞可能', '非自立', '代名詞', '接尾'):
@@ -730,7 +749,7 @@ def annotate(path, rows, *, strict=False):
         if not strict and not category:
             category = residual_class(word, keys, head)
         pos = PLANNER_POS[category]
-        first, second = planner_flags(word, len(value)-1, pos, head)
+        first, second = planner_flags(word, len(value)-1, pos, head, compound=len(seq) > 1)
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
 

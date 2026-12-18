@@ -31,7 +31,18 @@ KATAKANA = {
 
 def check_boundaries():
     from generate_japanese_naist import planner_flags, residual_class
-    from japanese_naist_components import loan_glides
+    from japanese_naist_components import loan_glides, inflections, counting_forms
+    from generate_japanese_naist import row_class, PLANNER_POS
+    assert list(inflections('ヘダテル')) == ['ヘダテル', 'ヘダテ', 'ヘダテレ']
+    assert list(inflections('カク')) == ['カク', 'カ']
+    assert list(inflections('イ')) == ['イ']
+    forms = dict(counting_forms())
+    assert forms['三ッ'] == 'ミツ' and forms['零'] == 'ゼロ' and forms['ｊ'] == 'ジェー'
+    assert planner_flags('新聞', 4, 0, None) == (3, 0)
+    assert planner_flags('新聞紙', 5, 0, None, compound=True) == (0, 0)
+    assert planner_flags('大阪', 4, 126, ['名詞', '固有名詞', '地域']) == (0x40, 0)
+    assert PLANNER_POS[row_class(['動詞', '自立', '*', '*', '五段・バ行', '基本形'], True)] == 45
+    assert PLANNER_POS[residual_class('しかし', ['1'], ['接続詞']+['*']*5)] == 9
     assert residual_class('記し', ['1'], ['動詞', '自立', '*', '*', '五段・サ行', '連用形']) == 1
     assert residual_class('見', ['1'], ['動詞', '自立', '*', '*', '一段', '未然形']) == 0
     assert planner_flags('ことば', 3, 0, None) == (0x5b, 1)
@@ -67,6 +78,17 @@ def check_estimator():
     rows = {('a',): (target, bytes([255, 4, 3, 2, 1]))}
     ending = bytes([9, 3, 2, 1])
     votes = [(w, ending, 2) for w in peers]
+    from japanese_naist_accent import rhythm_votes, rhythm, onsets
+    assert rhythm('日本語', bytes([8, 240, 253, 254])) == rhythm('中国語', bytes([10, 242, 253, 254]))
+    assert rhythm('日本語', bytes([8, 240, 253, 254])) != rhythm('日本語', bytes([8, 240, 254, 253]))
+    assert rhythm_votes(rows, votes) == {('a',): 2}
+    assert not rhythm_votes(rows, votes[:-1] + [(target, ending, 2), votes[0]])
+    assert not rhythm_votes(rows, votes + [(peers[0], ending, 1)])
+    assert not rhythm_votes(rows, votes[:-1] + [(peers[-1], bytes([9, 3, 254, 1]), 2)])
+    starts = [(w, bytes([4, 3, 9, 8]), 2) for w in peers]
+    assert ending_votes(rows, starts, onsets) == {('a',): 2}
+    assert not ending_votes(rows, starts[:-1] + [(peers[-1], ending, 2)], onsets)
+    assert not list(onsets(bytes([8, 9])))
     assert ending_votes(rows, votes) == {('a',): 2}
     assert not ending_votes(rows, votes[:-1] + [(target, ending, 1), votes[0]])
     assert not ending_votes(rows, votes + [(peers[0], ending, 1)])
@@ -115,7 +137,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 132014
+    assert len(sources) == 132086
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -168,10 +190,10 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 107459 and complete == 22633
+    assert source_pos == 107623 and complete == 27863
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135545
-    assert used == readings and retained == 23115
+    assert len(words) == 128587 and total == 136733 and matches == 135621
+    assert used == readings and retained == 20476
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

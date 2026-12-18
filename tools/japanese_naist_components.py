@@ -96,12 +96,75 @@ def loan_glides(word, codes):
     return bytes(sounds)
 
 
+def inflections(kana):
+    """Offer a stem and the conditional base of potential ichidan verbs."""
+    yield kana
+    if len(kana) > 1 and kana[-1] in 'スルウクグムブヌツイ':
+        yield kana[:-1]
+        if kana[-1] == 'ル' and kana[-2] in 'イキギシジチヂニヒビピミリエケゲセゼテデネヘベペメレ':
+            yield kana[:-1] + 'レ'
+
+
+def written_tails(path, surfaces):
+    """Require a written hiragana tail and a nonempty kanji reading.
+
+    Different okurigana boundaries can describe the same sound sequence.
+    Only a full spelling-and-sound match can select these proposals.
+    """
+    from generate_japanese_naist import katakana
+    from japanese_naist_variants import forms
+    targets = defaultdict(set)
+    for word in surfaces:
+        if re.fullmatch('[一-鿿][ぁ-ゖ]+', word):
+            targets[word[0]].add(word)
+    if not targets:
+        return
+    readings = defaultdict(set)
+    for char, kana in forms(targets):
+        readings[char].add(kana)
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.reader(stream):
+            word, kana = row[0], row[12]
+            if (not word or word[0] not in targets or not re.fullmatch('[一-鿿][ぁ-ゖ]*', word)
+                    or not re.fullmatch('[ァ-ヶー]{1,15}', kana)):
+                continue
+            tail = katakana(word[1:])
+            if kana.endswith(tail) and len(kana) > len(tail):
+                readings[word[0]].update((kana, kana[:len(kana)-len(tail)]))
+    for char, words in targets.items():
+        stems = {s for k in readings[char] for s in inflections(k)}
+        for word in words:
+            tail = katakana(word[1:])
+            for candidate in stems:
+                if len(candidate) > len(tail) and candidate.endswith(tail):
+                    yield word, candidate
+
+
+def counting_forms():
+    # Historical small tsu for the full-size counter, also in place names.
+    for digit, stem in zip('一二三四五六七八九', 'ヒト フタ ミ ヨ イツ ム ナナ ヤ ココノ'.split(),
+                           strict=True):
+        yield digit+'ッ', stem+'ツ'
+    for separator in 'ヶケ':
+        yield separator, 'カ'
+    for digit, reading in zip('０１２３４５６７８９', 'ゼロ イチ ニー サン ヨン ゴー ロク ナナ ハチ キュー'.split(),
+                              strict=True):
+        yield digit, reading
+    for letter, reading in zip('ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ',
+                               ('エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル エム '
+                                'エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット').split(),
+                               strict=True):
+        yield letter, reading
+    yield '零', 'ゼロ'
+    yield '＆', 'アンド'
+
+
 def component_parts(path, *, selected=None, surfaces=None):
     from generate_japanese_naist import Part, UNSPECIFIED, encode, lengths
     if selected is not None:
         surfaces = set()
         for key in selected:
-            if key.startswith(('c', 'g', 'z')):
+            if key.startswith(('c', 'g', 'z', 'r', 'v')):
                 raw = key[1:].split('.')[0]
                 surfaces.add(''.join(chr(int(raw[i:i+4], 16)) for i in range(0, len(raw), 4)))
     candidates = defaultdict(set)
@@ -110,6 +173,11 @@ def component_parts(path, *, selected=None, surfaces=None):
             candidates['c', word].update((kana, lengths(kana)))
     for word, kana in aligned_nouns(path, surfaces):
         candidates['g', word].add(kana)
+    for word, kana in written_tails(path, surfaces):
+        candidates['r', word].add(kana)
+    for word, kana in counting_forms():
+        if word in surfaces:
+            candidates['v', word].add(kana)
     loans = {w for w in surfaces if re.fullmatch('[ァ-ヶー]+', w) and re.search('ウ[ィェォ]', w)}
     chunks = {s.removeprefix('ー') for w in loans for s in re.split('ウ[ィェォ]', w)}
     codes = encode({k for readings in candidates.values() for k in readings} | (chunks - {''}))

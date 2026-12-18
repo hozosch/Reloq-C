@@ -16,9 +16,9 @@ from generate_japanese_naist import (
 )
 
 
-def records():
+def records(index=None):
     pages = {int(name.split('_')[-1]): data for name, data in
-             arrays(JP / 'japanese_words.inc', r'japanese_words_\d+')}
+             arrays(index if index is not None else JP / 'japanese_words.inc', r'japanese_words_\d+')}
     visited = set()
 
     def walk(prefix, offset, span):

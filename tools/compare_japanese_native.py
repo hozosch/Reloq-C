@@ -95,8 +95,29 @@ def compare_audio(previous, candidate, sample):
           f'{len(LONG)} extended inputs rendered on the candidate', flush=True)
 
 
-def compare_new_readings(previous, candidate, selected, prior_recipes, long_support, jobs=1):
-    """Check audio and offsets for new sequences and changed pitch sources."""
+def field_changes(prior_index):
+    """Include changed override masks even when the recipe text stayed the same."""
+    from audit_japanese_native_sources import records
+
+    def sources(link):
+        if link is None:
+            return None
+        _, _, accent, mask = link
+        # A reordered pool changes numeric IDs even for unchanged entries.
+        return accent is None, mask
+
+    changed = set()
+    for (old, a), (word, b) in zip(records(prior_index), records(), strict=True):
+        if old != word:
+            raise ValueError(f'Incompatible spelling order at {old!r} and {word!r}')
+        if sources(a) != sources(b):
+            changed.add(word)
+    return changed
+
+
+def compare_new_readings(previous, candidate, selected, prior_recipes, long_support,
+                         jobs=1, prior_index=None):
+    """Check audio and offsets for changed sequences and sources of fields."""
     from japanese_naist_accent import ESTIMATORS
     existing = set(prior_recipes.read_text(encoding='ascii').splitlines())
     words = set()
@@ -106,6 +127,11 @@ def compare_new_readings(previous, candidate, selected, prior_recipes, long_supp
             if seq[-1] in ESTIMATORS:
                 seq = seq[:-1]
             words.add(selected[seq][0])
+    if prior_index is not None:
+        changed = field_changes(prior_index)
+        print(f'{len(words)} recipe changes by spelling, {len(changed)} spellings with '
+              'changed field sources', flush=True)
+        words.update(changed)
     if not long_support:
         words.difference_update(LONG)
     if not words:
@@ -140,6 +166,8 @@ def main():
     parser.add_argument('--naist', type=Path, required=True)
     parser.add_argument('--previous-recipes', type=Path,
                         help='Also compare indexed audio for new source sequences and pitch sources')
+    parser.add_argument('--previous-index', type=Path,
+                        help='Also include changes to field sources from a prior japanese_words.inc')
     parser.add_argument('--previous-has-long-support', action='store_true',
                         help='Include long keys in the extra check only with a corrected prior decoder')
     parser.add_argument('--before-extensions', action='store_true',
@@ -152,6 +180,8 @@ def main():
         parser.error('--jobs must be positive')
     if args.previous.samefile(args.candidate):
         parser.error('Supply two different libraries')
+    if args.previous_index and not args.previous_recipes:
+        parser.error('--previous-index requires --previous-recipes')
     if args.previous_has_long_support and not args.previous_recipes:
         parser.error('--previous-has-long-support requires --previous-recipes')
     if args.previous_recipes and args.before_extensions:
@@ -160,7 +190,8 @@ def main():
     selected = selected_rows(args.naist)
     if args.previous_recipes:
         compare_new_readings(args.previous, args.candidate, selected,
-                             args.previous_recipes, args.previous_has_long_support, args.jobs)
+                             args.previous_recipes, args.previous_has_long_support, args.jobs,
+                             args.previous_index)
     surfaces = sorted({word for word, _ in selected.values()})
     controls = CONTROLS
     if args.before_extensions:

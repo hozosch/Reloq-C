@@ -321,7 +321,7 @@ def migrate(source, csv, check):
                 counts['full'] += mask == 7 and source_value[0] == value[0]
                 if recipe in alternatives and source_value[0] == value[0]:
                     counts['estimated_accent'] += 1
-                if any(key.startswith(('c', 'g', 'z')) for key in recipe):
+                if any(key.startswith(('c', 'g', 'z', 'r', 'v')) for key in recipe):
                     kind = 'component'
                 elif any(key.startswith(('e', 'f')) for key in recipe):
                     kind = 'variant'
