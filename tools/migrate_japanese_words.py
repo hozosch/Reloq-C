@@ -115,7 +115,12 @@ def pack(records):
             start = len(out)
             for key, word in sorted(siblings.items()):
                 if depth == 0:
-                    bucket = int.from_bytes(key, 'big') >> 4
+                    # CP932 lead bytes 81..9F and E0..FC have distinct
+                    # low six bits. Folding those ranges preserves order.
+                    lead = key[0]
+                    if not (0x81 <= lead <= 0x9f or 0xe0 <= lead <= 0xfc):
+                        raise ValueError(f'Unsupported lead byte in {word}')
+                    bucket = int.from_bytes(key, 'big') & 0x3fff
                     root_starts.extend([len(out)] * (bucket + 1 - len(root_starts)))
                 child = span = b''
                 if word in children:
@@ -142,9 +147,9 @@ def pack(records):
         for start in range(0, len(out), 24):
             lines.append(' ' + ','.join(map(str, out[start:start+24]))+',')
         lines.append('};')
-    root_starts.extend([len(pages[0])-1] * (4097-len(root_starts)))
-    assert len(root_starts) == 4097 and root_starts[0] == 0
-    lines.append('static const uint32_t jp_root_starts[4097] = {')
+    root_starts.extend([len(pages[0])-1] * (16385-len(root_starts)))
+    assert len(root_starts) == 16385 and root_starts[0] == 0
+    lines.append('static const uint32_t jp_root_starts[16385] = {')
     for start in range(0, len(root_starts), 16):
         lines.append(' '+','.join(map(str, root_starts[start:start+16]))+',')
     lines.append('};')

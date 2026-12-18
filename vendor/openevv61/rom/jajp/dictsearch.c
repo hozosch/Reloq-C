@@ -72,10 +72,10 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     if(level>=10||span<2)return NULL;
     const struct jp_word_bank *bank=japanese_words+level;
     if(!bank->data||offset>bank->size||span>bank->size-offset)return NULL;
-    /* Start the root search at the group of up to sixteen codes
-       sharing the first twelve bits. All deeper spans come from nodes. */
+    /* The two CP932 lead-byte ranges fit into six bits. Check the
+       actual two-byte key as well, so invalid aliases cannot match. */
     if (!level) {
-        unsigned bucket = key >> 4;
+        unsigned bucket = key & 0x3fff;
         uint32_t first = jp_root_starts[bucket], end = jp_root_starts[bucket+1];
         if (offset || first >= end || end > span) return NULL;
         offset = first;
@@ -84,7 +84,7 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     const uint8_t *data=bank->data+offset;
     size_t low=0,high=span-1;
     while(low<high) {
-        size_t mid=low+(high-low)/2,node=mid;
+        size_t mid=level ? low+(high-low)/2 : 0,node=mid;
         while(node&&data[node]!=255)--node;
         if(data[node]!=255||node+3>=span)return NULL;
         unsigned here=(unsigned)data[node+1]*256+data[node+2];
@@ -99,6 +99,7 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
             *limit = next ? next : data+span;
             return data+at;
         }
+        if(!level)return NULL;
         if(here>key)high=node;
         else {
             size_t next=mid;
