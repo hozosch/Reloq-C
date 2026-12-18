@@ -74,6 +74,15 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     const struct jp_word_bank *bank=japanese_words+level*10+page;
     offset&=0x1ffff;
     if(!bank->data||offset>bank->size||span>bank->size-offset)return NULL;
+    /* Start the root search at the group of up to sixteen codes
+       sharing the first twelve bits. All deeper spans come from nodes. */
+    if (!level) {
+        unsigned bucket = key >> 4;
+        uint32_t first = jp_root_starts[bucket], end = jp_root_starts[bucket+1];
+        if (offset || first >= end || end > span) return NULL;
+        offset = first;
+        span = end - first;
+    }
     const uint8_t *data=bank->data+offset;
     size_t low=0,high=span-1;
     while(low<high) {

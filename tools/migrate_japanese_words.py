@@ -84,12 +84,18 @@ def varint(value):
 def pack(groups, records):
     # Rebuild children first. Offsets refer to page-local byte positions.
     positions = {}
+    root_starts = []
     pages = defaultdict(bytearray)
     for page, offset in sorted(groups, key=lambda x: (-x[0], x[1])):
         out = pages[page]
         start = len(out)
         assert start < 1 << 17
         for key, address, word, _ in groups[page, offset]:
+            if page == 0:
+                # One range per 16 first-character codes. Empty ranges
+                # rule out absent characters without touching a word bank.
+                bucket = int.from_bytes(key, 'big') >> 4
+                root_starts.extend([len(out)] * (bucket + 1 - len(root_starts)))
             child = span = b''
             if address is not None:
                 addr, length = positions[address]
@@ -113,6 +119,12 @@ def pack(groups, records):
         for start in range(0, len(out), 24):
             lines.append(' '+','.join(map(str, out[start:start+24]))+',')
         lines.append('};')
+    root_starts.extend([len(pages[0])-1] * (4097-len(root_starts)))
+    assert len(root_starts) == 4097 and root_starts[0] == 0
+    lines.append('static const uint32_t jp_root_starts[4097] = {')
+    for start in range(0, len(root_starts), 16):
+        lines.append(' '+','.join(map(str, root_starts[start:start+16]))+',')
+    lines.append('};')
     lines.append('static const struct jp_word_bank japanese_words[100]={')
     lines.extend(f' {{japanese_words_{p},{len(pages[p])}}},' if p in pages else ' {NULL,0},'
                  for p in range(100))
