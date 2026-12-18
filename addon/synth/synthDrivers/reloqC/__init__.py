@@ -63,6 +63,13 @@ EQ_FILTER_FREQUENCIES = (125, 500, 1200, 3000, 6000)
 _BUILTIN_BOUNDARY = re.compile(r"(?=[A-Z])(?<=[a-z])|(?=[A-Z][a-z])(?<=[A-Z])|(?=\d)(?<=[^\W\d])")
 
 
+# NVDA's English "in-word" rule also matches after a final s. The
+# corresponding opener is a different symbol and can disappear before
+# the native reader gets to distinguish quotes from possessives.
+_S_TICK = re.compile(r"[sS]['’‘](?![A-Za-z0-9])")
+_OPEN_TICK = re.compile(r"""(?:^|(?<=[\s([{“”„«»"=:;]))['‘‚](?=[A-Za-z0-9])""")
+
+
 class _SpeechPreparationMarker(SynthCommand):
     """Identify our private sequence even if a later filter copies it."""
 
@@ -493,7 +500,8 @@ class SynthDriver(BaseSynthDriver):
         needs_processing = (earcons_padding or self._voiceTags or self._wordSegmentation or self._camelCase or
                             self._imported_dictionaries.records or
                             self._has_spelled_unicode(sequence) or _is_isolated_unicode(sequence) or
-                            any(isinstance(item, str) and _BUILTIN_BOUNDARY.search(item) for item in sequence))
+                            any(isinstance(item, str) and (_BUILTIN_BOUNDARY.search(item) or _S_TICK.search(item))
+                                for item in sequence))
         if not needs_processing:
             return sequence
         # A marker survives another filter's normal list copy, while keeping
@@ -514,6 +522,7 @@ class SynthDriver(BaseSynthDriver):
             del prepared[-2:]
         prepared = self._preserve_spelled_unicode(prepared, symbolLevel)
         prepared = self._protect_tags(prepared, symbolLevel=symbolLevel)
+        prepared = self._preserve_english_openers(prepared, symbolLevel)
         if padding:
             # Retain a raw space for other NVDA listeners, while marking it as
             # context for this synthesizer. Explicit spelling mode must not
@@ -528,6 +537,63 @@ class SynthDriver(BaseSynthDriver):
             if spelling:
                 prepared.append(CharacterModeCommand(True))
         speechSequence[:] = prepared
+
+    def _preserve_english_openers(self, sequence, level):
+        """Keep quote evidence for the C reader, even across NVDA indices.
+
+        Leave the words, closing marks and spoken punctuation under NVDA
+        control. Never infer a quote from a trailing apostrophe alone.
+        """
+        if not any(isinstance(x, str) and _OPEN_TICK.search(x) for x in sequence):
+            return sequence
+        endings = {m[0][-1] for x in sequence if isinstance(x, str) for m in _S_TICK.finditer(x)}
+        if not endings:
+            return sequence
+        try:
+            import characterProcessing as symbols
+            if level is None or level == symbols.SymbolLevel.UNCHANGED:
+                level = symbols.SymbolLevel(config.conf["speech"]["symbolLevel"])
+        except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+            return sequence
+
+        home = selected = self._selectedLanguage
+        spelling = guarded = False
+        result = []
+        for item in sequence:
+            if isinstance(item, LangChangeCommand):
+                selected = language_for(item.lang, home, self._languages) or selected
+            elif isinstance(item, CharacterModeCommand):
+                spelling = bool(item.state)
+            elif isinstance(item, SegmentationGuard):
+                guarded = item.enabled
+            elif (isinstance(item, str) and not spelling and not guarded and
+                  selected in (0x10000, 0x10001) and _OPEN_TICK.search(item)):
+                locale = self._languages[selected].locale
+                spans = self._nvda_dictionary_matches(item)
+                if spans is None:
+                    result.append(item)
+                    continue
+                cursor = 0
+                for match in _OPEN_TICK.finditer(item):
+                    pos, opening = match.start(), match[0]
+                    if any(left <= pos < right for left, right in spans):
+                        continue
+                    closing = {"'": "'", "‘": "’", "‚": "‘’"}[opening]
+                    if not any(c in endings and symbols.processSpeechSymbols(locale, "s" + c, level) == "s" + c
+                               for c in closing):
+                        continue
+                    # Respect the user's symbol rules, including a literal
+                    # opening mark that NVDA is already passing through.
+                    prefix = symbols.processSpeechSymbols(locale, opening + "a", level)
+                    if not prefix.endswith("a") or opening in prefix:
+                        continue
+                    if pos > cursor:
+                        result.append(item[cursor:pos])
+                    result.append(NativeDictionaryWord(prefix[:-1].lstrip() + opening))
+                    cursor = match.end()
+                item = item[cursor:]
+            result.append(item)
+        return result
 
     @staticmethod
     def _has_spelled_unicode(sequence):

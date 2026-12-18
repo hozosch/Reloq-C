@@ -1,0 +1,57 @@
+name: English quotation context in NVDA and ECI
+on:
+  push:
+    branches: [codex/quote-context-91-20261218]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quotes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50161696003
+          name: linux-native
+          path: before
+      - run: |
+          python3 -B android/test_translations.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_english_apostrophes.py --library eci/libreloq_eci.so --previous before/libreloq_eci.so
+          python3 -B nvda/test_eci_quoted_abbreviations.py --library eci/libreloq_eci.so --previous before/libreloq_eci.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quote-core
+          path: eci/libreloq_eci.so
+  nvda:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50161696003
+          name: nvda-addon
+          path: candidate
+      - name: Exercise speech dictionaries and punctuation with the candidate driver on the original DLL
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download release-2026.3.2 --repo nvaccess/nvda --pattern nvda_2026.3.2.exe --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA download failed' }
+          if ((Get-FileHash candidate/nvda_2026.3.2.exe -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'Unexpected NVDA installer' }
+          $portable = Join-Path $pwd 'portable-nvda-sayall'
+          $installer = (Get-Item candidate/nvda_2026.3.2.exe).FullName
+          $p = Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$portable" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$portable/nvda.exe")) { throw 'NVDA portable install failed' }
+          python -B addon/test_nvda_real_segmentation.py --nvda "$portable/nvda.exe" --addon candidate/reloq-c-synth-x64-2.5.0.nvda-addon --driver addon/synth/synthDrivers/reloqC/__init__.py --plugin addon/test_nvda_real_quotes_plugin.py --work quotes
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA quote regression' }

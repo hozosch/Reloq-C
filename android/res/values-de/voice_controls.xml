@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_settings_page">Stimmeneinstellungen</string>
+    <string name="voice_settings_back">Zurück zu den Einstellungen</string>
+    <string name="voice_increase">%1$s um 1 erhöhen</string>
+    <string name="voice_decrease">%1$s um 1 verringern</string>
+</resources>

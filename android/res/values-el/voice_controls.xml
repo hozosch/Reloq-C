@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_settings_page">Ρυθμίσεις φωνής</string>
+    <string name="voice_settings_back">Επιστροφή στις ρυθμίσεις</string>
+    <string name="voice_increase">Αύξηση κατά 1 για %1$s</string>
+    <string name="voice_decrease">Μείωση κατά 1 για %1$s</string>
+</resources>
