@@ -9,12 +9,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_naist import JP, Part, annotate, compose, selected_rows
-from migrate_japanese_words import original, LONG, REVIEWED
+from migrate_japanese_words import original, LONG, REVISED
 from audit_japanese_native_sources import profiles, records
 from japanese_naist_accent import estimate, fold, ending_votes, prefix_predictions
 
 
-# Independent fixtures for the ten reviewed sequences in the planner's
+# Independent fixtures for the revised sequences in the planner's
 # mora alphabet. Never infer the expected C output from the new recipes.
 KATAKANA = {
     'カヤバ': '0090c8', 'パル': '3882', 'ボニータ': 'cc61f120',
@@ -22,6 +22,10 @@ KATAKANA = {
     'ポシェット': '3c1bfd24', 'フクシマフーズ': '5a0219705af2b2',
     'サイバーエージェント': '10f9c8f0fbf3bbfe24',
     'アチーヴ': 'f829f1ca', 'リヴァプール': '81c83af282',
+    'オーヴン': 'fcf4cafe',
+    'カヤバ工業': '0090c804f4acf4', 'カワチ薬品': '009829900249fe',
+    'ミロク情報サービス': '718402bcf44cf410f0c912', 'ミロク製作所': '71840213f31002bc',
+    '伊藤忠エネクス': 'f924f42af2fb630212', '東京エネシス': '24f40cf4fb631912',
 }
 
 
@@ -93,7 +97,7 @@ def check(reference, naist, sanitize):
     check_boundaries()
     check_estimator()
     groups, words = original(reference)
-    assert len(REVIEWED) == len(KATAKANA) and set(REVIEWED) == KATAKANA.keys()
+    assert len(REVISED) == len(KATAKANA) and set(REVISED) == KATAKANA.keys()
     for word, hex_morae in KATAKANA.items():
         (attr, prior), = words[word]
         sounds = bytes.fromhex(hex_morae)
@@ -111,7 +115,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 132007
+    assert len(sources) == 132014
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -166,8 +170,8 @@ def check(reference, naist, sanitize):
     assert masks == set(range(8))
     assert source_pos == 107459 and complete == 22633
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135538
-    assert used == readings and retained == 23114
+    assert len(words) == 128587 and total == 136733 and matches == 135545
+    assert used == readings and retained == 23115
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

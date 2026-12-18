@@ -7,6 +7,7 @@ and residual inline readings in japanese_words.inc remain original-derived.
 import argparse
 from collections import defaultdict, Counter
 import hashlib
+import re
 from pathlib import Path
 
 from audit_issue81_payloads import arrays
@@ -15,7 +16,7 @@ from generate_japanese_native import COMPAT, fingerprint
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
     aligned_parts, supplemental_parts, variant_parts, component_parts, allowed, annotate,
-    character_parts, compose, inferred_parts, encode,
+    character_parts, compose, inferred_parts,
     join_accent, naist_parts, pool, save, written_parts, boundary, additional_parts,
 )
 
@@ -27,6 +28,40 @@ LONG = {'ｂ７４７ｘ': 17, '岡本工作機械製作所': 16, '三井住友�
 # Reviewed native Katakana, separate from the Latin front end. Only
 # the spelling is specified. The common encoder supplies every mora.
 REVIEWED = 'カヤバ パル ボニータ ホーネン ナカボーテック ポシェット フクシマフーズ サイバーエージェント アチーヴ リヴァプール'.split()
+
+
+# Require the remaining part of each mixed word to match in full. An
+# edge is taken directly from its written Katakana, never from Latin text.
+MIXED = 'カヤバ工業 カワチ薬品 ミロク情報サービス ミロク製作所 伊藤忠エネクス 東京エネシス'.split()
+REVISED = REVIEWED + MIXED + ['オーヴン']
+
+
+def literal_recipe(word, prior, parts, lexicon):
+    edges = re.fullmatch('([ァ-ヶー]*)([一-鿿]*)([ァ-ヶー]*)', word)
+    if not edges:
+        raise ValueError(f'Unsupported Katakana spelling {word}')
+    left, middle, right = edges.groups()
+
+    def kana(text):
+        if not text:
+            return (), b''
+        key = 'k' + ''.join(f'{ord(c):04X}' for c in text)
+        return (key,), parts[key].morae
+
+    head, start = kana(left)
+    tail, end = kana(right)
+    core = ()
+    if middle:
+        sounds = prior[1+len(start):len(prior)-len(end)]
+        core = find_reading(middle, bytes([UNSPECIFIED])+sounds, lexicon, joins=True)
+        if not core or compose(core, parts)[1][1:] != sounds:
+            raise ValueError(f'Unmatched non-Katakana component of {word}')
+    recipe = head + core + tail
+    spelling, generated = compose(recipe, parts)
+    if (spelling != word or prior[0] >= len(generated) or prior[1:] == generated[1:]
+            or (middle and len(prior) != len(generated))):
+        raise ValueError(f'Invalid literal reading for {word}')
+    return recipe, prior[:1] + generated[1:]
 
 
 def original(source):
@@ -232,16 +267,13 @@ def migrate(source, csv, check):
         remaining = unmatched
     # Do this last so a reviewed change cannot affect the source match
     # of another spelling. Keep class, flags and pitch from the same slot.
-    for word, sounds in encode(REVIEWED).items():
+    for word in REVISED:
         (attr, prior), = words[word]
-        if (word, prior) not in remaining or not sounds or prior[0] > len(sounds):
+        if (word, prior) not in remaining:
             raise ValueError(f'Unexpected Katakana review candidate {word}')
-        value = prior[:1] + sounds
-        key = 'k' + ''.join(f'{ord(c):04X}' for c in word)
-        if parts[key].morae != sounds or sounds == prior[1:]:
-            raise ValueError(f'Invalid literal reading for {word}')
+        recipe, value = literal_recipe(word, prior, parts, lexicon)
         words[word] = [(attr, value)]
-        links[word, value] = (key,)
+        links[word, value] = recipe
     for (word, value), recipe in links.items():
         spelling, source_value = compose(recipe, parts)
         assert word == spelling and value[1:] == source_value[1:]

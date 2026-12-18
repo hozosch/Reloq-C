@@ -11,7 +11,7 @@ from compare_japanese_native import EciIndex, render, voices
 from generate_japanese_naist import ACCENT_PREFIX, JP, annotate, pool, selected_rows
 from generate_japanese_native import COMPAT, INDEX, rebuild
 from japanese_native_index import pack
-from migrate_japanese_words import REVIEWED
+from migrate_japanese_words import REVISED
 
 CONTEXTS = ('', 'の音です。', 'を使います。')
 
@@ -40,7 +40,7 @@ def filtered(data):
 
 def targets(mode):
     if mode == 'katakana':
-        return REVIEWED
+        return REVISED
     return sorted({word for word, link in records() if link is None})
 
 
