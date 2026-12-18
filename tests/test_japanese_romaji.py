@@ -114,18 +114,22 @@ def check_dependencies(root, library):
         print(f'{len(rows)} historical English contexts absent')
 
 
-def build(root, binary, release):
+def build(root, binary, release, *, planner=False):
     provider = root / 'vendor/openevv61'
     jp = provider / 'rom/jajp'
     dirs = [jp, provider / 'include', provider / 'src']
     dirs.extend(p for p in (provider / 'src').rglob('*') if p.is_dir())
     files = ['dictsearch.c', 'dictman.c', 'rom_tables_jajp.c']
+    probe = 'japanese_roman_probe.c'
     if not release:
         files.append('reloq_japanese_encoding.c')
+    if planner:
+        probe = 'test_japanese_loan_boundaries.c'
+        files.extend(['inputchar.c', 'jpnutil.c', 'rom_dict_jajp.c'])
     subprocess.run(['cc', '-std=c11', '-O2', '-Wno-attributes', '-fno-strict-aliasing',
                     '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                     *(['-DRELEASE_PROBE'] if release else []),
-                    *('-I'+str(d) for d in dirs), str(ROOT / 'tests/japanese_roman_probe.c'),
+                    *('-I'+str(d) for d in dirs), str(ROOT / 'tests' / probe),
                     *(str(jp / f) for f in files), '-o', str(binary)], check=True)
 
 
@@ -158,6 +162,9 @@ if __name__ == '__main__':
     assert len(words) == 117432
     with tempfile.TemporaryDirectory() as tmp:
         before, after = Path(tmp) / 'before', Path(tmp) / 'after'
+        planner = Path(tmp) / 'planner'
+        build(ROOT, planner, False, planner=True)
+        subprocess.run([planner], check=True)
         build(args.reference, before, True)
         build(ROOT, after, False)
         check(before, after, words)

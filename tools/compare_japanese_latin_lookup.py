@@ -132,11 +132,32 @@ def compare(cores, groups, contexts=False, previous_keys=None):
         print(f'{indexed_changes} additional matching indexed comparisons for {len(changed)} changed loans')
 
 
+def compare_abbreviations(cores):
+    """Cover real punctuation around the stems of the eleven unreachable keys."""
+    stems = ('close', 'grown', 'jr', 'ltd', 'mrs', 'mr', 'ms', 'mt', 'no', 'passer', 'prof')
+    for core in cores:
+        core.set_parameter(PROCESS_TAGS, 1)
+    count = 0
+    for stem in stems:
+        for word in (stem, stem.capitalize(), stem.upper()):
+            for form in (word, word + '.', word + '．', word + '。', word + '-up', word + 'x'):
+                for text in (form, 'これは' + form + 'の音です。'):
+                    a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
+                    if not a or a != b:
+                        raise AssertionError((text, a, b))
+                    count += 1
+    print(f'{count} matching phoneme comparisons around abbreviation and compound boundaries')
+
+
 def compare_segmented(cores, supplement):
     """Check PCM and callback offsets on both sides of a Latin span."""
     words = sorted(set(supplement) | {
         'Window', 'window', 'windows', 'Ｗｉｎｄｏｗｓ', 'hello', 'he', 'NVDA',
         'behavior', 'behaviour', 'ctrl', 'jpeg', 'xmas', 'tunnel', 'wireless',
+        'channel', 'copyright', 'exchange', 'impress', 'data', 'judy', 'negotiate',
+        'sony', 'suite', 'vacant', 'virus', 'fizz', 'i', 'misunderstanding', 'pcmcia',
+        'Mr.', 'Mrs.', 'Ms.', 'Mt.', 'Jr.', 'Ltd.', 'No.', 'Prof.', 'close-up',
+        'grown-up', 'passer-by',
     })
     for core in cores:
         core.set_parameter(PROCESS_TAGS, 1)
@@ -200,6 +221,8 @@ if __name__ == '__main__':
     try:
         for path in (args.approved, args.candidate):
             cores.append(engine(path))
+        if args.contexts:
+            compare_abbreviations(cores)
         if args.apostrophes:
             compare_apostrophes(cores, groups[0])
         compare(cores, groups, args.contexts, args.previous_keys)
