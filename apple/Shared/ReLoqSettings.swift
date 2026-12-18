@@ -124,7 +124,7 @@ struct ReLoqSettings: Codable, Equatable {
     /// 0 never shorten pauses, 1 only at the end, 2 always.
     var pauseMode = 0
     /// Locales that use the original 5 ms Eloquence acoustic clock.
-    var originalClockLocales: Set<String> = ["es-ES", "el-GR", "an-ES"]
+    var originalClockLocales: Set<String> = ["es-ES", "el-GR", "an-ES", "ca-ES"]
 
     // MARK: Reading
 

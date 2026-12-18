@@ -120,7 +120,7 @@ public final class SettingsActivity extends Activity {
         Catalog.Language system=Catalog.find(java.util.Locale.getDefault().getLanguage(),java.util.Locale.getDefault().getCountry());
         int first=3;for(int i=0;i<Catalog.LANGUAGES.length;++i)if(Catalog.LANGUAGES[i]==system)first=i;
         languages=select(R.string.language,languageChoices(),
-            VoiceSettings.bounded(preferences.getInt("language",first),0,AutoLanguage.INDEX));
+            VoiceSettings.bounded(AutoLanguage.fromPreference(preferences.getInt("language",AutoLanguage.toPreference(first))),0,AutoLanguage.INDEX));
         int baseLanguage=VoiceSettings.bounded(preferences.getInt("autoBase",first),0,Catalog.LANGUAGES.length-1);
         fallback=select(R.string.auto_fallback,Catalog.LANGUAGES,baseLanguage);
         voiceSettings=new Button(this);voiceSettings.setText(R.string.voice_settings_page);content.addView(voiceSettings);
@@ -263,7 +263,7 @@ public final class SettingsActivity extends Activity {
         VoiceSettings s=Preferences.read(preferences,profile);
         Preferences.save(preferences,profile,s);
         preferences.edit()
-            .putInt("language",languages.getSelectedItemPosition())
+            .putInt("language",AutoLanguage.toPreference(languages.getSelectedItemPosition()))
             .putInt("autoBase",fallback.getSelectedItemPosition())
             .putBoolean("androidVoice",androidVoice.isChecked()).apply();
         BootPreferences.refresh(this);

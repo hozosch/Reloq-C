@@ -15,7 +15,7 @@ CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Werror -pedantic
 CPPFLAGS ?=
 CFLAGS += -pthread
 RULES61 := vendor/openevv61/build/native/libreloq61.a
-RULES61_SOURCES := $(wildcard vendor/openevv61/src/*.c vendor/openevv61/src/*/*.c vendor/openevv61/src/*/*/*.c vendor/openevv61/src/*/*.h vendor/openevv61/src/*/*/*.h vendor/openevv61/include/*.h vendor/openevv61/lang/*/*.c vendor/openevv61/lang/*/*.h) vendor/openevv61/Makefile.native
+RULES61_SOURCES := $(wildcard vendor/openevv61/src/*.c vendor/openevv61/src/*.h vendor/openevv61/src/*/*.c vendor/openevv61/src/*/*/*.c vendor/openevv61/src/*/*.h vendor/openevv61/src/*/*/*.h vendor/openevv61/include/*.h vendor/openevv61/lang/*/*.c vendor/openevv61/lang/*/*.h) vendor/openevv61/Makefile.native
 RULES61_SOURCES += src/reloq_voice_filter.c include/reloq_voice_filter.h
 RULES61_SOURCES += include/reloq_inline_tags.h
 RULES61_SOURCES += src/reloq_orthography.c include/reloq_orthography.h
@@ -1053,7 +1053,7 @@ libreloq_core.a: reloq_unicode.o
 libreloq_core.a: reloq_unicode_names.o
 reloq_unicode_names.o: src/reloq_unicode_names.c $(wildcard src/reloq_unicode_names*.inc)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude -c $< -o $@
-reloq_unicode.o: src/reloq_unicode.c src/reloq_unicode_data.inc src/reloq_unicode_multilingual.inc src/reloq_unicode_greek.inc src/reloq_unicode_emoji.inc include/reloq_unicode.h
+reloq_unicode.o: src/reloq_unicode.c src/reloq_unicode_data.inc src/reloq_unicode_multilingual.inc src/reloq_unicode_greek.inc src/reloq_unicode_emoji.inc src/reloq_unicode_catalan.inc include/reloq_unicode.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude -c $< -o $@
 test_reloq_unicode: tests/test_reloq_unicode.c libreloq_core.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude $< libreloq_core.a -lm -o $@

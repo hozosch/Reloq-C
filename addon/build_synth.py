@@ -152,6 +152,7 @@ def make_entries(dll_path: Path, platform: str = "windows") -> dict[str, bytes]:
     entries["doc/licenses/Unicode-LICENSE.txt"] = (ROOT / "reference-apple/behavior-0.2.82/unicode-input/LICENSE.txt").read_bytes()
     entries["doc/licenses/SCOWL-Copyright.txt"] = (ROOT / "reference-apple/behavior-0.2.83/input/SCOWL-Copyright.txt").read_bytes()
     entries["doc/licenses/OpenEVV-LICENSE.txt"] = (ROOT / "vendor/openevv61/LICENSE").read_bytes()
+    entries["doc/licenses/FestCat-LICENSE.txt"] = (ROOT / "vendor/openevv61/FestCat-LICENSE.txt").read_bytes()
     entries["doc/licenses/OpenEVV-NOTICE.txt"] = (ROOT / "vendor/openevv61/NOTICE").read_bytes()
     validate_snapshot(ROOT / "data/community")
     for name in (*DICTIONARY_FILES, "manifest.json"):

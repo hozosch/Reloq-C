@@ -11,7 +11,7 @@ the NVDA, Android, SAPI5 and Linux builds, and works offline.
 | iOS / iPadOS | 16 (system voice selection: 17 or later recommended) | arm64 |
 | macOS | 13 (system voice selection: 14 or later recommended) | Apple silicon and Intel |
 
-All 16 language variants are offered, each with the eight presets Reed,
+All 17 language variants including Central Catalan are offered, each with the eight presets Reed,
 Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa. They're named, for
 example, **ReLoq Reed (American English)**.
 

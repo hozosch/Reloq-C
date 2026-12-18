@@ -47,10 +47,10 @@ def main():
                 checks += 1
     catalog = (ROOT / "android/java/org/reloq/tts/Catalog.java").read_text()
     identifiers = [int(value, 16) for value in re.findall(r"new Language\((0x[0-9a-f]+),", catalog)]
-    assert len(identifiers) == len(set(identifiers)) == 16
+    assert len(identifiers) == len(set(identifiers)) == 17
     # Existing persisted indices must retain their language after an update.
     assert identifiers[:4] == [0x60000, 0x40000, 0x10001, 0x10000]
-    assert identifiers[-2:] == [0x60001, 0x130000]
+    assert identifiers[-3:] == [0x60001, 0x130000, 0x140000]
     if args.library:
         import ctypes as C
         lib = (C.WinDLL if hasattr(C, "WinDLL") else C.CDLL)(str(args.library.resolve()))

@@ -124,7 +124,7 @@ Die ZIP-Datei des Repository-Quellcodes ist kein installierbares Add-on. Weitere
 
 ## Sprachen und Stimmen
 
-Es gibt 15 Sprachauswahlen. Die beiden chinesischen Schriftvarianten teilen sich eine Auswahl. Aragonesisch verwendet eigene Regeln für Aussprache, Zahlen und Buchstabennamen.
+Es gibt 16 Sprachauswahlen. Die beiden chinesischen Schriftvarianten teilen sich eine Auswahl. Aragonesisch verwendet eigene Regeln für Aussprache, Zahlen und Buchstabennamen.
 
 | Sprache | Wörterbuch-Präfix |
 | --- | --- |
@@ -143,6 +143,7 @@ Es gibt 15 Sprachauswahlen. Die beiden chinesischen Schriftvarianten teilen sich
 | Brasilianisches Portugiesisch | PTB |
 | Griechisch | ELL |
 | Aragonesisch | ARA |
+| Katalanisch (Zentralkatalanisch) | CAT |
 
 Die Stimmprofile heißen **Reed, Shelly, Bobby, Rocko, Glen, Sandy, Grandma und Grandpa**. Die Sprachwahl legt die Aussprache fest, die Stimmwahl ein Klangprofil. NVDA kann bei entsprechend ausgezeichneten Texten automatisch zwischen unterstützten Sprachen wechseln, wenn diese NVDA-Option aktiviert ist.
 

@@ -78,6 +78,9 @@ msgstr "영어(미국)"
 msgid "Apply to which voices?"
 msgstr "어떤 음성에 적용할까요?"
 
+msgid "Catalan (Central)"
+msgstr "중부 카탈루냐어"
+
 msgid "Aragonese"
 msgstr "아라곤어"
 
@@ -354,8 +357,8 @@ msgstr "NVDA 음성 사전"
 msgid "NVDA speech dictionary"
 msgstr "NVDA 음성 사전"
 
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
-msgstr "아라곤어, 일본어, 한국어, 중국어, 그리스어를 포함한 15가지 언어 변형을 8~48 kHz로 제공하는 네이티브 C 음성 합성기입니다."
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
+msgstr "중부 카탈루냐어, 아라곤어, 일본어, 한국어, 중국어, 그리스어를 포함한 16가지 언어 변형을 8~48 kHz로 제공하는 네이티브 C 음성 합성기입니다."
 
 msgid "Never"
 msgstr "줄이지 않음"

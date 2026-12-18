@@ -25,6 +25,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */
@@ -4777,10 +4778,29 @@ L784:;
     goto L827;
 L800:;
     r0 = reloq_call_eses61_stanspan_ph_o(state, (int32_t)(FIELD(0)));
+    /* The parent mid [o] sounds too open for Catalan closed o. Keep
+     * the contextual transitions and lower F1. Open O overrides below. */
+    if(delta_lang_now()->id==RELOQ61_CATALAN)
+        STATE(int16_t,s448)-=75;
     goto L827;
 L816:;
     r0 = reloq_call_eses61_stanspan_ph_y(state, (int32_t)(FIELD(0)));
 L827:;
+    if(delta_lang_now()->id==RELOQ61_CATALAN) {
+        const char *special=reloq61_ca_special(state,STATE_AT(w60,-4));
+        int key=special?*special:0;
+        int f1=0,f2=0;
+        /* Set both ends of the neutral vowel explicitly. The parent
+         * formant fields can contain -1/-2 transition controls. Averaging
+         * those as Hz pulled final schwas down towards a rounded vowel. */
+        if(key=='A'){f1=515;f2=1520;}
+        if(key=='E'){f1=585;f2=1720;}
+        if(key=='O'){f1=580;f2=1010;}
+        if(f1) {
+            STATE(int16_t,s448)=STATE(int16_t,s449)=f1;
+            STATE(int16_t,s450)=STATE(int16_t,s451)=f2;
+        }
+    }
     if ((int16_t)(STATE(int16_t, s462)) == 0) goto L846;
     goto L966;
 L846:;
@@ -5490,6 +5510,13 @@ int32_t reloq_eses61_print_span_SPR(void *state, int32_t p0, int32_t p1, int32_t
     AT(int32_t, -8) = ((int32_t)PARAM(int32_t, 2));
     r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-16)), EVV_AT(delta_loc *, (int32_t)AT(int32_t, -8)), (int16_t)(-6));
     r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[1244]));
+    if(delta_lang_now()->id==RELOQ61_CATALAN) {
+        const char *symbol=reloq61_ca_special(state,REG_REF(base-24));
+        if(symbol) {
+            r0=reloq61_typed_print_lit(DELTA_ENTRY_print_lit,state,8,symbol);
+            goto L1530;
+        }
+    }
     r0 = reloq61_typed_starttest(DELTA_ENTRY_starttest, state, (int16_t)(1));
     AT(int32_t, -8) = (4);
     r0 = reloq61_typed_lpta_loadp(DELTA_ENTRY_lpta_loadp, state, (const delta_token *)(base + (-24)));

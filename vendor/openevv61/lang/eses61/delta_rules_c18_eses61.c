@@ -25,6 +25,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
 #include "reloq61_aragonese.h"
 
 /* Where each global the rules touch lands in the state,
@@ -2448,6 +2449,8 @@ static int32_t evv_build_words(void *state, const int32_t *args, int nargs)
 }
 
 /* span_ph_L_dur, from f61_26.obj */
+/* Keep Catalan ll short in both paths. Its palatal quality comes from
+ * the formant transitions, while l middle-dot l has separate timing. */
 int32_t reloq_eses61_span_ph_L_dur(void *state, int32_t p0)
 {
     /* Closed scalar block: no rule frame, landing, fence or record stack. */
@@ -2457,8 +2460,8 @@ int32_t reloq_eses61_span_ph_L_dur(void *state, int32_t p0)
         if ((int16_t)(STATE(int16_t, s324)) == (int16_t)(STATE(int16_t, s318))) goto C_L116;
         goto C_L156;
     C_L116:;
-        STATE(int32_t, f20) = (350000);
-        STATE(int16_t, s458) = (20);
+        STATE(int32_t, f20) = delta_lang_now()->id==RELOQ61_CATALAN?190000:350000;
+        STATE(int16_t, s458) = delta_lang_now()->id==RELOQ61_CATALAN?10:20;
         goto C_L156;
     C_L156:;
         return reloq61_scalar_done(state,0);
@@ -2497,8 +2500,8 @@ int32_t reloq_eses61_span_ph_L_dur(void *state, int32_t p0)
     if ((int16_t)(STATE(int16_t, s324)) == (int16_t)(STATE(int16_t, s318))) goto L116;
     goto L156;
 L116:;
-    STATE(int32_t, f20) = (350000);
-    STATE(int16_t, s458) = (20);
+    STATE(int32_t, f20) = delta_lang_now()->id==RELOQ61_CATALAN?190000:350000;
+    STATE(int16_t, s458) = delta_lang_now()->id==RELOQ61_CATALAN?10:20;
     goto L156;
 L137:;
     r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
@@ -5125,9 +5128,13 @@ int32_t reloq_eses61_insert_span_spr_phone(void *state, int32_t p0, int32_t p1, 
     r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-12)), EVV_AT(delta_loc *, (int32_t)PARAM(int32_t, 1)), (int16_t)(-6));
     r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-20)), EVV_AT(delta_loc *, (int32_t)PARAM(int32_t, 2)), (int16_t)(-6));
     r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[1244]));
-    /* Aragonese has /sh/; the Castilian SPR reader does not expose it. */
-    if(delta_lang_now()->id==RELOQ61_ARAGONESE) {
-        const uint8_t letter=46,phone=16;
+    /* Extend the Castilian SPR alphabet only for the derived languages.
+       A E O share a/e/o timing, with Catalan-specific vowel targets. */
+    static const uint8_t extra[][2]={{46,16},{52,17},{37,23},{6,31},{7,30},{9,32},{39,26}};
+    int count=delta_lang_now()->id==RELOQ61_CATALAN?7:
+              delta_lang_now()->id==RELOQ61_ARAGONESE?1:0;
+    for(int i=0;i<count;++i) {
+        const uint8_t letter=extra[i][0],phone=extra[i][1];
         r0=reloq61_typed_lpta_loadp(DELTA_ENTRY_lpta_loadp,state,(const delta_token *)(base-12));
         r0=reloq61_typed_setscan_r(DELTA_ENTRY_setscan_r,state,1);
         if(!r0&&!reloq61_typed_test_string_s(DELTA_ENTRY_test_string_s,state,1,1,&letter)) {
@@ -5136,7 +5143,10 @@ int32_t reloq_eses61_insert_span_spr_phone(void *state, int32_t p0, int32_t p1, 
             reloq61_typed_inline61_loffset(DELTA_ENTRY_inline61_loffset,state,0);
             if(!reloq61_typed_test_ptr(DELTA_ENTRY_test_ptr,state)) {
                 reloq61_typed_lpta_rpta_loadp(DELTA_ENTRY_lpta_rpta_loadp,state,(const delta_token *)(base-12),(const delta_token *)(base-20));
-                if(!reloq61_typed_insert_2pt_s(DELTA_ENTRY_insert_2pt_s,state,4,1,&phone,0))goto L7242;
+                if(!reloq61_typed_insert_2pt_s(DELTA_ENTRY_insert_2pt_s,state,4,1,&phone,0)) {
+                    if(phone>=30||phone==26)reloq61_ca_set_height(state,REG_REF(base-12),phone);
+                    goto L7242;
+                }
             }
         }
     }

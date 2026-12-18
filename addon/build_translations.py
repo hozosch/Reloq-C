@@ -29,7 +29,7 @@ MANIFEST_MESSAGES = {
     # Translators: Add-on name shown in NVDA's add-on manager.
     "summary": N_("ReLoq C"),
     # Translators: Add-on description; this refers to the spoken language.
-    "description": N_("Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."),
+    "description": N_("Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."),
 }
 
 

@@ -240,6 +240,7 @@ test: test_reloq_eci test_reloq_german_context test_reloq_german_cancel test_rel
 	python3 -B ../nvda/test_eci_analysis_options.py
 	python3 -B ../tools/german_generic_eci_regression.py --native-eci libreloq_eci.so --quiet
 	python3 -B ../nvda/test_eci_numeric_native.py
+	python3 -B ../nvda/test_eci_catalan_native.py
 	python3 -B ../nvda/test_eci_email_native.py
 	python3 -B ../nvda/test_eci_letters_native.py
 	python3 -B ../nvda/test_eci_tags_native.py

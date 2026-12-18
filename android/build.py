@@ -117,6 +117,7 @@ def main():
               "ReLoq-C-NOTICE.txt":ROOT/"NOTICE",
               "Dictionaries-CC0.txt":ROOT/"data/community/LICENSE.md",
               "OpenEVV-LICENSE.txt":ROOT/"vendor/openevv61/LICENSE",
+              "FestCat-LICENSE.txt":ROOT/"vendor/openevv61/FestCat-LICENSE.txt",
               "OpenEVV-NOTICE.txt":ROOT/"vendor/openevv61/NOTICE",
               "OpenEVV-wordseg-LICENSE.txt":ROOT/"nvda/wordseg-data/LICENSE",
               "OpenEVV-wordseg-NOTICE.txt":ROOT/"nvda/wordseg-data/NOTICE",

@@ -191,13 +191,14 @@ def main():
         print("speechd: voices", flush=True)
         voices = module.list_voices()
         names = [voice[0] for voice in voices]
-        assert len(voices) == 15 * 8 and len(set(names)) == len(names), len(voices)
+        assert len(voices) == 16 * 8 and len(set(names)) == len(names), len(voices)
         assert ["Reed (American English)", "en-US", "none"] in voices
         assert ["Shelly (German)", "de-DE", "none"] in voices
+        assert ["Reed (Central Catalan)", "ca-ES", "none"] in voices
         assert ["Grandpa (Aragonese)", "an-ES", "none"] in voices
         assert {voice[1] for voice in voices} == {
             "en-US", "en-GB", "es-ES", "es-MX", "fr-FR", "fr-CA", "de-DE", "it-IT",
-            "zh-CN", "pt-BR", "ja-JP", "fi-FI", "ko-KR", "el-GR", "an-ES"}
+            "zh-CN", "pt-BR", "ja-JP", "fi-FI", "ko-KR", "el-GR", "an-ES", "ca-ES"}
 
         print("speechd: plain speech", flush=True)
         text = "The quick brown fox jumps over the lazy dog."

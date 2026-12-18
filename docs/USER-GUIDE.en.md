@@ -124,7 +124,7 @@ The repository source ZIP is not an installable add-on. See the [NVDA user guide
 
 ## Languages and voices
 
-There are 15 language choices. Both Chinese writing systems share one choice. Aragonese uses its own pronunciation, number and character-name rules.
+There are 16 language choices. Both Chinese writing systems share one choice. Aragonese uses its own pronunciation, number and character-name rules.
 
 | Language | Dictionary prefix |
 | --- | --- |
@@ -143,6 +143,7 @@ There are 15 language choices. Both Chinese writing systems share one choice. Ar
 | Brazilian Portuguese | PTB |
 | Greek | ELL |
 | Aragonese | ARA |
+| Catalan (Central) | CAT |
 
 The voice presets are **Reed, Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa**. Language selects pronunciation; voice selects a sound profile. NVDA can automatically switch between supported languages in appropriately marked text when its automatic language switching option is enabled.
 

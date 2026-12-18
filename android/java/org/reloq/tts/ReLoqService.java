@@ -149,7 +149,7 @@ public final class ReLoqService extends TextToSpeechService {
         if(item==null&&!autoLanguage) item=Catalog.find(request.getLanguage(),request.getCountry());
         boolean androidVoice=preferences.getBoolean("androidVoice",true);
         if(!androidVoice) {
-            int stored=VoiceSettings.bounded(preferences.getInt("language",3),0,AutoLanguage.INDEX);
+            int stored=VoiceSettings.bounded(AutoLanguage.fromPreference(preferences.getInt("language",AutoLanguage.toPreference(3))),0,AutoLanguage.INDEX);
             autoLanguage=stored==AutoLanguage.INDEX;
             if(autoLanguage) {
                 // Falls back to the stored base language for pure numbers,

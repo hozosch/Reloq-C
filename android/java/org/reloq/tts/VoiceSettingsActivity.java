@@ -149,7 +149,7 @@ public final class VoiceSettingsActivity extends Activity {
         acousticClockMask=settings.acousticClockMask;
         Catalog.Language system=Catalog.find(java.util.Locale.getDefault().getLanguage(),java.util.Locale.getDefault().getCountry());
         int first=3;for(int i=0;i<Catalog.LANGUAGES.length;++i)if(Catalog.LANGUAGES[i]==system)first=i;
-        int language=preferences.getInt("language",first);
+        int language=AutoLanguage.fromPreference(preferences.getInt("language",AutoLanguage.toPreference(first)));
         clockUiLanguage=VoiceSettings.bounded(language==AutoLanguage.INDEX
             ?preferences.getInt("autoBase",first):language,0,Catalog.LANGUAGES.length-1);
         androidRate=check(R.string.android_rate,settings.androidRate);

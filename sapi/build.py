@@ -48,6 +48,7 @@ def main():
                     'build-epoch.txt': (epoch + '\n').encode('ascii')})
     for name, source in {
         'OpenEVV-LICENSE.txt': 'vendor/openevv61/LICENSE',
+        'FestCat-LICENSE.txt': 'vendor/openevv61/FestCat-LICENSE.txt',
         'OpenEVV-NOTICE.txt': 'vendor/openevv61/NOTICE',
         'OpenEVV-wordseg-LICENSE.txt': 'nvda/wordseg-data/LICENSE',
         'OpenEVV-wordseg-NOTICE.txt': 'nvda/wordseg-data/NOTICE',
