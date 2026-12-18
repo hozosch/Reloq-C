@@ -1276,11 +1276,10 @@ planner, which can still use productive readings for unknown words.
 
 The final 20 are deliberate pronunciation changes. Their targets are
 project choices written in Japanese, independent of the old record
-bytes. Prefer Japanese names for places and established Japanese forms
-for loanwords. For less common words, use a phonetic approximation in
+bytes. Use Katakana to represent the sound of each Latin name or word.
+Keep the English name recognizable when the Japanese name differs. For less common words, use a phonetic approximation in
 Katakana. Keep the approved ウインドー of Window in windowpane. Examples
 of usage checked when choosing spellings include the
-[Japanese foreign ministry](https://www.mofa.go.jp/mofaj/area/netherlands/data.html),
 [a wedding glossary](https://www.jhs.ac.jp/weddingplanner/glossary/sp/ha/hu/147-2.php),
 [a clothing glossary](https://www.fastretailing.com/jp/glossary/4037.html)
 and [Tokyo Disney Resort](https://www.tokyodisneyresort.jp/tdr/resortline/souvenir.html).
@@ -1299,7 +1298,7 @@ voice does not establish that each accent is idiomatic.
 | disaster | ディザスター |
 | elsewhere | エルスウェア |
 | mason | メイソン |
-| netherlands | オランダ |
+| netherlands | ネザーランズ |
 | palindrome | パリンドローム |
 | plague | プレイグ |
 | poultry | ポールトリー |
@@ -1308,7 +1307,7 @@ voice does not establish that each accent is idiomatic.
 | shudder | シャダー |
 | sip | シップ |
 | souvenir | スーベニア |
-| switzerland | スイス |
+| switzerland | スイッツァーランド |
 | windowpane | ウインドーペーン |
 
 The first comparison caught an early accent in dandelion and an extra
@@ -1331,7 +1330,33 @@ the tool supplies a Japanese full stop on both sides to equalize the
 different end pauses normally applied to Latin and Japanese input.
 The phoneme checks also cover unpunctuated words.
 
-### Verification of the final Latin readings
+### Country names after listening feedback
+
+The first listening sample used the local names オランダ and スイス.
+For a screen reader these substitutions obscure which English words
+were on the page. The [updated readings](https://github.com/hozosch/Reloq-C/commit/37825dbf1c2c7aa7369a1352dde08b880c172165)
+keep the ending of Netherlands and the last part of Switzerland.
+The two project spellings above are phonetic approximations. The
+Japanese text analyzer still handles オランダ and スイス as written.
+The integration test covers these Japanese inputs, the two new
+Katakana targets, Latin spelling mode, both character widths and
+the particles の and を.
+
+The Linux x64 [country name build](https://github.com/hozosch/Reloq-C/actions/runs/50362015856)
+was compared locally to the shared reader build below. The two words
+matched their Japanese targets in 144 phoneme comparisons. The other
+18 revised words matched the preceding build in 1,296 comparisons.
+Audio and ECI callback positions matched for all 168 comparisons against
+the two new Katakana targets and 252 comparisons against the previous
+readings of the other 18 words. These tests span seven sample rates.
+All 9,858 comparisons of the remaining English dictionary and prefix
+inputs were unchanged. The separate 2.5.1 integration check also passed.
+
+The existing Japanese voice renders ツァー close to a long ta in this
+context. This change only selects a reading for each Latin word and
+leaves the shared Japanese sound conversion untouched.
+
+### Verification before the country name change
 
 The [pronunciation build](https://github.com/hozosch/Reloq-C/actions/runs/50358702917)
 and the [shared reader build](https://github.com/hozosch/Reloq-C/actions/runs/50359032553)
@@ -1354,7 +1379,7 @@ sample rates (840 PCM and callback comparisons). The checks compare
 callback offsets as reported by ECI. They do not measure screen reader
 navigation on a device.
 
-The final Linux x64 core is 53,985,584 bytes (48 bytes smaller than
+The shared reader build is 53,985,584 bytes (48 bytes smaller than
 the previous development build). SHA-256 is
 `81b2cf640235a0bb4fe77b4b21d257bdee120db610f159667a68b47e72e92421`.
 A second comparison against the published Linux x64 core from 2.5.1
@@ -1369,6 +1394,7 @@ byte checks cannot establish the origin or permission to redistribute
 the remaining data, the word selection or past compatibility decisions.
 
 ```sh
+# Run this historical comparison from commit c9f419f46b6fa842feb05105b76e1dfcdcfe3264.
 git show 3b7e47558a19db5b2681b07158d0ab23cd97e810:tools/japanese_loan_keys.txt > previous-keys.txt
 python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --segmented --kana-targets --reference-source release-source --previous-keys previous-keys.txt previous.so pronunciation.so
 python3 -B tools/compare_japanese_latin_lookup.py --contexts --apostrophes --segmented --reference-source release-source --previous-keys previous-keys.txt pronunciation.so shared.so
