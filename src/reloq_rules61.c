@@ -1298,8 +1298,11 @@ static int context_formula(const unsigned char *a,size_t n)
  * The input is CP1252, including curly and low single quotes. */
 static size_t english_single_close(const unsigned char *a,size_t n,size_t at)
 {
-    if(at+1>=n||!context_ascii_word(a[at+1])||
-       (at&&!context_space(a[at-1])&&!strchr("([{\"=:;",a[at-1])&&a[at-1]!=0xa0))return n;
+    if(at+1>=n||!context_ascii_word(a[at+1]))return n;
+    /* CP1252 double quotes may enclose a single-quoted example. British
+     * English keeps their original bytes where US English folds them. */
+    if(at&&!context_space(a[at-1])&&a[at-1]!=0xa0&&
+       !strchr("([{\"=:;\x84\x93\x94\xab\xbb",a[at-1]))return n;
     /* Leading elisions such as 'tis and '90s can precede a possessive. */
     size_t end=at+1;
     while(end<n&&end-at<=6&&context_ascii_word(a[end]))++end;

@@ -102,7 +102,8 @@ public final class VoiceSettingsActivity extends Activity {
         }
         Button stepButton(int delta) {
             Button button=new Button(VoiceSettingsActivity.this);button.setText(delta>0?"+1":"-1");
-            button.setContentDescription(getString(title)+" "+(delta>0?"+1":"-1"));
+            button.setContentDescription(getString(
+                delta>0 ? R.string.voice_increase : R.string.voice_decrease, getString(title)));
             button.setOnClickListener(v -> {
                 int next=VoiceSettings.bounded(get()+delta,control.getMin(),control.getMax());
                 if(next==get())return;

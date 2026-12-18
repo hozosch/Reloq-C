@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_settings_page">음성 설정</string>
+    <string name="voice_settings_back">설정으로 돌아가기</string>
+    <string name="voice_increase">%1$s 값을 1만큼 늘리기</string>
+    <string name="voice_decrease">%1$s 값을 1만큼 줄이기</string>
+</resources>

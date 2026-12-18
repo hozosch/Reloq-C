@@ -1,7 +1,7 @@
 name: Build installable release packages
 on:
   push:
-    branches: ['codex/release*']
+    branches: ['codex/release*', 'codex/refresh*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -451,6 +451,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'English apostrophe regression' }
           python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.4.2.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.0.nvda-addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.4.2 upgrade identity regression' }
+          gh release download v2.5.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.5.0.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.5.0 baseline download failed' }
+          python -B tools/test_nvda_upgrade.py --allow-rebuild --previous baseline/reloq-c-synth-x64-2.5.0.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.0.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.5.0 rebuild identity regression' }
       - name: Verify 2.4.1 abbreviations and Orchester against tested versions
         if: needs.version.outputs.value == '2.4.1'
         shell: pwsh
@@ -670,6 +674,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA dictionary and segmentation probe failed' }
           python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin addon/test_nvda_real_issue40_plugin.py --work acronym-results
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA acronym and dictionary boundary probe failed' }
+          python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin addon/test_nvda_real_quotes_plugin.py --work english-quote-results
+          if ($LASTEXITCODE -ne 0) { throw 'Real NVDA English quotation and possessive probe failed' }
           python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin addon/test_nvda_real_early_start_plugin.py --work early-start-results
           if ($LASTEXITCODE -ne 0) { throw 'Real NVDA early startup probe failed' }
           python -B addon/test_nvda_real_segmentation.py --nvda portable-nvda/nvda.exe --addon candidate/reloq-c-synth-x64-${{ needs.version.outputs.value }}.nvda-addon --plugin addon/test_nvda_real_dictionary_feedback_plugin.py --work dictionary-feedback-results

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_settings_page">Ääniasetukset</string>
+    <string name="voice_settings_back">Takaisin asetuksiin</string>
+    <string name="voice_increase">Suurenna arvoa %1$s yhdellä</string>
+    <string name="voice_decrease">Pienennä arvoa %1$s yhdellä</string>
+</resources>

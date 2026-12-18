@@ -43,7 +43,7 @@ from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionarie
 from ._reloq_nvda_dicts import ImportedDictionaries, migrate_nvda_sources
 from ._reloq_wordseg import (WordSegmenter, dictionary_keys, split_camel, protected_native_spans,
                              transform_unmatched, native_compound_spans, uppercase_candidates, word_runs, camel_word,
-                             builtin_acronym)
+                             builtin_acronym, plural_acronym)
 from ._reloq_languages import (GERMAN, LANGUAGES, LANGUAGE_ALIASES, LANGUAGE_DISPLAY_ORDER, LanguageEngine, language_for,
                                ACOUSTIC_CLOCK_BITS, ACOUSTIC_CLOCK_DEFAULT, ACOUSTIC_CLOCK_MAX)
 from ._speech_tags import (EciTagCommand, SegmentationGuard, NativeDictionaryWord, CapitalWordCommand,
@@ -61,6 +61,13 @@ EQ_FILTER_FREQUENCIES = (125, 500, 1200, 3000, 6000)
 # Fast precheck only. The actual expressions and whether it is safe to skip
 # them are read from NVDA before any candidate is protected.
 _BUILTIN_BOUNDARY = re.compile(r"(?=[A-Z])(?<=[a-z])|(?=[A-Z][a-z])(?<=[A-Z])|(?=\d)(?<=[^\W\d])")
+
+
+# NVDA's English "in-word" rule also matches after a final s. The
+# corresponding opener is a different symbol and can disappear before
+# the native reader gets to distinguish quotes from possessives.
+_S_TICK = re.compile(r"[sS]['’‘](?![A-Za-z0-9])")
+_OPEN_TICK = re.compile(r"""(?:^|(?<=[\s([{“”„«»"=:;]))['‘‚](?=[A-Za-z0-9])""")
 
 
 class _SpeechPreparationMarker(SynthCommand):
@@ -493,7 +500,8 @@ class SynthDriver(BaseSynthDriver):
         needs_processing = (earcons_padding or self._voiceTags or self._wordSegmentation or self._camelCase or
                             self._imported_dictionaries.records or
                             self._has_spelled_unicode(sequence) or _is_isolated_unicode(sequence) or
-                            any(isinstance(item, str) and _BUILTIN_BOUNDARY.search(item) for item in sequence))
+                            any(isinstance(item, str) and (_BUILTIN_BOUNDARY.search(item) or _S_TICK.search(item))
+                                for item in sequence))
         if not needs_processing:
             return sequence
         # A marker survives another filter's normal list copy, while keeping
@@ -514,6 +522,7 @@ class SynthDriver(BaseSynthDriver):
             del prepared[-2:]
         prepared = self._preserve_spelled_unicode(prepared, symbolLevel)
         prepared = self._protect_tags(prepared, symbolLevel=symbolLevel)
+        prepared = self._preserve_english_openers(prepared, symbolLevel)
         if padding:
             # Retain a raw space for other NVDA listeners, while marking it as
             # context for this synthesizer. Explicit spelling mode must not
@@ -528,6 +537,75 @@ class SynthDriver(BaseSynthDriver):
             if spelling:
                 prepared.append(CharacterModeCommand(True))
         speechSequence[:] = prepared
+
+    def _preserve_english_openers(self, sequence, level):
+        """Keep quote evidence for the C reader, even across NVDA indices.
+
+        Leave the words, closing marks and spoken punctuation under NVDA
+        control. Never infer a quote from a trailing apostrophe alone.
+        """
+        if not any(isinstance(x, str) and _OPEN_TICK.search(x) for x in sequence):
+            return sequence
+        # Closers may follow an IndexCommand. Keep only the last position
+        # of each kind, so a preceding possessive cannot protect a later
+        # unmatched opener. Actual pairing is done by the native core.
+        endings = {m[0][-1]: (i, m.start()) for i, x in enumerate(sequence)
+                   if isinstance(x, str) for m in _S_TICK.finditer(x)}
+        if not endings:
+            return sequence
+        try:
+            import characterProcessing as symbols
+            if level is None or level == symbols.SymbolLevel.UNCHANGED:
+                level = symbols.SymbolLevel(config.conf["speech"]["symbolLevel"])
+        except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+            return sequence
+
+        home = selected = self._selectedLanguage
+        # NVDA can be configured to use its UI language's symbol rules.
+        import speech
+        default_locale = getattr(speech, "getCurrentLanguage", lambda: self._languages[home].locale)()
+        locale = default_locale
+        spelling = guarded = False
+        result = []
+        for index, item in enumerate(sequence):
+            if isinstance(item, LangChangeCommand):
+                selected = language_for(item.lang, home, self._languages) or selected
+                locale = item.lang or default_locale
+            elif isinstance(item, CharacterModeCommand):
+                spelling = bool(item.state)
+            elif isinstance(item, SegmentationGuard):
+                guarded = item.enabled
+            elif (isinstance(item, str) and not spelling and not guarded and
+                  selected in (0x10000, 0x10001) and _OPEN_TICK.search(item)):
+                spans = self._nvda_dictionary_matches(item)
+                if spans is None:
+                    result.append(item)
+                    continue
+                cursor = 0
+                for match in _OPEN_TICK.finditer(item):
+                    pos, opening = match.start(), match[0]
+                    if any(left <= pos < right for left, right in spans):
+                        continue
+                    closing = {"'": "'", "‘": "’", "‚": "‘’"}[opening]
+                    try:
+                        if not any(c in endings and endings[c] > (index, pos) and
+                                   symbols.processSpeechSymbols(locale, "s" + c, level) == "s" + c
+                                   for c in closing):
+                            continue
+                        # Preserve spoken labels. A literal opener that NVDA
+                        # already sends to the synth needs no intervention.
+                        prefix = symbols.processSpeechSymbols(locale, opening + "a", level)
+                    except (AttributeError, LookupError, TypeError, ValueError):
+                        continue
+                    if not prefix.endswith("a") or opening in prefix:
+                        continue
+                    if pos > cursor:
+                        result.append(item[cursor:pos])
+                    result.append(NativeDictionaryWord(prefix[:-1].lstrip() + opening))
+                    cursor = match.end()
+                item = item[cursor:]
+            result.append(item)
+        return result
 
     @staticmethod
     def _has_spelled_unicode(sequence):
@@ -598,6 +676,17 @@ class SynthDriver(BaseSynthDriver):
                     continue
             result.append(item)
         return result
+
+    @staticmethod
+    def _native_word_runs(text, language):
+        # word_runs includes apostrophes for contractions. Keep a plural
+        # initialism intact for builtin.dic, but process the trailing mark
+        # with its original neighbors and the user's punctuation level.
+        for start, end in word_runs(text):
+            if (language in (0x10000, 0x10001) and text[end - 1] in "'’"
+                    and plural_acronym(text[start:end - 1])):
+                end -= 1
+            yield start, end
 
     @staticmethod
     def _native_following_boundary(text, start, end, words, starts, locale, symbol_level, normalize):
@@ -681,7 +770,7 @@ class SynthDriver(BaseSynthDriver):
                     # separates them and still consults native dictionaries
                     # for each resulting component.
                     language = self._languages[selected]
-                    words = tuple(word_runs(item))
+                    words = tuple(self._native_word_runs(item, selected))
                     starts = tuple(start for start, _end in words)
                     chunks, cursor = [], 0
                     for start, end in words:
@@ -724,7 +813,7 @@ class SynthDriver(BaseSynthDriver):
                 if segment or _BUILTIN_BOUNDARY.search(item):
                     language = self._languages[selected]
                     native_keys = keys.get(selected, frozenset()) if keys is not None else frozenset()
-                    words = tuple(word_runs(item))
+                    words = tuple(self._native_word_runs(item, selected))
                     word_starts = tuple(start for start, _end in words)
                     # NVDA's builtin.dic runs after this filter. Protect the
                     # complete original CamelCase spelling so the shared C

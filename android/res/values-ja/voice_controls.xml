@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_settings_page">音声設定</string>
+    <string name="voice_settings_back">設定に戻る</string>
+    <string name="voice_increase">%1$sを1増やす</string>
+    <string name="voice_decrease">%1$sを1減らす</string>
+</resources>
