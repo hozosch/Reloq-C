@@ -708,7 +708,7 @@ cymbals
 cynical
 dairy rules
 daisy
-dandelion kana ダンデライオン adapted-accent
+dandelion kana ダンデライオン native-accent
 danger diphthong
 dangerous compact
 dangerously compact
@@ -908,7 +908,7 @@ eleven variant reduced
 eleventh variant reduced stem-accent
 elizabeth rules
 else rules
-elsewhere kana エルスウェア stem-accent
+elsewhere kana エルスエア native-accent
 email
 embarrass rules
 emerald rules literal

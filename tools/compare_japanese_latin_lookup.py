@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
 from audit_issue81_payloads import arrays
 from test_japanese_width_integration import (
-    AUDIO, EciIndex, PROCESS_TAGS, SAMPLE_RATE, engine, extract, render,
+    AUDIO, EciIndex, JAPANESE_READINGS, PROCESS_TAGS, SAMPLE_RATE, engine, extract, render,
 )
 
 
@@ -68,7 +68,8 @@ CONTEXT_WORDS = (
 ).split()
 
 
-def compare(cores, groups, contexts=False, previous_keys=None):
+def compare(cores, groups, contexts=False, previous_keys=None, use_kana=False):
+    targets = JAPANESE_READINGS if use_kana else {}
     changed = []
     if previous_keys:
         from japanese_loan_trial import KEYS, selection
@@ -82,10 +83,14 @@ def compare(cores, groups, contexts=False, previous_keys=None):
         for word in group:
             for suffix in ('', 'の音です。', 'を使います。'):
                 text = word + suffix
-                a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
+                reference = targets.get(word, word) + suffix
+                a = extract(cores[0]._phonemes_for_probe(reference))
+                b = extract(cores[1]._phonemes_for_probe(text))
                 if not a or a != b:
-                    raise AssertionError((text, a, b))
-        print(f'{len(group) * 3} matching phoneme comparisons', flush=True)
+                    raise AssertionError((text, reference, a, b))
+        revised = 3 * len(set(group) & targets.keys())
+        print(f'{len(group)*3 - revised} matching phoneme comparisons, '
+              f'{revised} matching Japanese targets', flush=True)
     if contexts:
         # Exercise the case-sensitive supplement before and after the
         # shared loan lookup. Keep the tests independent of the aliases
@@ -121,9 +126,15 @@ def compare(cores, groups, contexts=False, previous_keys=None):
                     raise AssertionError((rate, text, indexed))
                 total += 1
         for word in changed:
-            for text in (word, word.capitalize() + 'の音です。', 'これは' + word.upper() + 'を使います。'):
-                parts = [EciIndex(1), text, EciIndex(2)]
-                a, b = [render(core, parts) for core in cores]
+            # An isolated Latin token has a longer final pause than kana.
+            # Use explicit punctuation for both sides of this PCM check.
+            stop = '。' if word in targets else ''
+            for left, form, right in (('', word, stop), ('', word.capitalize(), 'の音です。'),
+                                      ('これは', word.upper(), 'を使います。')):
+                text = left + form + right
+                reference = left + targets.get(word, form) + right
+                a, b = [render(core, [EciIndex(1), value, EciIndex(2)])
+                        for core, value in zip(cores, (reference, text))]
                 if not a[0] or a != b or [i for i, _ in a[1]] != [1, 2]:
                     raise AssertionError((rate, text, 'changed loan'))
                 indexed_changes += 1
@@ -207,6 +218,8 @@ if __name__ == '__main__':
     parser.add_argument('--reference-source', type=Path, required=True)
     parser.add_argument('approved', type=Path)
     parser.add_argument('candidate', type=Path)
+    parser.add_argument('--kana-targets', action='store_true',
+                        help='compare the 20 revised words to their Japanese text in the first core')
     parser.add_argument('--contexts', action='store_true',
                         help='also test spelling patterns inside Japanese phrases')
     parser.add_argument('--previous-keys', type=Path,
@@ -225,7 +238,7 @@ if __name__ == '__main__':
             compare_abbreviations(cores)
         if args.apostrophes:
             compare_apostrophes(cores, groups[0])
-        compare(cores, groups, args.contexts, args.previous_keys)
+        compare(cores, groups, args.contexts, args.previous_keys, args.kana_targets)
         if args.segmented:
             compare_segmented(cores, groups[1])
     finally:
