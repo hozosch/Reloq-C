@@ -1,4 +1,4 @@
-"""Verify every English dictionary candidate and the rule, CMUdict, HISS and legacy paths."""
+"""Verify every English dictionary candidate and the rule, CMUdict, kana and legacy paths."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -26,6 +26,10 @@ def corpus(reference, cmudict):
     rules = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'rules' in flags}
     adapted = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'adapted-accent' in flags}
     hiss = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'hiss' in flags}
+    project = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'kana' in flags}
+    assert len(project) == 314 and not project & (rules | hiss)
+    assert all(fullwidth(k) in project for k in (b'ctrl', b'jpeg', b'alcohol', b'tunnel', b'wireless'))
+    kana = hiss | project
     compounds = {fullwidth(k.encode('ascii')) for k, flags in entries.items()
                  if len(loan_parts(k, flags)) == 2}
     assert len(compounds & rules) == 86 and len(compounds - rules) == 58
@@ -37,8 +41,8 @@ def corpus(reference, cmudict):
     formation = {fullwidth(k.encode('ascii')) for k, flags in entries.items() if 'formation' in flags}
     assert len(formation) == 129 and formation <= rules and not formation & compounds
     assert all(fullwidth(k) in formation for k in (b'manual', b'buyer', b'beautifully', b'doorknob'))
-    assert len(rules) == 1349 and len(keys - rules - hiss) == 1183 and keys <= records.keys()
-    assert len(adapted & rules) == 199 and len(adapted - rules) == 38
+    assert len(rules) == 1349 and len(keys - rules - kana) == 1183 and keys <= records.keys()
+    assert len(adapted & rules) == 199 and len(adapted - rules - project) == 38
     assert all(fullwidth(k) in adapted & rules for k in (b'disk', b'editor', b'elementary', b'manual'))
     assert all(fullwidth(k) in adapted - rules for k in (b'browser', b'event'))
     for key, policy in (('baby', 'diphthong'), ('story', 'lengthen-stress'),
@@ -63,7 +67,7 @@ def corpus(reference, cmudict):
                        ('hiatus', 7), ('syllabic', 16), ('shorten', 29),
                        ('early-accent', 22), ('heavy-accent', 30), ('close-first', 24),
                        ('lengthen-first', 3)):
-        assert sum(flag in opts for opts in entries.values()) == size
+        assert sum(flag in opts for opts in entries.values() if 'kana' not in opts) == size
     required = (b'he', b'hello', b'window', b'windows', b'apple', b'keyboard', b'reader', b'element')
     assert all(fullwidth(k) in rules for k in required)
     assert all(len(records[k]) == 1 for k in keys)
@@ -78,7 +82,7 @@ def corpus(reference, cmudict):
                         for i, c in enumerate(fullwidth(k.upper().encode('ascii')))) for k in entries)
     apostrophe = fullwidth(b"'")
     marked = {key for key in keys if apostrophe in key}
-    assert len(marked) == 30 and not marked & (rules | hiss | compounds)
+    assert len(marked) == 30 and not marked & (rules | kana | compounds)
     assert all(fullwidth(w) in marked for w in (b"i'm", b"o'clock", b"we're"))
     assert fullwidth(b"couldn't") in records.keys() - keys
     # The distinct CP932 alias, double quotes and repeated apostrophes
@@ -90,14 +94,14 @@ def corpus(reference, cmudict):
                   if len(w) <= 17)
     probes.update((b'', fullwidth(b'a'*18)))
     flags_by_key = {fullwidth(k.encode('ascii')): v for k, v in entries.items()}
-    return records, keys, rules, adapted, hiss, sorted(probes), flags_by_key
+    return records, keys, rules, adapted, hiss, project, sorted(probes), flags_by_key
 
 
 def check(reference, cmudict, library=None, binary=None):
-    records, keys, rules, adapted, hiss, probes, flags_by_key = corpus(reference, cmudict)
+    records, keys, rules, adapted, hiss, project, probes, flags_by_key = corpus(reference, cmudict)
     residual = [r for k in sorted(records) if k not in keys for r in records[k]]
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
-    assert len(residual) == 702 and blob == b''.join(residual)
+    assert len(residual) == 388 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
     # the ordinary spelling and every case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
@@ -148,12 +152,16 @@ def check(reference, cmudict, library=None, binary=None):
                      'word lengthen-stress lengthen-stress', 'word secondary flat-accent',
                      'word rules clusters', 'word joined', 'word syllabic hiatus',
                      'word secondary early-accent', 'word shorten close-first',
+                     'word kana', 'word kana ワード', 'word kana word flat-accent',
+                     'word kana ワー’ド head-accent', 'word kana ワード heavy-accent',
+                     'word kana ワード flat-accent prefix', 'check+out kana ア native-accent',
+                     "i'm kana アイム flat-accent", 'word kana アアアアアアアアアアアアアアアア flat-accent',
                      'word rules heavy-accent early-accent', 'word formation',
                      'word rules literal formation', 'word rules formation joined',
                      'check+out rules formation', "i'm rules formation",
                      "'word", "word'", "i''m", "i'm rules", "i'm hiss", "i'm prefix",
                      "he's+here", "i'd've", "averylong'word"):
-            invalid.write_text(line, encoding='ascii')
+            invalid.write_text(line, encoding='utf-8')
             try:
                 selection(invalid)
             except ValueError:
@@ -184,16 +192,16 @@ def check(reference, cmudict, library=None, binary=None):
                 source = b'J' if 'literal' in flags else b'G'
             elif 'literal' in flags:
                 source = b'V'
-            elif key in hiss:
-                source = b'H'
+            elif key in hiss or key in project:
+                source = b'K'
             weight = next((i for i, flag in enumerate(WEIGHTS, 1) if flag in flags), 0)
             accent = next((i for i, flag in enumerate(ACCENTS, 1) if flag in flags), 0)
             source += f'{accent:x}{weight:x}'.encode()
         expected = b''.join(records.get(key, ()))
         if not actual.startswith(source) or bytes.fromhex(actual[len(source):].decode('ascii')) != expected:
             raise AssertionError((key, source, expected.hex(), actual))
-    print(f'{len(rules)} rule readings, {len(keys-rules-hiss)} CMUdict readings, '
-          f'{len(hiss)} HISS readings, '
+    print(f'{len(rules)} rule readings, {len(keys-rules-hiss-project)} CMUdict readings, '
+          f'{len(hiss)} HISS readings, {len(project)} project readings, '
           f'{len(residual)} retained records, '
           f'{len(probes)-len(records)} negative keys, all candidate fields matched')
 

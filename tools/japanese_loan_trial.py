@@ -1,4 +1,4 @@
-"""Generate the Japanese loan index and CMUdict and HISS pronunciations.
+"""Generate the Japanese loan index and readings from CMUdict, HISS and project kana.
 
 The converter does not read the release lexicon or English exception list.
 The choice of keys and adaptation rules depends on release compatibility.
@@ -350,10 +350,13 @@ ACCENTS = ('native-accent', 'adapted-accent', 'stem-accent', 'head-accent',
            'flat-accent', 'penult-accent', 'heavy-accent', 'early-accent')
 
 
+KANA_ACCENTS = frozenset(ACCENTS) - {'heavy-accent'}
+
+
 def selection(path):
     """Normalize marked spellings, keeping the component boundary as the last option."""
     entries = {}
-    for line in path.read_text(encoding='ascii').splitlines():
+    for line in path.read_text(encoding='utf-8').splitlines():
         fields = line.partition('#')[0].split()
         if not fields:
             continue
@@ -365,11 +368,18 @@ def selection(path):
         if "'" in key:
             # One internal apostrophe in a whole CMUdict word only.
             if (len(parts) != 1 or len(key) > 13 or not re.fullmatch("[a-z]+'[a-z]+", key)
-                    or set(options).intersection(('hiss', 'rules', 'prefix'))):
+                    or set(options).intersection(('hiss', 'rules', 'prefix', 'kana'))):
                 raise ValueError(f'Unsupported apostrophe spelling: {key}')
         elif not re.fullmatch('[a-z]{2,13}', key):
             raise ValueError(f'Unsupported loan spelling: {key}')
-        if 'hiss' in options and len(parts) == 1:
+        if 'kana' in options:
+            # One unmarked spelling and a contour independent of source stress.
+            if (len(parts) != 1 or len(options) != 3 or options[0] != 'kana'
+                    or not re.fullmatch('[ァ-ヶー]{1,15}', options[1])
+                    or options[2] not in KANA_ACCENTS):
+                raise ValueError(f'Invalid project reading: {line}')
+            allowed = options
+        elif 'hiss' in options and len(parts) == 1:
             allowed = ['hiss']
         else:
             if 'rules' in options:
@@ -434,7 +444,7 @@ def cmu_reading(lexicon, parts, options):
 
 
 def render_loans(cmudict, entries):
-    """Store pronunciation data only for CMUdict and HISS keys."""
+    """Store pronunciation data only for CMUdict and kana keys."""
     variants = [k for k, options in entries.items() if 'variant' in options]
     lexicon = pronunciations(cmudict, variants)
     hiss = hiss_readings()
@@ -449,14 +459,14 @@ def render_loans(cmudict, entries):
         'static const struct jp_loan jp_loans[] = {',
     ]
     readings = []
-    kana = []
+    kana = {}
     for key, options in entries.items():
         prosody = ' | '.join('JP_' + flag.upper().replace('-', '_') for flag in options
                              if flag in WEIGHTS or flag in ACCENTS) or '0'
-        if 'hiss' in options:
-            lines.append(f'    {{"{key}", JP_LOAN_HISS - {len(kana)}, 0, 0}},')
-            escaped = hiss[key].encode('unicode_escape').decode('ascii')
-            kana.append(f'    u"{escaped}", /* {key} */')
+        if 'hiss' in options or 'kana' in options:
+            spelling = hiss[key] if 'hiss' in options else options[1]
+            index = kana.setdefault(spelling, len(kana))
+            lines.append(f'    {{"{key}", JP_LOAN_KANA - {index}, 0, {prosody}}},')
             continue
         parts = loan_parts(key, options)
         if 'rules' in options:
@@ -480,7 +490,10 @@ def render_loans(cmudict, entries):
         readings.append(f'    {{"{sounds}", {stress}}},')
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])
-    lines.extend(['};', 'static const uint16_t jp_hiss[][16] = {', *kana])
+    lines.extend(['};', 'static const uint16_t jp_loan_kana[][16] = {'])
+    for spelling in kana:
+        escaped = spelling.encode('unicode_escape').decode('ascii')
+        lines.append(f'    u"{escaped}",')
     lines.append('};')
     lines.extend(render_prefixes(entries))
     return '\n'.join(lines + [''])

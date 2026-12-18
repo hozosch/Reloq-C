@@ -8,7 +8,7 @@
 #include "reloq_japanese_loan_rules.h"
 
 enum { JP_LOAN_FROM_LETTERS = -1, JP_LOAN_LITERAL = -2, JP_LOAN_JOINED = -3,
-       JP_LOAN_JOINED_LITERAL = -4, JP_LOAN_FORMATION = -5, JP_LOAN_HISS = -6 };
+       JP_LOAN_JOINED_LITERAL = -4, JP_LOAN_FORMATION = -5, JP_LOAN_KANA = -6 };
 struct jp_loan {
     char word[14];
     int16_t reading;
@@ -81,10 +81,10 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
 {
     uint8_t *reading = record + UH_TEXT + 2*chars;
     int16_t n, accent;
-    if (loan->reading <= JP_LOAN_HISS) {
-        unsigned index = (unsigned)(JP_LOAN_HISS - loan->reading);
-        if (index >= sizeof jp_hiss / sizeof *jp_hiss) return 0;
-        n = (int16_t)jp_loan_katakana(jp_hiss[index], reading, 9, &accent);
+    if (loan->reading <= JP_LOAN_KANA) {
+        unsigned index = (unsigned)(JP_LOAN_KANA - loan->reading);
+        if (index >= sizeof jp_loan_kana / sizeof *jp_loan_kana) return 0;
+        n = (int16_t)jp_loan_katakana(jp_loan_kana[index], reading, 9, &accent);
         if (!n) return 0;
     } else if (loan->reading < 0) {
         int mode = loan->reading == JP_LOAN_FORMATION ? JP_SPELL_FORMATION : 0;

@@ -72,7 +72,7 @@ int main(void)
         if (p == buffer) {
             const struct jp_loan *loan = jp_find_loan(key, chars);
             if (!loan) return 3;
-            putchar(loan->reading <= JP_LOAN_HISS ? 'H' :
+            putchar(loan->reading <= JP_LOAN_KANA ? 'K' :
                     loan->reading == JP_LOAN_JOINED_LITERAL ? 'J' :
                     loan->reading == JP_LOAN_JOINED ? 'G' :
                     loan->reading == JP_LOAN_LITERAL ? 'V' :
