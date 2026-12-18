@@ -373,7 +373,10 @@ def selection(path):
             allowed = ['hiss']
         else:
             if 'rules' in options:
-                allowed = ['rules', 'literal', 'joined']
+                if 'formation' in options and len(parts) == 1:
+                    allowed = ['rules', 'formation']
+                else:
+                    allowed = ['rules', 'literal', 'joined']
             else:
                 allowed = ['variant'] if len(parts) == 1 else []
                 allowed.extend(['written', 'restore', 'compact', 'open'])
@@ -458,7 +461,11 @@ def render_loans(cmudict, entries):
         parts = loan_parts(key, options)
         if 'rules' in options:
             split = len(parts[0]) if len(parts) == 2 else 0
-            if 'joined' in options:
+            if 'formation' in options:
+                if key not in lexicon:
+                    raise ValueError(f'No independent spelling for {key}')
+                marker = 'JP_LOAN_FORMATION'
+            elif 'joined' in options:
                 marker = 'JP_LOAN_JOINED_LITERAL' if 'literal' in options else 'JP_LOAN_JOINED'
             elif 'literal' in options:
                 marker = 'JP_LOAN_LITERAL'

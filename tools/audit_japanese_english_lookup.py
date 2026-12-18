@@ -93,7 +93,7 @@ def score_rules(folder, keys, records):
     groups = defaultdict(set)
     for k, flags in entries.items():
         if 'rules' in flags:
-            groups[tuple(f for f in flags if f in ('literal', 'joined', *WEIGHTS, *ACCENTS))].add(k)
+            groups[tuple(f for f in flags if f in ('literal', 'joined', 'formation', *WEIGHTS, *ACCENTS))].add(k)
     baselines = [literal + accent for literal, accent in product(
         ((), ('literal',)), ((), ('adapted-accent',), ('stem-accent',)))]
     for policy in baselines + sorted(groups.keys() - set(baselines)):
@@ -103,7 +103,9 @@ def score_rules(folder, keys, records):
         results = subprocess.run(command, input=data, stdout=subprocess.PIPE,
                                  check=True).stdout.splitlines()
         label = 'Literal' if literal else 'English vowel shifts'
-        options = ' '.join(f for f in policy if f != 'literal') or 'default'
+        if 'formation' in policy:
+            label = 'Compound reader'
+        options = ' '.join(f for f in policy if f not in ('literal', 'formation')) or 'default'
         score(f'{label}, {options}', keys, results, records)
         exact = {k for k, row in zip(keys, results)
                  if classify(row, records[k]) == 'morae and accent match'}

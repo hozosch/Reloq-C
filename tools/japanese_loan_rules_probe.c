@@ -7,7 +7,8 @@ int main(int argc, char **argv)
     int mode = 0, weight = 0, accent_policy = 0;
     for (int i = 1; i < argc; ++i) {
         const char *arg = argv[i];
-        if (!strcmp(arg, "--literal")) mode |= JP_SPELL_LITERAL;
+        if (!strcmp(arg, "--formation")) mode |= JP_SPELL_FORMATION;
+        else if (!strcmp(arg, "--literal")) mode |= JP_SPELL_LITERAL;
         else if (!strcmp(arg, "--joined")) mode |= JP_SPELL_JOINED;
         else if (!weight && !strcmp(arg, "--close-stress")) weight = JP_CLOSE_STRESS;
         else if (!weight && !strcmp(arg, "--close-final")) weight = JP_CLOSE_FINAL;

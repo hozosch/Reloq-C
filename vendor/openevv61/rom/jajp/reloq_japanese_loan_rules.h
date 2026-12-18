@@ -1,9 +1,9 @@
-/* Spelling-based Japanese loans. Only the caller decides which readings
- * to admit. No English pronunciation, per-word stress or exception tables. */
+/* Japanese loans from spelling or the compound reader. The caller
+ * selects a single path for each admitted spelling. */
 #ifndef RELOQ_JAPANESE_LOAN_RULES_H
 #define RELOQ_JAPANESE_LOAN_RULES_H
 #include <string.h>
-#include "reloq_japanese_romaji.h"
+#include "reloq_japanese_english.h"
 
 /* The HISS accent mark follows a complete mora. An unmarked reading
  * stays flat. Only validated single-word entries are in this table. */
@@ -226,7 +226,7 @@ static inline int jp_spelling_accent(const char *word, int len, const uint8_t *m
     return initial;
 }
 
-enum { JP_SPELL_LITERAL = 1, JP_SPELL_JOINED = 2 };
+enum { JP_SPELL_LITERAL = 1, JP_SPELL_JOINED = 2, JP_SPELL_FORMATION = 4 };
 
 /* Write romanized sound units, then reuse the native mora encoder.
  * The input is a lowercase ASCII word. Pad lookahead once and bound the
@@ -428,6 +428,13 @@ static inline int jp_loan_from_letters(const char *word, int len, int mode, uint
 static inline int jp_loan_spelling(const char *word, int len, int split, int mode,
                                    uint8_t *out, int16_t *length, int16_t *accent)
 {
+    /* The compound reader consumes a complete folded word. It never
+     * re-enters the dictionary or the automatic letter spelling path. */
+    if (mode & JP_SPELL_FORMATION) {
+        if (mode != JP_SPELL_FORMATION || split || len < 2 || len > 13) return 0;
+        return !jp_english_word((const uint8_t *)word, len, out, length, accent)
+            && *length >= 1 && *length <= 9;
+    }
     if (!split) return jp_loan_from_letters(word, len, mode, out, length, accent);
     if (split < 3 || split > len - 3) return 0;
     uint8_t right[26];

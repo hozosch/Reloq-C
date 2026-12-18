@@ -1,6 +1,7 @@
 # Compatibility selection for issue 81. Sort by spelling without the optional +.
 # + separates components of one lexical candidate. Rules keys use spelling,
-# HISS keys use marked kana, and all others use the pinned CMUdict.
+# formation uses the shared compound reader on an entire word, HISS uses
+# marked kana, and the remaining readings come from the pinned CMUdict.
 # See docs/JAPANESE-ISSUE81-ENCODING.md for adaptation and stress choices.
 abbey
 abbreviate reduced native-accent
@@ -32,6 +33,7 @@ admit rules
 adult
 advance rules
 adventure rules
+adventurer rules formation adapted-accent
 aera rules
 aerial diphthong
 aerogram rules adapted-accent
@@ -65,7 +67,7 @@ although diphthong
 altogether written
 always written restore
 ambassador rules adapted-accent
-ambulance written
+ambulance rules formation head-accent
 america rules
 american rules
 amiable rules adapted-accent
@@ -124,6 +126,7 @@ assemble rules
 assembly rules adapted-accent
 assistance rules adapted-accent
 assistant rules adapted-accent
+astonishing rules formation close-stress
 astronomy rules adapted-accent
 atlantis rules
 attach
@@ -139,6 +142,7 @@ austria rules
 austrian rules
 autograph rules penult-accent
 autumn written
+avenue rules formation head-accent
 average rules adapted-accent
 avoid rules
 award rules
@@ -158,6 +162,7 @@ bacteria rules
 badminton rules
 bag rules
 bagdad rules
+baggage rules formation head-accent
 baghdad close-final native-accent
 bagpipes secondary
 bait rules literal
@@ -168,7 +173,7 @@ bald rules
 ball+point rules
 bandwagon rules
 bank rules
-barbecue restore native-accent
+barbecue rules formation native-accent
 barn+yard rules adapted-accent
 base rules
 base+ball rules
@@ -183,6 +188,7 @@ battle+field
 bazaar rules literal stem-accent
 be rules
 beautiful rules adapted-accent
+beautifully rules formation
 beauty rules
 beckon rules penult-accent
 become
@@ -214,9 +220,11 @@ better
 bible
 bicycle
 big rules
-bigger written
-biggest written
+bigger rules formation close-stress
+biggest rules formation close-stress
 billion rules
+biography rules formation native-accent
+biology rules formation adapted-accent
 bishop rules stem-accent
 bitter
 bitterly
@@ -224,7 +232,7 @@ blackberry rules
 black+smith rules
 bled rules
 bless rules
-blindfold restore
+blindfold rules formation shorten
 blizzard rules penult-accent
 blood
 bloody
@@ -234,20 +242,20 @@ blueberry
 bluebird
 blue+black
 blue+collar
-blueprint native-accent
+blueprint rules formation native-accent
 bluish rules lengthen-stress
 bob+sleigh restore adapted-accent
 bonnet rules joined stem-accent
 bonus rules lengthen-stress
-bookseller written native-accent
-bookshelf written native-accent
-bookshop written native-accent
-bookstore written hiatus secondary
+bookseller rules formation native-accent
+bookshelf rules formation native-accent
+bookshop rules formation native-accent
+bookstore rules formation penult-accent
 boomerang rules joined stem-accent
 boot rules
 booth rules
 borneo rules literal adapted-accent
-bother written lengthen-stress
+bother rules formation lengthen-stress
 bottle written open
 bottom restore
 bouquet compact lengthen-first native-accent
@@ -300,12 +308,13 @@ butter
 buttercup native-accent
 butterfly reduced
 button
-buyer hiatus native-accent
+buyer rules formation native-accent
 buzz rules
 by
 bye+bye left
-bypass adapted-accent
+bypass rules formation adapted-accent
 cab rules literal
+cabbage rules formation shorten native-accent
 cable
 cacao rules literal
 cacti rules literal
@@ -351,9 +360,9 @@ capable
 capacity rules
 cape rules
 caravan rules
-card
+card rules formation
 carol rules
-carpenter written native-accent
+carpenter rules formation native-accent
 carriage written orthographic
 carrier rules
 carroll rules
@@ -372,12 +381,13 @@ cave rules
 caveman
 cavern native-accent
 caviar rules shorten
-ceiling adapted-accent
+ceiling rules formation adapted-accent
 cello written
 cellophane rules literal
 cement rules adapted-accent
 cereal
 ceremony rules adapted-accent
+chairperson rules formation native-accent
 challenge rules literal
 challenger restore
 chamber compact
@@ -386,7 +396,7 @@ championship rules literal close-final penult-accent
 change compact
 changeable hiss
 character rules head-accent
-charcoal native-accent
+charcoal rules formation native-accent
 chase
 check+out rules
 cheerleader secondary heavy-accent
@@ -437,7 +447,7 @@ collect rules
 collector rules adapted-accent
 collet rules head-accent
 colorado hiss
-colorful reduced
+colorful rules formation shorten
 colour
 coloured
 column written
@@ -483,9 +493,10 @@ continuous
 control
 conv rules
 convince rules
-cookbook written native-accent
+cookbook rules formation native-accent
 coral rules lengthen-stress
 corel rules lengthen-stress
+corkscrew rules formation native-accent
 cornfield rules
 corn+flakes
 correct rules
@@ -518,7 +529,7 @@ cried
 cries
 crocus rules close-stress
 crossing rules close-stress
-crossword native-accent
+crossword rules formation native-accent
 crowd
 crowded restore close-final
 crown
@@ -566,6 +577,7 @@ defence syllabic flat-accent
 defend syllabic
 defense syllabic flat-accent
 definite rules literal close-final head-accent
+deforest rules formation stem-accent
 delay syllabic
 deliver rules
 delivery written head-accent
@@ -592,9 +604,9 @@ determine written
 detroit rules
 develop rules stem-accent
 diagram
-dial variant adapted-accent
+dial rules formation adapted-accent
 dialogue
-diana native-accent
+diana rules formation native-accent
 die
 differ rules penult-accent
 difference written
@@ -618,6 +630,7 @@ disk rules adapted-accent
 diskette rules
 dislike rules
 dismal rules
+disney rules formation head-accent
 disneyland native-accent
 dis+obey rules
 display rules
@@ -634,11 +647,12 @@ dog+wood restore
 doing glides
 dollar
 done
+doorknob rules formation penult-accent
 doormat rules joined
 doughnut
 dove
 dovecote native-accent
-down
+down rules formation
 downtown
 downward rules adapted-accent
 doyle rules
@@ -664,14 +678,14 @@ dublin rules
 duet variant head-accent
 dug+out rules
 dumb
-dumbo written
+dumbo rules formation native-accent
 dungeon rules
 during variant diphthong
 dutch rules
 dutchman rules stem-accent
 dye
 dying
-dynamite native-accent
+dynamite rules formation native-accent
 eager
 eagerly
 earl
@@ -701,7 +715,7 @@ eighteen written
 eighteenth written
 eighth written
 eighty written
-einstein native-accent
+einstein rules formation native-accent
 elec rules
 elect rules
 electrical rules
@@ -720,6 +734,7 @@ employ rules penult-accent
 employment rules adapted-accent
 enable variant syllabic
 encina rules
+encyclopedia rules formation native-accent
 enemy rules
 engine rules literal
 engineer written penult-accent
@@ -731,7 +746,7 @@ englishwoman restore secondary lengthen-stress
 enicom rules
 enjoyable rules adapted-accent
 enough variant compact close-stress
-entirely reduced lengthen-final
+entirely rules formation shorten
 entrance rules head-accent
 envelope rules adapted-accent
 environment written
@@ -744,10 +759,10 @@ esperanto rules literal
 essay rules close-stress
 essayist compact close-stress stem-accent
 essence rules close-stress
-essential close-first
+essential rules formation close-first
 ethernet reduced lengthen-stress native-accent
 etiquette rules adapted-accent
-eve compact
+eve rules formation shorten
 evening compact
 event variant compact adapted-accent
 everest rules
@@ -770,8 +785,8 @@ expect
 expense
 expensive
 experience orthographic
-experiment written
-explore hiatus
+experiment rules formation adapted-accent
+explore rules formation penult-accent
 explorer hiatus
 express
 expressway restore
@@ -785,7 +800,7 @@ eye+lid adapted-accent
 eyesight native-accent
 eye+witness written
 fabre rules lengthen-stress
-faculty adapted-accent
+faculty rules formation adapted-accent
 fahrenheit restore lengthen-stress native-accent
 fairly
 falling rules
@@ -795,11 +810,12 @@ famous diphthong
 faraway restore penult-accent
 farmhouse rules adapted-accent
 farm+yard rules adapted-accent
-fashion close-stress
+fashion rules formation close-stress
+fashionable rules formation close-first head-accent
 fasten
 fastener
 fatal
-father orthographic
+father rules formation lengthen-stress
 favorable written
 favorite written
 favour
@@ -817,8 +833,8 @@ fig rules literal
 files adapted-accent
 final
 finally
-find
-fingerprint native-accent
+find rules formation
+fingerprint rules formation native-accent
 finland rules adapted-accent
 fire+boat
 fire+cracker written
@@ -832,8 +848,8 @@ fire+work adapted-accent
 fisherman rules close-first head-accent
 fishing rules close-stress
 fishmonger rules close-first head-accent
-five
-fixed written
+five rules formation
+fixed rules formation close-stress
 flag rules
 flattery written
 fled rules
@@ -860,13 +876,13 @@ folding rules lengthen-stress
 following rules
 folly rules lengthen-stress
 font rules adapted-accent
-football written native-accent
-footprint written native-accent
+football rules formation native-accent
+footprint rules formation native-accent
 for rules
 forbid rules
 foremost hiatus
 forest rules lengthen-stress
-foretell hiatus
+foretell rules formation penult-accent
 for+ever rules
 forget variant shorten
 forgetful written reduced shorten
@@ -910,7 +926,7 @@ gallon rules literal
 game rules
 gandhi reduced
 ganges compact clusters
-gap written
+gap rules formation close-stress
 garden rules
 gardening rules
 gasoline rules literal adapted-accent
@@ -969,7 +985,7 @@ gram rules
 grammar rules
 gramme rules
 grand rules
-grandfather secondary lengthen-stress
+grandfather rules formation lengthen-stress
 grandma rules
 grandmother native-accent
 grandpa rules
@@ -999,6 +1015,7 @@ gutenberg hiss
 gutter
 gym rules
 gypsy
+hairdresser rules formation close-first native-accent
 half lengthen-stress
 halfway restore lengthen-stress
 halves lengthen-stress
@@ -1017,13 +1034,13 @@ happening
 happier rules stem-accent
 happiest rules adapted-accent
 happily rules
-happiness restore
+happiness rules formation head-accent
 happy rules
 harden rules
 hardware secondary lengthen-final
-hardworking secondary
+hardworking rules formation stem-accent
 harmonica rules adapted-accent
-harmonious compact
+harmonious rules formation adapted-accent
 harpist rules
 harvard rules
 hasn't reduced
@@ -1041,14 +1058,16 @@ he rules
 he'd
 he's
 head+ache
-headmaster written adapted-accent
-headquarters written glides secondary
+headmaster rules formation adapted-accent
+headquarters rules formation stem-accent
 heard
+hearing rules formation adapted-accent
 hearn
 heaven reduced
 heavenly reduced lengthen-final
 heavily written
 heavy
+hebrew rules formation head-accent
 hedgehog rules
 helicopter rules adapted-accent
 hello rules
@@ -1121,8 +1140,8 @@ hurried written
 hurriedly written
 hurry rules
 hustle close-stress
-hydrogen written native-accent
-hygiene native-accent
+hydrogen rules formation native-accent
+hygiene rules formation native-accent
 hyphen reduced
 i'd
 i'm flat-accent
@@ -1142,6 +1161,7 @@ illinois written adapted-accent
 imaginary rules early-accent
 imaginative rules
 imagine rules literal stem-accent
+immense rules formation native-accent
 immigrant rules early-accent
 immigrate rules
 immigration rules
@@ -1172,6 +1192,7 @@ inhabit rules stem-accent
 inhabitant rules adapted-accent
 inherit rules stem-accent
 inheritance rules adapted-accent
+injure rules formation native-accent
 injury rules
 injustice
 inland rules adapted-accent
@@ -1241,6 +1262,7 @@ juke+box rules
 juliet hiss
 july restore
 june rules
+junior rules formation head-accent
 jupiter restore
 jury lengthen-stress
 justice
@@ -1330,7 +1352,7 @@ local rules lengthen-stress
 loch rules
 locomotive rules lengthen-stress
 locust rules stem-accent
-lodging written close-stress
+lodging rules formation close-stress
 lollipop rules
 lollypop rules
 londoner rules stem-accent
@@ -1344,6 +1366,7 @@ lover
 loving
 low rules
 loyal rules literal lengthen-stress
+loyalty rules formation lengthen-stress
 lullaby
 lying
 lyric rules
@@ -1374,8 +1397,10 @@ mandolin rules adapted-accent
 manhattan rules flat-accent
 manhood rules joined
 mania rules
+manicure rules formation adapted-accent
 mansion
-manual adapted-accent
+manual rules formation adapted-accent
+manufacturer rules formation early-accent
 many
 maori rules
 marathon rules adapted-accent
@@ -1383,13 +1408,13 @@ march rules
 marco rules literal
 marine written
 marionette rules
-married restore
+married rules formation head-accent
 marx rules literal
 mary
 mary+land
 mascot rules
 massachusetts hiss
-masterpiece native-accent
+masterpiece rules formation native-accent
 matchbox rules
 material rules adapted-accent
 mathematician written
@@ -1416,7 +1441,9 @@ medicine rules literal
 medium compact
 melancholy written adapted-accent
 member+ship rules
+memorandum rules formation native-accent
 menu
+mercury rules formation lengthen-final
 message rules close-stress penult-accent
 messenger rules close-first
 metropolis rules
@@ -1463,7 +1490,7 @@ mostly rules lengthen-stress
 motel rules lengthen-stress
 mother
 motive rules lengthen-stress
-motorcar native-accent
+motorcar rules formation native-accent
 motorola orthographic lengthen-stress
 motto rules
 mound rules adapted-accent
@@ -1515,14 +1542,14 @@ nephew
 net+scape rules
 net+work
 nevertheless
-new variant
+new rules formation
 news variant clusters
-next
+next rules formation
 nickname rules
 night+dress rules
 night+gown
 nightingale rules
-nightmare lengthen-final
+nightmare rules formation adapted-accent
 nikkei variant restore close-stress flat-accent
 nine+teen rules
 nineteenth native-accent
@@ -1550,7 +1577,7 @@ notable rules lengthen-stress
 notebook native-accent
 notes clusters
 notice rules literal lengthen-stress
-notify written
+notify rules formation lengthen-stress
 notorious
 nourish written close-final
 november rules
@@ -1602,7 +1629,8 @@ onion rules
 ontario rules literal
 onto written
 oolong rules joined
-open reduced lengthen-stress
+open rules formation lengthen-stress
+openly rules formation lengthen-stress
 opinion rules stem-accent
 opponent written
 oppose written
@@ -1630,7 +1658,7 @@ outcome
 outer rules
 outing rules adapted-accent
 oval rules lengthen-stress
-oven written reduced lengthen-stress
+oven rules formation lengthen-stress
 overcome secondary
 oxen written open
 oxford rules
@@ -1654,7 +1682,7 @@ particularly written reduced lengthen-final
 part+time rules
 passage rules close-stress penult-accent
 passenger rules close-first head-accent
-password native-accent
+password rules formation native-accent
 patience
 patient
 patriot rules
@@ -1673,6 +1701,7 @@ penalty rules literal lengthen-final stem-accent
 penguin hiss
 penholder rules adapted-accent
 penicillin rules adapted-accent
+peninsula rules formation native-accent
 penmanship rules
 pension
 pentium rules adapted-accent
@@ -1742,7 +1771,7 @@ pole+star rules
 police rules literal penult-accent
 police+man restore left
 polio rules literal
-politician written
+politician rules formation native-accent
 politics rules close-stress
 polka rules
 poll rules lengthen-stress
@@ -1772,16 +1801,19 @@ practically variant
 practice rules literal
 practise rules literal
 prairie rules lengthen-final
+precious rules formation head-accent
 precise
-prefecture compact adapted-accent
+prefecture rules formation adapted-accent
 prefer
+prefix rules formation native-accent
 prejudice
 premier rules
-preparatory restore syllabic stem-accent
+preparatory rules formation adapted-accent
 presence
 present orthographic
 presently written adapted-accent
 president variant
+pressure rules formation close-first native-accent
 prettier
 pretty
 prevent
@@ -1827,6 +1859,7 @@ puppet restore
 purpose
 purposely
 purse rules
+pursue rules formation penult-accent
 push rules literal close-stress
 pussy close-stress
 puzzle rules
@@ -1847,7 +1880,7 @@ rally rules literal lengthen-final
 ram rules adapted-accent
 range compact
 raspberry
-rather lengthen-stress
+rather rules formation lengthen-stress
 rattle+snake rules
 raven rules
 react head-accent
@@ -1876,7 +1909,7 @@ reckon rules penult-accent
 recognise written native-accent
 recognition rules close-stress
 recognize rules
-recollect variant restore compact
+recollect rules formation native-accent
 record rules
 recorder rules
 recover
@@ -1893,6 +1926,7 @@ regulate rules
 regulation rules
 rehearsal
 rehearse compact
+reindeer rules formation penult-accent
 relative rules head-accent
 relatively
 release compact lengthen-stress
@@ -1928,6 +1962,7 @@ reverse
 review orthographic
 revival
 revolt rules
+reward rules formation native-accent
 rhythmic native-accent
 rich rules
 ridiculous written head-accent
@@ -1967,13 +2002,14 @@ russia rules
 russian rules
 rustle close-stress
 rye adapted-accent
+saab rules formation
 sacred restore close-final
 saddle rules adapted-accent
 safety
 said
 sailboat rules
 sakura rules literal adapted-accent
-salaried written
+salaried rules formation adapted-accent
 salmon lengthen-stress
 salt rules shorten
 salty rules shorten
@@ -1994,17 +2030,20 @@ says
 scald rules
 scandal written
 scandinavia rules
+scarecrow rules formation penult-accent
 scary hiss
 scatter written
 scholar penult-accent
 scholarship native-accent
 school+bag
+schoolboy rules formation flat-accent
 schooling
 scissors clusters native-accent
 scooter rules
 scot+land rules
 scots rules joined close-stress
 scotsman rules joined close-stress
+screw rules formation native-accent
 seacoast secondary heavy-accent
 seaport secondary heavy-accent
 search
@@ -2019,6 +2058,7 @@ sega rules
 seiko rules adapted-accent
 select rules
 semester rules stem-accent
+senator rules formation shorten head-accent
 sense rules
 sentimental rules
 seoul diphthong
@@ -2042,7 +2082,7 @@ she'd
 she's
 shed rules
 shiny
-shipbuilding secondary close-first
+shipbuilding rules formation close-first
 shiver rules
 shoe
 shoelace native-accent
@@ -2084,7 +2124,7 @@ site
 sites clusters flat-accent
 sixteen rules heavy-accent
 sixteenth rules heavy-accent
-sixth written heavy-accent
+sixth rules formation close-stress heavy-accent
 sixty rules literal lengthen-final heavy-accent
 skate+board rules
 ski rules lengthen-stress
@@ -2093,9 +2133,9 @@ skiing rules lengthen-stress
 sky
 sky+diver
 sky+diving
-skylark native-accent
-skyline native-accent
-skyscraper compact secondary lengthen-stress
+skylark rules formation native-accent
+skyline rules formation native-accent
+skyscraper rules formation native-accent
 slave+holder rules
 sled rules
 sleigh written
@@ -2118,6 +2158,7 @@ soften written reduced
 soho rules lengthen-stress
 solar rules lengthen-stress
 soldier restore
+somebody rules formation head-accent
 someday
 somehow
 someone
@@ -2144,6 +2185,7 @@ species
 sped rules head-accent
 speech rules
 spinach rules penult-accent
+spiritual rules formation adapted-accent
 spoken
 sponge rules adapted-accent
 sportsmanship rules joined native-accent
@@ -2164,7 +2206,7 @@ steam+ship rules
 step+ladder rules
 stereo rules literal adapted-accent
 stickpin rules
-stolen reduced lengthen-stress
+stolen rules formation lengthen-stress
 stomach written
 stony rules lengthen-stress
 stood
@@ -2218,9 +2260,10 @@ superman native-accent
 supermarket restore lengthen-stress stem-accent
 superstar
 superstition
+supplement rules formation close-stress
 supply head-accent
 surfboard rules
-surprise reduced
+surprise rules formation shorten
 surprising reduced
 survey rules
 survival reduced orthographic
@@ -2242,7 +2285,7 @@ sworn rules joined heavy-accent
 sybase native-accent
 sympathetic native-accent
 synonym written native-accent
-table adapted-accent
+table rules formation adapted-accent
 table+cloth native-accent
 tablet rules adapted-accent
 tail+light rules
@@ -2259,7 +2302,7 @@ team+mate rules
 teapot rules
 tearoom rules
 teaspoon rules
-technique compact close-stress head-accent
+technique rules formation close-final
 telegram rules adapted-accent
 telegraph rules adapted-accent
 ten rules
@@ -2309,6 +2352,7 @@ today compact
 together written head-accent
 token
 tollgate rules adapted-accent
+tomb rules formation lengthen-stress
 tomorrow rules stem-accent
 tongue rules
 tonight
@@ -2321,6 +2365,7 @@ total rules lengthen-stress
 touch
 touchdown written native-accent
 touching close-stress
+toward rules formation native-accent
 tower written
 town
 toyshop rules adapted-accent
@@ -2367,12 +2412,12 @@ undress rules penult-accent
 unesco written restore adapted-accent
 unfamiliar rules stem-accent
 unfold rules
-unhappily restore
+unhappily rules formation adapted-accent
 unhappy rules
 unimportant rules adapted-accent
-unique compact lengthen-stress
+unique rules formation lengthen-stress
 universe restore
-unix restore close-first native-accent
+unix rules formation
 unless rules penult-accent
 unlike rules
 unlikely
@@ -2413,6 +2458,7 @@ view
 viewer hiatus lengthen-stress
 vine+yard rules
 viola rules adapted-accent
+violin rules formation adapted-accent
 virginia rules
 visa restore
 visible written clusters
@@ -2461,6 +2507,7 @@ westward rules
 westwards rules joined
 whole
 wholly
+wicked rules formation close-stress
 widen rules
 wildcat written native-accent
 wind rules
@@ -2474,8 +2521,8 @@ with
 withdraw diphthong
 with+out
 wizzard rules
-woken restore reduced lengthen-stress
-woman restore lengthen-stress heavy-accent
+woken rules formation lengthen-stress
+woman rules formation heavy-accent
 won
 wonder
 wonderful reduced
@@ -2483,7 +2530,7 @@ wonderfully reduced lengthen-final stem-accent
 wonderland stem-accent
 wood+working restore adapted-accent
 woollen restore reduced lengthen-stress
-workshop written native-accent
+workshop rules formation native-accent
 worried written native-accent
 worry written
 worse

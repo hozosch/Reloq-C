@@ -51,6 +51,12 @@ static void check_prosody(void)
 int main(void)
 {
     check_prosody();
+    uint8_t scratch[26];
+    int16_t length, accent;
+    assert(!jp_loan_spelling("baseball", 8, 4, JP_SPELL_FORMATION, scratch, &length, &accent));
+    assert(!jp_loan_spelling("note", 4, 0, JP_SPELL_FORMATION | JP_SPELL_LITERAL,
+                            scratch, &length, &accent));
+    assert(!jp_loan_spelling("a", 1, 0, JP_SPELL_FORMATION, scratch, &length, &accent));
     uint8_t key[36], buffer[JP_LOAN_BYTES];
     int chars;
     while ((chars = getchar()) != EOF) {
@@ -70,6 +76,7 @@ int main(void)
                     loan->reading == JP_LOAN_JOINED_LITERAL ? 'J' :
                     loan->reading == JP_LOAN_JOINED ? 'G' :
                     loan->reading == JP_LOAN_LITERAL ? 'V' :
+                    loan->reading == JP_LOAN_FORMATION ? 'F' :
                     loan->reading == JP_LOAN_FROM_LETTERS ? 'R' : 'C');
             printf("%02x", (unsigned)loan->prosody);
         } else putchar(p ? 'L' : '-');
