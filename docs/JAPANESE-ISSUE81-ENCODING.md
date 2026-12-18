@@ -27,6 +27,11 @@ exclusion. It is not a native-speaker or all-platform sign-off. The remaining En
 pitch and acoustic rules and other languages remain in scope for issue 81.
 The current work does not establish free redistribution for the product.
 
+For current dictionary coverage see [Japanese stems, names, character
+readings and noun classes](#japanese-stems-names-character-readings-and-noun-classes)
+and [remaining work](#remaining-work-for-issue-81). Counts in earlier
+sections describe those revisions.
+
 ## Verified encoding-only release comparison
 
 The [Linux x64 verification run](https://github.com/hozosch/Reloq-C/actions/runs/49556448611)
@@ -1502,6 +1507,189 @@ In 1,384 cases the old reading has zero accent, and in 1,176 it has
 final accent. Check these with a following particle even when they
 sound alike in isolation. This migration retains the previous accents.
 
+## Japanese stems, names, character readings and noun classes
+
+The [NAIST expansion](https://github.com/hozosch/Reloq-C/commit/005f6cc0f599ef1596ea14a98ce3c3d2893ed4fe)
+and [character and noun update](https://github.com/hozosch/Reloq-C/commit/9d76b4520a07225efa0efb698fd40107986ab04d)
+cover 133,607 of 136,733 candidate pronunciations. This counts ordered
+candidates, including repeated pronunciations with different grammatical
+roles. The 130,103 selected source sequences cover all candidates of
+125,513 written forms and some candidates of 178 more. Another 2,896
+written forms have no replacement yet.
+
+| Source used to produce the morae | Source or rule accent | Retained accent | Candidates |
+| --- | ---: | ---: | ---: |
+| Direct NAIST pronunciation | 62,423 | 15,166 | 77,589 |
+| NAIST reading alternative or stem | 2,115 | 477 | 2,592 |
+| Multiple NAIST components | 16,129 | 23,543 | 39,672 |
+| With a Unihan component | 829 | 9,747 | 10,576 |
+| With literal Kana and no Unihan component | 56 | 436 | 492 |
+| With an inferred name component | 372 | 1,637 | 2,009 |
+| With omitted written Kana and no inferred name | 410 | 267 | 677 |
+| Total from the new generation path | 82,334 | 51,273 | 133,607 |
+
+Each candidate counts once. Name and omitted-Kana components take precedence
+over Unihan and literal Kana if both are involved. A generated accent on
+a mixed reading can come from the join rule on a later component.
+Unihan supplies no pitch information. A total of 3,126 candidates retain
+both the old pronunciation and accent, including the six extended
+records. The percentage of matched sounds is not a measure of how much
+of the product has permission for redistribution.
+
+### How to trace a source sequence
+
+Each line in `tools/japanese_naist_rows.txt` describes one written form
+and one reading. Concatenate its space-separated references in order.
+The generator needs the pinned NAIST CSV above, [Unicode 17.0.0
+kJapanese](../data/unicode/README.md) and these references. It checks
+both source digests. The selection step still uses the 2.4.2 inventory,
+including the old spelling, morae and accent. Selection of alternatives
+and actual dictionary coverage thus remain compatibility decisions.
+
+| Reference | Input and operation |
+| --- | --- |
+| Decimal number | One-based NAIST row, using column 13. An optional `r` takes the alternate spelling in column 12. |
+| `s` suffix | Remove the corresponding final Kana and mora of a regular verb or adjective base form. |
+| `uXXXX.I` | One-based reading I of the Unicode character with hexadecimal code XXXX, expanding inclusive ranges. |
+| `kXXXX…` | Literal written Kana, four hexadecimal digits per character. |
+| `l` suffix | Long-vowel alternative to a Unihan or Kana sequence. |
+| `v` or `q` suffix | Voice the initial consonant inside a compound or replace an eligible final mora with a small tsu before a matching onset. |
+| `nXXXX.I` | One-based inferred name reading in sorted order for character XXXX. |
+| `oI.N` | NAIST row I with N matching final written hiragana omitted, retaining their sounds. |
+
+The matcher consumes the complete spelling and pronunciation together.
+It considers direct and compound NAIST forms first, then adds Unihan
+and written Kana for unmatched words. Finally it checks omitted Kana
+and name parts. For two-character proper names, the generator subtracts
+a known single-character noun reading from the corresponding edge of
+the name. It accepts a remaining reading only with at least two different
+neighboring characters as evidence. This heuristic does not determine
+which reading of a new name is correct. The selected sequences reproduce
+the existing choices. It does not expose a new fallback for unseen names.
+
+For NAIST joins the project uses C1 to offset a nonzero right accent,
+C2 for the first mora on the right, C3 for the last on the left,
+C4 for a flat compound and C5 to retain the left accent. Unknown joins
+leave the accent unspecified. When the result is unavailable or differs
+from the reference, the index carries a separate compatibility accent.
+In those cases the source table stores the generated value or a flag for an unknown accent.
+
+### Word classes and storage
+
+For an unmodified direct row, the generator checks all NAIST analyses
+with the same written form and pronunciation, including other accents.
+It assigns a class only if they agree on a supported noun category.
+The planner mapping uses 0 for general nouns, 126 for proper nouns,
+1 for nouns taking suru and 3 for adjectival noun stems. In 55,456
+candidates the source supplies the same class and the index omits
+that byte. The other 81,277 candidates retain their class. All candidates
+still use two original-derived attributes. The ordering of alternatives,
+surface inventory, choice of which matches to accept and fallback data
+also need further work.
+
+A record with header 0xF1 through 0xFE uses a source class and the
+length in the low nibble. A nonzero high nibble with low nibble zero
+still gives the length for records with all three attributes. Both use
+two base-255 index digits. A preceding byte from 238 through 253 holds
+an explicit compatibility accent from 0 through 15. The first table
+byte encodes a class and accent, or 255 for an unknown accent. The
+decoder rejects missing required accents and unavailable class codes.
+The extended inline and remaining short inline records keep their
+previous format.
+
+The 22 banks now occupy 1,756,569 bytes. The external pronunciation
+tables contain 102,582 distinct records in 549,900 bytes. Together
+these payloads grew by 158,516 bytes relative to the first NAIST
+version. The root index is unchanged. An isolated lookup benchmark
+over 128,581 shuffled keys had a median of 0.405 microseconds versus
+0.388 in the preceding indexed build, across 24 timed passes each.
+This measures traversal and decoding on the Linux test host.
+
+### Comparing the two accent policies
+
+There are 15,166 direct NAIST readings with a retained accent across
+14,385 distinct written forms. The comparison changes only the
+compatibility accent on those direct links. It tests all forms alone,
+before `の音です。` and before `を使います。`. As more than one candidate
+can share a spelling, the test counts changes in the selected output.
+It cannot establish that an alternative never used by these contexts
+is redundant.
+
+The isolated trial used copies of the Linux x64 build with regenerated
+data for the 22 banks. Exactly 15,166 accent prefix bytes differed.
+To build the same experiment from source, use a separate checkout at
+`9d76b4520a07225efa0efb698fd40107986ab04d`. In the retained-accent branch
+of `tools/migrate_japanese_words.py` replace the single line that appends
+the accent prefix with the following expression.
+
+```python
+result.append(ACCENT_PREFIX + (source_value[0] if kind == 'direct' else value[0]))
+```
+
+Regenerate that checkout with the migration command above without
+`--check`, then build its Linux library as `trial.so`. Keep the normal
+build as `candidate.so`. For the comparison against the preceding
+indexed build, use `64717acc2536d7ff81fd4935edeab2b541030f0a` as
+`previous.so`. Run the following in the current checkout.
+
+```sh
+python3 -B tools/measure_japanese_native_accents.py --reference-source release-source --naist build/naist.csv previous.so candidate.so
+python3 -B tools/measure_japanese_native_accents.py --reference-source release-source --naist build/naist.csv --experiment candidate.so trial.so
+```
+
+Changing those accent bytes alone changed the phoneme trace for 12,600
+spellings. Of these, 1,733 matched in isolation and differed only with
+a particle. For example, あいおい acquired a different accent before の.
+Eight spellings also differed in grouping, including 合わ. Another 1,784
+spellings had matching nonempty traces in these contexts, and 架 was
+silent in all three. No trial accents were merged. The previous count
+of 2,560 flat versus final differences included every eligible source
+alternative. Among the rows actually selected, 2,498 have that contrast.
+
+### Logical dependency audit
+
+Run the following command against the checked-in source without any
+checkout of 2.4.2.
+
+```sh
+python3 -B tools/audit_japanese_native_sources.py --naist build/naist.csv
+```
+
+The audit traverses the actual packed index and checks the written form
+and full table entry for every link against the generated sources.
+Among the 51,273 retained accents on generated readings, 35,864 differ
+from a predicted accent and 15,409 lack a prediction. Of the 3,126
+inline candidates, 192 have one written character, 1,543 have two and
+756 have three. These numbers include short forms and variants. They
+are distinct from the number of silent inputs. An exact whole-bank
+binary scan cannot recover this breakdown after the offsets change.
+
+### Verification of the expanded dictionary
+
+The direct accent comparison with the preceding development build
+had zero differences across all 14,385 spellings in three contexts.
+The diagnostic program renders up to eight words per observed pattern
+in the three contexts. In the source-accent experiment, 110 of these
+195 sampled PCM streams changed. The sample is stratified by observed
+change and does not estimate a frequency in normal text. Comparing
+the same 195 examples against the preceding development build with
+the compatibility accents enabled gave identical audio and markers.
+
+The [first Linux x64 build](https://github.com/hozosch/Reloq-C/actions/runs/50371602660)
+and [expanded build](https://github.com/hozosch/Reloq-C/actions/runs/50372698694)
+both passed the comparison with 2.4.2. The second also passed the
+local integration suite against 2.5.1. The sanitizer check verified
+136,733 candidates and 329,223 missing or empty keys. All candidates
+kept their morae, accents, order and three planner attributes.
+
+The separate comparison with the preceding indexed build matched
+130,679 nonempty traces, 302 silent PCM and index results, 1,862
+indexed audio samples and 14 sentences. The six extended records
+also rendered successfully. As before, these tests do not establish
+that the 302 silent inputs or partial readings of unsupported characters
+are desirable. No Windows, NVDA, SAPI or Android listening test is
+included.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -1520,12 +1708,14 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 74,310 remaining
-   Japanese readings, the surface inventory, grammatical attributes
-   and ordering of alternatives in all 22 banks. Track the 15,166
-   accent-only differences separately. Investigate single characters
-   missing from the input converter and empty phoneme probes. Review
-   numbers, function words, word selection and sentence accent code.
+3. Replace or establish the provenance of the 3,126 inline Japanese
+   readings, the 51,273 retained accents on generated readings, the
+   81,277 retained word classes and both other attributes of all 136,733
+   candidates. Review the inventory of written forms, source selection
+   and ordering of alternatives. For accent changes test words in
+   isolation and with particles. Investigate characters missing from
+   the input converter and empty phoneme probes. Review numbers,
+   function words, word selection and sentence accent code.
    The research branch contains a separate lexicon and lattice prototype.
    Direct substitution has not demonstrated release-compatible speech.
 4. Review the language rules and shared voice data separately. The tree
