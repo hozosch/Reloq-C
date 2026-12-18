@@ -81,22 +81,28 @@ def compare(records, table, retained, ordinary):
     counts = Counter()
     matches = {}
     for key, line in zip(keys, lines):
-        native, adapted, encoded = line.split()
+        *positions, encoded = line.split()
+        if len(positions) != 6:
+            raise ValueError('Incomplete accent probe')
+        predictions = [int(x) for x in positions]
+        native, adapted = predictions[:2]
         morae = bytes.fromhex(encoded)
         accents = {a for m, a in records[key] if m == morae}
         counts['morae'] += bool(accents)
-        counts['native'] += int(native) in accents
-        counts['adapted'] += int(adapted) in accents
-        if accents & {int(native), int(adapted)}:
+        counts['native'] += native in accents
+        counts['adapted'] += adapted in accents
+        if accents & {native, adapted}:
             counts['either'] += 1
-            if key in ordinary:
-                matched = int(native) if int(native) in accents else int(adapted)
-                matches[key] = (morae, matched)
+            counts['ordinary'] += key in ordinary
+        if key in ordinary and accents.intersection(predictions):
+            matched = next(a for a in predictions if a in accents)
+            matches[key] = (morae, matched)
     print(f'{len(retained)} retained spellings, {len(keys)} exact dictionary hits')
     print(f"{counts['morae']} matching mora sequences")
     print(f"{counts['native']} native, {counts['adapted']} adapted, "
           f"{counts['either']} with either accent including matching morae")
-    print(f"{len(matches)} of these fit the single-reading noun interface")
+    print(f"{counts['ordinary']} of these fit the single-reading noun interface")
+    print(f"{len(matches)} ordinary nouns with any of six accent patterns (upper bound)")
     return matches
 
 
@@ -113,10 +119,10 @@ def check_records(reference, matches):
         candidate = (bytes((7 + len(text) + len(morae), len(key), len(morae), accent))
                      + text + morae + bytes((0, 0x18, 0)))
         if candidate != row or key in checked:
-            raise ValueError('Unexpected BEP candidate or alternative')
+            raise ValueError('Unexpected kana candidate or alternative')
         checked.add(key)
     if checked != matches.keys():
-        raise ValueError('Incomplete BEP record check')
+        raise ValueError('Incomplete kana record check')
     print(f'{len(checked)} complete noun records matched')
 
 
@@ -133,6 +139,7 @@ if __name__ == '__main__':
     table = dictionary(args.dictionaries)
     ordinary = ordinary_keys(args.reference_source, records)
     direct = compare(records, table, retained, ordinary)
+    check_records(args.reference_source, direct)
     if args.original_bep:
         original = original_bep(args.original_bep)
         print('Original BEP 2.2, unique readings for supported single-reading noun keys')

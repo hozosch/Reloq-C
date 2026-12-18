@@ -18,8 +18,22 @@ int main(void)
         int16_t accent;
         int n = jp_loan_katakana(text, morae, 64, &accent);
         if (!n || accent) return 1;
+        /* Keep the original pair first for comparable historical counts.
+         * No pitch marks from the reference dictionary are used here. */
         printf("%d %d ", jp_loan_accent(morae, n),
                jp_adapted_accent(word, (int)strlen(word), morae, n));
+        const unsigned policies[] = {JP_STEM_ACCENT, JP_HEAD_ACCENT,
+                                     JP_FLAT_ACCENT, JP_PENULT_ACCENT};
+        for (size_t j = 0; j < sizeof policies / sizeof policies[0]; ++j) {
+            /* Only apply the extra patterns to inline candidates. */
+            int16_t length = (int16_t)n, position = -1;
+            if (n <= 9) {
+                position = 0;
+                if (!jp_loan_prosody(word, (int)strlen(word), policies[j],
+                                     morae, &length, &position)) return 1;
+            }
+            printf("%d ", position);
+        }
         for (int i = 0; i < n; ++i) printf("%02x", morae[i]);
         putchar('\n');
     }

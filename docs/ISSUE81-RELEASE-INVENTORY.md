@@ -121,3 +121,38 @@ Check the reported archive SHA-256 against the matching build. The
 script checks the reference probe fingerprint and architecture sets.
 Each result includes the slice digest and the matched sequence digests
 for cross-reference with the published inventory.
+
+## 2.5.0 rebuild of December 18, 2026
+
+The [published source](https://github.com/hozosch/Reloq-C/commit/48bc66295084979a028375eec2deb771cf20a3c3)
+identifies build 1797593660. The [updated inventory](issue81-release-250.json)
+uses the same 65 source sequences as the original inventory. Their hashes
+and labels are in the earlier [probe list](issue81-release-inventory.json).
+The checks covered all ten release downloads and 17 native images, including
+the Apple apps and their speech extensions separately for each architecture.
+Fourteen images had distinct SHA-256 digests. The SAPI x64 core matched
+the NVDA DLL. Both Linda libraries matched the corresponding Linux builds.
+
+* All 17 images matched the 45 language sequences, the Chinese string
+  block and both overlapping Japanese probes. These are the released
+  Japanese components. The experimental replacements are on this branch.
+* None matched any of the eight XML scanner arrays. The [published native
+  makefile](https://github.com/hozosch/Reloq-C/blob/48bc66295084979a028375eec2deb771cf20a3c3/vendor/openevv61/Makefile.native)
+  now excludes the four scanner and parser sources. The XML source files
+  still exist in the source checkout.
+* The only other match was the same 40-byte fixed-point sequence
+  (klatt_fxl2) in the three Windows cores. The twenty values can all be
+  computed from the formula given above. This test cannot identify which
+  implementation supplied that sequence.
+
+For a repeat run, put the ten files from this exact rebuild in packages250.
+Keep the unmodified 2.4.2 source checkout as the probe reference. Use the
+manifest of the published commit since the version number alone does not
+distinguish the two builds. The script pins its SHA-256, checks each
+package before reading it and never executes the Windows installer.
+
+```sh
+git show 48bc66295084979a028375eec2deb771cf20a3c3:.github/release.json > manifest250.json
+python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest250.json packages250 > inventory250.json
+diff -u docs/issue81-release-250.json inventory250.json
+```

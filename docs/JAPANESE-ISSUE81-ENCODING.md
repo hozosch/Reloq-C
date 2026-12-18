@@ -639,7 +639,7 @@ generated CMUdict entries move to spelling. All HISS entries are unchanged.
   error during generation. The original source word list and adaptation
   choices remain subject to provenance review.
 
-The 2,121 replacements apply to the 3,254 English records read by the
+The 2,121 replacements at 1b45cb0 apply to the 3,254 English records read by the
 Japanese engine. This ratio says nothing about the share of the entire
 Japanese lexicon or the synthesizer that is independently sourced.
 
@@ -701,7 +701,7 @@ converter nor its dictionaries are part of the build.
 python3 tools/audit_japanese_katakana.py --reference-source release-source --dictionaries /path/to/englishToKanaConverter/dictionaries
 ```
 
-The current selection leaves 1,122 distinct spellings. Of 863 direct
+The selection at 1b45cb0 leaves 1,122 distinct spellings. Of 863 direct
 matches, 294 match the mora sequence, 189 match either accent and 177
 fit the single-reading noun interface. Of these, 176 also have identical
 kana in the original BEP data. Both external dictionaries remain audit-only.
@@ -755,17 +755,95 @@ match for evaluation. This is a coverage bound before independent accent
 selection and phrase tests. No BEP records are written to the source
 tree, built into ReLoq or required for CI.
 
+## Mora length, closure and pitch selection
+
+[775be06](https://github.com/hozosch/Reloq-C/commit/775be06d4e6ed7f3cd68ccdbfbf11013a742cd1f)
+replaces 202 more of the English records used by the Japanese reader.
+Eighty of the new readings come from the spelling rules and 122 from the
+pinned CMUdict. Another 125 words previously using CMUdict now run
+through the spelling rules alone. All new keys occur in the pinned
+CMUdict. The number of stored CMUdict readings falls by three overall.
+
+| Source in the Japanese reader | Before | After |
+| --- | ---: | ---: |
+| Shared spelling rules | 913 | 1,118 |
+| CMUdict | 1,188 | 1,185 |
+| HISS | 20 | 20 |
+| Original English records | 1,133 | 931 |
+
+The rules compute morae from spelling or romanized sounds before
+adjusting the weight of the stressed syllable or the ending. A closure
+can precede a stop, affricate or fricative in the supported onset set.
+A long vowel repeats the vowel of the preceding mora. Neither operation
+splits an existing heavy pair or expands a nine-mora reading. The pitch
+pattern is applied after insertion. A penultimate accent moves left over
+a long vowel marker, closure or nasal. The other new choices are an
+initial accent and a flat reading. For example, message uses a closure,
+coffee a long vowel and a penultimate accent, and Nintendo a flat reading.
+
+The new field occupies one byte per entry in the loan index. Each entry
+selects shared rules. The reader needs no additional dictionary at runtime
+and includes no external converter code or BEP readings. Policy selection is word-specific and uses the reference
+for compatibility. The 2,323 replacements cover 71.4% of this set of
+3,254 records. Text coverage and provenance require separate evaluation.
+
+### External dictionary comparison after this change
+
+The [Katakana probe](../tools/audit_japanese_katakana.py) now reports
+both its original two patterns and the full set of six. It keeps the
+external kana unchanged. For the 920 remaining spellings the converter
+has 684 exact hits. Of those, 209 produce the same sequence of morae.
+With the two earlier patterns 124 match a complete single-reading noun.
+With six patterns the upper bound is 172. Of those, 170 have identical
+kana in the original BEP data. The original BEP probe also reconstructs
+170 matching noun records. The test uses the reference to score any
+matching accent, so it does not demonstrate independent accent selection.
+Both external sources remain outside the build.
+
+### Verification of the new loan policies
+
+The [2.4.2 comparison](https://github.com/hozosch/Reloq-C/actions/runs/50297989495)
+passed for Linux x64. The lookup test compared all candidate bytes in
+order for the 3,243 keys, plus 119,976 negative probes. All 332,096
+conversion checks and 228 pitch-decline and switching checks passed.
+The published [2.5.0 Linux x64 add-on](https://github.com/hozosch/Reloq-C/releases/tag/v2.5.0)
+from build 1797593660 also passed the same strict Japanese width and OW
+integration comparison as 2.4.2. The report contained the same counts
+and permitted changes, including the accepted Window and Windows vowels.
+
+For the comparison with the previous Japanese build (1b45cb0), both
+libraries use the same OW policy. All 10,284 phoneme comparisons matched.
+All 1,920 standard audio comparisons matched, including 960 with indices.
+An additional 2,943 indexed audio comparisons covered the 327 changed
+spellings alone, title-cased before の and uppercased before を, at three
+sample rates. Both PCM and index positions were identical. These tests
+do not include a human listening evaluation or an NVDA device test.
+
+The binary comparison found 931 of the original English records in the
+candidate, down from 1,133. Both builds still matched 76 spelling contexts,
+44 Latin supplement entries, the grammar and numbers block and all 22
+packed Japanese word banks. To repeat with the two Linux x64 libraries
+and the 2.4.2 reference checkout:
+
+```sh
+git show 1b45cb026837c0f4c3023e30c8bc5a4206b6fa5f:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --reference-source release-source previous.so candidate.so --contexts --previous-keys previous-keys.txt
+python3 -B tools/audit_issue81_payloads.py --reference-source release-source previous.so candidate.so
+python3 -B tests/test_japanese_width_integration.py --release published250.so --candidate candidate.so --report comparison250.json
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
-for Windows, Linux and Android. The Windows scanner matches need
-separate verification even when Linux results are clear.
+for Windows, Linux, Android and Apple. The published 2.5.0 rebuild
+excludes the scanner sources from its native provider build. Keep that
+change when integrating this 2.4.2-based branch.
 
 1. Replace the remaining English contexts in groups with independently
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 1,133 English records and 44 original
+2. Replace the remaining 931 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently

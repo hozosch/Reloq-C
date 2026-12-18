@@ -20,8 +20,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def unpack_sapi(archive):
-    """Read the specific solid LZMA2 stream from the pinned 2.4.1 setup.
+def unpack_sapi(archive, *, refresh_250=False):
+    """Read the specific solid LZMA2 stream from either pinned setup.
 
     Inno stores relative branch operands in a position-adjusted form.
     Undo that file filter within each 64 KiB chunk before comparing data.
@@ -34,11 +34,17 @@ def unpack_sapi(archive):
     offset = archive.index(header) + len(header)
     decoder = lzma.LZMADecompressor(format=lzma.FORMAT_RAW,
                                     filters=[{'id': lzma.FILTER_LZMA2, 'dict_size': 1 << 26}])
-    data = decoder.decompress(archive[offset:], max_length=110689672)
-    if len(data) != 110689671 or not decoder.eof:
+    if refresh_250:
+        size = 109587424
+        spans = [('x64', 0, 52667392), ('x86', 53609984, 106221568)]
+    else:
+        size = 110689671
+        spans = [('x64', 0, 53210624), ('x86', 54153216, 107331072)]
+    data = decoder.decompress(archive[offset:], max_length=size+1)
+    if len(data) != size or not decoder.eof:
         raise ValueError('Unexpected solid stream size')
     branch = re.compile(b'[\xe8\xe9]')
-    for arch, start, stop in [('x64', 0, 53210624), ('x86', 54153216, 107331072)]:
+    for arch, start, stop in spans:
         image = bytearray(data[start:stop])
         if image[:2] != b'MZ' or data[stop:stop+2] != b'MZ':
             raise ValueError('Unexpected DLL boundary')
