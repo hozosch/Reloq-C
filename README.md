@@ -4,6 +4,7 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
+**2.5.1** adds an optional setting to ignore SSML tags in text on all platforms. See the [release notes](docs/releases/2.5.1.md).
 **2.5.0** adds system speech on iPhone, iPad and Mac with pronunciation dictionaries and manual updates. It also corrects English apostrophes and the Latin American Spanish names of V and W. See the [release notes](docs/releases/2.5.0.md).
 **2.4.2** fixes audio ducking in NVDA and Linda.
 **2.4.1** improves context-sensitive abbreviation reading, corrects the German ending of “Orchester”, and shows release notes when updates are offered in NVDA, Linda, SAPI5 and Android.
