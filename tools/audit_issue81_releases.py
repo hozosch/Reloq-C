@@ -20,8 +20,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def unpack_sapi(archive, *, refresh_250=False):
-    """Read the specific solid LZMA2 stream from either pinned setup.
+def unpack_sapi(archive, *, version='2.4.1'):
+    """Read the specific solid LZMA2 stream from a pinned setup.
 
     Inno stores relative branch operands in a position-adjusted form.
     Undo that file filter within each 64 KiB chunk before comparing data.
@@ -34,12 +34,17 @@ def unpack_sapi(archive, *, refresh_250=False):
     offset = archive.index(header) + len(header)
     decoder = lzma.LZMADecompressor(format=lzma.FORMAT_RAW,
                                     filters=[{'id': lzma.FILTER_LZMA2, 'dict_size': 1 << 26}])
-    if refresh_250:
+    if version == '2.5.1':
+        size = 109600736
+        spans = [('x64', 0, 52668928), ('x86', 53616640, 106229760)]
+    elif version == '2.5.0':
         size = 109587424
         spans = [('x64', 0, 52667392), ('x86', 53609984, 106221568)]
-    else:
+    elif version == '2.4.1':
         size = 110689671
         spans = [('x64', 0, 53210624), ('x86', 54153216, 107331072)]
+    else:
+        raise ValueError('Unrecognized installer version')
     data = decoder.decompress(archive[offset:], max_length=size+1)
     if len(data) != size or not decoder.eof:
         raise ValueError('Unexpected solid stream size')

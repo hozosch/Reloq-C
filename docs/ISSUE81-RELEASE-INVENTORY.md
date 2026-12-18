@@ -156,3 +156,32 @@ git show 48bc66295084979a028375eec2deb771cf20a3c3:.github/release.json > manifes
 python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest250.json packages250 > inventory250.json
 diff -u docs/issue81-release-250.json inventory250.json
 ```
+
+## 2.5.1 on December 18, 2026
+
+The [2.5.1 manifest](https://github.com/hozosch/Reloq-C/blob/21aaadbe1a72bc22b8989ae2e9a54390e102d601/.github/release.json)
+identifies build 1797608614. The [2.5.1 inventory](issue81-release-251.json)
+covers all ten packages. All 17 native images changed from the 2.5.0
+rebuild. They have 14 distinct hashes. The x64 SAPI and NVDA cores
+match, as do the Linux libraries and the corresponding Linda libraries
+on both architectures.
+
+The same 48 of the 65 probes match in all 17 images. These include the
+45 language sequences, both overlapping Japanese probes and the Chinese
+string block. The Windows cores also contain the previously described
+40-byte sequence. No complete XML scanner array matches. These checks
+track selected data in the distributed binaries. They do not measure how
+the SSML option handles any particular input. The Japanese replacements
+on this branch are separate from the published build.
+
+The audit checks the pinned manifest and package hashes. The Windows
+installer layout changed in 2.5.1. The reader verifies the decoded stream
+size and DLL boundaries, then checks the x64 result against the NVDA DLL.
+The x86 result still has no separate package for cross-checking. Repeating
+the 2.5.0 audit with this reader reproduced its JSON file byte for byte.
+
+```sh
+git show 21aaadbe1a72bc22b8989ae2e9a54390e102d601:.github/release.json > manifest251.json
+python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest251.json packages251 > inventory251.json
+diff -u docs/issue81-release-251.json inventory251.json
+```

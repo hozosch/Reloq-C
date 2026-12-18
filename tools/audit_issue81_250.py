@@ -1,7 +1,7 @@
-"""Recheck the ten published files of the 2026-12-18 rebuild of 2.5.0.
+"""Recheck the ten published files of the 2.5.0 rebuild or 2.5.1.
 
-Supply .github/release.json from 48bc66295084979a028375eec2deb771cf20a3c3.
-Only inspect files that match this manifest. No installer is executed.
+Use .github/release.json from the published commit listed in
+docs/ISSUE81-RELEASE-INVENTORY.md. No installer is executed.
 """
 import argparse
 import json
@@ -12,9 +12,15 @@ from audit_issue81_apple import PACKAGES, read_one, slices
 from audit_issue81_releases import digest, images, probes, unpack_sapi
 
 
-def executables(path):
+MANIFESTS = {
+    '2.5.0': '4faa052d1afdd14b71947a07b29f19452950bf5a3e9dd3756fd8c9ae465e8ebf',
+    '2.5.1': '42b6e93a6e0e635dbfb817220cc2d94ec5af226c8a0ea7bb8c3f0c349fb91cbe',
+}
+
+
+def executables(path, version):
     if path.suffix == '.exe':
-        yield from unpack_sapi(path.read_bytes(), refresh_250=True)
+        yield from unpack_sapi(path.read_bytes(), version=version)
     elif path.suffix in ('.ipa', '.zip'):
         apple = 'ReLoq-C-iOS-unsigned.ipa' if path.suffix == '.ipa' else 'ReLoq-C-macOS.zip'
         members, expected = PACKAGES[apple]
@@ -28,9 +34,10 @@ def executables(path):
 
 def inventory(reference, manifest, directory):
     raw = manifest.read_bytes().replace(b'\r\n', b'\n')
-    if digest(raw) != '4faa052d1afdd14b71947a07b29f19452950bf5a3e9dd3756fd8c9ae465e8ebf':
-        raise ValueError('Expected the published 2.5.0 rebuild manifest')
     release = json.loads(raw)
+    version = release['version']
+    if digest(raw) != MANIFESTS.get(version):
+        raise ValueError('Expected the published 2.5.0 rebuild or 2.5.1 manifest')
     unique = {}
     for label, blob in probes(reference / 'vendor/openevv61'):
         unique.setdefault(blob, []).append(label)
@@ -43,13 +50,13 @@ def inventory(reference, manifest, directory):
         path = directory / name
         if path.stat().st_size != metadata['size'] or digest(path.read_bytes()) != metadata['sha256']:
             raise ValueError('Unexpected package: ' + name)
-        for member, image in executables(path):
+        for member, image in executables(path, version):
             identity = digest(image)
             files[name + '/' + member] = identity
             if identity not in results:
                 results[identity] = [digest(blob) for blob in unique if blob in image]
-    nvda = files['reloq-c-synth-x64-2.5.0.nvda-addon/synthDrivers/reloqC/eci.dll']
-    if len(files) != 17 or nvda != files['reloq-c-sapi5-2.5.0-setup.exe/x64/eci.dll']:
+    nvda = files[f'reloq-c-synth-x64-{version}.nvda-addon/synthDrivers/reloqC/eci.dll']
+    if len(files) != 17 or nvda != files[f'reloq-c-sapi5-{version}-setup.exe/x64/eci.dll']:
         raise ValueError('Unexpected image count or x64 Inno decoding mismatch')
     common = set.intersection(*(set(found) for found in results.values()))
     additional = {image: sorted(set(found) - common) for image, found in results.items()
