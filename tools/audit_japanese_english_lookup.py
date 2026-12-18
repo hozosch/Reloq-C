@@ -150,11 +150,16 @@ def main():
         # Generate the complete trial from CMUdict before selecting test cases.
         english = sorted(lexicon)
         outputs = candidates(folder, lexicon, english)
-        codes = Counter(int(row.split()[0]) for row in outputs)
-        print(f'CMUdict trial statuses {dict(codes)}')
-        if codes != {0: 117431, 20: 1}:
-            raise ValueError('Unexpected trial status or corpus size')
-        by_key = dict(zip(english, outputs))
+        by_key = dict(zip(english, outputs, strict=True))
+        # Keep the original letter-only baseline and measure internal
+        # apostrophes separately so changes in either set stay visible.
+        for label, marked, expected in (('letters', False, {0: 117431, 20: 1}),
+                                        ('apostrophes', True, {0: 6586})):
+            codes = Counter(int(row.split()[0]) for key, row in by_key.items()
+                            if ("'" in key) == marked)
+            print(f'CMUdict trial statuses ({label}) {dict(codes)}')
+            if codes != expected:
+                raise ValueError(f'Unexpected trial status or corpus size for {label}')
         # These are trial expectations only. The Windows policy is
         # deliberately different from the raw release dictionary.
         if classify(by_key['he'], records['he']) != 'morae and accent match':
