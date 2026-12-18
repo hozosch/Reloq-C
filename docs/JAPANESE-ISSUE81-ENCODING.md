@@ -2404,6 +2404,132 @@ files (the ten Katakana pairs and the three restored names) reproduced
 byte for byte. The [Linux x64 workflow](https://github.com/hozosch/Reloq-C/actions/runs/50404008603)
 passed. These tests do not establish behavior on Windows or Android.
 
+## Written endings, counters and additional accent sources
+
+This section supersedes the counts above. Compare `1545b0b` with
+`9f65f11`. The two builds use identical pronunciations, pitch values,
+grammatical attributes and alternative order, including the 17 reviewed
+changes. Only the sources and representation of those fields changed.
+
+### Reading proposals
+
+The `r` recipes match a kanji with a written hiragana tail. Use readings
+from the Unicode sources and NAIST forms whose kana ending agrees with
+the spelling. Try the full form, a bound stem or a possible conditional
+form such as ヘダテレ from ヘダテル. The entire written tail must occur
+at the end of the proposed reading and leave sound for the kanji.
+These are alternatives for the offline matcher. An ending by itself
+does not establish the grammatical analysis of a verb.
+
+The `v` recipes supply counting forms, place name separators and parts
+of fullwidth identifiers. This covers spellings such as 三ッ井, 七ヶ宿,
+零点 and ｐ２０８. No global rule for small ッ, ヶ, or Latin spelling
+was added to the engine. As before, candidates must match every mora.
+
+All prior recipes remain available. 52 new sequences use written
+endings and 20 use counting or identifier components. They cover 76
+additional slots across 72 spellings. The separate direct substitution
+trial now has 55 candidates. 七ヶ宿 can retain the original reading
+with the counting rule. The alternative reading of 何方 remains inactive.
+
+### Pitch and planner defaults
+
+After all earlier accent proposals have failed, `@r` groups readings by
+script, written length and the positions of vowel extensions, nasal
+morae and closures. `@s` uses the first two spoken morae and total mora
+count. Both require at least three morae. A spelling and all its analyses
+are excluded from their own votes by the same five-way partition as
+before. A group needs eight distinct unambiguous peers and a strict
+majority. No selected pitch can replace a prior exact match.
+
+The following check scores each method separately on the pinned
+NAIST input. It uses no migration data or recipe selection.
+
+```sh
+python3 -B tools/measure_japanese_accent_sources.py --naist build/naist.csv
+```
+
+Among 394,671 distinct spelling/reading pairs with one source accent,
+the rhythm method returned 328,405 predictions with 219,339 matches.
+The spoken onset method returned 268,956 predictions with 190,228
+matches. Always returning zero for the same predictions would match
+98,405 and 83,904 respectively. These cohorts overlap. Neither result
+measures agreement with a human listener or with the compatibility
+dictionary. Only exact matches are activated by migration.
+
+Planner classes now cover additional godan stems, conjunctions and
+selected nominal or verbal forms. The flag defaults distinguish
+single and compound noun recipes and use the written length and
+category for proper names. The explicit residual still preserves
+all disagreements. In particular 12,312 first flag matches were gained
+and 6,746 lost. The second flag gained 1,650 and lost 23. Overall
+8,104 slots gained complete profiles and 2,874 lost them.
+
+| Field | Generated before | Generated now | Explicit now |
+| --- | ---: | ---: | ---: |
+| Pronunciation | 135,545 | 135,621 | 1,112 |
+| Accent | 112,430 | 115,145 | 21,588 |
+| Class | 107,459 | 107,623 | 29,110 |
+| First flag | 39,510 | 45,076 | 91,657 |
+| Second flag | 96,924 | 98,551 | 38,182 |
+| All five fields | 22,633 | 27,863 | 108,870 with at least one exception |
+
+Of the explicit accents, 1,112 accompany inline readings. For the
+remaining 20,476 a proposal differs in 15,798 cases and is unavailable
+in 4,678. Of the 128,587 spellings, 127,484 have only generated readings,
+60 have mixed sources and 1,043 have only inline readings. Of these
+last 1,043, NAIST includes 178 spellings directly, 664 with a unique
+shortest split, 17 with tied splits and 184 without any full split.
+The choice of spellings, recipes and alternatives still depends on
+compatibility with the old dictionary.
+
+### Reproducing the speech check
+
+Use a prior index with the same spelling order and layout. The extra
+index comparison looks at inline versus generated readings, accent
+overrides and the three field bits. Comparing only the text of the
+recipes misses changes to the grammatical defaults. A renumbered pool
+alone is ignored. The test compares the union of both sets in isolation,
+before の and before を, including PCM and the two index positions.
+
+```sh
+python3 -B tools/compare_japanese_native.py --naist build/naist.csv \
+  --reference-source release-source --previous-has-long-support \
+  --previous-recipes previous/tools/japanese_naist_rows.txt \
+  --previous-index previous/vendor/openevv61/rom/jajp/japanese_words.inc \
+  previous.so candidate.so
+```
+
+A clean rebuild with the declared source files reproduced all three
+tables byte for byte. The migration check against 2.4.2 also reproduced
+the selection and compatibility file. The sanitized lookup test verified
+136,733 ordered slots and 329,223 missing or empty keys.
+
+The accent comparison checked 14,385 spellings in all three contexts,
+including one consistently silent entry and 24 indexed audio controls.
+Neither phoneme nor audio differences appeared. The 2.5.1 integration
+report matched the preceding branch build. The two listening files for
+the last 17 corrections reproduced byte for byte.
+
+Across seven sample rates, all 3,549 audio and index checks on 169
+spellings matched. The set includes every new reading, the previous
+56 direct trial spellings, the 17 reviewed changes, six long records,
+three CP932 names and 16 Latin controls, with one overlap. All 112
+additional mixed-script checks matched too.
+
+Recipe changes alone identified 2,740 spellings. Including changes
+to the source of each field raised the union to 22,140. All 66,420
+indexed audio comparisons matched and none was silent. The
+[Linux x64 workflow](https://github.com/hozosch/Reloq-C/actions/runs/50412268383)
+passed both jobs including the strict comparison with 2.4.2.
+These checks do not cover Windows, NVDA or Android.
+
+The broader comparison checked 128,581 isolated spellings and 2,400
+contexts. It found 130,962 equal nonempty phoneme traces and 19
+consistently silent inputs with identical index positions. The six
+long records were tested separately. The additional 1,862 indexed
+comparisons and 14 sentences matched.
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -2422,10 +2548,10 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 1,188 inline Japanese
-   readings, the 23,115 explicit accents on generated readings, the
-   29,274 retained word classes, 97,223 explicit first flag bytes
-   and 39,809 explicit second flag bytes. Review the inventory of
+3. Replace or establish the provenance of the 1,112 inline Japanese
+   readings, the 20,476 explicit accents on generated readings, the
+   29,110 retained word classes, 91,657 explicit first flag bytes
+   and 38,182 explicit second flag bytes. Review the inventory of
    written forms, the CP932 filter, the personal-name components,
    source and accent selection and the ordering of alternatives. Test
    changes in isolation and with particles. Review numbers,
