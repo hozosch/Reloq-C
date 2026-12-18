@@ -20,7 +20,10 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   formant rises through the release to distinguish *ll* from *l* even
   after *i*. Compare [Guillem](https://ca.wiktionary.org/wiki/Guillem)
   with *Guilèm*, *llac* with *iac*, and *pala* with *palla* and *paia*.
-  A separate lengthened lateral handles *l·l* in *col·legi*.
+  In Central Catalan, [*l·l* normally sounds like a single *l*](https://www.esadir.cat/gramatica/criteris/lgeminada).
+  The spellings *col·legi* and *coŀlegi* have the same pronunciation
+  and dictionary key. Spelling mode still names the middle dot.
+  Compare *vila* and *vil·la* with *villa*.
   See [Llisterri on acoustic characteristics of speech sounds](https://joaquimllisterri.cat/phonetics/fon_anal_acus/caract_acust.html).
 - **Vowels.** Written accents take priority. For unmarked stressed *e*
   and *o*, the voice consults a Central Catalan table before applying
@@ -36,6 +39,8 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   See [Central Catalan vowel
   reduction](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/abs/phonetic-and-phonological-vowel-reduction-in-central-catalan/2504EBA97D38B2935317A6A4593A1E92)
   and [CPNL on vowels](https://www.cpnl.cat/gramatica/37/2-les-vocals).
+  The voice groups *-cial-* into one syllable in connected speech,
+  as in *oficials* [u.fiˈsjals]. The *i* stays syllabic in *policia*.
   Compare *raïm*, *reunió* and *aigua* for [hiatus and diphthongs](https://www.cpnl.cat/gramatica/32/16-la-separacio-de-sil-labes-amb-diftongs-i-hiats/nivell/superior).
 - **Word boundaries.** The rules handle apostrophes, weak pronouns, voicing,
   [final clusters](https://www.esadir.cat/gramatica/criteris/cons_ntnd)
@@ -93,6 +98,11 @@ These tests use the public ECI API directly. They compare phonemes, audio,
 and indexes, and require no screen reader. Different waveforms establish
 that an acoustic distinction survives synthesis. Listening is still needed
 to judge naturalness, especially for final *ll* and high-speed speech.
+
+For longer listening checks, try *les escoles oficials d'idiomes* from
+[XTEC](https://xtec.gencat.cat/ca/curriculum/idiomes-a-les-eoi/estructura/),
+*el col·legi electoral* from the [Generalitat election FAQ](https://eleccions.gencat.cat/ca/informacio-electoral/preguntes-frequents/les-persones-membres-de-les-meses-electorals/funcionament)
+and [*Intel·ligència artificial*](https://web.gencat.cat/ca/generalitat/dades-indicadors/intelligencia-artificial).
 
 ## Data
 

@@ -617,6 +617,10 @@ static int unicode_admit(const unsigned char *text,size_t length,
                 offsets[matched]=b.n;i=matched;continue;
             }
         }
+        /* Keep the middle dot of Catalan Ŀ/ŀ when converting to the
+         * Western alphabet. Generic Latin folding would turn ŀl into ll. */
+        int dotted_l=language==0x140000&&(c==0x13f||c==0x140);
+        if(dotted_l)c=c==0x13f?'L':'l';
         /* The Catalan frontend names Latin characters and accents before
          * its generated phonetic groups enter the Castilian rules. */
         if(language==0x140000&&mode&&((c<127&&c!=96)||c==183||c==0x20ac||
@@ -624,7 +628,7 @@ static int unicode_admit(const unsigned char *text,size_t length,
             old=b.n;
             if(!native_run&&add(&b," `ts2 ",6)){rc=-2;goto fail;}
             native_run=1;
-            if(scalar(&b,c)){rc=-2;goto fail;}
+            if(scalar(&b,c)||(dotted_l&&scalar(&b,183))){rc=-2;goto fail;}
             offsets[begin]=old;for(size_t j=begin+1;j<end;++j)offsets[j]=b.n;
             offsets[end]=b.n;i=end;continue;
         }
@@ -738,6 +742,7 @@ static int unicode_admit(const unsigned char *text,size_t length,
                 if(c==0x2010||c==0x2011||c==0x2212)c='-';
                 if(c==0xfe0e||c==0xfe0f||c==0x200b||c==0x200c||c==0x200d||c==0x2060||c==0xfeff){}
                 else if(c=='`'&&!tags)failed=add(&b," ` ",3);
+                else if(dotted_l)failed=scalar(&b,c)||scalar(&b,183);
                 else if(cp1252(c)||language_owns(c,language))failed=scalar(&b,c);
                 else if(english==3&&!(c>=0x1f000&&c<=0x1faff))failed=scalar(&b,c);
                 else if(l)failed=add(&b,STR(l->fold),strlen(STR(l->fold)));

@@ -25,7 +25,6 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
-#include "reloq61_catalan.h"
 #include "delta_lang.h"
 #include "reloq61_aragonese.h"
 
@@ -4807,10 +4806,6 @@ L2702:;
     AT(int32_t, -8) = (500000);
 L2718:;
     STATE(int32_t, f20) = ((int32_t)AT(int32_t, -8));
-    if(delta_lang_now()->id==RELOQ61_CATALAN) {
-        const char *spelling=reloq61_ca_special(state,STATE_AT(w60,-4));
-        if(spelling&&*spelling=='K')STATE(int32_t,f20)=900000;
-    }
     goto L2913;
 L2731:;
     AT(int32_t, -8) = (250000);

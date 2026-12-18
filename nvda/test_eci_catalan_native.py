@@ -131,7 +131,18 @@ PHONES = {
     "lluna": ".1Lu.0nA", "palla": ".1pa.0LA", "cavall": ".0kA.1baL",
     "any": ".1aN", "casa": ".1ka.0zA", "caixa": ".1ka.0SA",
     "català": ".0kA.0tA.1la", "plaça": ".1pla.0sA", "l'enllaç": ".0lAn.1Las",
-    "col·legi": ".0ku.1Ke.0Zi", "l’aigua": ".1lay.0gwA", "raïm": ".0RA.1im",
+    "col·legi": ".0ku.1lE.0Zi", "col·legis": ".0ku.1lE.0Zis",
+    "novel·la": ".0nu.1bE.0lA", "il·lusió": ".0i.0lu.1zyo",
+    "paral·lel": ".0pA.0rA.1lEl", "sol·licitud": ".0su.0li.0si.1tut",
+    "intel·ligència": ".0in.0tA.0li.1ZEn.0syA",
+    "oficial": ".0u.0fi.1syal", "oficials": ".0u.0fi.1syals",
+    "socials": ".0su.1syals", "especials": ".0A.0spA.1syals",
+    "comercials": ".0ku.0mAr.1syals", "artificial": ".0Ar.0ti.0fi.1syal",
+    "oficialment": ".0u.0fi.1syal.1meH", "especialitzats": ".0A.0spA.0syA.0lid.1zats",
+    "les escoles oficials d'idiomes": ".0u.0fi.1syalz",
+    "el col·legi electoral": ".0Al.0ku.1lE.0Zi",
+    "oficina": ".0u.0fi.1si.0nA", "policia": ".0pu.0li.1si.0A",
+    "l’aigua": ".1lay.0gwA", "raïm": ".0RA.1im",
     "aigua": ".1ay.0gwA", "reina": ".1Rey.0nA", "Lluís": ".0Lu.1is",
     "reunió": ".0RA.0u.1nyo", "reiniciar": ".0RA.0i.0ni.0si.1a",
     "aquesta": ".0A.1kE.0stA", "pàgines": ".1pa.0Zi.0nAs",
@@ -145,6 +156,7 @@ PHONES = {
     "vaig": ".1baC", "fer-ho": ".1fer", "fer": ".1fe",
 }
 CHARACTERS = {
+    "ŀ": "ela punt volat", "Ŀ": "ela punt volat", "l·l": "ela punt volat ela",
     "%": "per cent", "ç": "ce trencada", "ll": "ela ela", "è": "è amb accent greu",
     ".": "punt", " ": "espai", "b": "bé", "2": "dos", "·": "punt volat",
     "×": "signe de multiplicació", "\\": "barra inversa", "`": "accent greu",
@@ -228,6 +240,16 @@ def main():
                              ("Hola nois i noies.", "Hola nòis i nòies."),
                              ("Herois i combois.", "Heròis i combòis.")):
             assert render(ca, [text]) == render(ca, [spoken]), text
+        # Dotted and compatibility spellings keep the same dictionary key.
+        for spelling in ("COL·LEGI", "coŀlegi", "COĿLEGI"):
+            assert phonemes(ca, spelling) == phonemes(ca, "col·legi"), spelling
+            assert render(ca, [spelling]) == render(ca, ["col·legi"]), spelling
+        for dotted, simple in (("col·legi", "colègi"), ("il·lusió", "ilusió"),
+                               ("tranquil·la", "tranquila"), ("paral·lel", "paralel"),
+                               ("pel·lícula", "película"), ("novel·la", "novèla")):
+            assert render(ca, [dotted]) == render(ca, [simple]), dotted
+        assert render(ca, ["·"]) == render(ca, ["punt volat"])
+        assert render(ca, ["oficials"]) == render(ca, ["`[.0u.0fi.1syals]"])
         for text in ("hi havia", "hi haurà", "hi, ha", "hi han"):
             assert "[.1ya]" not in phonemes(ca, text), text
         for ordinary, joined in (("hi ha", "hi  ha"), ("dues centes", "dues-centes"),
@@ -251,7 +273,8 @@ def main():
         for char, name in CHARACTERS.items():
             assert render(ca, [EciText(char, True)]) == render(ca, [name]), char
         for start, end in (("ca", "vall"), ("1.234", ".567,89 euros."), ("L’a", "igua."),
-                           ("Hi ", "ha 21 persones."), ("dues-", "centes"), ("vint-i-", "dos"),
+                           ("col", "·legi"), ("col·", "legi"), ("coŀ", "legi"),
+                           ("escoles ofici", "als"), ("Hi ", "ha 21 persones."), ("dues-", "centes"), ("vint-i-", "dos"),
                            ("La lluna ", "i la pruna."), ("La lluna i ", "la pruna."),
                            ("Anem a ", "Tarragona."), ("Girona i ", "a Tarragona."),
                            ("A les ", "10:30."), ("El ", "Dr. Martí"), ("5", "1%")):
@@ -264,10 +287,11 @@ def main():
         long_word = phonemes(ca, "a" * 100)
         assert long_word.count("`[") == 4 and "ko.1mi.0La" not in long_word
         with TemporaryDirectory() as folder:
-            (Path(folder) / "CATmain.dic").write_bytes(b"prova\tcasa\ni\tamb\n")
+            (Path(folder) / "CATmain.dic").write_bytes(b"prova\tcasa\ni\tamb\ncol\xb7legi\tcasa\n")
             ca.set_dictionary_path(folder)
             assert render(ca, ["prova"]) == render(ca, ["casa"])
             assert ".0nAy" not in phonemes(ca, "La lluna i la pruna.")
+            assert render(ca, ["coŀlegi"]) == render(ca, ["casa"]) != render(ca, ["colegi"])
             ca.set_dictionary_path(None)
         assert render(ca, ["prova"]) != render(ca, ["casa"])
         check_transitions(ca)
@@ -279,9 +303,10 @@ def main():
                 for engine in (ca, es):
                     engine.set_parameter(NATIVE_SPEED, speed)
                 for phones in (("pa", "pA", "pe", "pE", "po", "pO"),
-                               ("pa.0LA", "pa.0yA", "pa.0lA", "pa.0KA")):
+                               ("pa.0LA", "pa.0yA", "pa.0lA")):
                     waves = {render(ca, ["`[.1" + p + "]"])[0] for p in phones}
                     assert b"" not in waves and len(waves) == len(phones), (rate, speed, phones)
+                assert render(ca, ["vil·la"]) == render(ca, ["vila"]) != render(ca, ["villa"])
                 for speech in ("`[.1Lu.0na]", "`[.1pa.0La]", "`[.0ka.1baL]"):
                     lateral, _ = render(ca, [speech])
                     parent, _ = render(es, [speech])

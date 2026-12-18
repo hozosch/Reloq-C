@@ -63,9 +63,6 @@ const char *reloq61_ca_special(void *state,int32_t token_ref)
     if(name==30&&height==2)return "E";
     if(name==32&&height==2)return "O";
     if(name==23)return "H";
-    /* The ordinary l has undefined vowel height. K marks the longer
-     * lateral of l·l, since adjacent identical phones would coalesce. */
-    if(name==26&&height==2)return "K";
     return NULL;
 }
 
@@ -149,7 +146,7 @@ static char central_mid(const char *w,const char *raw,int at)
     /* Current spelling drops the diacritic in soc. */
     if(!strcmp(w,"soc"))return 'o';
     if(listed(w,"festa festes"))return 'e';
-    if(listed(w,"trenta guillem guillems guillema guillemes envers"))return 'E';
+    if(listed(w,"trenta guillem guillems guillema guillemes envers col\267legi col\267legis"))return 'E';
     /* Stressed -oi and its plural keep open o (noi, herois, combois).
      * An explicit accent was handled before the lexical lookup. */
     if(v=='o'&&listed(w+at,"oi ois oira oires")&&!listed(w,"coi cois"))return 'O';
@@ -274,6 +271,10 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
         } else if(c=='i'&&after=='g'&&lower(src[i])!=0xef&&(!w[i+2]||!strcmp(w+i+2,"s"))&&
                   vowel(prev)&&!glide[i-1]&&i!=accent) {
             glide[i]='-';
+        } else if(prev=='c'&&starts(raw+i,"ial")) {
+            /* Spoken -cial- has one nucleus: o-fi-cials, so-cials.
+             * Match the original spelling so í and ï retain hiatus. */
+            glide[i]='y';
         } else if(c=='i'&&i>0&&i!=accent&&lower(src[i])!=0xef&&
                   !vowel(prev)&&listed(w+i,"io ions ia ies")) {
             /* Common spoken contractions in -ció and posttonic -ia.
@@ -296,7 +297,8 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
     int last=n-(raw[n-1]=='s'&&n>1);
     int penult=(vowel(w[last-1])&&!glide[last-1])||ends(w,"en")||ends(w,"in");
     int stress=accent>=0?accent:nucleus[count-1-(penult&&count>1)];
-    if(ends(w,"ment")&&count>=3&&(accent>=0||listed(w,"lentament clarament segurament novament realment generalment normalment exactament especialment directament finalment"))) {
+    if(ends(w,"ment")&&count>=3&&(accent>=0||ends(w,"cialment")||
+       listed(w,"lentament clarament segurament novament realment generalment normalment exactament directament finalment"))) {
         if(accent>=0)secondary=accent;
         else secondary=nucleus[count-(ends(w,"ament")?3:2)];
         stress=nucleus[count-1];
@@ -339,7 +341,9 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
         case 'j':c='Z';break;
         case 'l':
             if(d=='l'){c='L';++i;}
-            else if((unsigned char)d==0xb7&&e=='l'){c='K';i+=2;}
+            /* In Central speech l·l is a single ordinary l. Keep the
+             * dot in the dictionary key and distinguish palatal ll. */
+            else if((unsigned char)d==0xb7&&e=='l')i+=2;
             break;
         case 'n':
             if(d=='y'){c='N';++i;}
@@ -985,7 +989,7 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
             if(c=='?'&&fall)put(b,".");
             else if(c=='-'&&digit(s[i]))expansion(b,"menys ",0);
             else if(c=='-'||apostrophe(c)||c==160)put(b," ");
-            else if(c=='%'||c==128||c=='+'||c=='='||c=='@'||c=='&'||c=='/'||c=='#') {
+            else if(c=='%'||c==128||c==183||c=='+'||c=='='||c=='@'||c=='&'||c=='/'||c=='#') {
                 put(b," ");expansion(b,character(c),0);put(b," ");
             } else append(b,(const char *)s+from,1);
             if(!space(c))previous[0]=0;
