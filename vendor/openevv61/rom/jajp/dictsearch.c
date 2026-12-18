@@ -14,6 +14,7 @@
 #include "reloq_japanese_lookup.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
+#include "reloq_japanese_naist.inc"
 
 /* Reaching a field. The block is bytes and these say how to read one, at the
    offsets rom/jajp/dictsearch.h works out. */
@@ -65,7 +66,8 @@ static const char ENG_ROMAN_MARK[] = "\xfa\x56";
    sorted character records and the next level's bounded range. Reading data
    is immutable. Latin words use a separate generated index. */
 static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
-    uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span)
+    uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span,
+    const uint8_t **limit)
 {
     unsigned page=offset>>17;
     if(level>=10||page>=10||span<2)return NULL;
@@ -86,6 +88,8 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
             *child=0;*child_span=0;
             while(a--)*child=(*child<<7)+data[at++];
             while(b--)*child_span=(*child_span<<7)+data[at++];
+            const uint8_t *next = memchr(data+at, 255, span-at);
+            *limit = next ? next : data+span;
             return data+at;
         }
         if(here>key)high=node;
@@ -99,14 +103,60 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     return NULL;
 }
 
+/* Each node owns a list of readings. An inline reading uses a nonzero
+ * low nibble for its length. A zero low nibble and nonzero high nibble
+ * select a NAIST table by mora count. Index bytes use base 255 because
+ * byte 255 is the node separator. Header zero extends inline lengths
+ * to sixteen or more. All three forms retain the planner attributes. */
+struct jp_candidate {
+    const uint8_t *attributes, *morae;
+    unsigned length, accent;
+};
+
+static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
+                                       struct jp_candidate *out)
+{
+    if (end - p < 4) return NULL;
+    unsigned header = *p++;
+    unsigned n = header & 15;
+    if (n || !header) {
+        if (!header) {
+            header = *p++;
+            n = 16 + (header >> 4);
+            out->accent = header & 15;
+        } else {
+            out->accent = header >> 4;
+        }
+        if (n > TA_LONGWORD_SIZE || (size_t)(end - p) < 3 + n) return NULL;
+        out->attributes = p;
+        out->length = n;
+        out->morae = p + 3;
+        return p + 3 + n;
+    }
+    n = header >> 4;
+    if (end - p < (n == 1 ? 4 : 5)) return NULL;
+    out->attributes = p;
+    p += 3;
+    unsigned index = *p++;
+    if (n > 1) index = index * 255 + *p++;
+    const struct jp_word_bank *table = &jp_naist[n];
+    unsigned offset = index * (n + 1);
+    if (offset + n + 1 > table->size) return NULL;
+    out->length = n;
+    out->accent = table->data[offset];
+    out->morae = table->data + offset + 1;
+    return p;
+}
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
-    uint32_t offset=0,span=0x189f0;
+    uint32_t offset=0,span=japanese_words[0].size-1;
     for(unsigned level=0;level<10&&at+(int)level<IC_COUNT_AT(in)&&span;++level) {
         int16_t last=(int16_t)(at+level);
         uint16_t key=ju_MakeUshort(IC_CHAR(in,last));
-        const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span);
+        const uint8_t *limit;
+        const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span,&limit);
         if(!p)break;
         hira+=IC_KIND_AT(in,last)==KIND_HIRAGANA;
         if(last+1<IC_COUNT_AT(in)) {
@@ -115,15 +165,21 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             int32_t kind=IC_KIND_AT(in,last),next=IC_KIND_AT(in,last+1);
             if((kind==KIND_KATAKANA||kind==KIND_CHOON)&&next==KIND_CHOON)continue;
         }
-        for(;*p!=255;p+=4+(p[0]&15)) {
+        while (p < limit) {
             if(base+written>=DS_ENTRY_N)return written;
-            uint8_t *e=DS_ENTRY_AT(d,base+written);unsigned len=p[0]&15;
+            struct jp_candidate candidate;
+            p = jp_read_candidate(p, limit, &candidate);
+            if (!p) break;
+            uint8_t *e=DS_ENTRY_AT(d,base+written);
+            unsigned len = candidate.length;
             if(len>9&&(uint8_t)DS_OWNER_OF(d)[TA_LONGWORDS]>=TA_LONGWORD_N)continue;
-            DE_W(e,DE_ACCENT)=p[0]>>4;DE_B(e,DE_KANALEN)=len;
+            DE_W(e,DE_ACCENT)=candidate.accent;DE_B(e,DE_KANALEN)=len;
             DE_B(e,DE_CHARS)=(uint8_t)(level+1);DE_B(e,DE_HIRAGANA)=(uint8_t)hira;
-            DE_B(e,DE_ATTR)=p[1];DE_B(e,DE_ATTR2)=p[2];DE_B(e,DE_POS)=p[3];
-            if(len>9)ds_SetLongWord(d,(int16_t)len,e,(uint8_t *)(p+4));
-            else memcpy(e+DE_KANA,p+4,len);
+            DE_B(e,DE_ATTR)=candidate.attributes[0];
+            DE_B(e,DE_ATTR2)=candidate.attributes[1];
+            DE_B(e,DE_POS)=candidate.attributes[2];
+            if(len>9)ds_SetLongWord(d,(int16_t)len,e,(uint8_t *)candidate.morae);
+            else memcpy(e+DE_KANA,candidate.morae,len);
             DE_W(e,DE_AT)=at;DE_L(e,DE_MARK)=IC_MARK_AT(in,at);
             DE_W(e,DE_OFFSET)=IC_OFFSET_AT(in,at);DE_L(e,DE_COST)=0;
             if(len==(unsigned)hira&&len<4&&!DE_B(e,DE_POS))DE_B(e,DE_ATTR2)|=0x41;
