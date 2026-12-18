@@ -481,22 +481,9 @@ def render_loans(cmudict, entries):
     lines.extend(['};', 'static const struct jp_loan_reading jp_cmu_readings[] = {'])
     lines.extend(readings or ['    {"", 0},'])
     lines.extend(['};', 'static const uint16_t jp_hiss[][16] = {', *kana])
-    # Reuse an existing loan for case-sensitive prefixes. The only
-    # additional choices describe spelling, phrase class and accent.
-    prefixes = {key: ('noun', None) for key, flags in entries.items() if 'prefix' in flags}
-    prefixes.update(ALIASES)
-    keys = sorted(prefixes)
-    if any(b.startswith(a) for a, b in zip(keys, keys[1:])):
-        raise ValueError('Overlapping supplement prefixes')
-    indices = {word: i for i, word in enumerate(entries)}
-    lines.extend(['};', 'static const struct jp_prefix jp_prefix_loans[] = {'])
-    for word in keys:
-        kind, stress = prefixes[word]
-        index = indices[word.lower()]
-        upper = sum(1 << i for i, c in enumerate(word) if c.isupper())
-        accent = 'JP_' + stress.upper() + '_ACCENT' if stress else '0'
-        lines.append(f'    {{{index}, {upper}, {int(kind == "name")}, {accent}}}, /* {word} */')
-    return '\n'.join(lines + ['};', ''])
+    lines.append('};')
+    lines.extend(render_prefixes(entries))
+    return '\n'.join(lines + [''])
 
 
 # Names and other spellings which take the same morae as an ordinary
@@ -508,6 +495,84 @@ ALIASES = {
     'Microsoft': ('name', None), 'NISSAN': ('name', None), 'Office': ('noun', None),
     'UNIX': ('noun', 'flat'),
 }
+
+
+# Conventional Japanese names and abbreviations. These project spellings
+# are separate from HISS and CMUdict. Group identical readings and keep
+# pronunciation independent of how the case-sensitive key is encoded.
+# A marked vowel overrides the general accent patterns.
+PREFIX_KANA = (
+    ('AIWA', 'アイワ', 'penult'),
+    ('ASEAN', 'アセアン', 'native'),
+    ('Am/pm AmPm am/pm', 'エーエムピーエム', 'penult'),
+    ('Aptiva', 'アプティバ', 'flat'),
+    ('DENON', 'デンオン', 'flat'),
+    ('END', 'エンド', 'native'),
+    ('Explorer', 'エクスプローラー', 'native'),
+    ('FUJITSU', 'フジツー', 'native'),
+    ('J-PHONE', 'ジェーフォン', 'native'),
+    ('JAF', 'ジャフ', 'native'),
+    ('JOMO', 'ジョモ', 'native'),
+    ('JSAT', 'ジェイサット', 'native'),
+    ('NASA', 'ナサ', 'native'),
+    ('NESCAFE', 'ネスカフェ', 'penult'),
+    ('PIONEER', 'パイオニア', 'flat'),
+    ('SANYO', 'サンヨー', 'flat'),
+    ('SOTEC', 'ソーテック', 'stem'),
+    ('TODO ToDo', 'トゥードゥー', 'penult'),
+    ('TOSHIBA', 'トーシバ’', None),
+    ('TOWA', 'トーワ', 'flat'),
+    ('TUKA', 'ツーカー', 'native'),
+    ('ViaVoice', 'ビアボイス', 'native'),
+    ('WYSIWYG', 'ウィズィウィグ', 'head'),
+    ('WebSphere', 'ウェ’ブスフィアー', None),
+    ('Windows', 'ウインドーズ', 'stem'),
+    ('W杯', 'ワールドカップ', 'native'),
+    ('YANASE', 'ヤナセ', 'native'),
+    ('e-business', 'イービジネス', 'stem'),
+)
+COMMON_NOUNS = {'END', 'TODO', 'ToDo', 'WYSIWYG', 'W杯'}
+
+
+def render_prefixes(entries):
+    # Sort in analyzer byte order. The C lookup can then compare the
+    # input directly, without changing its case, offsets, or punctuation.
+    result = []
+    indices = {word: i for i, word in enumerate(entries)}
+    rows = {}
+
+    def add(key, index, name, stress):
+        if not re.fullmatch('[A-Za-z][A-Za-z/杯-]{1,12}', key):
+            raise ValueError(f'Invalid prefix {key}')
+        wide = ''.join(chr(ord(c) + 0xfee0) if c.isascii() else c for c in key)
+        data = wide.encode('cp932')
+        if len(data) != 2 * len(key) or data in rows:
+            raise ValueError(f'Invalid or repeated prefix {key}')
+        if stress not in (None, 'head', 'native', 'flat', 'penult', 'stem'):
+            raise ValueError(f'Unsupported prefix accent for {key}')
+        accent = 'JP_' + stress.upper() + '_ACCENT' if stress else '0'
+        values = ','.join(f'0x{x:02x}' for x in data)
+        rows[data] = f'    {{{{{values}}}, {len(key)}, {index}, {int(name)}, {accent}}}, /* {key} */'
+
+    for word, options in entries.items():
+        if 'prefix' in options:
+            add(word, indices[word], False, None)
+    for word, (kind, stress) in ALIASES.items():
+        add(word, indices[word.lower()], kind == 'name', stress)
+    result.append('static const uint16_t jp_prefix_kana[][16] = {')
+    for i, (words, kana, stress) in enumerate(PREFIX_KANA):
+        if not re.fullmatch('[ァ-ヶー’]{1,15}', kana) or kana.count('’') != int(stress is None):
+            raise ValueError(f'Invalid prefix reading for {words}')
+        escaped = kana.encode('unicode_escape').decode('ascii')
+        result.append(f'    u"{escaped}", /* {words} */')
+        for word in words.split():
+            add(word, -1-i, word not in COMMON_NOUNS, stress)
+    keys = sorted(rows)
+    if any(b.startswith(a) for a, b in zip(keys, keys[1:])):
+        raise ValueError('Overlapping supplement prefixes')
+    result.extend(['};', 'static const struct jp_prefix jp_prefix_loans[] = {'])
+    result.extend(rows[key] for key in keys)
+    return [line.encode('ascii', 'backslashreplace').decode('ascii') for line in result + ['};']]
 
 
 def check_loans(cmudict):

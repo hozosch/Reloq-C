@@ -112,8 +112,8 @@ def payloads(provider):
     for name, body in arrays(jp / 'rom_dict_jajp.c', r'jajp_s_sz\w+\d+'):
         key = re.sub(r'\d+$', '', name.removeprefix('jajp_s_sz'))
         yield 'dictionary_' + key, body
-        # The compact supplement keeps original records even though the
-        # complete padded pages are gone. Count them separately (overlap).
+        # Track individual Latin records separately even after the
+        # compact supplement and the padded pages are both gone.
         if key == 'SuppD':
             for start in range(0, len(body), 1000):
                 pos = start

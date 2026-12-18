@@ -99,7 +99,7 @@ def check(reference, cmudict, library=None, binary=None):
     blob = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_legacy_english'))['jajp_legacy_english']
     assert len(residual) == 702 and blob == b''.join(residual)
     # The final supplement key was also an exact English record. Check
-    # both the retained span and the case-sensitive prefix candidate.
+    # the ordinary spelling and every case-sensitive prefix candidate.
     original = reference / 'vendor/openevv61/rom/jajp/rom_dict_jajp.c'
     parts = []
     for _, page in arrays(original, r'jajp_s_szSuppD\d+'):
@@ -112,15 +112,14 @@ def check(reference, cmudict, library=None, binary=None):
                 pos += len(row)
     prefix = fullwidth(b'element')
     assert len(parts) == 45 and parts[-1:] == records[prefix]
-    supplement = dict(arrays(JP / 'rom_dict_jajp.c', 'jajp_latin_supplement'))
+    assert 'jajp_latin_supplement' not in (JP / 'rom_dict_jajp.c').read_text()
     all_parts = {r[4:4+2*r[1]]: r for r in parts}
     assert len(all_parts) == len(parts)
     ordered = sorted(all_parts)
     assert not any(b.startswith(a) for a, b in zip(ordered, ordered[1:]))
     shared = {fullwidth(word.encode('ascii')) for word in ALIASES} | {prefix}
     assert len(shared) == 14 and shared <= all_parts.keys()
-    retained = [row for key, row in all_parts.items() if key not in shared]
-    assert len(retained) == 31 and supplement['jajp_latin_supplement'] == b''.join(retained)
+    assert len(all_parts.keys() - shared) == 31
     probes = set(probes)
     for key in all_parts:
         probes.update(key[:i] for i in range(0, len(key)+1, 2))
@@ -133,8 +132,8 @@ def check(reference, cmudict, library=None, binary=None):
     assert all(fullwidth(w) in probes for w in (b'element', b'elements', b'elementary'))
     if library:
         image = library.read_bytes()
-        assert blob in image and supplement['jajp_latin_supplement'] in image
-        assert not any(all_parts[k] in image for k in shared)
+        assert blob in image
+        assert not any(row in image for row in parts)
         removed = [records[k][0] for k in keys]
         assert not matched_english_records(image, removed), 'Original loan entries still present'
     with tempfile.TemporaryDirectory() as name:
@@ -172,7 +171,7 @@ def check(reference, cmudict, library=None, binary=None):
     assert len(output) == len(probes)
     for key, actual in zip(probes, output):
         extra, actual = actual.split(b'|')
-        match = next((p for p in shared if key.startswith(p)), None)
+        match = next((p for p in all_parts if key.startswith(p)), None)
         expected_prefix = b'P' + all_parts[match].hex().encode() if match else b''
         if extra != expected_prefix:
             raise AssertionError((key, expected_prefix, extra))

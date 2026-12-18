@@ -517,36 +517,18 @@ int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
     return 1;
 }
 
-/* The built-in supplement is independent of the user's editable dictionary.
- * Match full-width Latin prefixes. The retained and generated sets
- * are prefix-free as a whole, so only one candidate can match. */
+/* The built-in names have no overlapping prefixes. A user dictionary
+ * is still searched separately by the caller. */
 static int16_t jp_latin_candidates(void *d, int16_t slot, int16_t at)
 {
     const uint8_t *in = DS_INPUT(d);
-    const uint8_t *end = jajp_latin_supplement + sizeof jajp_latin_supplement;
-    int16_t written = 0;
     if (slot < 0 || slot >= DS_ENTRY_N || at < 0 || at >= IC_COUNT_AT(in))
         return 0;
-    const char *input = IC_CHAR(in, at);
-    for (const uint8_t *p = jajp_latin_supplement; p < end; p += p[UH_LEN]) {
-        if (p[UH_LEN] < UH_TEXT || p[UH_LEN] > end - p) break;
-        int n = p[UH_CHARS];
-        if (UH_TEXT + n * 2 > p[UH_LEN] || at + n > IC_COUNT_AT(in)) continue;
-        if (DS_INCONTEXT(d) && DS_CONTEXT(d)[SN_CHARS] != n) continue;
-        int cmp = memcmp(p + UH_TEXT, input, 2 * n);
-        if (cmp > 0) break;
-        if (!cmp && ds_WriteUserData(d, p, slot, at) == 1) {
-            ++written;
-            if (++slot == DS_ENTRY_N) break;
-        }
-    }
     uint8_t prefix[JP_LOAN_BYTES];
-    if (slot < DS_ENTRY_N &&
-        jp_loan_prefix((const uint8_t *)input, IC_COUNT_AT(in) - at, prefix) &&
-        (!DS_INCONTEXT(d) || DS_CONTEXT(d)[SN_CHARS] == prefix[UH_CHARS]) &&
-        ds_WriteUserData(d, prefix, slot, at) == 1)
-        ++written;
-    return written;
+    if (!jp_loan_prefix((const uint8_t *)IC_CHAR(in, at), IC_COUNT_AT(in) - at, prefix))
+        return 0;
+    if (DS_INCONTEXT(d) && DS_CONTEXT(d)[SN_CHARS] != prefix[UH_CHARS]) return 0;
+    return ds_WriteUserData(d, prefix, slot, at) == 1;
 }
 
 /* Adapt only a separate U after an O mora in a confirmed

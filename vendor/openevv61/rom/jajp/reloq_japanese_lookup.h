@@ -20,7 +20,8 @@ struct jp_loan_reading {
     int8_t stress;
 };
 struct jp_prefix {
-    uint16_t index, uppercase;
+    uint8_t key[26], chars;
+    int16_t index; /* loan index or -1 minus the kana index */
     uint8_t name, accent;
 };
 #include "reloq_japanese_loans.inc"
@@ -59,6 +60,20 @@ static inline const struct jp_loan *jp_find_loan(const uint8_t *key, int chars)
     return NULL;
 }
 
+static inline void jp_loan_record(const uint8_t *key, int chars, uint8_t *record,
+                                  int16_t n, int16_t accent)
+{
+    uint8_t *reading = record + UH_TEXT + 2*chars;
+    record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
+    record[UH_CHARS] = (uint8_t)chars;
+    record[UH_KANALEN] = (uint8_t)n;
+    record[UH_ACCENT] = (uint8_t)accent;
+    memcpy(record + UH_TEXT, key, (size_t)chars * 2);
+    reading[n] = 0;
+    reading[n+1] = 0x18;
+    reading[n+2] = 0;
+}
+
 /* Use the planner's regular noun interface. Keep the original text for
  * annotation matching. All admitted loans have just one inline reading. */
 static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
@@ -86,14 +101,7 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
     }
     if (loan->prosody && !jp_loan_prosody(loan->word, chars, loan->prosody, reading, &n, &accent))
         return 0;
-    record[UH_LEN] = (uint8_t)(UH_TEXT + 2*chars + n + 3);
-    record[UH_CHARS] = (uint8_t)chars;
-    record[UH_KANALEN] = (uint8_t)n;
-    record[UH_ACCENT] = (uint8_t)accent;
-    memcpy(record + UH_TEXT, key, (size_t)chars * 2);
-    reading[n] = 0;
-    reading[n+1] = 0x18;
-    reading[n+2] = 0;
+    jp_loan_record(key, chars, record, n, accent);
     return 1;
 }
 
@@ -102,20 +110,28 @@ static inline int jp_make_loan(const struct jp_loan *loan, const uint8_t *key,
 static inline int jp_loan_prefix(const uint8_t *input, int available, uint8_t *record)
 {
     if (available < 1 || input[0] != 0x82) return 0;
-    for (size_t i = 0; i < sizeof jp_prefix_loans / sizeof *jp_prefix_loans; ++i) {
-        const struct jp_prefix *alias = jp_prefix_loans + i;
-        const struct jp_loan *loan = jp_loans + alias->index;
-        int n = (int)strlen(loan->word);
-        if (n > available) continue;
-        int j = 0;
-        for (; j < n; ++j) {
-            int base = (alias->uppercase & (1u << j)) ? 0x60 : 0x81;
-            if (input[2*j] != 0x82 || input[2*j+1] != base + loan->word[j] - 'a') break;
+    size_t lo = 0, hi = sizeof jp_prefix_loans / sizeof *jp_prefix_loans;
+    while (lo < hi) {
+        size_t mid = lo + (hi-lo)/2;
+        const struct jp_prefix *alias = jp_prefix_loans + mid;
+        int n = alias->chars;
+        int cmp = memcmp(input, alias->key, 2u * (available < n ? available : n));
+        if (cmp < 0 || (!cmp && available < n)) { hi = mid; continue; }
+        if (cmp > 0) { lo = mid + 1; continue; }
+        if (alias->index >= 0) {
+            if (!jp_make_loan(jp_loans + alias->index, input, n, record)) return 0;
+            if (alias->accent == JP_HEAD_ACCENT) record[UH_ACCENT] = 1;
+            if (alias->accent == JP_FLAT_ACCENT) record[UH_ACCENT] = 0;
+        } else {
+            const uint16_t *kana = jp_prefix_kana[-1-alias->index];
+            uint8_t *morae = record + UH_TEXT + 2*n;
+            int16_t accent;
+            int16_t length = (int16_t)jp_loan_katakana(kana, morae, 9, &accent);
+            /* Only mora-based policies are permitted on a mixed-script key. */
+            if (!length || !jp_loan_prosody("", 0, alias->accent, morae, &length, &accent))
+                return 0;
+            jp_loan_record(input, n, record, length, accent);
         }
-        if (j != n) continue;
-        if (!jp_make_loan(loan, input, n, record)) return 0;
-        if (alias->accent == JP_HEAD_ACCENT) record[UH_ACCENT] = 1;
-        if (alias->accent == JP_FLAT_ACCENT) record[UH_ACCENT] = 0;
         if (alias->name) {
             /* Use the planner's proper-name class for these spellings. */
             uint8_t *attributes = record + record[UH_LEN] - 3;

@@ -99,8 +99,6 @@ extern const ConverterVtbl JRZ_VTBL;
    they are used; the block is aligned so that the cast is sound. */
 #include "rom_tables_jajp.h"
 
-extern const uint8_t jajp_latin_supplement[704];
-
 /* ---- RomInstParam ---------------------------------------------------- */
 
 /* What an instance was told to be. Every parameter the engine sets on a
