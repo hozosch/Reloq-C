@@ -111,6 +111,33 @@ def compare(cores, groups, contexts=False, previous_keys=None):
         print(f'{indexed_changes} additional matching indexed comparisons for {len(changed)} changed loans')
 
 
+def compare_apostrophes(cores, english):
+    """Cover both generated and retained contractions, including near misses."""
+    words = [key for key in english if "'" in key]
+    if len(words) != 38:
+        raise ValueError('Expected the complete 2.4.2 apostrophe set')
+    phones = audio = 0
+    for core in cores:
+        core.set_parameter(PROCESS_TAGS, 1)
+    for word in words:
+        for mark in ("'", '’', '＇', "''", '“', '‘', 'ʼ', '-'):
+            token = word.replace("'", mark)
+            sentence = 'これは' + token + 'です。'
+            for text in (token, sentence, '「' + token + '」を使います。', token + 'sの音です。'):
+                a, b = [extract(core._phonemes_for_probe(text)) for core in cores]
+                if not a or a != b:
+                    raise AssertionError((text, a, b))
+                phones += 1
+            if mark in ('＇', '’'):
+                parts = [EciIndex(1), sentence, EciIndex(2)]
+                a, b = [render(core, parts) for core in cores]
+                if not a[0] or a != b or [i for i, _ in a[1]] != [1, 2]:
+                    raise AssertionError(('apostrophe', sentence))
+                audio += 1
+    print(f'{phones} matching phoneme and {audio} matching indexed audio comparisons '
+          f'for {len(words)} apostrophe keys')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-source', type=Path, required=True)
@@ -120,12 +147,16 @@ if __name__ == '__main__':
                         help='also test spelling patterns inside Japanese phrases')
     parser.add_argument('--previous-keys', type=Path,
                         help='also test audio for changes from an earlier japanese_loan_keys.txt')
+    parser.add_argument('--apostrophes', action='store_true',
+                        help='also test internal apostrophes, punctuation and word boundaries')
     args = parser.parse_args()
     groups = keys(args.reference_source)
     cores = []
     try:
         for path in (args.approved, args.candidate):
             cores.append(engine(path))
+        if args.apostrophes:
+            compare_apostrophes(cores, groups[0])
         compare(cores, groups, args.contexts, args.previous_keys)
     finally:
         for core in cores:

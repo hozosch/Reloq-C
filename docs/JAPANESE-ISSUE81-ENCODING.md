@@ -832,6 +832,108 @@ python3 -B tools/audit_issue81_payloads.py --reference-source release-source pre
 python3 -B tests/test_japanese_width_integration.py --release published250.so --candidate candidate.so --report comparison250.json
 ```
 
+## Consonant groups, adjacent vowels and heavy syllables
+
+[e4879d4](https://github.com/hozosch/Reloq-C/commit/e4879d4071ed0bbed142680a88a5fdc9f01ae8a5)
+replaces 153 more records. All 153 spellings occur in the pinned
+CMUdict. The reader derives 69 of these readings from spelling and 84
+from CMUdict pronunciations. Another 33 words move from CMUdict to
+spelling. The 2,476 replacements account for 76.1% of the original
+3,254 English records used by the Japanese reader. This percentage
+measures entries in one table. It cannot predict coverage of Japanese
+text or establish permission to redistribute the rest of the engine.
+
+| Source in the Japanese reader | Before | After |
+| --- | ---: | ---: |
+| Shared spelling rules | 1,118 | 1,220 |
+| CMUdict | 1,185 | 1,236 |
+| HISS | 20 | 20 |
+| Original English records | 931 | 778 |
+
+The joined spelling option handles vowel groups before r in floor and
+a nasal before a consonant in Washington. The CMUdict adapter can insert
+a glide between vowels in buyer and adapt the onset of hood in childhood.
+The reader can double the first eligible consonant, lengthen the first
+vowel or shorten the first long vowel. It tracks the stress position
+through each operation. Pitch choices can include a dependent mora in
+the stressed syllable or exclude a two-mora ending from the count.
+These are per-word choices checked against the reference. Unlisted
+words do not automatically use these options.
+
+### Internal apostrophes
+
+[96ac3af](https://github.com/hozosch/Reloq-C/commit/96ac3af8f2eb12695733629af595a086fdf180c7)
+uses CMUdict for 30 more entries, including I'm, we're, let's and o'clock.
+The analyzer already widens the apostrophe to FA 56. The lookup accepts
+exactly that byte pair within a selected key. It leaves the original
+span in the output record and does not change punctuation handling,
+tokenization or any English dialect. Other encodings and punctuation
+still take the original lookup path. The generator rejects a leading,
+trailing or repeated apostrophe and forbids using these keys as
+spelling rules, compounds, HISS entries or prefixes.
+
+All 38 spellings with an internal apostrophe occur in the pinned source.
+Eight retain their original readings because the tested alternatives
+did not match both the sequence of morae and the accent. The remaining
+words are couldn't, there'll, they're, wasn't, what's, where're, where's
+and wouldn't. The [CMUdict audit](../tools/audit_japanese_english_lookup.py)
+keeps the original 117,432 letter-only cases and scores the 6,586
+spellings with an internal apostrophe separately.
+
+The reader now has 1,220 spellings, 1,266 CMUdict readings and 20 HISS
+readings. Together they replace 2,506 of 3,254 records (77.0%).
+
+### Remaining spellings
+
+The 748 original records represent 737 spellings. Of the 726 with a
+single record, 606 letter-only keys and eight with apostrophes have a
+pronunciation in the pinned CMUdict reader. Another 100 letter-only
+keys pass its filter but have no entry, and 12 other keys fall outside
+its spelling filter. Eleven other spellings have two records each.
+Seven pairs are byte-identical. Two differ only in accent and two differ
+in morae. Preserve the number and order of all candidates when extending
+the single-reading interface.
+
+The [external dictionary probe](../tools/audit_japanese_katakana.py)
+found 542 exact spellings in the converter and 143 matching mora
+sequences. With the same six pitch patterns as the preceding evaluation,
+126 matched complete single-reading nouns. Original BEP 2.2 also
+produced 125 of these with identical kana. These counts use the
+reference to score pitch. Neither source was added to the build.
+
+### Verification of both changes
+
+The [Linux x64 workflow](https://github.com/hozosch/Reloq-C/actions/runs/50309772353)
+passed at `32bc802dbe6f84c1c7f3c45f9d12368a1d2ca057`.
+The lookup test verified the complete ordered records for all 3,243
+keys and 126,797 negative probes. The standalone lookup also passed
+with AddressSanitizer and UndefinedBehaviorSanitizer. All 332,096
+conversion comparisons with 2.4.2 and 228 pitch and switching checks
+passed. The width and OW report against the published 2.5.0 Linux x64
+build was unchanged, including the accepted vowel differences.
+
+Compared with the previous Japanese build from run 50297989495, the
+two changes together preserved all 10,284 phoneme results and 1,920
+standard audio results. For the 216 changed keys, 1,944 additional
+indexed audio comparisons across three sample rates preserved every
+sample and index position. The apostrophe check added 1,216 phoneme
+and 76 indexed audio comparisons, including curly and full-width
+apostrophes, repeated punctuation, longer tokens and Japanese phrases.
+These are automated comparisons on Linux x64.
+
+The binary audit found 748 original English records, down from 931.
+Both builds still contain the same 76 English context records, 44 Latin
+supplement entries, 22 packed Japanese word banks and the grammar,
+function word and number block.
+
+To compare these two builds, use the commands in the preceding section
+with the following key list and comparison options.
+
+```sh
+git show 02e9561c18b9c763551d18b234238fdd339f8e8c:tools/japanese_loan_keys.txt > previous-keys.txt
+python3 -B tools/compare_japanese_latin_lookup.py --reference-source release-source previous.so candidate.so --contexts --apostrophes --previous-keys previous-keys.txt
+```
+
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
@@ -843,7 +945,7 @@ change when integrating this 2.4.2-based branch.
    justified rules and data. Prioritize internal and initial spelling
    patterns, which produced the most differences in the isolation test.
    Check stress separately even when the sequence of sounds matches.
-2. Replace the remaining 931 English records and 44 original
+2. Replace the remaining 748 English records and 44 original
    supplement records. Review the compatibility selection for generated
    readings. Keep the final vowel of hello and the accepted
    treatment of Window and Windows as regression cases. Use independently
