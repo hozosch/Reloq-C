@@ -1,4 +1,4 @@
-"""Recheck the ten published files of the 2.5.0 rebuild, 2.5.1, 2.5.2 or 2.6.0.
+"""Recheck the ten published files of the 2.5.0 rebuild, 2.5.1, 2.5.2, 2.6.0 or 2.6.2.
 
 Use .github/release.json from the published commit listed in
 docs/ISSUE81-RELEASE-INVENTORY.md. No installer is executed.
@@ -13,6 +13,7 @@ from audit_issue81_releases import digest, images, probes, unpack_sapi
 
 
 MANIFESTS = {
+    '2.6.2': '63c81bda7a1d2c5bb0e14e6f436c6964379015c43531b6d25fd0e5383c66de09',
     '2.6.0': 'd327bc53b3779b62781031acd604bbc5dbd7033d381b12198bd2b55d3640c519',
     '2.5.2': '36fc891160b97c71428e90483d2720b9a0f6ac1dbd5b0298ab6922fbc26c1b08',
     '2.5.0': '4faa052d1afdd14b71947a07b29f19452950bf5a3e9dd3756fd8c9ae465e8ebf',
@@ -39,7 +40,7 @@ def inventory(reference, manifest, directory):
     release = json.loads(raw)
     version = release['version']
     if digest(raw) != MANIFESTS.get(version):
-        raise ValueError('Expected the published 2.5.0 rebuild, 2.5.1, 2.5.2 or 2.6.0 manifest')
+        raise ValueError('Expected the published 2.5.0 rebuild, 2.5.1, 2.5.2, 2.6.0 or 2.6.2 manifest')
     unique = {}
     for label, blob in probes(reference / 'vendor/openevv61'):
         unique.setdefault(blob, []).append(label)

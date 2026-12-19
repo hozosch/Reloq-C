@@ -1,26 +1,131 @@
-name: Japanese source check for ReLoq 2.6.2
+name: Japanese integration with ReLoq 2.6.2
 on:
   push:
     branches: [codex/japanese-integration-262-20261219]
+    paths: ['vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'nvda/_reloq*.py']
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  sources:
+  audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Fetch and verify the source used by the pronunciation generator
+      - uses: actions/checkout@v7
+        with:
+          ref: 77eec00fb6de708a4f5a87135cf08d11d5585dc0
+          path: release-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-packages
+          run-id: 50533276954
+          github-token: ${{ github.token }}
+          path: packages
+      - name: Audit all ten signed-off packages against the original probes
+        run: |
+          cmp .github/release.json packages/manifest.json
+          python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest packages/manifest.json packages > inventory262.json
+          if test -f docs/issue81-release-262.json; then
+            diff -u docs/issue81-release-262.json inventory262.json
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inventory262
+          path: inventory262.json
+  japanese-tables:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 77eec00fb6de708a4f5a87135cf08d11d5585dc0
+          path: release-source
+          persist-credentials: false
+      - name: Fetch and verify the NAIST source
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o naist.csv
           echo 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e  naist.csv' | sha256sum -c -
+      - name: Compare ordered records and empty lookups with sanitizers
+        run: python3 -B tests/test_japanese_native_words.py --reference-source release-source --naist naist.csv --sanitize
+      - name: Rebuild without the historical word banks
+        run: python3 -B tests/test_japanese_native_rebuild.py naist.csv
+      - name: Check that the migration reproduces all selected recipes and fields
+        run: python3 -B tools/migrate_japanese_words.py --reference-source release-source --naist naist.csv --check
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > /tmp/compile.log
       - uses: actions/upload-artifact@v7
         with:
-          name: naist-input
-          retention-days: 1
-          path: |
-            naist.csv
-            NOTICE
-      - run: python3 -B tests/test_japanese_native_rebuild.py naist.csv
+          name: japanese-linux-262
+          path: eci/libreloq_eci.so
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-native
+          run-id: 50533276954
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Compare Japanese speech and ECI positions with 2.6.2
+        run: |
+          lib=eci/libreloq_eci.so
+          python3 -B tests/check_legacy_xml_absent.py "$lib"
+          python3 -B tests/check_legacy_japanese_encoding_absent.py "$lib"
+          python3 -B tests/check_legacy_japanese_kana_absent.py "$lib"
+          python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
+          python3 -B nvda/test_eci_catalan_native.py --library "$lib"
+          python3 -B nvda/test_eci_repeat_counts.py --library "$lib"
+          python3 -B nvda/test_eci_declination_cjk.py --library "$lib" --reference previous/libreloq_eci.so
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: japanese-comparison-262
+          path: japanese.json
+  nvda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+          make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=4 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix > /tmp/compile.log
+          for test in legacy_xml legacy_japanese_encoding legacy_japanese_kana; do
+            python3 -B "tests/check_${test}_absent.py" eci/eci.dll
+          done
+      - name: Build a development add-on with current community dictionaries
+        env:
+          RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sed -i 's/^version = "2.6.2"$/version = "2.6.3-dev81"/' addon/synth/manifest.ini
+          RELOQ_BUILD_EPOCH=$(date +%s) python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          assert DEFAULT_OUTPUT.name.endswith('2.6.3-dev81.nvda-addon')
+          build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=True)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-nvda-262
+          path: dist/*dev81.nvda-addon
+          if-no-files-found: error
+  windows:
+    needs: nvda
+    uses: ./.github/workflows/japanese-windows-262.yml
+    with:
+      source-run: ${{ github.run_id }}

@@ -32,7 +32,7 @@ KATAKANA = {
 def check_boundaries():
     from generate_japanese_naist import planner_flags, residual_class
     from japanese_naist_components import loan_glides, inflections, counting_forms
-    from generate_japanese_naist import compound_class, row_class, PLANNER_POS
+    from generate_japanese_naist import compound_class, compound_flags, row_class, PLANNER_POS
     adverb = ['副詞', '助詞類接続', '*']
     noun = ['名詞', '一般', '*']
     assert compound_class('うかつさ', 'さ', adverb, 15) == 1
@@ -44,6 +44,23 @@ def check_boundaries():
     assert compound_class('城下町', '下町', noun, 1) == 1
     assert compound_class('市内', '市', noun, 1) == 1
     assert compound_class('木村', '村', noun, 3) == 3
+    fallback = (3, 0)
+    assert compound_flags('大阪市', '市', 'シ', noun, 2, fallback) == (11, 0)
+    assert compound_flags('大阪市', '市', 'イチ', noun, 2, fallback) == fallback
+    assert compound_flags('大阪市', '市', 'シ', noun, 1, fallback) == fallback
+    assert compound_flags('大阪市内', '市', 'シ', noun, 2, fallback) == fallback
+    assert compound_flags('大都市', '都市', 'トシ', noun, 2, fallback) == fallback
+    assert compound_flags('木村', '村', 'ムラ', noun, 2, fallback) == fallback
+    assert compound_flags('東海村', '村', 'ムラ', noun, 2, fallback) == (16, 32)
+    assert compound_flags('読谷村', '村', 'ソン', noun, 2, fallback) == (16, 0)
+    assert compound_flags('大手町', '町', 'チョー', noun, 2, fallback, noun) == (9, 0)
+    assert compound_flags('大手町', '町', 'マチ', noun, 2, fallback, noun) == (16, 32)
+    suffix = ['名詞', '接尾', 'サ変接続']
+    assert compound_flags('安定化', '化', 'カ', suffix, 3, fallback) == (25, 32)
+    assert compound_flags('安定化', '化', 'カ', noun, 3, fallback) == fallback
+    assert compound_flags('安定性', '性', 'セー', noun, 1, fallback) == (25, 32)
+    counter = ['名詞', '接尾', '助数詞']
+    assert compound_flags('横浜港', '港', 'コー', counter, 2, fallback) == (0, 32)
     assert list(inflections('ヘダテル')) == ['ヘダテル', 'ヘダテ', 'ヘダテレ']
     assert list(inflections('カク')) == ['カク', 'カ']
     assert list(inflections('イ')) == ['イ']
@@ -194,6 +211,7 @@ def check(reference, naist, sanitize):
         if len(text) < 20:
             probes.setdefault(text + b'\xff\xff', '')
     matches = retained = total = source_pos = complete = 0
+    first_flags = second_flags = 0
     used = set()
     masks = set()
     for text, surface in probes.items():
@@ -218,6 +236,8 @@ def check(reference, naist, sanitize):
                 expected_mask = sum(1 << i for i in range(3) if profile[i] == attributes[i])
                 assert mask == expected_mask
                 masks.add(mask)
+                first_flags += bool(mask & 1)
+                second_flags += bool(mask & 2)
                 source_pos += bool(mask & 4)
                 complete += mask == 7 and source == 1
                 source += 4 * mask
@@ -233,7 +253,8 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 108981 and complete == 28165
+    assert (first_flags, second_flags) == (47386, 100449)
+    assert source_pos == 108981 and complete == 31327
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 135640
     assert used == readings and retained == 19161

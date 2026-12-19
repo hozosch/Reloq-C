@@ -710,6 +710,37 @@ def compound_class(word, ending, head, category):
     return category
 
 
+# Only an independently selected final component can supply these defaults.
+# The same surface can have a different pronunciation as a name or noun.
+DISTRICT_FLAGS = {
+    ('市', 'シ'): (0x0b, 0), ('区', 'ク'): (0x0b, 0),
+    ('郡', 'グン'): (0x09, 0), ('県', 'ケン'): (0x0d, 0),
+    ('町', 'マチ'): (0x10, 0x20), ('町', 'チョー'): (0x10, 0x20),
+    ('村', 'ムラ'): (0x10, 0x20), ('村', 'ソン'): (0x10, 0),
+}
+
+
+def compound_flags(word, ending, reading, head, category, flags, previous=None):
+    """Refine the planner defaults using the selected NAIST head."""
+    if len(word) < 3 or len(ending) != 1 or not word.endswith(ending):
+        return flags
+    component = ending, reading
+    if head[:2] == ['名詞', '一般']:
+        if category == 2:
+            if (component == ('町', 'チョー') and previous
+                    and previous[:2] == ['名詞', '一般']):
+                return 0x09, 0
+            return DISTRICT_FLAGS.get(component, flags)
+        if category == 1 and component == ('性', 'セー'):
+            return 0x19, 0x20
+    if head[:2] == ['名詞', '接尾']:
+        if category in (1, 2) and component == ('港', 'コー') and head[2] == '助数詞':
+            return 0, 0x20
+        if category == 3 and component == ('化', 'カ') and head[2] == 'サ変接続':
+            return 0x19, 0x20
+    return flags
+
+
 def annotate(path, rows, *, strict=False):
     """Derive two flags, class and pitch independently.
 
@@ -723,12 +754,12 @@ def annotate(path, rows, *, strict=False):
     classes = {}
     identities = {}
     tags = {}
-    surfaces_by_id = {}
+    components_by_id = {}
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
             if i in ids:
                 tags[i] = row[4:10]
-                surfaces_by_id[i] = row[0]
+                components_by_id[i] = row[0], row[12]
             if row[0] not in surfaces:
                 continue
             identity = row[0], row[12]
@@ -774,7 +805,15 @@ def annotate(path, rows, *, strict=False):
                                       head, compound=len(seq) > 1)
         if not strict and len(keys) > 1 and head:
             last_id = int(re.match('[0-9]+', keys[-1])[0])
-            category = compound_class(word, surfaces_by_id[last_id], head, category)
+            ending, reading = components_by_id[last_id]
+            category = compound_class(word, ending, head, category)
+            first, second = compound_flags(word, ending, reading, head, category,
+                                           (first, second), parsed[-2])
+        elif not strict and category == 2 and head and head[2] == '地域':
+            if re.fullmatch('[ァ-ヶー]+', word):
+                first = 0x10
+            elif len(word) >= 3 and re.search('[一-鿿]', word):
+                first = 0x03
         pos = PLANNER_POS[category]
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
