@@ -54,7 +54,7 @@ public final class SettingsTest {
             s.gender=1;s.head=22;s.inflection=65;s.roughness=12;s.breathiness=60;
             s.volume=80;s.rate=6;s.pauses=2;s.tags=true;
             int[] expected={1,22,43,65,12,60,80,87,6,2,1,0,0,0,0,0,12,12,12,
-                0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100};
+                0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100,0};
             require(Arrays.equals(s.controls(20,20),expected));
             require(Arrays.equals(s.controls(400,400),expected));
             Map<String,Object> values=new HashMap<>();SharedPreferences p=memory(values);
@@ -171,6 +171,9 @@ public final class SettingsTest {
         require(bootData.get("numberDigitThreshold").equals(13)&&bootData.get("volumeGainDb").equals(9));
         VoiceSettings restoredBoot=Preferences.read(memory(bootData),5);
         require(restoredBoot.volumeGainDb==9&&restoredBoot.smartSymbols&&restoredBoot.smartEmoji);
+        require(restoredBoot.controls(100,100)[43]==3);
+        restoredBoot.smartSymbols=false;require(restoredBoot.controls(100,100)[43]==2);
+        restoredBoot.smartEmoji=false;require(restoredBoot.controls(100,100)[43]==0);
 
         DictionaryData.Merger merge=new DictionaryData.Merger();
         merge.add("ENUmain.dic",data("  Word\tapple  \r\nword\tpear\nignored\naccent\t\u0080\u00fc\nphoneme\t`0h@l'oU\n"));

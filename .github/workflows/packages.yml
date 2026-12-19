@@ -147,6 +147,8 @@ jobs:
           python3 -B nvda/test_eci_ptbr_numbers.py --library eci/libreloq_eci.so
           cc -O1 -ffunction-sections -fdata-sections -Iinclude tests/test_reloq_unicode_symbols.c src/reloq_unicode.c src/reloq_unicode_names.c src/reloq_character.c -Wl,--gc-sections -o /tmp/reloq-unicode-symbols
           /tmp/reloq-unicode-symbols
+          cc -std=c11 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -Iinclude tests/test_reloq_repeats.c src/reloq_unicode.c src/reloq_unicode_names.c src/reloq_character.c src/reloq_german_punctuation.c -o /tmp/reloq-repeats
+          /tmp/reloq-repeats
           python3 -B nvda/test_eci_large_numbers.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_german_numeric_compounds.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_equalizer.py --library eci/libreloq_eci.so
@@ -184,6 +186,7 @@ jobs:
           python3 -B nvda/test_eci_upper_number.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_aragonese_native.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_unicode_single.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_repeat_counts.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_unicode_switch.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_emoji_native.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_crash_regressions.py --library eci/libreloq_eci.so

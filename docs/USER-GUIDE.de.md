@@ -186,6 +186,10 @@ Deutsch verwendet wie die übrigen Sprachen das eingebaute C-Wörterbuch. Die zu
 
 Emoji-Namen werden beim normalen Lesen und bei der Zeichennavigation in der gewählten Sprache gesprochen, einschließlich Hautfarben, Flaggen, Tastensymbolen und verbundenen Emojis. Das liegt im gemeinsamen Kern und funktioniert auch unter Android. Gewöhnliche Ziffern und Satzzeichen behalten ihre bisherige Behandlung; die Auswahl der Textdarstellung wird berücksichtigt. NVDA kann vor der Übergabe an die Sprachausgabe außerdem seine eigene Symbolaussprache anwenden.
 
+Unter Android kannst du die Zusammenfassung für Zeichen und Emojis getrennt einschalten. Bei einer Ausgabe aus zwei Kommas hörst du „zwei Komma“. Bei „Hallo,, Welt!!!“ bleiben die Pausen und die Satzmelodie erhalten. Die Engine zählt Wiederholungen im Satz nur dort, wo sie das Zeichen als Namen liest. Beim ausdrücklichen Buchstabieren bleibt jedes Zeichen erhalten.
+
+Enthält eine Android-Anfrage lediglich einen Zeilenumbruch, bleibt sie stumm. Das gilt auch bei der Navigation. Ein einzeln übermitteltes Satzzeichen wird weiterhin angesagt. Wenn die automatische Sprachwahl eine längere Ausgabe aufteilt, behandelt ReLoq deren Teile als zusammenhängenden Text.
+
 ## Aussprachewörterbücher
 
 Wähle zuerst ReLoq C als aktive Sprachausgabe. Öffne dann **NVDA-Einstellungen → ReLoq C**.

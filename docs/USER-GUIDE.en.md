@@ -186,6 +186,10 @@ German uses the built-in C dictionary, as do the other languages. The supplement
 
 Emoji names are read in the selected language during ordinary reading and character navigation, including skin tones, flags, keycaps and joined emoji. This works in the shared engine, including Android. Ordinary digits and punctuation retain their existing treatment; text presentation selectors are respected. NVDA may also apply its own symbol pronunciation settings before sending text to the engine.
 
+On Android you can enable counts for repeated symbols and emoji separately. Three exclamation marks on their own are read as “three exclamation mark”. In “Hello,, world!!!” the voice keeps its usual pauses and intonation. In running text, the engine counts repetitions only where it reads the symbol by name. Explicit spelling keeps every character.
+
+Android requests containing only line breaks are silent, including during navigation. A punctuation mark sent as a separate request still has its name spoken. When automatic language selection splits a longer request, ReLoq keeps the surrounding text in mind when handling its parts.
+
 ## Pronunciation dictionaries
 
 Select ReLoq C first, then open **NVDA Settings → ReLoq C**.

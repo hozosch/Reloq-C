@@ -61,8 +61,13 @@ text** starts a speech sample, and **Stop** interrupts it.
   Android-controlled speed by 1.6, within the native limits.
 - **Output gain** offers Off, +3, +6, +9 and +12 dB with a streaming dynamic
   limiter. Previously enabled fixed gain migrates to +3 dB; Off bypasses it.
-- Optional smart symbol and emoji filters count consecutive repeated characters.
-  They can be enabled separately. The settings export and import buttons save
+- **Summarize repeated symbols** and **Summarize repeated emoji** are independent.
+  The shared engine says “three exclamation mark” for a request containing
+  only three exclamation marks. In a sentence, it counts repeated symbols
+  read by name and preserves punctuation that controls pauses or intonation.
+  Requests containing only line breaks finish silently. A standalone punctuation
+  mark still has its name spoken during navigation.
+- The settings export and import buttons save
   voice, output, language and update settings; dictionary files and their access
   permissions remain separate.
 - **Equalizer** adjusts bass, midrange and treble and offers the same presets as
