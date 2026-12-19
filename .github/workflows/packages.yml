@@ -441,8 +441,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
-      - name: Check English quotation marks, possessives and upgrades from 2.4.2 and 2.5.0
-        if: needs.version.outputs.value == '2.5.1'
+      - name: Check English quotation marks, possessives and upgrades from 2.4.2, 2.5.0 and 2.5.1
+        if: needs.version.outputs.value == '2.5.2'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -453,12 +453,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Baseline extraction failed' }
           python -B nvda/test_eci_english_apostrophes.py --library candidate/synthDrivers/reloqC/eci.dll --previous baseline/unpacked/synthDrivers/reloqC/eci.dll
           if ($LASTEXITCODE -ne 0) { throw 'English apostrophe regression' }
-          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.4.2.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.1.nvda-addon
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.4.2.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.2.nvda-addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.4.2 upgrade identity regression' }
           gh release download v2.5.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.5.0.nvda-addon' --dir baseline
           if ($LASTEXITCODE -ne 0) { throw '2.5.0 baseline download failed' }
-          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.5.0.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.1.nvda-addon
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.5.0.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.2.nvda-addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.5.0 upgrade identity regression' }
+          gh release download v2.5.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.5.1.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.5.1 baseline download failed' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.5.1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.5.2.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.5.1 upgrade identity regression' }
       - name: Verify 2.4.1 abbreviations and Orchester against tested versions
         if: needs.version.outputs.value == '2.4.1'
         shell: pwsh

@@ -17,8 +17,8 @@ example, **ReLoq Reed (American English)**.
 
 ## Release packages
 
-For 2.5.1, use `reloq-c-macos-2.5.1.zip` on Mac or
-`reloq-c-ios-2.5.1-unsigned.ipa` on iPhone or iPad. The Mac app is
+For 2.5.2, use `reloq-c-macos-2.5.2.zip` on Mac or
+`reloq-c-ios-2.5.2-unsigned.ipa` on iPhone or iPad. The Mac app is
 ad-hoc signed and has not been notarized. The IPA requires signing.
 For shared settings and dictionaries, sign both targets with the
 same App Group as described under [Signing](#signing).
