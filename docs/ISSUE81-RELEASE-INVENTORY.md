@@ -236,3 +236,23 @@ git show a1aea0ca603e64327078f2121f97a888234a3cca:.github/release.json > manifes
 python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest260.json packages260 > inventory260.json
 diff -u docs/issue81-release-260.json inventory260.json
 ```
+
+## 2.6.2
+
+The [2.6.2 manifest](https://github.com/hozosch/Reloq-C/blob/77eec00fb6de708a4f5a87135cf08d11d5585dc0/.github/release.json)
+identifies build 1797710559. The [inventory](issue81-release-262.json)
+covers all ten packages. The 17 native images have 14 distinct hashes,
+none shared with 2.6.0. All images match the same 48 probes as in 2.6.0.
+The three Windows images have the same additional Klatt match.
+The community dictionary revision is still
+`a66a491b4add1c8044c8f102beccefb5c3522729`.
+
+Put the ten [published packages](https://github.com/hozosch/Reloq-C/releases/tag/v2.6.2)
+in packages262. The unmodified 2.6.2 checkout supplies the same 65 probe
+sequences as 2.4.2. The audit checks the probe set and all package hashes.
+
+```sh
+git show 77eec00fb6de708a4f5a87135cf08d11d5585dc0:.github/release.json > manifest262.json
+python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest262.json packages262 > inventory262.json
+diff -u docs/issue81-release-262.json inventory262.json
+```
