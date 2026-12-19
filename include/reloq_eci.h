@@ -159,6 +159,10 @@ enum {
      * repeated emoji. Neither applies to explicit character spelling.
      * UTF-8 input bit 4 denies the symbol-only exception for partial text. */
     RELOQ_ECI_REPEAT_COUNTS = 0x1038,
+    /* 0 native value (default), 1 digits above or at threshold, 2 automatic.
+     * Separate from the legacy ECI number-mode parameter. */
+    RELOQ_ECI_NUMBER_READING = 0x1039,
+    RELOQ_ECI_DIGIT_THRESHOLD = 0x103a, /* 1..20, default 5 */
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

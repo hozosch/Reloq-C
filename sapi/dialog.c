@@ -17,7 +17,7 @@ enum {LANGUAGE=100,PROFILE,GENDER,RATE,PAUSES,PITCH,INFLECTION,HEAD,ROUGH,BREATH
       OWN_PITCH_VALUE,OWN_PITCH_HZ_VALUE,PITCH_LABEL,PITCH_GROUP_CONTROL,
       EQ_DIALOG,EQ_ENABLED,EQ_PRESET,EQ_LOW,EQ_MID,EQ_HIGH,EQ_ADVANCED,
       FILTER_SELECT,FILTER_ENABLED,FILTER_FREQ,FILTER_GAIN,FILTER_WIDTH,UPDATE_SETTINGS,ORIGINAL_ACOUSTIC_CLOCK,OWN_DICTIONARIES,
-      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI};
+      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD};
 #define DICTIONARY_DONE (WM_APP+31)
 struct dictionary_task {HWND window;HMODULE module;DWORD source;BOOL automatic;const struct sapi_ui *ui;};
 static void dictionary_message(const struct sapi_ui *ui,LPARAM info,WCHAR *message,size_t length)
@@ -120,6 +120,9 @@ static void populate(HWND window,struct dialog *d)
     SendDlgItemMessageW(window,GENDER,CB_SETCURSEL,d->s.gender,0);
     SendDlgItemMessageW(window,RATE,CB_SETCURSEL,d->s.rate,0);
     SendDlgItemMessageW(window,PAUSES,CB_SETCURSEL,d->s.pauses,0);
+    SendDlgItemMessageW(window,NUMBER_MODE,CB_SETCURSEL,d->s.number_mode,0);
+    SendDlgItemMessageW(window,DIGIT_THRESHOLD,CB_SETCURSEL,d->s.digit_threshold-1,0);
+    EnableWindow(GetDlgItem(window,DIGIT_THRESHOLD),d->s.number_mode==1);
     SendDlgItemMessageW(window,DICT_SOURCE,CB_SETCURSEL,sapi_dictionary_source(),0);
     const DWORD values[]={d->s.pitch,d->s.inflection,d->s.head,d->s.roughness,d->s.breathiness};
     for(int i=1;i<5;++i)SetDlgItemInt(window,PITCH+i,values[i],FALSE);
@@ -444,8 +447,18 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         control(w,L"BUTTON",T(OVERRIDES),WS_TABSTOP|BS_PUSHBUTTON,OVERRIDES,350,180,258,24);
         control(w,L"BUTTON",T(BOOST),WS_TABSTOP|BS_AUTOCHECKBOX,BOOST,350,207,258,23);
         control(w,L"BUTTON",T(ORIGINAL_ACOUSTIC_CLOCK),WS_TABSTOP|BS_AUTOCHECKBOX,ORIGINAL_ACOUSTIC_CLOCK,350,234,258,24);
-        combo(w,RATE,T(RATE),290);check(w,MELLOW_MODE,T(MELLOW_MODE),320);
-        combo(w,PAUSES,T(PAUSES),343);
+        label(w,T(RATE),12,290,175);
+        control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,RATE,190,290,146,240);
+        check(w,MELLOW_MODE,T(MELLOW_MODE),320);
+        label(w,T(PAUSES),12,343,148);
+        control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,PAUSES,163,343,173,240);
+        SendDlgItemMessageW(w,PAUSES,CB_SETDROPPEDWIDTH,330,0);
+        label(w,T(NUMBER_MODE),350,290,138);
+        control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,NUMBER_MODE,490,290,118,180);
+        label(w,T(DIGIT_THRESHOLD),350,343,174);
+        control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,DIGIT_THRESHOLD,526,343,82,240);
+        add(w,NUMBER_MODE,T(NUMBER_VALUE));add(w,NUMBER_MODE,T(NUMBER_DIGITS));add(w,NUMBER_MODE,T(NUMBER_AUTO));
+        for(unsigned i=1;i<=20;++i){WCHAR text[8];swprintf(text,8,L"%u",i);add(w,DIGIT_THRESHOLD,text);}
         control(w,L"BUTTON",T(EQ_DIALOG),WS_TABSTOP|BS_PUSHBUTTON,EQ_DIALOG,350,261,258,24);
         control(w,L"BUTTON",T(UPDATE_SETTINGS),WS_TABSTOP|BS_PUSHBUTTON,UPDATE_SETTINGS,350,375,258,24);
         control(w,L"BUTTON",T(TAGS),WS_TABSTOP|BS_AUTOCHECKBOX,TAGS,12,375,326,23);
@@ -541,6 +554,15 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         d->loading=1;display_pitch(w,d);d->loading=0;persist(w,d);return TRUE;}
     if(id==PITCH&&notification==EN_KILLFOCUS){commit_pitch(w,d,TRUE);return TRUE;}
     if(id==PITCH&&notification==EN_CHANGE){commit_pitch(w,d,FALSE);return TRUE;}
+    if(notification==CBN_SELCHANGE&&(id==NUMBER_MODE||id==DIGIT_THRESHOLD)){
+        LRESULT selection=SendDlgItemMessageW(w,id,CB_GETCURSEL,0,0);
+        if(selection==CB_ERR)return TRUE;
+        if(id==NUMBER_MODE){
+            d->s.number_mode=(DWORD)selection;
+            EnableWindow(GetDlgItem(w,DIGIT_THRESHOLD),selection==1);
+        } else d->s.digit_threshold=(DWORD)selection+1;
+        persist(w,d);return TRUE;
+    }
     if(notification==CBN_SELCHANGE&&id>=PROFILE&&id<=PAUSES){
         DWORD value=(DWORD)SendDlgItemMessageW(w,id,CB_GETCURSEL,0,0);
         if(id==PROFILE){sapi_settings_profile(&d->s,value);populate(w,d);}

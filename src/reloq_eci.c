@@ -185,7 +185,7 @@ struct reloq_eci_engine {
     int native_volume_active;
     int input_type;
     int process_tags;
-    int ignore_ssml, repeat_counts;
+    int ignore_ssml, repeat_counts, number_reading, digit_threshold;
     int dictionary_disabled,phrase_prediction,original_questions,mellow_mode,original_acoustic_clock;
     int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
     int eq_low,eq_mid,eq_high;
@@ -679,6 +679,13 @@ static unsigned aragonese_dictionary_letters(void *worker,int language)
 }
 
 #include "reloq_repeat_rules.h"
+static struct reloq_repeat_options reading_options(const struct reloq_eci_engine *e,int context)
+{
+    struct reloq_repeat_options opts=repeat_options(e->repeat_counts,context);
+    opts.number_reading=e->number_reading;
+    opts.digit_threshold=e->digit_threshold;
+    return opts;
+}
 #include "reloq_eci_languages.inc"
 
 static struct reloq_session *make_session(int rate_code)
@@ -748,6 +755,7 @@ ECIHand ECICALL eciNewEx(int language)
     e->dictionary_disabled=eciGetDefaultParam(RELOQ_ECI_DICTIONARY);
     e->real_world_units=eciGetDefaultParam(RELOQ_ECI_REAL_WORLD_UNITS);
     e->pitch_declination=100;
+    e->number_reading=0;e->digit_threshold=5;
     e->head_size=50;
     e->german_glide_opening=85;
     e->german_glide_backness=45;
@@ -1114,7 +1122,7 @@ int ECICALL eciSynthesize(ECIHand handle)
             at+=tag.length?tag.length:1;
         }
     }
-    if(e->repeat_counts)unicode_input=1;
+    if(e->repeat_counts||e->number_reading)unicode_input=1;
     if(text_bytes && !control_count && e->process_tags && e->voice_mode==RELOQ_ECI_VOICE_GENERIC &&
        inline_language_commands(phrase,text_bytes,modes)) {
         result=synthesize_languages(e,phrase,text_bytes,modes,guards,unicode_input,
@@ -1133,7 +1141,7 @@ int ECICALL eciSynthesize(ECIHand handle)
         unsigned char *normalized=NULL;size_t count=0;source_bytes=text_bytes;
         int r=reloq_unicode_admit_repeats(phrase,text_bytes,modes,e->language,
             e->process_tags,aragonese_dictionary_letters(e->rule_worker,e->language),
-            repeat_options(e->repeat_counts,source_in_context),&normalized,&count,&source_map);
+            reading_options(e,source_in_context),&normalized,&count,&source_map);
         if(r){result=r==-2?RELOQ_ECI_MEMORY:RELOQ_ECI_INVALID;
             e->failure_stage=RELOQ_ECI_STAGE_TEXT;goto done;}
         for(size_t i=0;i<mark_count;++i)marks[i].offset=source_map[marks[i].offset];
@@ -1498,6 +1506,8 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_INPUT_TYPE: return e->input_type;
     case RELOQ_ECI_REAL_WORLD_UNITS:return e->real_world_units;
     case RELOQ_ECI_PROCESS_TAGS: return e->process_tags;
+    case RELOQ_ECI_NUMBER_READING: return e->number_reading;
+    case RELOQ_ECI_DIGIT_THRESHOLD: return e->digit_threshold;
     case RELOQ_ECI_REPEAT_COUNTS: return e->repeat_counts;
     case RELOQ_ECI_IGNORE_SSML: return e->ignore_ssml;
     case RELOQ_ECI_DICTIONARY: return e->dictionary_disabled;
@@ -1666,6 +1676,12 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_CAMEL_CASE:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->camel_case=value;break;
+    case RELOQ_ECI_NUMBER_READING:
+        if(value<0||value>2)return eci_refuse(e,-1);
+        e->number_reading=value;break;
+    case RELOQ_ECI_DIGIT_THRESHOLD:
+        if(value<1||value>20)return eci_refuse(e,-1);
+        e->digit_threshold=value;break;
     case RELOQ_ECI_REPEAT_COUNTS:
         if(value<0||value>3)return eci_refuse(e,-1);
         e->repeat_counts=value;break;

@@ -54,7 +54,7 @@ public final class SettingsTest {
             s.gender=1;s.head=22;s.inflection=65;s.roughness=12;s.breathiness=60;
             s.volume=80;s.rate=6;s.pauses=2;s.tags=true;
             int[] expected={1,22,43,65,12,60,80,87,6,2,1,0,0,0,0,0,12,12,12,
-                0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100,0};
+                0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100,0,0,5};
             require(Arrays.equals(s.controls(20,20),expected));
             require(Arrays.equals(s.controls(400,400),expected));
             Map<String,Object> values=new HashMap<>();SharedPreferences p=memory(values);

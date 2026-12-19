@@ -443,16 +443,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
-      - name: Verify the NVDA upgrade from 2.6.0
-        if: needs.version.outputs.value == '2.6.1'
+      - name: Verify the NVDA upgrade from 2.6.1
+        if: needs.version.outputs.value == '2.6.2'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v2.6.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.6.0.nvda-addon' --dir baseline
-          if ($LASTEXITCODE -ne 0) { throw '2.6.0 baseline download failed' }
-          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.6.0.nvda-addon --candidate candidate/reloq-c-synth-x64-2.6.1.nvda-addon
-          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.6.0 upgrade identity regression' }
+          gh release download v2.6.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.6.1.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.6.1 baseline download failed' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.6.1.nvda-addon --candidate candidate/reloq-c-synth-x64-2.6.2.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.6.1 upgrade identity regression' }
       - name: Check English quotation marks, possessives and upgrades from 2.4.2, 2.5.0 and 2.5.1
         if: needs.version.outputs.value == '2.5.2'
         shell: pwsh

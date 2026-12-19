@@ -121,6 +121,8 @@ struct ReLoqSettings: Codable, Equatable {
     var mellowMode = false
     /// 0 never shorten pauses, 1 only at the end, 2 always.
     var pauseMode = 0
+    var numberMode = 0
+    var digitThreshold = 5
     /// Locales that use the original 5 ms Eloquence acoustic clock.
     var originalClockLocales: Set<String> = ["es-ES", "el-GR", "an-ES", "ca-ES"]
 
@@ -172,6 +174,8 @@ struct ReLoqSettings: Codable, Equatable {
         read(.sampleRateHertz, &sampleRateHertz)
         read(.mellowMode, &mellowMode)
         read(.pauseMode, &pauseMode)
+        read(.numberMode, &numberMode)
+        read(.digitThreshold, &digitThreshold)
         read(.originalClockLocales, &originalClockLocales)
         read(.abbreviations, &abbreviations)
         read(.phrasePrediction, &phrasePrediction)
@@ -198,6 +202,8 @@ struct ReLoqSettings: Codable, Equatable {
         pitchDeclination = min(max(pitchDeclination, 0), 100)
         sampleRateHertz = ReLoqCatalog.sampleRate(hertz: sampleRateHertz).hertz
         pauseMode = min(max(pauseMode, 0), 2)
+        numberMode = min(max(numberMode, 0), 2)
+        digitThreshold = min(max(digitThreshold, 1), 20)
         customLow = min(max(customLow, -12), 12)
         customMid = min(max(customMid, -12), 12)
         customHigh = min(max(customHigh, -12), 12)

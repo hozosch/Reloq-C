@@ -4,6 +4,9 @@
 <body>
 <!-- Generated from docs/USER-GUIDE.en.md; keep both copies in sync. -->
 <h1>ReLoq C – user guide</h1>
+<h2>Version 2.6.2</h2>
+<p>Number reading offers Value, Digits and Automatic. Digits starts at a configurable length of 1 to 20 digits, with 5 as the default. For example, 2026 remains a value and 12345 becomes one two three four five. Automatic recognizes labels such as “order number” and “phone number”. Monetary amounts, decimals, times and dates keep their usual reading. Android retains your existing selection. Other platforms default to Value. Only digits that reach the synthesizer can be processed.</p>
+
 <h2>Version 2.6.1</h2>
 <p>In NVDA and Linda use the synthesizer settings, in SAPI5 the voice settings and in the Apple app Output and reading. Summarize repeated symbols and Summarize repeated emoji are independent and off by default. NVDA and Linda process symbols first. ReLoq counts only the original characters that reach the driver. In Speech Dispatcher use SmartSymbols 1 and SmartEmoji 1 in reloq.conf. Only characters that reach the synthesizer can be counted.</p>
 <p>For VoiceOver, open the ReLoq app once after upgrading. The system voice reads the shared settings for each request, including changes to head size, breathiness, pauses and synthesis rate. The app and extension must be signed with access to the same App Group.</p>

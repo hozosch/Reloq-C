@@ -1,5 +1,9 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.6.2
+
+Zahlenlesung bietet Wert, Ziffern und Automatisch. Bei Ziffern lässt sich die Mindestlänge von 1 bis 20 Stellen wählen. Der Vorgabewert ist 5. So bleibt 2026 eine Zahl, während 12345 als eins zwei drei vier fünf gesprochen wird. Automatisch erkennt Hinweise wie „Bestellnummer“ oder „Telefonnummer“. Beträge, Dezimalzahlen, Uhrzeiten und Datumsangaben behalten ihre normale Lesung. Auf Android bleibt die bisherige Auswahl erhalten, auf den anderen Plattformen ist Wert voreingestellt. Nur Ziffern, die den Synthesizer erreichen, lassen sich umstellen.
+
 ## Version 2.6.1
 
 In NVDA und Linda findest du „Wiederholte Symbole zusammenfassen“ und „Wiederholte Emojis zusammenfassen“ in den Sprachausgabeeinstellungen. Unter SAPI5 stehen sie in den Stimmeinstellungen, in der Apple-App unter „Output and reading“. Beide Optionen sind zunächst ausgeschaltet. NVDAs und Lindas eigene Symbolverarbeitung hat Vorrang. ReLoq fasst nur die Zeichen zusammen, die es noch als Zeichen erhält. Beim Speech Dispatcher schaltest du sie mit SmartSymbols 1 und SmartEmoji 1 in reloq.conf ein. ReLoq kann nur Zeichen zählen, die es tatsächlich erhält.

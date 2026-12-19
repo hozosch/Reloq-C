@@ -690,3 +690,18 @@ msgstr ""
 
 msgid "Summarize repeated emoji"
 msgstr ""
+
+msgid "Number reading"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Digits"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Read individual digits from this many digits"
+msgstr ""

@@ -34,6 +34,9 @@ int main(int argc,char **argv)
     for(size_t i=0;i<=strlen(folder);++i)s.directory[i]=(unsigned char)folder[i];
     struct sapi_backend *b=sapi_backend_new(0x10000);assert(b);
     ULONGLONG events=((ULONGLONG)1<<SPEI_WORD_BOUNDARY)|((ULONGLONG)1<<SPEI_SENTENCE_BOUNDARY);
+    s.number_mode=1;
+    sound_matches(b,&s,L"12345",L"1 2 3 4 5",0);
+    s.number_mode=0;
     assert(!s.repeat_counts);
     s.repeat_counts=1;
     sound_matches(b,&s,L",,",L"2 comma",0);

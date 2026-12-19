@@ -33,8 +33,11 @@ struct ContentView: View {
                 }
 
                 if !store.shared {
-                    Section("VoiceOver settings unavailable") {
+                    Section("Live VoiceOver settings unavailable") {
                         Text("ReLoq can save changes locally but cannot share them with the system voice. Check that the app and ReLoqVoices extension are signed with the same App Group.")
+                        #if os(iOS)
+                        NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
+                        #endif
                     }
                 }
 

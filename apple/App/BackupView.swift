@@ -47,6 +47,9 @@ struct BackupView: View {
                     }
                 }
                 Button("Import settings") { importing = true }
+                #if os(iOS)
+                NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
+                #endif
                 Button("Reset all settings", role: .destructive) { confirmingReset = true }
                 if !status.isEmpty {
                     Text(status).font(.footnote)

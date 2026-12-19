@@ -667,3 +667,18 @@ msgstr "Wiederholte Symbole zusammenfassen"
 
 msgid "Summarize repeated emoji"
 msgstr "Wiederholte Emojis zusammenfassen"
+
+msgid "Number reading"
+msgstr "Zahlenlesung"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "Digits"
+msgstr "Ziffern"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Read individual digits from this many digits"
+msgstr "Einzelziffern ab dieser Anzahl von Stellen"

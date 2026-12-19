@@ -339,11 +339,11 @@ def main():
     print("speechd: configuration file", flush=True)
     with tempfile.TemporaryDirectory(prefix="reloq-speechd-") as directory:
         custom = Path(directory, "reloq.conf")
-        custom.write_text("SmartSymbols 1\nSmartEmoji 1\n")
+        custom.write_text("SmartSymbols 1\nSmartEmoji 1\nNumberMode digits\nDigitThreshold 5\n")
         module = start(binary, str(custom))
         try:
             module.set(punctuation_mode="all")
-            for raw, spoken in ((",,", "2 comma"), ("😀😀", "2 😀")):
+            for raw, spoken in ((",,", "2 comma"), ("😀😀", "2 😀"), ("12345", "1 2 3 4 5")):
                 counted = module.speak(raw)[0]
                 assert counted and counted == module.speak(spoken)[0], raw
         finally:

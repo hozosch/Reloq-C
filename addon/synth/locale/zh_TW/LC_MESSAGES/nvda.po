@@ -531,3 +531,18 @@ msgstr "彙總重複符號"
 
 msgid "Summarize repeated emoji"
 msgstr "彙總重複表情符號"
+
+msgid "Number reading"
+msgstr "數字朗讀"
+
+msgid "Value"
+msgstr "數值"
+
+msgid "Digits"
+msgstr "逐位"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Read individual digits from this many digits"
+msgstr "逐位朗讀的最小位數"

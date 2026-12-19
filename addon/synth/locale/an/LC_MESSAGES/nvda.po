@@ -531,3 +531,18 @@ msgstr "Resumir simbolos repetius"
 
 msgid "Summarize repeated emoji"
 msgstr "Resumir emojis repetius"
+
+msgid "Number reading"
+msgstr "Leyer numeros"
+
+msgid "Value"
+msgstr "Valor"
+
+msgid "Digits"
+msgstr "Dichitos"
+
+msgid "Automatic"
+msgstr "Automatico"
+
+msgid "Read individual digits from this many digits"
+msgstr "Dende quántas cifras"

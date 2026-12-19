@@ -25,6 +25,7 @@ struct sapi_settings {
     DWORD pitch_declination; /* shared by all language voices */
     DWORD ignore_ssml;
     DWORD repeat_counts; /* bit 0 for symbols, bit 1 for emoji */
+    DWORD number_mode,digit_threshold;
 };
 #ifndef RELOQ_SAPI_TEST_HOST
 _Static_assert(sizeof(struct sapi_settings)==2280,"SAPI settings must be compatible across x86/x64");

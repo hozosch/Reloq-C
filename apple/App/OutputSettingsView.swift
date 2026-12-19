@@ -42,6 +42,15 @@ struct OutputSettingsView: View {
             }
 
             Section("Reading") {
+                Picker("Number reading", selection: $store.settings.numberMode) {
+                    Text("Value").tag(0)
+                    Text("Digits").tag(1)
+                    Text("Automatic").tag(2)
+                }
+                if store.settings.numberMode == 1 {
+                    Stepper("Read individual digits from \(store.settings.digitThreshold) digits",
+                            value: $store.settings.digitThreshold, in: 1...20)
+                }
                 Toggle("Abbreviation dictionary", isOn: $store.settings.abbreviations)
                 Toggle("Phrase prediction", isOn: $store.settings.phrasePrediction)
                 Toggle("Native question melody", isOn: $store.settings.originalQuestions)

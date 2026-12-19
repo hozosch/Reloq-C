@@ -5,6 +5,7 @@ final class VoiceSettings {
     boolean androidRate=true,androidPitch=true,rateBoost=false,tags=false,ignoreSSML=false,abbreviations=true,prediction=false,originalQuestions=false,mellowMode=false;
     int volumeGainDb=0;
     int pitchDeclination=100;
+    int numberMode=0,digitThreshold=5;
     boolean wordSegmentation=false,camelCase=false;
     boolean smartSymbols=false,smartEmoji=false;
     int acousticClockMask=defaultClockMask();
@@ -72,7 +73,7 @@ final class VoiceSettings {
             bounded(volume,0,100),speed,Catalog.RATE_IDS[bounded(rate,0,6)],bounded(pauses,0,2),tags?1:0,abbreviations?0:1,prediction?1:0,originalQuestions?1:0,mellowMode?1:0,
             !androidRate&&speedWpmMode?bounded(manualWpm,1,6000):0,
             eq[0]+12,eq[1]+12,eq[2]+12};
-        int[] result=java.util.Arrays.copyOf(base,base.length+4*eqFilters.length+5);
+        int[] result=java.util.Arrays.copyOf(base,base.length+4*eqFilters.length+7);
         for(int i=0;i<eqFilters.length;++i){int[] f=eqFilters[i];int offset=base.length+4*i;
             result[offset]=eqEnabled&&f[0]!=0?1:0;result[offset+1]=bounded(f[1],1,24000);
             result[offset+2]=bounded(f[2],-12,12)+12;result[offset+3]=bounded(f[3],10,400);}
@@ -81,6 +82,9 @@ final class VoiceSettings {
         result[extras+1]=wordSegmentation?1:0;result[extras+2]=camelCase?1:0;
         result[extras+3]=bounded(pitchDeclination,0,100);
         result[extras+4]=(smartSymbols?1:0)|(smartEmoji?2:0);
+        // Mandarin automatic reading has additional local counters, dates and phone groups.
+        result[extras+5]=(dialect>>16)==6 && numberMode==2 ? 0 : bounded(numberMode,0,2);
+        result[extras+6]=bounded(digitThreshold,1,20);
         return result;
     }
 }

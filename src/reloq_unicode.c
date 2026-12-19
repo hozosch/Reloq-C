@@ -1,6 +1,7 @@
 #include "reloq_unicode.h"
 #include "reloq_character.h"
 #include "reloq_inline_tags.h"
+#include "reloq_number_reading.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -588,7 +589,7 @@ static int unicode_admit(const unsigned char *text,size_t length,
     struct unicode_url_cache url={0};
     int dialect=language?language:english?0x10000:0x40000;
     int standalone=(repeats.symbols||repeats.emoji)&&!repeats.in_context&&symbols_only(text,length,modes);
-    size_t skip_repeats=0;
+    size_t skip_repeats=0,number_end=0;
     int locale=language?reloq_character_locale(language):-1;
     for(size_t i=0;i<length;) {
         uint32_t c;size_t n,begin=i,old;
@@ -634,6 +635,31 @@ static int unicode_admit(const unsigned char *text,size_t length,
                         final=after=='.'||after=='?'||after=='!'||
                               after==0x3002||after==0xff01||after==0xff1f;
                     if(latin&&final&&add(&b," ",1)){rc=-2;goto fail;}
+                }
+            }
+        }
+        /* Preserve tag payloads and spelling. Decide only once per run,
+         * even for a rejected run, to avoid quadratic rescans of long IDs. */
+        if(repeats.number_reading && i>=number_end) {
+            if(c=='`' && i+1<length && text[i+1]=='[')
+                number_end=i+reloq_inline_tag_read(text+i,length-i,0).length;
+            if(nr_digit(text[i]) && i>=skip_repeats && !source_spelling && !mode &&
+               (!i||!nr_digit(text[i-1]))) {
+                struct nr_run run=nr_read(text,length,i,modes,dialect,
+                    repeats.number_reading,repeats.digit_threshold);
+                number_end=run.end;
+                if(run.split) {
+                    if(native_run && add(&b," `ts0 ",6)){rc=-2;goto fail;}
+                    native_run=0;
+                    for(size_t p=i;p<run.end;++p) {
+                        offsets[p]=b.n;
+                        if(!nr_digit(text[p]))continue;
+                        if(p!=i && add(&b," ",1)){rc=-2;goto fail;}
+                        if(run.phone && text[p]=='1') {
+                            if(add(&b,"幺",3)){rc=-2;goto fail;}
+                        } else if(add(&b,text+p,1)){rc=-2;goto fail;}
+                    }
+                    offsets[run.end]=b.n;i=run.end;continue;
                 }
             }
         }

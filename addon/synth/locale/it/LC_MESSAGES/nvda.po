@@ -531,3 +531,18 @@ msgstr "Riepiloga simboli ripetuti"
 
 msgid "Summarize repeated emoji"
 msgstr "Riepiloga emoji ripetute"
+
+msgid "Number reading"
+msgstr "Lettura numeri"
+
+msgid "Value"
+msgstr "Valore"
+
+msgid "Digits"
+msgstr "Cifre"
+
+msgid "Automatic"
+msgstr "Automatica"
+
+msgid "Read individual digits from this many digits"
+msgstr "Da quante cifre"

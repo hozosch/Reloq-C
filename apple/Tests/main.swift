@@ -15,6 +15,21 @@ func check(_ condition: Bool, _ message: String) {
     }
 }
 
+if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--test-ipa" {
+    let source = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+    var settings = ReLoqSettings()
+    settings.pauseMode = 2
+    settings.sampleRateHertz = 22050
+    settings.numberMode = 1
+    settings.digitThreshold = 9
+    let copy = try ReLoqVoicePackage.personalized(source, settings: settings)
+    try copy.write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
+    for invalid in [Data(), Data(source.dropLast()), copy] {
+        if (try? ReLoqVoicePackage.personalized(invalid, settings: settings)) != nil { exit(1) }
+    }
+    exit(0)
+}
+
 // Launch a second process with its own preferences. The provider must
 // see the entire app snapshot and must not depend on a cached suite.
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--read-settings" {
@@ -60,6 +75,8 @@ func verifySharedSettings() throws {
     value.sampleRateHertz = 16000
     value.smartEmoji = true
     value.smartSymbols = true
+    value.numberMode = 1
+    value.digitThreshold = 7
     value.equalizerEnabled = true
     value.systemPitch = false
     check(!local.save(value) && local.load() == value, "local-only settings")
@@ -197,6 +214,13 @@ voiceOptions.sampleRateHertz = 8000
 check(providerSamples("Hello, testing.", voiceOptions).count < originalSpeech.count / 2, "live rate change")
 let standard = ReLoqSettings()
 check(providerSamples("Hello, testing.", standard) == originalSpeech, "restore defaults")
+var numbers = ReLoqSettings()
+numbers.numberMode = 1
+check(providerSamples("12345", numbers) == providerSamples("1 2 3 4 5", standard), "digit mode")
+numbers.digitThreshold = 6
+check(providerSamples("12345", numbers) == providerSamples("12345", standard), "digit threshold")
+numbers.numberMode = 2
+check(providerSamples("Order number 12345", numbers) == providerSamples("Order number 1 2 3 4 5", standard), "automatic identifier")
 var repeats = ReLoqSettings()
 repeats.smartSymbols = true
 check(providerSamples(",,", repeats) == providerSamples("2 comma", standard), "count punctuation")

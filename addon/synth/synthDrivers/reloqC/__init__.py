@@ -36,7 +36,7 @@ from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, Langu
 from ._reloq_eci_direct import (DirectEciEngine, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
-                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
+                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
                                 EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, EQ_FILTER_COUNT, EQ_FILTER_STRIDE, PITCH_HZ)
 from ._reloq_eci_transport import DictionaryStartupError, EciTextTransport
 from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionaries, DictionarySource
@@ -346,6 +346,9 @@ class SynthDriver(BaseSynthDriver):
         BooleanDriverSetting("smartSymbols", _("Summarize repeated symbols"), defaultVal=False),
         BooleanDriverSetting("smartEmoji", _("Summarize repeated emoji"), defaultVal=False),
         BooleanDriverSetting("_dictionaryCommunity", _("Use &community pronunciation dictionaries"), defaultVal=False),
+        DriverSetting("numberMode", _("Number reading"), defaultVal="0"),
+        NumericDriverSetting("digitThreshold", _("Read individual digits from this many digits"), False,
+                             defaultVal=5, minVal=1, maxVal=20, minStep=1, normalStep=1, largeStep=5),
         DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
         DriverSetting("sampleRate", _("&Sample rate"), defaultVal="1"),
         BooleanDriverSetting("mellowMode", _("&Mellow mode (16 kHz and above)"), defaultVal=False),
@@ -441,6 +444,8 @@ class SynthDriver(BaseSynthDriver):
         self._imported_dictionaries = ImportedDictionaries(globalVars.appArgs.configPath)
         self._communityDictionaries = self._initial_dictionary_setting()
         self._dictionary_updater = None
+        self._numberMode = "0"
+        self._digitThreshold = 5
         self._pauseMode = "0"
         self._sampleRate = "1"
         self._sample_rate_revision = 0
@@ -1455,6 +1460,36 @@ class SynthDriver(BaseSynthDriver):
             self._transport.set_parameter(PROCESS_TAGS, int(enable))
             self._voiceTags = enable
 
+    def _get_availableNumbermodes(self):
+        return OrderedDict((value, StringParameterInfo(value, label)) for value, label in (
+            ("0", _("Value")), ("1", _("Digits")), ("2", _("Automatic"))))
+
+    _get_availableNumberModes = _get_availableNumbermodes
+
+    def _get_numberMode(self):
+        return self._numberMode
+
+    def _set_numberMode(self, mode):
+        mode = str(mode)
+        if mode not in ("0", "1", "2"):
+            mode = "0"
+        with self._submit_lock:
+            if self._terminating or mode == self._numberMode:
+                return
+            self._transport.set_parameter(NUMBER_READING, int(mode))
+            self._numberMode = mode
+
+    def _get_digitThreshold(self):
+        return self._digitThreshold
+
+    def _set_digitThreshold(self, length):
+        length = max(1, min(20, int(length)))
+        with self._submit_lock:
+            if self._terminating or length == self._digitThreshold:
+                return
+            self._transport.set_parameter(DIGIT_THRESHOLD, length)
+            self._digitThreshold = length
+
     def _get_availablePausemodes(self):
         return OrderedDict((value, StringParameterInfo(value, label)) for value, label in (
             ("0", _("Never")), ("1", _("Only at text end")), ("2", _("Always"))))
@@ -1513,6 +1548,7 @@ class SynthDriver(BaseSynthDriver):
                 (NATIVE_VOLUME, self._volume), (HEAD_SIZE, self._headSize),
                 (ROUGHNESS, self._roughness), (BREATHINESS, self._breathiness),
                 (PROCESS_TAGS, int(self._voiceTags)), (PAUSE_MODE, int(self._pauseMode)),
+                (NUMBER_READING, int(self._numberMode)), (DIGIT_THRESHOLD, self._digitThreshold),
                 (DICTIONARY, int(not self._abbreviationDictionary)),
                 (PHRASE_PREDICTION, int(self._phrasePrediction)),
                 (ORIGINAL_QUESTIONS, int(self._originalQuestions)),

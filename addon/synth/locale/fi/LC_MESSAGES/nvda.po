@@ -531,3 +531,18 @@ msgstr "Yhdistä toistuvat symbolit"
 
 msgid "Summarize repeated emoji"
 msgstr "Yhdistä toistuvat emojit"
+
+msgid "Number reading"
+msgstr "Lukujen luku"
+
+msgid "Value"
+msgstr "Lukuna"
+
+msgid "Digits"
+msgstr "Numeroittain"
+
+msgid "Automatic"
+msgstr "Automaattinen"
+
+msgid "Read individual digits from this many digits"
+msgstr "Numeroita vähintään"

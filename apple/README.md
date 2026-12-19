@@ -17,8 +17,8 @@ example, **ReLoq Reed (American English)**.
 
 ## Release packages
 
-For 2.6.1, use `reloq-c-macos-2.6.1.zip` on Mac or
-`reloq-c-ios-2.6.1-unsigned.ipa` on iPhone or iPad. The Mac app is
+For 2.6.2, use `reloq-c-macos-2.6.2.zip` on Mac or
+`reloq-c-ios-2.6.2-unsigned.ipa` on iPhone or iPad. The Mac app is
 ad-hoc signed and has not been notarized. The IPA requires signing.
 For shared settings and dictionaries, sign both targets with the
 same App Group as described under [Signing](#signing).
@@ -113,6 +113,28 @@ when files in `src/`, `include/` or `vendor/openevv61/` change.
 
 Select the **ReLoq_iOS** or **ReLoq_macOS** scheme and run.
 
+### VoiceOver without a shared App Group
+
+If the app reports that live settings are unavailable, it cannot publish
+your changes to the common container. Check the App Group on both targets
+first. If your signing service cannot provide one, you can prepare a copy
+of the unsigned release with fixed voice settings on your iPhone or iPad.
+
+1. Install ReLoq 2.6.2 or later, keep the original unsigned IPA in Files
+   and use the app preview to adjust your voice.
+2. Choose **Save IPA with settings** below the warning or under **Back up
+   and restore settings**. Select the fresh unsigned IPA from this release.
+3. Save the new IPA under its own name. Sign it with the ReLoqVoices
+   extension included, then install it. Select the matching ReLoq voice
+   in VoiceOver and compare it with the preview.
+
+The app works locally. The new IPA contains your settings, so keep it
+private and only use a signing method you trust. It does not include
+personal dictionaries. Live shared settings take precedence. Without
+a shared container, repeat the export, signing and installation to change
+VoiceOver settings again. The warning concerns live updates and can
+remain visible with a working embedded profile.
+
 ### Signing
 
 Copy `Local.xcconfig.example` to `Local.xcconfig` and set:
@@ -163,3 +185,9 @@ and uploads three things:
 | `Tests/` | Command-line smoke test run in CI |
 | `project.yml` | XcodeGen project specification |
 | `build-core.sh` | Builds the C core XCFramework (`tools/apple/Makefile`) |
+
+
+Number reading
+--------------
+
+Number reading offers Value, Digits and Automatic. Digits starts at a configurable length of 1 to 20 digits, with 5 as the default. For example, 2026 remains a value and 12345 becomes one two three four five. Automatic recognizes labels such as “order number” and “phone number”. Monetary amounts, decimals, times and dates keep their usual reading. Android retains your existing selection. Other platforms default to Value. Only digits that reach the synthesizer can be processed.

@@ -122,7 +122,12 @@
     "UPDATE_INSTALL",
     "IGNORE_SSML",
     "SMART_SYMBOLS",
-    "SMART_EMOJI"
+    "SMART_EMOJI",
+    "NUMBER_MODE",
+    "NUMBER_VALUE",
+    "NUMBER_DIGITS",
+    "NUMBER_AUTO",
+    "DIGIT_THRESHOLD"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -247,7 +252,12 @@
     "Download and install update",
     "Ignore SSML tags in text",
     "Summarize repeated symbols",
-    "Summarize repeated emoji"
+    "Summarize repeated emoji",
+    "Number reading",
+    "Value",
+    "Digits",
+    "Automatic",
+    "From this many digits"
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -372,7 +382,12 @@
     "Update herunterladen und installieren",
     "SSML-Tags im Text ignorieren",
     "Wiederholte Symbole zusammenfassen",
-    "Wiederholte Emojis zusammenfassen"
+    "Wiederholte Emojis zusammenfassen",
+    "Zahlenlesung",
+    "Wert",
+    "Ziffern",
+    "Automatisch",
+    "Ab wie vielen Stellen"
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -497,7 +512,12 @@
     "Descargar e instalar la actualización",
     "Ignorar etiquetas SSML en el texto",
     "Resumir símbolos repetidos",
-    "Resumir emojis repetidos"
+    "Resumir emojis repetidos",
+    "Leer números",
+    "Valor",
+    "Dígitos",
+    "Automático",
+    "A partir de cuántas cifras"
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -622,7 +642,12 @@
     "Télécharger et installer la mise à jour",
     "Ignorer les balises SSML du texte",
     "Résumer les symboles répétés",
-    "Résumer les émojis répétés"
+    "Résumer les émojis répétés",
+    "Nombres",
+    "Valeur",
+    "Chiffres",
+    "Automatique",
+    "À partir de ce nombre de chiffres"
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -747,7 +772,12 @@
     "Scarica e installa aggiornamento",
     "Ignora i tag SSML nel testo",
     "Riepiloga simboli ripetuti",
-    "Riepiloga emoji ripetute"
+    "Riepiloga emoji ripetute",
+    "Lettura numeri",
+    "Valore",
+    "Cifre",
+    "Automatica",
+    "Da quante cifre"
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -872,7 +902,12 @@
     "Baixar e instalar atualização",
     "Ignorar tags SSML no texto",
     "Resumir símbolos repetidos",
-    "Resumir emojis repetidos"
+    "Resumir emojis repetidos",
+    "Ler números",
+    "Valor",
+    "Dígitos",
+    "Automático",
+    "A partir de quantos dígitos"
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -997,7 +1032,12 @@
     "Lataa ja asenna päivitys",
     "Ohita tekstin SSML-tunnisteet",
     "Yhdistä toistuvat symbolit",
-    "Yhdistä toistuvat emojit"
+    "Yhdistä toistuvat emojit",
+    "Lukujen luku",
+    "Lukuna",
+    "Numeroittain",
+    "Automaattinen",
+    "Numeroita vähintään"
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1122,7 +1162,12 @@
     "Λήψη και εγκατάσταση ενημέρωσης",
     "Αγνόηση ετικετών SSML στο κείμενο",
     "Σύνοψη επαναλαμβανόμενων συμβόλων",
-    "Σύνοψη επαναλαμβανόμενων emoji"
+    "Σύνοψη επαναλαμβανόμενων emoji",
+    "Αριθμοί",
+    "Αξία",
+    "Ψηφία",
+    "Αυτόματα",
+    "Ελάχιστα ψηφία"
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1247,7 +1292,12 @@
     "更新をダウンロードしてインストール",
     "テキスト内の SSML タグを無視",
     "連続する記号をまとめる",
-    "連続する絵文字をまとめる"
+    "連続する絵文字をまとめる",
+    "数字の読み方",
+    "数値",
+    "桁読み",
+    "自動",
+    "桁読みを始める桁数"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1372,7 +1422,12 @@
     "업데이트 다운로드 및 설치",
     "텍스트의 SSML 태그 무시",
     "반복되는 기호 요약",
-    "반복되는 이모지 요약"
+    "반복되는 이모지 요약",
+    "숫자 읽기",
+    "값",
+    "한 자리씩",
+    "자동",
+    "최소 자릿수"
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1497,7 +1552,12 @@
     "下载并安装更新",
     "忽略文本中的 SSML 标签",
     "汇总重复符号",
-    "汇总重复表情符号"
+    "汇总重复表情符号",
+    "数字朗读",
+    "数值",
+    "逐位",
+    "自动",
+    "逐位朗读的最小位数"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1622,6 +1682,11 @@
     "下載並安裝更新",
     "忽略文字中的 SSML 標籤",
     "彙總重複符號",
-    "彙總重複表情符號"
+    "彙總重複表情符號",
+    "數字朗讀",
+    "數值",
+    "逐位",
+    "自動",
+    "逐位朗讀的最小位數"
   ]
 }

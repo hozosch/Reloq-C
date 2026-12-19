@@ -531,3 +531,18 @@ msgstr "Σύνοψη επαναλαμβανόμενων συμβόλων"
 
 msgid "Summarize repeated emoji"
 msgstr "Σύνοψη επαναλαμβανόμενων emoji"
+
+msgid "Number reading"
+msgstr "Αριθμοί"
+
+msgid "Value"
+msgstr "Αξία"
+
+msgid "Digits"
+msgstr "Ψηφία"
+
+msgid "Automatic"
+msgstr "Αυτόματα"
+
+msgid "Read individual digits from this many digits"
+msgstr "Ελάχιστα ψηφία"

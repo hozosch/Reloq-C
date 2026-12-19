@@ -124,6 +124,13 @@ int main(void)
         assert(sapi_settings_write(0x40000,&s)==S_OK);
         assert(sapi_settings_read(0x40000,&s)==S_OK&&s.repeat_counts==mask);
     }
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,number_mode)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.repeat_counts==3&&!s.number_mode&&s.digit_threshold==5);
+    s.number_mode=1;s.digit_threshold=20;
+    assert(sapi_settings_write(0x40000,&s)==S_OK);
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.number_mode==1&&s.digit_threshold==20);
+    s.digit_threshold=0;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);
+    s.digit_threshold=5;s.number_mode=0;
     s.repeat_counts=4;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);
     s.repeat_counts=0;
     s.ignore_ssml=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);

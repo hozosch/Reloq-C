@@ -170,6 +170,18 @@ def main():
                     # processor with a custom spoken replacement.
                     def raw(text):
                         return run([text], speaker=lambda seq, **kw: driver.speak(seq))
+                    value, digits = raw("12345"), raw("1 2 3 4 5")
+                    assert value != digits
+                    amount = raw("12.345,67 €")
+                    automatic = raw("Bestellnummer 1 2 3 4 5")
+                    driver.numberMode = "1"
+                    assert raw("12345") == digits and raw("12.345,67 €") == amount
+                    driver.digitThreshold = 6
+                    assert raw("12345") == value
+                    driver.numberMode = "2"
+                    assert raw("Bestellnummer 12345") == automatic
+                    driver.numberMode = "0"
+                    driver.digitThreshold = 5
                     original_sentence = raw("Hallo!!! Welt.")
                     emoji_before = raw("😀😀")
                     driver.smartSymbols = True
