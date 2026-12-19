@@ -36,12 +36,22 @@ def main():
             (folder/"ENUmain.dic").write_bytes(b'cancellationtoken\t'+value+b'\n')
             (folder/"DEUmain.dic").write_bytes(b'TokenX\tbei\n')
             (folder/"ARAmain.dic").write_bytes(b'TokenX\t'+value+b'\n')
+        # The public Linux .so hides the character label helpers. Link
+        # their source into this test bridge as in the actual Android build.
+        lookup=[]
+        for stem in ("reloq_unicode","reloq_unicode_names","reloq_character"):
+            obj=build/(stem+".o")
+            subprocess.run(["cc","-O1","-fPIC","-fvisibility=hidden","-ffunction-sections",
+                            "-fdata-sections","-I"+str(ROOT/"include"),"-c",
+                            str(ROOT/"src"/(stem+".c")),"-o",str(obj)],check=True)
+            lookup.append(str(obj))
         subprocess.run(["cc","-std=c11","-Wall","-Wextra","-Werror","-fPIC","-shared",
             "-I"+str(java/"include"),"-I"+str(java/"include/linux"),"-I"+str(ROOT/"include"),
-            str(ROOT/"android/native/reloq_jni.c"),str(library),
+            str(ROOT/"android/native/reloq_jni.c"),*lookup,str(library),"-Wl,--gc-sections",
             "-pthread","-Wl,-rpath,"+str(library.parent),"-o",str(build/"libreloq_android.so")],check=True)
         sources=[*sorted((ROOT/"android/java").rglob("PcmQueue.java")),
                  *sorted((ROOT/"android/java").rglob("NativeEngine.java")),
+                 *sorted((ROOT/"android/java").rglob("SymbolRepeats.java")),
                  *sorted((ROOT/"android/java").rglob("Catalog.java")),
                  *sorted((ROOT/"android/java").rglob("VoiceSettings.java")),
                  *sorted((build/"generated").rglob("RateCurve.java")),ROOT/"android/test/NativeTransportTest.java"]

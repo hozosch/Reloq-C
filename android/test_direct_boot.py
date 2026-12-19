@@ -100,8 +100,13 @@ final class NativeEngine { static int created,synthesized;static int[] controls;
  static long create(){++created;return 42;} static void dictionary(long c,String p){path=p;}
  static String filterSSML(String text){return text.replace("<speak>","").replace("</speak>","");}
  static boolean isEmoji(int cp){return cp>=0x1f000;}
- static String symbolName(int cp,int language){return cp=='*'?"Stern":null;}
- static boolean synthesize(long c,int d,int[] v,byte[] t,Object sink,boolean g){++synthesized;controls=v;
+ static boolean isDefaultEmoji(int cp){return isEmoji(cp);}
+ static String symbolName(int cp,int language){return cp=='*'?"Stern":cp==','?"Komma":"Zeichen";}
+ static final java.util.List<Boolean> contexts=new java.util.ArrayList<>();
+ static boolean synthesize(long c,int d,int[] v,byte[] t,Object sink,boolean g){
+  return synthesize(c,d,v,t,sink,g,false);}
+ static boolean synthesize(long c,int d,int[] v,byte[] t,Object sink,boolean g,boolean split){
+  contexts.add(split);++synthesized;controls=v;
   text=new String(t,java.nio.charset.StandardCharsets.UTF_8);guarded=g;
   if(!(sink instanceof PcmQueue))return true;
   dialects.add(d);texts.add(text);
@@ -239,11 +244,18 @@ public class DirectBootTest {
   Context.de.data.put("autoBase",0);
   SynthesisRequest.text="你好A你好B你好";
   NativeEngine.controlsList.clear();
+  NativeEngine.contexts.clear();
   ReLoqService alternating=new ReLoqService();alternating.onCreate();
   try {speak(alternating,20);
    check(NativeEngine.controlsList.size()==5);
+   check(NativeEngine.contexts.equals(java.util.Collections.nCopies(5,true)));
    for(int i=0;i<4;++i)check(NativeEngine.controlsList.get(i)[9]==1);
-   check(NativeEngine.controlsList.get(4)[9]==0);}
+   check(NativeEngine.controlsList.get(4)[9]==0);
+   NativeEngine.contexts.clear();
+   SynthesisRequest.text=",";speak(alternating);
+   check(NativeEngine.contexts.equals(java.util.Arrays.asList(false))&&NativeEngine.text.equals(","));
+   SynthesisRequest.text="\\n";speak(alternating,0);
+   check(NativeEngine.contexts.size()==1);}
   finally {alternating.onDestroy();}
   SynthesisRequest.text="你好@世界";
   NativeEngine.dialects.clear();NativeEngine.texts.clear();
@@ -277,7 +289,18 @@ public class DirectBootTest {
   Context.de.data.put("smartSymbols",true);Context.de.data.put("volumeGainDb",6);
   SynthesisRequest.text="**";NativeEngine.texts.clear();
   ReLoqService filtered=new ReLoqService();filtered.onCreate();
-  try {speak(filtered,4);check(NativeEngine.text.trim().equals("2 mal Stern"));}
+  try {
+   speak(filtered,4);check(NativeEngine.text.trim().equals("2 Stern"));
+   SynthesisRequest.text=",,";speak(filtered);check(NativeEngine.text.trim().equals("2 Komma"));
+   SynthesisRequest.text="Hallo,, Welt!!!";speak(filtered);check(NativeEngine.text.equals(SynthesisRequest.text));
+   int calls=NativeEngine.synthesized;
+   for(String br:new String[]{"\\n","\\r","\\r\\n"," \\n\\t","\\u0085","\\u2028","\\u2029","<speak>\\n</speak>"}) {
+    SynthesisRequest.text=br;speak(filtered,0);check(NativeEngine.synthesized==calls);
+   }
+   for(String single:new String[]{",","!","A"," ","\\t","Erste Zeile\\nZweite Zeile"}) {
+    SynthesisRequest.text=single;speak(filtered);check(NativeEngine.text.equals(single));
+   }
+  }
   finally {filtered.onDestroy();}
   System.out.println("Direct Boot service: locked PCM and active dictionaries, no credential access, unlock, migration, replacement and removal passed");
  } }"""

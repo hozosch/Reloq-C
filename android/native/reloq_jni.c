@@ -53,6 +53,13 @@ Java_org_reloq_tts_NativeEngine_isEmoji(JNIEnv *env,jclass type,jint codepoint)
     return reloq_unicode_is_emoji((uint32_t)codepoint)?JNI_TRUE:JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL
+Java_org_reloq_tts_NativeEngine_isDefaultEmoji(JNIEnv *env,jclass type,jint codepoint)
+{
+    (void)env;(void)type;
+    return reloq_unicode_is_default_emoji((uint32_t)codepoint)?JNI_TRUE:JNI_FALSE;
+}
+
 JNIEXPORT jbyteArray JNICALL
 Java_org_reloq_tts_NativeEngine_symbolNameUtf8(JNIEnv *env,jclass type,jint codepoint,jint language)
 {
@@ -142,7 +149,7 @@ Java_org_reloq_tts_NativeEngine_create(JNIEnv *env, jclass type)
 
 JNIEXPORT jboolean JNICALL
 Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
-    jlong pointer, jint dialect, jintArray controls, jbyteArray text, jobject sink, jboolean guarded)
+    jlong pointer, jint dialect, jintArray controls, jbyteArray text, jobject sink, jint text_mode)
 {
     (void)type;
     android_engine *engine = (android_engine *)(intptr_t)pointer;
@@ -218,7 +225,7 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
     jsize length = (*env)->GetArrayLength(env, text);
     jbyte *bytes = (*env)->GetByteArrayElements(env, text, NULL);
     if (!bytes) goto done;
-    int accepted = eciAddTextUtf8(handle, bytes, (size_t)length, guarded?2:0);
+    int accepted = eciAddTextUtf8(handle, bytes, (size_t)length, text_mode);
     (*env)->ReleaseByteArrayElements(env, text, bytes, JNI_ABORT);
     if (accepted && !is_cancelled(env, engine))
         ok = eciSynthesize(handle) && eciSynchronize(handle);

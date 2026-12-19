@@ -33,10 +33,43 @@ public final class NativeTransportTest {
     private static void dictionary(String path) throws Exception {
         worker.submit(() -> NativeEngine.dictionary(context,path)).get(10,TimeUnit.SECONDS);dictionary=path;
     }
+    private static int bytesFor(String text,boolean split) throws Exception {
+        PcmQueue queue=new PcmQueue(4);
+        int[] controls=new VoiceSettings(0).controls(100,100,0x40000);
+        Future<?> producer=worker.submit(() -> queue.finish(NativeEngine.synthesize(
+            context,0x40000,controls,text.getBytes(StandardCharsets.UTF_8),queue,false,split)));
+        int bytes=0;
+        byte[] block;
+        while((block=queue.read())!=null)bytes+=block.length;
+        producer.get(10,TimeUnit.SECONDS);
+        if(queue.hasFailed())throw new AssertionError("Failed single-character synthesis");
+        return bytes;
+    }
+    private static void checkSymbols() throws Exception {
+        SymbolRepeats.Names names=new SymbolRepeats.Names() {
+            public boolean isEmoji(int cp){return NativeEngine.isEmoji(cp);}
+            public boolean isDefaultEmoji(int cp){return NativeEngine.isDefaultEmoji(cp);}
+            public String symbolName(int cp,int dialect){return NativeEngine.symbolName(cp,dialect);}
+        };
+        String commas=SymbolRepeats.prepare(",,",0x40000,true,true,names).trim();
+        String marks=SymbolRepeats.prepare("!!!",0x10000,true,true,names).trim();
+        String faces=SymbolRepeats.prepare("😀😀",0x10000,true,true,names).trim();
+        if(!"2 Komma".equalsIgnoreCase(commas)||!"3 exclamation mark".equalsIgnoreCase(marks)||
+           !"2 😀".equals(faces))throw new AssertionError(commas+" / "+marks+" / "+faces);
+        for(String text:new String[]{",","\n","⚭"}) {
+            if(bytesFor(text,false)==0||bytesFor(text,true)!=0||bytesFor(text,false)==0)
+                throw new AssertionError("Single-character context leaked: "+text);
+        }
+        if(bytesFor("😀",true)==0)throw new AssertionError("Missing embedded emoji");
+        render(0x40000,0,commas);
+        render(0x10000,0,marks);
+        render(0x10000,0,faces);
+    }
     public static void main(String[] arguments) throws Exception {
         try {
             context=worker.submit(() -> NativeEngine.create()).get(10,TimeUnit.SECONDS);
             if(context==0) throw new AssertionError("Context creation failed");
+            checkSymbols();
             String call="Incoming voice call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>";
             if(!NativeEngine.filterSSML(call).equals("Incoming voice call from Rahul Tomar") ||
                !NativeEngine.filterSSML("<speak>☎️ 東京 😀</speak>").equals("☎️ 東京 😀") ||

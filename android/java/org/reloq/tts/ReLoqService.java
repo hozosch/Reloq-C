@@ -20,6 +20,7 @@ import java.util.concurrent.Future;
 public final class ReLoqService extends TextToSpeechService {
     private static final SymbolRepeats.Names SYMBOL_NAMES=new SymbolRepeats.Names() {
         public boolean isEmoji(int cp){return NativeEngine.isEmoji(cp);}
+        public boolean isDefaultEmoji(int cp){return NativeEngine.isDefaultEmoji(cp);}
         public String symbolName(int cp,int language){return NativeEngine.symbolName(cp,language);}
     };
     private final Object contextGuard = new Object();
@@ -141,6 +142,18 @@ public final class ReLoqService extends TextToSpeechService {
         NativeEngine.destroy(created);
         return 0;
     }
+    // TalkBack can send a line break as a separate request. A raw
+    // separator is layout. Never infer reading mode from request timing.
+    private static boolean onlyLineBreaks(String text) {
+        boolean line=false;
+        for(int i=0;i<text.length();++i) {
+            char c=text.charAt(i);
+            if(c=='\n'||c=='\r'||c=='\u0085'||c=='\u2028'||c=='\u2029')line=true;
+            else if(!Character.isWhitespace(c)&&!Character.isSpaceChar(c))return false;
+        }
+        return line;
+    }
+
     @Override protected void onSynthesizeText(SynthesisRequest request,SynthesisCallback callback) {
         android.content.SharedPreferences preferences=BootPreferences.forService(this,BootPreferences.unlocked(this));
         Catalog.Language item=null;
@@ -196,7 +209,9 @@ public final class ReLoqService extends TextToSpeechService {
                 boolean success=false;
                 DictionaryStore.Lease dictionaries=null;
                 try {
-                    if(speechText.isEmpty() && settings.ignoreSSML) { success=true; return; }
+                    if(onlyLineBreaks(speechText)||(speechText.isEmpty()&&settings.ignoreSSML)) {
+                        success=true;return;
+                    }
                     if(!queue.isCancelled()) {
                         if(startup!=null)startup.get();
                         if(queue.isCancelled())return;
@@ -229,6 +244,8 @@ public final class ReLoqService extends TextToSpeechService {
                                 List<AutoLanguage.Segment> segments=
                                     AutoLanguage.segments(prepared,latin,dialect);
                                 success=true;
+                                // Even the first run can be a single character from prose.
+                                boolean inContext=segments.size()>1;
                                 for(int segmentIndex=0;segmentIndex<segments.size();++segmentIndex) {
                                     AutoLanguage.Segment segment=segments.get(segmentIndex);
                                     if(queue.isCancelled())break;
@@ -245,7 +262,7 @@ public final class ReLoqService extends TextToSpeechService {
                                         segmentControls[9]=1;
                                     if(!NativeEngine.synthesize(handle,segment.dialect,
                                         segmentControls,segment.text.getBytes(StandardCharsets.UTF_8),
-                                        queue,changed.matched))success=false;
+                                        queue,changed.matched,inContext))success=false;
                                 }
                             }
                         }

@@ -2,7 +2,11 @@ package org.reloq.tts;
 
 /** Optional count announcements for consecutive identical symbols/emoji. */
 final class SymbolRepeats {
-    interface Names { boolean isEmoji(int cp); String symbolName(int cp,int dialect); }
+    interface Names {
+        boolean isEmoji(int cp);
+        boolean isDefaultEmoji(int cp);
+        String symbolName(int cp,int dialect);
+    }
     private SymbolRepeats() {}
     private static boolean regional(int cp){return cp>=0x1f1e6&&cp<=0x1f1ff;}
     private static boolean extend(int cp) {
@@ -37,36 +41,53 @@ final class SymbolRepeats {
             kind==Character.INITIAL_QUOTE_PUNCTUATION||kind==Character.FINAL_QUOTE_PUNCTUATION||
             kind==Character.OTHER_PUNCTUATION;
     }
-    private static String times(int dialect) {
-        switch(dialect>>16) {
-        case 4:return "mal";
-        case 2:case 0x13:return "veces";
-        case 3:return "fois";
-        case 5:return "volte";
-        case 6:return "次";
-        case 7:return "vezes";
-        case 8:return "回";
-        case 9:return "kertaa";
-        case 10:return "번";
-        case 0x12:return "φορές";
-        default:return "times";
+    // Make this decision once for the entire request, before inserting any
+    // spoken labels or routing different scripts to their language engines.
+    private static boolean symbolsOnly(String text) {
+        for(int at=0;at<text.length();) {
+            int cp=text.codePointAt(at),end=unitEnd(text,at);
+            if(!Character.isWhitespace(cp)&&!Character.isSpaceChar(cp)&&!symbol(cp)
+                &&!(cp>='0'&&cp<='9'&&text.charAt(end-1)=='\u20e3'))return false;
+            at=end;
         }
+        return true;
     }
+
+    // Having a Unicode name does not mean the voice says it in prose.
+    // In particular, keep pauses, quotes, dashes, brackets and silent
+    // decorations in the native grammar, including non-ASCII punctuation.
+    private static boolean namedInText(int cp,int dialect) {
+        switch(dialect>>16) {
+        case 8: return "$&*+/=@".indexOf(cp)>=0;
+        case 10: return "#$%&*+/=@_~".indexOf(cp)>=0;
+        case 6: case 0x12:
+            if(cp=='<'||cp=='>')return true;
+            break;
+        }
+        return "#$%&*+/=@\\^_|~".indexOf(cp)>=0 || Character.getType(cp)==Character.CURRENCY_SYMBOL;
+    }
+
     static String prepare(String text,int dialect,boolean symbols,boolean emoji,Names names) {
         if(text==null||text.isEmpty()||(!symbols&&!emoji))return text;
+        boolean standalone=symbolsOnly(text);
         StringBuilder out=new StringBuilder(text.length());
         for(int at=0;at<text.length();) {
-            // Phonetic annotations are opaque: their punctuation is not text.
-            if(text.charAt(at)=='`'&&at+1<text.length()&&text.charAt(at+1)=='[') {
-                int close=text.indexOf(']',at+2);
-                if(close>=0) {out.append(text,at,close+1);at=close+1;continue;}
+            if(text.charAt(at)=='`') {
+                // Dictionary phonemes and explicit spelling are opaque.
+                if(text.startsWith("`[",at)) {
+                    int close=text.indexOf(']',at+2);
+                    if(close<0)return out.append(text,at,text.length()).toString();
+                    out.append(text,at,close+1);at=close+1;continue;
+                }
+                if(text.startsWith("`ts1",at)||text.startsWith("`ts2",at)) {
+                    int close=text.indexOf("`ts0",at+4);
+                    if(close<0)return out.append(text,at,text.length()).toString();
+                    out.append(text,at,close+4);at=close+4;continue;
+                }
             }
             int cp=text.codePointAt(at),end=unitEnd(text,at);
             String unit=text.substring(at,end);
-            boolean keycap=unit.indexOf('\u20e3')>=0;
-            boolean isEmoji=keycap||(cp>127&&names.isEmoji(cp));
-            boolean enabled=isEmoji?emoji:symbols&&symbol(cp);
-            if(!enabled){out.append(unit);at=end;continue;}
+            if(cp<128&&!symbol(cp)&&unit.indexOf('\u20e3')<0){out.append(unit);at=end;continue;}
             int count=1,next=end;
             while(next<text.length()) {
                 int probe=next;
@@ -75,9 +96,23 @@ final class SymbolRepeats {
                 ++count;next=probe+unit.length();
             }
             if(count<2){out.append(unit);at=end;continue;}
-            String label=isEmoji?unit:names.symbolName(cp,dialect);
-            if(label==null||label.isEmpty()){out.append(unit);at=end;continue;}
-            out.append(' ').append(count).append(' ').append(times(dialect)).append(' ').append(label).append(' ');
+            boolean keycap=unit.indexOf('\u20e3')>=0;
+            boolean textStyle=unit.indexOf('\ufe0e')>=0;
+            boolean isEmoji=keycap||(!textStyle&&cp>127&&names.isEmoji(cp));
+            boolean presented=isEmoji&&(keycap||unit.indexOf('\ufe0f')>=0||
+                unit.indexOf('\u200d')>=0||names.isDefaultEmoji(cp));
+            String label=null;
+            if(isEmoji&&!presented&&Character.getType(cp)==Character.OTHER_PUNCTUATION)
+                isEmoji=false;
+            if(isEmoji) {
+                if(emoji&&presented)label=unit;
+                else if(emoji&&standalone)label=names.symbolName(cp,dialect);
+            } else if(symbols&&symbol(cp)&&(standalone||namedInText(cp,dialect))) {
+                // Keep URI scheme delimiters for the downstream URL reader.
+                if(!(cp=='/'&&at>0&&text.charAt(at-1)==':'))label=names.symbolName(cp,dialect);
+            }
+            if(label==null||label.isEmpty())out.append(text,at,next);
+            else out.append(' ').append(count).append(' ').append(label).append(' ');
             at=next;
         }
         return out.toString();
