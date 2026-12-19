@@ -185,7 +185,7 @@ struct reloq_eci_engine {
     int native_volume_active;
     int input_type;
     int process_tags;
-    int ignore_ssml;
+    int ignore_ssml, repeat_counts;
     int dictionary_disabled,phrase_prediction,original_questions,mellow_mode,original_acoustic_clock;
     int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
     int eq_low,eq_mid,eq_high;
@@ -678,6 +678,7 @@ static unsigned aragonese_dictionary_letters(void *worker,int language)
     return result;
 }
 
+#include "reloq_repeat_rules.h"
 #include "reloq_eci_languages.inc"
 
 static struct reloq_session *make_session(int rate_code)
@@ -1113,6 +1114,7 @@ int ECICALL eciSynthesize(ECIHand handle)
             at+=tag.length?tag.length:1;
         }
     }
+    if(e->repeat_counts)unicode_input=1;
     if(text_bytes && !control_count && e->process_tags && e->voice_mode==RELOQ_ECI_VOICE_GENERIC &&
        inline_language_commands(phrase,text_bytes,modes)) {
         result=synthesize_languages(e,phrase,text_bytes,modes,guards,unicode_input,
@@ -1129,9 +1131,9 @@ int ECICALL eciSynthesize(ECIHand handle)
     }
     if((unicode_input||control_count)&&text_bytes) {
         unsigned char *normalized=NULL;size_t count=0;source_bytes=text_bytes;
-        int r=reloq_unicode_admit_language_masked(phrase,text_bytes,modes,e->language,
+        int r=reloq_unicode_admit_repeats(phrase,text_bytes,modes,e->language,
             e->process_tags,aragonese_dictionary_letters(e->rule_worker,e->language),
-            &normalized,&count,&source_map);
+            repeat_options(e->repeat_counts,source_in_context),&normalized,&count,&source_map);
         if(r){result=r==-2?RELOQ_ECI_MEMORY:RELOQ_ECI_INVALID;
             e->failure_stage=RELOQ_ECI_STAGE_TEXT;goto done;}
         for(size_t i=0;i<mark_count;++i)marks[i].offset=source_map[marks[i].offset];
@@ -1496,6 +1498,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_INPUT_TYPE: return e->input_type;
     case RELOQ_ECI_REAL_WORLD_UNITS:return e->real_world_units;
     case RELOQ_ECI_PROCESS_TAGS: return e->process_tags;
+    case RELOQ_ECI_REPEAT_COUNTS: return e->repeat_counts;
     case RELOQ_ECI_IGNORE_SSML: return e->ignore_ssml;
     case RELOQ_ECI_DICTIONARY: return e->dictionary_disabled;
     case RELOQ_ECI_PHRASE_PREDICTION: return e->phrase_prediction;
@@ -1663,6 +1666,9 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_CAMEL_CASE:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->camel_case=value;break;
+    case RELOQ_ECI_REPEAT_COUNTS:
+        if(value<0||value>3)return eci_refuse(e,-1);
+        e->repeat_counts=value;break;
     case RELOQ_ECI_IGNORE_SSML:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->ignore_ssml=value;break;

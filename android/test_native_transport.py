@@ -36,22 +36,12 @@ def main():
             (folder/"ENUmain.dic").write_bytes(b'cancellationtoken\t'+value+b'\n')
             (folder/"DEUmain.dic").write_bytes(b'TokenX\tbei\n')
             (folder/"ARAmain.dic").write_bytes(b'TokenX\t'+value+b'\n')
-        # The public Linux .so hides the character label helpers. Link
-        # their source into this test bridge as in the actual Android build.
-        lookup=[]
-        for stem in ("reloq_unicode","reloq_unicode_names","reloq_character"):
-            obj=build/(stem+".o")
-            subprocess.run(["cc","-O1","-fPIC","-fvisibility=hidden","-ffunction-sections",
-                            "-fdata-sections","-I"+str(ROOT/"include"),"-c",
-                            str(ROOT/"src"/(stem+".c")),"-o",str(obj)],check=True)
-            lookup.append(str(obj))
         subprocess.run(["cc","-std=c11","-Wall","-Wextra","-Werror","-fPIC","-shared",
             "-I"+str(java/"include"),"-I"+str(java/"include/linux"),"-I"+str(ROOT/"include"),
-            str(ROOT/"android/native/reloq_jni.c"),*lookup,str(library),"-Wl,--gc-sections",
+            str(ROOT/"android/native/reloq_jni.c"),str(library),
             "-pthread","-Wl,-rpath,"+str(library.parent),"-o",str(build/"libreloq_android.so")],check=True)
         sources=[*sorted((ROOT/"android/java").rglob("PcmQueue.java")),
                  *sorted((ROOT/"android/java").rglob("NativeEngine.java")),
-                 *sorted((ROOT/"android/java").rglob("SymbolRepeats.java")),
                  *sorted((ROOT/"android/java").rglob("Catalog.java")),
                  *sorted((ROOT/"android/java").rglob("VoiceSettings.java")),
                  *sorted((build/"generated").rglob("RateCurve.java")),ROOT/"android/test/NativeTransportTest.java"]
@@ -66,7 +56,7 @@ def main():
                 native_voice=True)
             try:
                 if dictionaries!="-":with_engine.set_dictionary_path(dictionaries)
-                keys=(0x1010,0x100d,0x1008,0x1009,0x100e,0x100f,0x100a,0x1007,5,0x100c,0x100b,3,11,0x1015,0x1016,0x1017,0x1018,0x1019,0x101a,*range(0x1020,0x1034),0x101b,0x101c,0x101d,0x1036)
+                keys=(0x1010,0x100d,0x1008,0x1009,0x100e,0x100f,0x100a,0x1007,5,0x100c,0x100b,3,11,0x1015,0x1016,0x1017,0x1018,0x1019,0x101a,*range(0x1020,0x1034),0x101b,0x101c,0x101d,0x1036,0x1038)
                 values=list(map(int,controls.split(',')))
                 assert len(keys)==len(values), (len(keys),len(values))
                 for parameter,value in zip(keys,values):

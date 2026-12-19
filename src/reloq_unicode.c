@@ -506,14 +506,68 @@ static int reading(struct buffer *b,const struct reloq_character_extension *r)
     for(size_t k=0;k<r->count;++k)if(say(b,r->accents[k]))return -1;
     return 0;
 }
+static int repeat_symbol(uint32_t c)
+{
+    static const struct {uint32_t first,last;} ranges[]={
+#include "reloq_symbol_ranges.inc"
+    };
+    size_t lo=0,hi=COUNT(ranges);
+    while(lo<hi){size_t m=lo+(hi-lo)/2;
+        if(ranges[m].last<c)lo=m+1;else hi=m;}
+    return c!='`'&&lo<COUNT(ranges)&&ranges[lo].first<=c;
+}
+/* Evaluate the original utterance once. Never infer standalone status
+ * from just the suffix, the current language run or a generated label. */
+static int symbols_only(const unsigned char *s,size_t n,const unsigned char *modes)
+{
+    for(size_t p=0;p<n;) {
+        size_t z;uint32_t c;
+        if((modes&&modes[p])||decode(s+p,n-p,&z,&c))return 0;
+        p+=z;
+        if(c>='0'&&c<='9') {
+            if(p<n&&!decode(s+p,n-p,&z,&c)&&c==0xfe0f)p+=z;
+            if(p==n||decode(s+p,n-p,&z,&c)||c!=0x20e3)return 0;
+            p+=z;
+        } else if(!spelling_space(c)&&c!=0x200d&&c!=0xfe0e&&c!=0xfe0f&&c!=0x20e3&&
+                  !(c>=0xe0020&&c<=0xe007f)&&!repeat_symbol(c))return 0;
+    }
+    return 1;
+}
+static int continues_unit(const unsigned char *s,size_t n,size_t p)
+{
+    size_t z;uint32_t cp;
+    if(p>=n||s[p]<128||decode(s+p,n-p,&z,&cp))return 0;
+    return cp==0xfe0e||cp==0xfe0f||cp==0x200d||cp==0x20e3||
+        (cp>=0x300&&cp<=0x36f)||(cp>=0x1f3fb&&cp<=0x1f3ff)||
+        (cp>=0xe0020&&cp<=0xe007f);
+}
+/* Match the exact bytes of the already resolved longest emoji or
+ * scalar. Spaces and tabs are allowed between units, newlines are not. */
+static size_t identical_units(const unsigned char *s,size_t n,const unsigned char *modes,
+                              size_t at,size_t end,size_t *after)
+{
+    size_t width=end-at,count=1;
+    while(end<n) {
+        size_t p=end;
+        while(p<n&&(s[p]==' '||s[p]=='\t')&&(!modes||!modes[p]))++p;
+        if(n-p<width||memcmp(s+at,s+p,width)||(modes&&memchr(modes+p,1,width))||
+           continues_unit(s,n,p+width))break;
+        end=p+width;++count;
+    }
+    *after=end;return count;
+}
 static int unicode_admit(const unsigned char *text,size_t length,
-    const unsigned char *modes,int english,int language,int tags,unsigned protected_v,unsigned char **output,
+    const unsigned char *modes,int english,int language,int tags,unsigned protected_v,
+    struct reloq_repeat_options repeats,unsigned char **output,
     size_t *written,size_t **map)
 {
     if(!text||!output||!written||!map||length>SIZE_MAX/sizeof(size_t)-1)return -1;
     size_t *offsets=malloc((length+1)*sizeof *offsets);if(!offsets)return -2;
     struct buffer b={0};int rc=-1,native_run=0,source_spelling=0;
     struct unicode_url_cache url={0};
+    int dialect=language?language:english?0x10000:0x40000;
+    int standalone=(repeats.symbols||repeats.emoji)&&!repeats.in_context&&symbols_only(text,length,modes);
+    size_t skip_repeats=0;
     int locale=language?reloq_character_locale(language):-1;
     for(size_t i=0;i<length;) {
         uint32_t c;size_t n,begin=i,old;
@@ -527,6 +581,7 @@ static int unicode_admit(const unsigned char *text,size_t length,
             if(!((i-back)&1)) {
                 struct reloq_inline_tag t=reloq_inline_tag_read(text+i,length-i,0);
                 if(t.kind==RELOQ_TAG_SPELL)source_spelling=t.value;
+                if(t.length)skip_repeats=i+t.length;
                 /* The Korean romanizer otherwise joins a pause annotation to
                  * the preceding Hangul word. ECI callers may queue the pause
                  * in a separate AddText without a separating space; keep its
@@ -586,6 +641,41 @@ static int unicode_admit(const unsigned char *text,size_t length,
             size_t matched=0;
             const char *label=emoji_label(text,length,modes,begin,c,mode,
                 language,locale,english,&matched);
+            /* Resolve a name before counting. Emoji use the exact CLDR
+             * candidate selected above, including presentation and joins.
+             * A plain symbol needs a spoken grammar rule or an entire
+             * utterance made of symbols. Keep the original offsets. */
+            if(!mode&&!source_spelling&&begin>=skip_repeats&&
+               ((label&&repeats.emoji)||(!label&&(repeats.symbols||repeats.emoji)&&repeat_symbol(c)))) {
+                size_t unit=label?matched:end,after;
+                if(!continues_unit(text,length,unit)) {
+                    size_t copies=identical_units(text,length,modes,begin,unit,&after);
+                    if(copies>1) {
+                        skip_repeats=after;
+                        int use=label!=NULL;
+                        char name_buffer[NAME_CAPACITY];
+                        if(!label) {
+                            int named=repeats.symbols&&repeats.named&&
+                                !unicode_url_character(text,length,begin,&url)&&
+                                repeats.named(dialect,text,length,begin,after,c);
+                            int as_emoji=!named&&standalone&&reloq_unicode_is_emoji(c)&&
+                                c!=0x203c&&c!=0x2049;
+                            use=(named||(standalone&&(as_emoji?repeats.emoji:repeats.symbols)))&&
+                                reloq_unicode_symbol_name(c,dialect,name_buffer,sizeof name_buffer);
+                        }
+                        if(use) {
+                            char number[3*sizeof(size_t)+2];
+                            snprintf(number,sizeof number,"%zu",copies);
+                            if(native_run&&add(&b," `ts0 ",6)){rc=-2;goto fail;}
+                            native_run=0;old=b.n;
+                            if(say(&b,number)||say(&b,label?label:name_buffer)){rc=-2;goto fail;}
+                            offsets[begin]=old;
+                            for(size_t j=begin+1;j<=after;++j)offsets[j]=b.n;
+                            i=after;continue;
+                        }
+                    }
+                }
+            }
             if(label) {
                 old=b.n;
                 if((native_run||source_spelling)&&add(&b," `ts0 ",6)){rc=-2;goto fail;}
@@ -809,16 +899,24 @@ int reloq_unicode_admit(const unsigned char *text,size_t length,
     const unsigned char *modes,int english,int tags,unsigned char **output,
     size_t *written,size_t **map)
 {
-    return unicode_admit(text,length,modes,english,0,tags,0,output,written,map);
+    return unicode_admit(text,length,modes,english,0,tags,0,(struct reloq_repeat_options){0},output,written,map);
+}
+int reloq_unicode_admit_repeats(const unsigned char *text,size_t length,
+    const unsigned char *modes,int language,int tags,unsigned protected_v,
+    struct reloq_repeat_options repeats,unsigned char **output,size_t *written,size_t **map)
+{
+    if(language==0x40000||language==0x10000)
+        return unicode_admit(text,length,modes,language==0x10000,0,tags,0,repeats,output,written,map);
+    if(reloq_character_locale(language)<0)return -1;
+    int family=language>>16,policy=family==6||family==8||family==10||family==18?3:2;
+    return unicode_admit(text,length,modes,policy,language,tags,protected_v,repeats,output,written,map);
 }
 int reloq_unicode_admit_language_masked(const unsigned char *text,size_t length,
     const unsigned char *modes,int language,int tags,unsigned protected_v,
     unsigned char **output,size_t *written,size_t **map)
 {
-    if(language==0x40000||language==0x10000)return unicode_admit(text,length,modes,language==0x10000,0,tags,0,output,written,map);
-    if(reloq_character_locale(language)<0)return -1;
-    int family=language>>16,policy=family==6||family==8||family==10||family==18?3:2;
-    return unicode_admit(text,length,modes,policy,language,tags,protected_v,output,written,map);
+    return reloq_unicode_admit_repeats(text,length,modes,language,tags,protected_v,
+        (struct reloq_repeat_options){0},output,written,map);
 }
 int reloq_unicode_admit_language(const unsigned char *text,size_t length,
     const unsigned char *modes,int language,int tags,unsigned char **output,

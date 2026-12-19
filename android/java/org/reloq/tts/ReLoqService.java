@@ -18,11 +18,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Future;
 
 public final class ReLoqService extends TextToSpeechService {
-    private static final SymbolRepeats.Names SYMBOL_NAMES=new SymbolRepeats.Names() {
-        public boolean isEmoji(int cp){return NativeEngine.isEmoji(cp);}
-        public boolean isDefaultEmoji(int cp){return NativeEngine.isDefaultEmoji(cp);}
-        public String symbolName(int cp,int language){return NativeEngine.symbolName(cp,language);}
-    };
     private final Object contextGuard = new Object();
     private final Object dictionaryGuard = new Object();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r ->
@@ -231,8 +226,7 @@ public final class ReLoqService extends TextToSpeechService {
                                 speechDictionaryPath=path;speechDictionaryLanguage=dialect;speechDictionaryVoice=voice;
                             }
                             SpeechDictionary.Result changed=speechDictionary.apply(speechText);
-                            String filtered=SymbolRepeats.prepare(changed.text,dialect,settings.smartSymbols,settings.smartEmoji,SYMBOL_NAMES);
-                            String prepared=NumberReading.prepare(filtered,
+                            String prepared=NumberReading.prepare(changed.text,
                                 preferences.getInt("numberMode",NumberReading.AUTO),dialect,digitThreshold,settings.tags);
                             if(!automatic) {
                                 success=NativeEngine.synthesize(handle,dialect,controls,

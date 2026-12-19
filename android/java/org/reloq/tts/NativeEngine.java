@@ -5,13 +5,6 @@ final class NativeEngine {
     private NativeEngine() {}
     static native long create();
     static native String filterSSML(String text);
-    static native boolean isEmoji(int codepoint);
-    static native boolean isDefaultEmoji(int codepoint);
-    private static native byte[] symbolNameUtf8(int codepoint,int dialect);
-    static String symbolName(int codepoint,int dialect) {
-        byte[] name=symbolNameUtf8(codepoint,dialect);
-        return name==null?null:new String(name,java.nio.charset.StandardCharsets.UTF_8);
-    }
     // The JNI transport calls write(byte[]) and isCancelled() on the sink by
     // name, so any object with those methods works; PcmQueue is one option.
     private static native boolean synthesizeImpl(long context, int dialect, int[] controls,

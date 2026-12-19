@@ -46,24 +46,24 @@ public final class NativeTransportTest {
         return bytes;
     }
     private static void checkSymbols() throws Exception {
-        SymbolRepeats.Names names=new SymbolRepeats.Names() {
-            public boolean isEmoji(int cp){return NativeEngine.isEmoji(cp);}
-            public boolean isDefaultEmoji(int cp){return NativeEngine.isDefaultEmoji(cp);}
-            public String symbolName(int cp,int dialect){return NativeEngine.symbolName(cp,dialect);}
-        };
-        String commas=SymbolRepeats.prepare(",,",0x40000,true,true,names).trim();
-        String marks=SymbolRepeats.prepare("!!!",0x10000,true,true,names).trim();
-        String faces=SymbolRepeats.prepare("😀😀",0x10000,true,true,names).trim();
-        if(!"2 Komma".equalsIgnoreCase(commas)||!"3 exclamation mark".equalsIgnoreCase(marks)||
-           !"2 😀".equals(faces))throw new AssertionError(commas+" / "+marks+" / "+faces);
+        VoiceSettings count=new VoiceSettings(0);
+        count.smartSymbols=true;
+        if(!render(0x40000,count,",,").equals(render(0x40000,0,"2 Komma"))||
+           !render(0x10000,count,"!!!").equals(render(0x10000,0,"3 exclamation mark")))
+            throw new AssertionError("Wrong standalone symbol label");
+        count.smartEmoji=true;
+        for(String sample:new String[]{"😀","👩🏽‍💻","🇩🇪","1️⃣"}) {
+            if(!render(0x10000,count,sample+sample).equals(render(0x10000,0,"2 "+sample)))
+                throw new AssertionError("Wrong emoji count: "+sample);
+        }
+        for(String sentence:new String[]{"Hallo,, Welt!!!","Wie bitte???","Ja... Nein!","Text — — Ende."})
+            if(!render(0x40000,count,sentence).equals(render(0x40000,0,sentence)))
+                throw new AssertionError("Unexpected prosody change: "+sentence);
         for(String text:new String[]{",","\n","⚭"}) {
             if(bytesFor(text,false)==0||bytesFor(text,true)!=0||bytesFor(text,false)==0)
                 throw new AssertionError("Single-character context leaked: "+text);
         }
         if(bytesFor("😀",true)==0)throw new AssertionError("Missing embedded emoji");
-        render(0x40000,0,commas);
-        render(0x10000,0,marks);
-        render(0x10000,0,faces);
     }
     public static void main(String[] arguments) throws Exception {
         try {

@@ -155,6 +155,10 @@ enum {
     /* Skip literal SSML in each ordinary input string, before dictionaries.
      * Boolean, disabled by default. Character mode is always literal. */
     RELOQ_ECI_IGNORE_SSML = 0x1037,
+    /* Opt in per engine. Bit 0 counts repeated named symbols, bit 1
+     * repeated emoji. Neither applies to explicit character spelling.
+     * UTF-8 input bit 4 denies the symbol-only exception for partial text. */
+    RELOQ_ECI_REPEAT_COUNTS = 0x1038,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

@@ -2,7 +2,7 @@ name: Android symbol and reading context checks
 on:
   push:
     branches: [codex/issue86-android-symbols-20261219]
-    paths: ['android/**', '.github/workflows/issue86-android-symbols.yml']
+    paths: ['android/**', 'src/**', 'include/**', 'eci/**', 'tests/**', '.github/workflows/issue86-android-symbols.yml']
 permissions:
   contents: read
   actions: read
@@ -18,19 +18,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/download-artifact@v8
-        with:
-          name: linux-native
-          run-id: 50329678208
-          github-token: ${{ github.token }}
-          path: eci
-        continue-on-error: true
-      - name: Test Android service and real JNI against the 2.5.1 core
+      - name: Test Unicode admission and build the shared engine
         run: |
-          test -s eci/libreloq_eci.so || make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4
+          cc -std=c11 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections -Iinclude tests/test_reloq_repeats.c src/reloq_unicode.c src/reloq_unicode_names.c src/reloq_character.c src/reloq_german_punctuation.c -o /tmp/repeats
+          /tmp/repeats
+          make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > /tmp/eci-build.log
+      - name: Test Android service and real JNI against the new engine
+        run: |
           python3 -B android/test_language_routing.py --java-home "$JAVA_HOME"
           python3 -B android/test_direct_boot.py --java-home "$JAVA_HOME" --library eci/libreloq_eci.so
           python3 -B android/test_native_transport.py --java-home "$JAVA_HOME" --library eci/libreloq_eci.so
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('eci/libreloq_eci.so') != ''
+        with:
+          name: issue86-test-engine
+          path: eci/libreloq_eci.so
+          retention-days: 3
   android-arm64:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -61,7 +64,7 @@ jobs:
           path = Path('android/AndroidManifest.xml')
           source = path.read_text()
           assert 'android:versionName="2.5.1"' in source
-          path.write_text(source.replace('android:versionName="2.5.1"', 'android:versionName="2.5.2-dev1"'))
+          path.write_text(source.replace('android:versionName="2.5.1"', 'android:versionName="2.5.2-dev2"'))
           PY
           python3 android/test_versioning.py
           gh release download v2.5.1 --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-android-arm64-2.5.1.apk' --dir baseline
@@ -71,8 +74,8 @@ jobs:
           RELOQ_BUILD_EPOCH=$(date +%s) python3 android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi arm64-v8a --verified-dictionaries --replace-from baseline/reloq-c-android-arm64-2.5.1.apk --jobs 2
       - uses: actions/upload-artifact@v7
         with:
-          name: issue86-android-arm64-dev1
-          path: dist/reloq-c-android-arm64-2.5.2-dev1.apk
+          name: issue86-android-arm64-dev2
+          path: dist/reloq-c-android-arm64-2.5.2-dev2.apk
           compression-level: 0
           if-no-files-found: error
           retention-days: 14

@@ -7,7 +7,6 @@
 #include <string.h>
 #include "reloq_eci.h"
 #include "reloq_voice_controls.h"
-#include "reloq_unicode.h"
 #define RELOQ_SSML_UNIT jchar
 #include "reloq_ssml.h"
 
@@ -33,7 +32,7 @@ typedef struct {
     ECIHand handle;
     short *pcm;
     char *dictionary;
-    int controls[23+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE],configured;
+    int controls[24+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE],configured;
 } language_engine;
 typedef struct {
     JavaVM *vm;
@@ -45,30 +44,6 @@ typedef struct {
     jobject sink;
     jmethodID write, cancelled;
 } android_engine;
-
-JNIEXPORT jboolean JNICALL
-Java_org_reloq_tts_NativeEngine_isEmoji(JNIEnv *env,jclass type,jint codepoint)
-{
-    (void)env;(void)type;
-    return reloq_unicode_is_emoji((uint32_t)codepoint)?JNI_TRUE:JNI_FALSE;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_org_reloq_tts_NativeEngine_isDefaultEmoji(JNIEnv *env,jclass type,jint codepoint)
-{
-    (void)env;(void)type;
-    return reloq_unicode_is_default_emoji((uint32_t)codepoint)?JNI_TRUE:JNI_FALSE;
-}
-
-JNIEXPORT jbyteArray JNICALL
-Java_org_reloq_tts_NativeEngine_symbolNameUtf8(JNIEnv *env,jclass type,jint codepoint,jint language)
-{
-    (void)type;char name[1024];
-    if(!reloq_unicode_symbol_name((uint32_t)codepoint,language,name,sizeof name))return NULL;
-    jsize n=(jsize)strlen(name);jbyteArray result=(*env)->NewByteArray(env,n);
-    if(result)(*env)->SetByteArrayRegion(env,result,0,n,(const jbyte *)name);
-    return result;
-}
 
 static int same_path(const char *a,const char *b)
 {return (!a&&!b)||(a&&b&&!strcmp(a,b));}
@@ -153,7 +128,7 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
 {
     (void)type;
     android_engine *engine = (android_engine *)(intptr_t)pointer;
-    enum { EQ_END=19+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE, CONTROL_COUNT=EQ_END+4 };
+    enum { EQ_END=19+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE, CONTROL_COUNT=EQ_END+5 };
     if (!engine || (*env)->GetArrayLength(env, controls) != CONTROL_COUNT) return JNI_FALSE;
     engine->sink = (*env)->NewGlobalRef(env, sink);
     if (!engine->sink) return JNI_FALSE;
@@ -217,7 +192,7 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
             } else if(eciSetParam(handle,i<19?parameters[i]:i<EQ_END?
                 RELOQ_ECI_EQ_FILTER_BASE+(int)i-19:i==EQ_END?RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK:
                 i==EQ_END+1?RELOQ_ECI_WORD_SEGMENTATION:i==EQ_END+2?RELOQ_ECI_CAMEL_CASE:
-                RELOQ_ECI_PITCH_DECLINATION,values[i])<0)goto done;
+                i==EQ_END+3?RELOQ_ECI_PITCH_DECLINATION:RELOQ_ECI_REPEAT_COUNTS,values[i])<0)goto done;
             slot->controls[i]=values[i];
         }
     slot->configured=1;

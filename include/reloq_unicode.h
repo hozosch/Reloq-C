@@ -10,7 +10,7 @@ int reloq_unicode_greek_name_english(uint32_t codepoint, char *output, size_t ca
 int reloq_unicode_is_emoji(uint32_t codepoint);
 /* A scalar rendered as emoji without requiring an emoji variation selector. */
 int reloq_unicode_is_default_emoji(uint32_t codepoint);
-/* Localized plain-text character name, for UI-side repeated-symbol output. */
+/* Localized plain-text character name, for repeated-symbol output. */
 int reloq_unicode_symbol_name(uint32_t codepoint,int language,char *output,size_t capacity);
 /* Complete-utterance admission. Modes are one byte per input byte (0 text,
  * 1 character). Map has length+1 source boundary entries. Output reserves
@@ -27,4 +27,14 @@ int reloq_unicode_admit_language(const unsigned char *text,size_t length,
 int reloq_unicode_admit_language_masked(const unsigned char *text,size_t length,
     const unsigned char *modes,int language,int tags,unsigned protected_v,
     unsigned char **output,size_t *written,size_t **map);
+/* Shared by PCM, public phoneme output and inline language runs. The
+ * grammar callback applies only to ordinary symbols in running text. */
+struct reloq_repeat_options {
+    int symbols, emoji, in_context;
+    int (*named)(int language,const unsigned char *text,size_t bytes,
+        size_t begin,size_t end,uint32_t cp);
+};
+int reloq_unicode_admit_repeats(const unsigned char *text,size_t length,
+    const unsigned char *modes,int language,int tags,unsigned protected_v,
+    struct reloq_repeat_options repeats,unsigned char **output,size_t *written,size_t **map);
 #endif

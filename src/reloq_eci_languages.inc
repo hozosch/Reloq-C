@@ -170,9 +170,9 @@ static int synthesize_languages(struct reloq_eci_engine *e,
         if(!e->rule_worker){result=RELOQ_ECI_MEMORY;break;}
         unsigned char *normalized=NULL;size_t bytes=n,*map=NULL;
         if(unicode) {
-            int status=reloq_unicode_admit_language_masked(text+r->begin,n,modes?modes+r->begin:NULL,
+            int status=reloq_unicode_admit_repeats(text+r->begin,n,modes?modes+r->begin:NULL,
                 r->language,e->process_tags,aragonese_dictionary_letters(e->rule_worker,r->language),
-                &normalized,&bytes,&map);
+                repeat_options(e->repeat_counts,1),&normalized,&bytes,&map);
             if(status){result=status==-2?RELOQ_ECI_MEMORY:RELOQ_ECI_INVALID;
                 e->failure_stage=RELOQ_ECI_STAGE_TEXT;break;}
         }
