@@ -183,7 +183,9 @@ public class DirectBootTest {
   Context.locked=false;Context.ce.data.put("dictionarySnapshot",second.getAbsolutePath());DictionaryStore.syncBoot(new Context());
   Context.locked=true;BootDictionaries.Lease nativeCopy=BootDictionaries.acquire(new Context());
   check(nativeCopy.path!=null);System.out.println("BOOT_SNAPSHOT\\t"+nativeCopy.path);
-  Context.de.data.put("language",AutoLanguage.INDEX);
+  // An upgrade must interpret the stored 2.5.2 value as Automatic even
+  // though the Catalan entry now occupies that position in the spinner.
+  Context.de.data.put("language",16);
   Context.de.data.put("androidVoice",false);
   SynthesisRequest.voiceName=AutoLanguage.voice(0);
   SynthesisRequest.text="正在接收ai响应";
@@ -227,6 +229,14 @@ public class DirectBootTest {
   try {speak(manuallySelected,4);
    check(NativeEngine.dialects.equals(java.util.Arrays.asList(0x40000)));}
   finally {manuallySelected.onDestroy();}
+  // Check a separate selection of Catalan while the device is locked.
+  Context.de.data.put("language",17);
+  SynthesisRequest.text="Bon dia";
+  NativeEngine.dialects.clear();
+  ReLoqService catalan=new ReLoqService();catalan.onCreate();
+  try {speak(catalan,4);
+   check(NativeEngine.dialects.equals(java.util.Arrays.asList(0x140000)));}
+  finally {catalan.onDestroy();}
   // An automatic voice selected by the Android client still uses the user's base language.
   Context.de.data.put("androidVoice",true);
   Context.de.data.put("autoBase",10);
@@ -237,7 +247,7 @@ public class DirectBootTest {
    check(NativeEngine.dialects.equals(java.util.Arrays.asList(0x80000)));}
   finally {systemAuto.onDestroy();}
   Context.de.data.put("androidVoice",false);
-  Context.de.data.put("language",AutoLanguage.INDEX);
+  Context.de.data.put("language",AutoLanguage.toPreference(AutoLanguage.INDEX));
   Context.de.data.put("autoBase",0);
   SynthesisRequest.text="你好A你好B你好";
   NativeEngine.controlsList.clear();
