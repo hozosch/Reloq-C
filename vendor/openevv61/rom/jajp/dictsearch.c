@@ -1,53 +1,20 @@
-/* The dictionary search, as far as it is written.
- *
- * This is the class the rest of the analyser leans on: it turns a stretch of
- * the input into candidate words with readings, and everything above it
- * chooses between what it produced. IBM spreads it over seven objects --
- * dictsearch, dictapi, fdictapi, kanastr, engread, numanal and phrasetable --
- * and sixty-two methods; forty-six of them are here.
- *
- * The count is worth stating carefully, because it was wrong for three
- * commits. Reading only the first four objects gives sixty-four symbols, but
- * two of those are one method compiled into two objects as a COMDAT, and
- * three whole objects were missing: engread's four string-rule methods,
- * numanal's eight number ones, and phrasetable's copy of IsOnin. So the
- * closure of anything that reaches those looked smaller than it is, and
- * tools/rom/offsets.py was checking this record against four objects while
- * saying it checked the class. Both are put right. The map itself was never
- * wrong: none of the three missing objects touches a DictSearch field, which
- * is why the tiling held all along.
- *
- * The layout is IBM's rather than ours, which is a departure from the other
- * files in this directory. Two reasons, and both are about being able to prove
- * a piece at a time. A class this size arrives half-written for a long while,
- * and a half-written one has to work with state built by hand; keeping IBM's
- * offsets means test/harness/romprims.c can build that state the same way on both
- * sides and compare, instead of maintaining two descriptions of the same
- * bytes. And the record is only partly understood -- rom/jajp/dictsearch.h
- * says which parts -- so a tidy struct would have to invent names for fields
- * nobody has read yet.
- *
- * What the whole thing does, in one paragraph. GenerateWord takes a position
- * in the sentence, copies the run of text that starts there into a buffer, and
- * asks GenerateKanaString to turn it into readings. That walk goes character by
- * character: katakana and hiragana it spells out itself, through the two
- * Process methods and the yomi table; a kanji it looks up in the kana
- * dictionary, which may answer with several readings at once, and every
- * reading already being built is duplicated so that each can carry each
- * answer. What comes out is up to thirty candidate readings for the same run of
- * text. Then, for every candidate the kanji dictionary did not itself produce,
- * SearchTankanTable looks the reading up in the single-kanji table and writes
- * whatever words it finds into the entry array, which is what the path search
- * above will choose between.
- *
- * Everything here is held to IBM's own answer by test/harness/romprims.sh.
- */
-
+/* Japanese candidate search. The active Japanese lexical path is
+ * japanese_word_candidates. The previous normal, kana, single-kanji and
+ * single-kanji kana dictionaries and their access paths have been removed.
+ * Latin input uses spelling rules, CMUdict, Katakana readings and
+ * case-sensitive prefixes. */
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
+#include "reloq_english_ow.inc"
+#include "reloq_japanese_mora.h"
+#include "reloq_japanese_latin.h"
+#include "reloq_japanese_english.h"
 #include "dictsearch.h"
+#include "reloq_japanese_lookup.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
+#include "reloq_japanese_naist.inc"
 
 /* Reaching a field. The block is bytes and these say how to read one, at the
    offsets rom/jajp/dictsearch.h works out. */
@@ -60,16 +27,6 @@
 #define DS_INPUT(d)        ((uint8_t *)DS_P(d, DS_INPUTCHAR))
 #define DS_OWNER_OF(d)     ((uint8_t *)DS_P(d, DS_OWNER_AT))
 
-/* The four arrays with one slot per candidate, the readings themselves, and
-   the readings of the one kanji being looked up. */
-#define DS_MARK_AT(d, i)   (*(uint8_t *)DS_AT(d, DS_MARK + (i)))
-#define DS_CHARS_AT(d, i)  (*(int16_t *)DS_AT(d, DS_CHARS + (i) * 2))
-#define DS_LEN_AT(d, i)    (*(int16_t *)DS_AT(d, DS_LEN + (i) * 2))
-#define DS_TAKEN_AT(d, i)  (*(int16_t *)DS_AT(d, DS_TAKEN + (i) * 2))
-#define DS_READ_AT(d, i)   DS_AT(d, DS_READING + (i) * DS_READING_SIZE)
-#define DS_KANA_AT(d, i)   DS_AT(d, DS_KANA + (i) * DS_KANA_SIZE)
-#define DS_KANA_CHARS_AT(d, i) (*(uint8_t *)DS_AT(d, DS_KANA_CHARS + (i)))
-#define DS_KANA_LEN_AT(d, i)   (*(uint8_t *)DS_AT(d, DS_KANA_LEN + (i)))
 #define DS_ENTRY_AT(d, i)  DS_AT(d, DS_ENTRY + (i) * DS_ENTRY_SIZE)
 
 /* And into a candidate entry, which is the same thirty-two bytes whether it
@@ -87,46 +44,10 @@
 #define IC_COUNT_AT(in)    (*(int16_t *)((in) + IC_COUNT))
 #define IC_LENGTH_AT(in)   (*(int16_t *)((in) + IC_LENGTH))
 
-/* The particle wo, which marks the object of a verb. That is what the name
-   means -- a case marker in the grammatical sense, not a typographic one -- and
-   a run of text stops at it because what follows it is a new word.
- *
- * Read out of the object rather than decoded from the name it is stored
- * under: 0x82f0 is wo, and the mangled form `?$IC?p' reads as 0x8270 to
- * anybody working the encoding out by hand, which is a different character
- * altogether. test/harness/romprims.sh is what caught that. */
-static const char CASE_MARKER[] = "\x82\xf0";
-
 /* And the one character that is neither a letter nor a kana but belongs to an
    English word all the same. It sits in the Roman-numeral range, which is why
    the walk over letters has to name it rather than test a class. */
 static const char ENG_ROMAN_MARK[] = "\xfa\x56";
-
-/* The small kana, which are the ones that do not stand alone: a small vowel or
-   a small ya, yu or yo joins the sound in front of it, and a small tsu doubles
-   the consonant after it. Their order is the whole of the interface -- the code
-   that reads an index out of this table then tests it against a number -- so it
-   is IBM's order and not a tidier one.
- *
- * Nought to nine are hiragana and ten to eighteen katakana, and the katakana
- * half is one short because the long-vowel bar at index eight belongs to
- * neither script and is not repeated. That off-by-one is visible in
- * ConvertYoonDict, which folds a katakana index onto a hiragana one by taking
- * ten off it: the small katakana tsu at eighteen lands on the bar rather than
- * on the small hiragana tsu. Faithful, and left alone. */
-static const char *const YOON[] = {
-    "\x82\x9f", "\x82\xa1", "\x82\xa3", "\x82\xa5", "\x82\xa7",  /* small aiueo */
-    "\x82\xe1", "\x82\xe3", "\x82\xe5",                          /* ya yu yo */
-    "\x81\x5b",                                                  /* the bar */
-    "\x82\xc1",                                                  /* small tsu */
-    "\x83\x40", "\x83\x42", "\x83\x44", "\x83\x46", "\x83\x48",
-    "\x83\x83", "\x83\x85", "\x83\x87",
-    "\x83\x62",
-    NULL
-};
-
-/* How many characters one lookup may take. */
-#define TEXT_MOST       5
 
 /* What a candidate entry can hold itself before the reading has to go into
    the owner's long-word store. */
@@ -137,30 +58,33 @@ static const char *const YOON[] = {
 #define HIRAGANA_BASE   0x9f
 #define KATAKANA_BASE   0x40
 
-/* Where the yomi table keeps the doubled vowels the long-vowel bar becomes,
-   and where it keeps the name of each Roman letter, six bytes to a row. */
-#define YOMI_CHOON      0x224
-#define YOMI_LETTER     0x58
-
 /* The code that stands for a doubled consonant, which is what a small tsu
    becomes when there is nothing for it to double. */
 #define YOMI_SOKUON     0xfd
 
 /* A Japanese word is found by its written characters. Each level contains
    sorted character records and the next level's bounded range. Reading data
-   is immutable; Latin words keep the independent English-to-kana rules. */
+   is immutable. Latin words use a separate generated index. */
 static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
-    uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span)
+    uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span,
+    const uint8_t **limit)
 {
-    unsigned page=offset>>17;
-    if(level>=10||page>=10||span<2)return NULL;
-    const struct jp_word_bank *bank=japanese_words+level*10+page;
-    offset&=0x1ffff;
+    if(level>=10||span<2)return NULL;
+    const struct jp_word_bank *bank=japanese_words+level;
     if(!bank->data||offset>bank->size||span>bank->size-offset)return NULL;
+    /* The two CP932 lead-byte ranges fit into six bits. Check the
+       actual two-byte key as well, so invalid aliases cannot match. */
+    if (!level) {
+        unsigned bucket = key & 0x3fff;
+        uint32_t first = jp_root_starts[bucket], end = jp_root_starts[bucket+1];
+        if (offset || first >= end || end > span) return NULL;
+        offset = first;
+        span = end - first;
+    }
     const uint8_t *data=bank->data+offset;
     size_t low=0,high=span-1;
     while(low<high) {
-        size_t mid=low+(high-low)/2,node=mid;
+        size_t mid=level ? low+(high-low)/2 : 0,node=mid;
         while(node&&data[node]!=255)--node;
         if(data[node]!=255||node+3>=span)return NULL;
         unsigned here=(unsigned)data[node+1]*256+data[node+2];
@@ -171,8 +95,11 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
             *child=0;*child_span=0;
             while(a--)*child=(*child<<7)+data[at++];
             while(b--)*child_span=(*child_span<<7)+data[at++];
+            const uint8_t *next = memchr(data+at, 255, span-at);
+            *limit = next ? next : data+span;
             return data+at;
         }
+        if(!level)return NULL;
         if(here>key)high=node;
         else {
             size_t next=mid;
@@ -184,14 +111,78 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     return NULL;
 }
 
+/* Each node contains a bounded list of candidates.
+ * Headers 1..15 store an inline length and are followed by an accent.
+ * Bit 3 adds 15 to an external length for long compounds.
+ * External records use N in the high nibble and a 3-bit mask indicating
+ * which of the planner fields come from the source profile. Explicit
+ * fields precede an optional pitch override and the base-255 reference. */
+struct jp_candidate {
+    const uint8_t *morae;
+    unsigned length, accent;
+    uint8_t attributes[3];
+};
+
+static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
+                                       struct jp_candidate *out)
+{
+    if (end - p < 3) return NULL;
+    unsigned header = *p++;
+    unsigned n = header >> 4;
+    if (!n) {
+        unsigned detail = *p++;
+        n = header;
+        if (!n || detail > 15 || n > TA_LONGWORD_SIZE ||
+            (size_t)(end - p) < 3 + n) return NULL;
+        out->accent = detail & 15;
+        memcpy(out->attributes, p, 3);
+        out->length = n;
+        out->morae = p + 3;
+        return p + 3 + n;
+    }
+    if (header & 8) n += 15;
+    if (n > JP_MAX_MORAE || n > TA_LONGWORD_SIZE) return NULL;
+    unsigned mask = header & 7;
+    const uint8_t *explicit_fields = p;
+    unsigned count = 3 - (mask & 1) - ((mask >> 1) & 1) - (mask >> 2);
+    if ((size_t)(end - p) < count + 2) return NULL;
+    p += count;
+    unsigned index = *p++, accent = 255;
+    if (index >= JP_COMPAT_ACCENT) {
+        accent = index - JP_COMPAT_ACCENT;
+        if (accent > 15 || end - p < 2) return NULL;
+        index = *p++;
+        if (index >= JP_COMPAT_ACCENT) return NULL;
+    }
+    if (*p == 255) return NULL;
+    index = index * 255 + *p++;
+    const struct jp_word_bank *table = &jp_naist[n];
+    unsigned offset = index * (n + 1);
+    if (offset + n + 1 > table->size) return NULL;
+    unsigned profile = table->data[offset] * 4u;
+    if (profile + 4 > jp_traits[n].size) return NULL;
+    const uint8_t *fields = jp_traits[n].data + profile;
+    for (unsigned i = 0; i < 3; ++i) {
+        unsigned value = (mask & (1u << i)) ? fields[i] : *explicit_fields++;
+        if (value == 255) return NULL;
+        out->attributes[i] = (uint8_t)value;
+    }
+    out->accent = accent == 255 ? fields[3] : accent;
+    if (out->accent > n && out->accent > 15) return NULL;
+    out->length = n;
+    out->morae = table->data + offset + 1;
+    return p;
+}
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
-    uint32_t offset=0,span=0x189f0;
+    uint32_t offset=0,span=japanese_words[0].size-1;
     for(unsigned level=0;level<10&&at+(int)level<IC_COUNT_AT(in)&&span;++level) {
         int16_t last=(int16_t)(at+level);
         uint16_t key=ju_MakeUshort(IC_CHAR(in,last));
-        const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span);
+        const uint8_t *limit;
+        const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span,&limit);
         if(!p)break;
         hira+=IC_KIND_AT(in,last)==KIND_HIRAGANA;
         if(last+1<IC_COUNT_AT(in)) {
@@ -200,15 +191,21 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             int32_t kind=IC_KIND_AT(in,last),next=IC_KIND_AT(in,last+1);
             if((kind==KIND_KATAKANA||kind==KIND_CHOON)&&next==KIND_CHOON)continue;
         }
-        for(;*p!=255;p+=4+(p[0]&15)) {
+        while (p < limit) {
             if(base+written>=DS_ENTRY_N)return written;
-            uint8_t *e=DS_ENTRY_AT(d,base+written);unsigned len=p[0]&15;
+            struct jp_candidate candidate;
+            p = jp_read_candidate(p, limit, &candidate);
+            if (!p) break;
+            uint8_t *e=DS_ENTRY_AT(d,base+written);
+            unsigned len = candidate.length;
             if(len>9&&(uint8_t)DS_OWNER_OF(d)[TA_LONGWORDS]>=TA_LONGWORD_N)continue;
-            DE_W(e,DE_ACCENT)=p[0]>>4;DE_B(e,DE_KANALEN)=len;
+            DE_W(e,DE_ACCENT)=candidate.accent;DE_B(e,DE_KANALEN)=len;
             DE_B(e,DE_CHARS)=(uint8_t)(level+1);DE_B(e,DE_HIRAGANA)=(uint8_t)hira;
-            DE_B(e,DE_ATTR)=p[1];DE_B(e,DE_ATTR2)=p[2];DE_B(e,DE_POS)=p[3];
-            if(len>9)ds_SetLongWord(d,(int16_t)len,e,(uint8_t *)(p+4));
-            else memcpy(e+DE_KANA,p+4,len);
+            DE_B(e,DE_ATTR)=candidate.attributes[0];
+            DE_B(e,DE_ATTR2)=candidate.attributes[1];
+            DE_B(e,DE_POS)=candidate.attributes[2];
+            if(len>9)ds_SetLongWord(d,(int16_t)len,e,(uint8_t *)candidate.morae);
+            else memcpy(e+DE_KANA,candidate.morae,len);
             DE_W(e,DE_AT)=at;DE_L(e,DE_MARK)=IC_MARK_AT(in,at);
             DE_W(e,DE_OFFSET)=IC_OFFSET_AT(in,at);DE_L(e,DE_COST)=0;
             if(len==(unsigned)hira&&len<4&&!DE_B(e,DE_POS))DE_B(e,DE_ATTR2)|=0x41;
@@ -238,13 +235,9 @@ int32_t ds_IsOnin(uint8_t code)
 /* Which small kana this is, or minus one for anything else. */
 int16_t ds_GetYoonIndex(void *d, char *s)
 {
-    int16_t i;
-
     (void)d;
-    for (i = 0; YOON[i] != NULL; i++)
-        if (ju_DbCmp(s, YOON[i]))
-            return i;
-    return -1;
+    if (!s || !s[0]) return -1;
+    return jp_small_kana(reloq_jp_sjis_pair_to_unicode((uint8_t)s[0], (uint8_t)s[1]));
 }
 
 /* Put a reading too long for the entry into the owner's store.
@@ -277,179 +270,19 @@ void ds_SetLongWord(void *d, int16_t n, void *e, uint8_t *word)
     ta_AddLongWord(owner, word, n);
 }
 
-/* How many of the next n characters are hiragana, counting from where the
-   lookup began. */
-int32_t ds_CountHrgn(void *d, int32_t n)
-{
-    uint8_t *in = DS_INPUT(d);
-    int32_t  at;
-    int32_t  count = 0;
-
-    for (at = DS_W(d, DS_FROM); at < DS_W(d, DS_FROM) + n; at++)
-        if (IC_KIND_AT(in, (int16_t)at) == KIND_HIRAGANA)
-            count++;
-    return count;
-}
-
-/* Where in the word dictionary one entry is, or nothing if it is past the end
-   of its page. Two dictionaries, chosen by the same flag that runs through
-   the whole lookup: one is the words proper and the other the single kanji. */
-const uint8_t *ds_ReadGWDict(void *d, int16_t page, int16_t at, int16_t which)
-{
-    const uint8_t *base;
-    int16_t        room;
-
-    (void)d;
-    if (which == 1) {
-        room = 0x1000;
-        base = jajp_s_apszNormal[(uint16_t)page];
-    } else {
-        room = 0xc8;
-        base = jajp_s_apszTankan[(uint16_t)page];
-    }
-    if (at >= room)
-        return NULL;
-    return base + at;
-}
-
-/* ---- the three that were written first ------------------------------- */
-
-/* Whether the character at `at' is the case marker. */
-int32_t ds_CheckCaseMarker(void *d, int16_t at)
-{
-    return ju_DbCmp(IC_CHAR(DS_INPUT(d), at), CASE_MARKER) ? 1 : 0;
-}
-
-/* A long-vowel mark after a vowel becomes the vowel doubled.
- *
- * The codes are read as a row and a column -- over eight and the remainder --
- * and a mark is row 0x1f. It doubles when the two are in the same column, and
- * for two pairs of columns that sound the same: three after one, and four
- * after two. Nothing happens when what came before is itself row 0x1e. */
-void ds_CheckCnvChoon(void *d, uint8_t code, uint8_t *next)
-{
-    int16_t before;
-    int16_t mark;
-
-    (void)d;
-    if (code / 8 == 0x1e)
-        return;
-    if (*next / 8 != 0x1f)
-        return;
-
-    mark = (int16_t)(*next % 8);
-    before = (int16_t)(code % 8);
-
-    if (before == mark) {
-        *next = (uint8_t)(mark + 0xf0);
-        return;
-    }
-    if ((before == 3 && mark == 1) || (before == 4 && mark == 2))
-        *next = (uint8_t)(before + 0xf0);
-}
-
-/* Copy the run of text starting at `from' into the lookup buffer.
- *
- * It takes hiragana and katakana freely and at most one kanji, stops at
- * anything else, and never takes more than five characters. That shape is the
- * ordinary Japanese word: a kanji with its okurigana trailing off it. A case
- * marker ends the run -- and if the very first character is one, there is
- * nothing to look up and it answers nought.
- *
- * Answers one when there is something worth looking up, which means at least
- * two characters, and writes where the run began and ended. */
-int32_t ds_GetTextBuf(void *d, int16_t from)
-{
-    uint8_t *in = DS_INPUT(d);
-    int16_t  at = from;
-    int16_t  n = 0;
-    int16_t  kanji = 0;
-
-    for (; at < IC_COUNT_AT(in) && n < TEXT_MOST; at++) {
-        int32_t kind = IC_KIND_AT(in, at);
-
-        if (!((kind == KIND_KANJI && kanji == 0)
-              || kind == KIND_HIRAGANA
-              || kind == KIND_KATAKANA))
-            break;
-
-        if (ju_DbCmp(IC_CHAR(in, at), CASE_MARKER)) {
-            if (at == from)
-                return 0;
-            break;
-        }
-
-        ju_DbCpy((char *)DS_AT(d, DS_TEXT + n * 2), IC_CHAR(in, at));
-        n++;
-        if (IC_KIND_AT(in, at) == KIND_KANJI)
-            kanji++;
-    }
-
-    DS_W(d, DS_COPIED) = n;
-    if (n <= 1)
-        return 0;
-
-    DS_B(d, DS_TEXT + n * 2) = 0;
-    DS_W(d, DS_FROM) = from;
-    DS_W(d, DS_TO) = (int16_t)(from + n);
-    return 1;
-}
-
 /* ---- spelling a kana out --------------------------------------------- */
 
-/* A kana followed by a small one, as one sound.
- *
- * The pair is looked up in the yomi table, whose rows are the kana that can
- * take a small one after them and whose columns are the small kana; `base' is
- * the first kana's yomi index and picks the row. A katakana index is folded
- * onto its hiragana twin by taking ten off it. Answers minus one where there
- * is no such row, which means the caller has to spell the two out separately.
- *
- * Two rows are worth noticing. 0x05 answers only when the flag is set, which
- * is how the caller says that what came before makes the combination possible;
- * and 0x21 reads the same row as 0x17, which is IBM's own arithmetic and not a
- * copying mistake here. */
+/* Shared with user dictionary kana and Japanese letter names. */
 int16_t ds_ConvertYoonDict(void *d, int16_t base, int16_t yoon, uint8_t flag)
 {
-    const uint8_t *yomi = dm_GetYomiDataPtr();
-    int32_t        row;
-
     (void)d;
-    if (yoon >= 10)
-        yoon = (int16_t)(uint8_t)(yoon - 10);
-
-    switch (base) {
-    case 0x05: row = flag == 1 ? 0x214 : -1; break;
-    case 0x0c: row = 0x0f4; break;
-    case 0x0d: row = 0x104; break;
-    case 0x16: row = 0x114; break;
-    case 0x17: row = 0x124; break;
-    case 0x20: row = 0x134; break;
-    case 0x21: row = 0x124; break;
-    case 0x23: row = 0x144; break;
-    case 0x25: row = 0x154; break;
-    case 0x26: row = 0x164; break;
-    case 0x27: row = 0x174; break;
-    case 0x28: row = 0x184; break;
-    case 0x2a: row = 0x194; break;
-    case 0x31: row = 0x1a4; break;
-    case 0x32: row = 0x1b4; break;
-    case 0x33: row = 0x1c4; break;
-    case 0x34: row = 0x1d4; break;
-    case 0x3e: row = 0x1e4; break;
-    case 0x4a: row = 0x1f4; break;
-    case 0x54: row = 0x204; break;
-    default:   row = -1; break;
-    }
-    if (row < 0)
-        return -1;
-    return *(const int16_t *)(yomi + row + yoon * 2);
+    return jp_join_mora(base, yoon, flag == 1);
 }
 
 /* Spell a run of hiragana out as one candidate.
  *
  * One character, and whatever joins it: a small kana after it makes one sound
- * if the table has that pair and two sounds if it has not, a small tsu becomes
+ * if the kana can join and two sounds otherwise, a small tsu becomes
  * the doubling code unless a kana follows it, in which case it is spelt out as
  * itself, and a long-vowel bar after any of that doubles the vowel just
  * written. The entry
@@ -487,12 +320,12 @@ void ds_ProcessHiragana(void *d, int16_t at, void *e)
         int16_t v = ds_ConvertYoonDict(d, (int16_t)c, y1, 0);
 
         if (v < 0) {
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
             i++;
             c = (uint8_t)((int8_t)IC_CHAR(in, i)[1] - HIRAGANA_BASE);
             if ((uint8_t)IC_CHAR(in, i)[1] >= 0xde)
                 c++;
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
         } else {
             buf[n++] = (uint8_t)v;
             i++;
@@ -500,11 +333,11 @@ void ds_ProcessHiragana(void *d, int16_t at, void *e)
     } else if (y0 == 9) {
         if (y1 < 0 && (IC_KIND_AT(in, i + 1) == KIND_KATAKANA
                        || IC_KIND_AT(in, i + 1) == KIND_HIRAGANA))
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
         else
             buf[n++] = YOMI_SOKUON;
     } else {
-        buf[n++] = dm_GetYomiDataPtr()[c];
+        buf[n++] = jp_plain_mora(c);
     }
 
     y1 = ds_GetYoonIndex(d, IC_CHAR(in, i + 1));
@@ -513,7 +346,7 @@ void ds_ProcessHiragana(void *d, int16_t at, void *e)
 
         if (col > 4)
             col = 0;
-        buf[n++] = dm_GetYomiDataPtr()[YOMI_CHOON + col];
+        buf[n++] = jp_length(col);
         i++;
     }
     i++;
@@ -603,10 +436,10 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
             int16_t v = ds_ConvertYoonDict(d, (int16_t)c, y1, flag);
 
             if (v < 0) {
-                buf[n++] = dm_GetYomiDataPtr()[c];
+                buf[n++] = jp_plain_mora(c);
                 i++;
                 c = (uint8_t)((int8_t)IC_CHAR(in, i)[1] - KATAKANA_BASE);
-                buf[n++] = dm_GetYomiDataPtr()[c];
+                buf[n++] = jp_plain_mora(c);
             } else {
                 buf[n++] = (uint8_t)v;
                 i++;
@@ -614,11 +447,11 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
         } else if (y0 == 0x12) {
             if (y1 < 0 && (IC_KIND_AT(in, i + 1) == KIND_KATAKANA
                            || IC_KIND_AT(in, i + 1) == KIND_HIRAGANA))
-                buf[n++] = dm_GetYomiDataPtr()[c];
+                buf[n++] = jp_plain_mora(c);
             else
                 buf[n++] = YOMI_SOKUON;
         } else {
-            buf[n++] = dm_GetYomiDataPtr()[c];
+            buf[n++] = jp_plain_mora(c);
         }
 
         y1 = ds_GetYoonIndex(d, IC_CHAR(in, i + 1));
@@ -627,7 +460,7 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
 
             if (col > 4)
                 col = 0;
-            buf[n++] = dm_GetYomiDataPtr()[YOMI_CHOON + col];
+            buf[n++] = jp_length(col);
             i++;
         }
     }
@@ -662,630 +495,17 @@ void ds_ProcessKatakana(void *d, int16_t at, void *e)
     DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
     DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
 
-    if (DE_B(e, DE_KANALEN) > KANA_INLINE) {
-        ds_SetLongWord(d, (int16_t)DE_B(e, DE_KANALEN), e, buf);
+    if (n > KANA_INLINE) {
+        ds_SetLongWord(d, n, e, buf);
     } else {
-        for (j = 0; j < DE_B(e, DE_KANALEN); j++)
+        for (j = 0; j < n; j++)
             DE_B(e, DE_KANA + j) = buf[j];
     }
 }
 
-/* ---- reading the kana dictionary ------------------------------------- */
-
-/* Copy one node's readings into the slots that hold what a kanji can be read
-   as. Five at most, at a base of nought or five, so two calls fill the ten. */
-int16_t ds_WriteKanaData(void *d, const uint8_t *head, int16_t chars,
-                         int16_t unused, int16_t base)
-{
-    const uint8_t *p = head + TH_READING;
-    int16_t        count = (int16_t)(head[TH_FLAGS] >> 4);
-    int16_t        i;
-
-    (void)unused;
-    for (i = 0; i < count && i < TEXT_MOST; i++) {
-        int16_t len = (int16_t)(p[TR_LEN] & 0xf);
-        int16_t j;
-
-        for (j = 0; j < len; j++)
-            DS_KANA_AT(d, base + i)[j] = p[TR_KANA + j];
-        DS_KANA_LEN_AT(d, base + i) = (uint8_t)len;
-        DS_KANA_CHARS_AT(d, base + i) = (uint8_t)chars;
-        p += TR_KANA + len;
-    }
-    return i;
-}
-
-/* Every way the kanji at `at' -- and the kanji after it, and after that --
-   can be read.
- *
- * Two searches, one after the other. The first is a binary walk over a hash of
- * first characters, which is IBM's own shape: a step that halves each time
- * from 0x100 and a position that starts at 0xff, so the walk covers 511 and
- * the step reaching nought is what ends it. The second is a walk down the
- * trie that starts wherever the first landed, one node per character, taking
- * every node's readings as it goes: so a single kanji and a two-kanji compound
- * beginning with it both answer, and the caller tells them apart by how many
- * characters each reading says it took. */
-int16_t ds_LookupKanaDict(void *d, int16_t at)
-{
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *p;
-    int16_t        i = at;
-    int16_t        depth = 1;
-    int16_t        total = 0;
-    int16_t        step = 0x100;
-    int16_t        pos = 0xff;
-    uint16_t       key = ju_MakeUshort(IC_CHAR(in, i));
-
-    while (step != 0) {
-        uint16_t here;
-
-        step = (int16_t)(step / 2);
-        here = ju_MakeUshort((char *)dm_GetKDictHashAt((uint16_t)pos));
-        if (key > here) {
-            if (step)
-                pos = (int16_t)(pos + step);
-            else
-                pos++;
-        } else if (step) {
-            pos = (int16_t)(pos - step);
-        }
-    }
-    if (pos >= (int16_t)jajp_s_apszKana_n)
-        return 0;
-
-    p = jajp_s_apszKana[(uint16_t)pos];
-    for (;;) {
-        uint16_t here = (uint16_t)((p[TH_KEY] << 8) + p[TH_KEY + 1]);
-
-        if (key == here) {
-            if ((p[TH_FLAGS] & 0xf0) != 0)
-                total = (int16_t)(total
-                                  + ds_WriteKanaData(d, p, depth, at, total));
-            if (p[TH_CHILD] == 0)
-                break;
-            i++;
-            key = ju_MakeUshort(IC_CHAR(in, i));
-            depth++;
-            p += p[TH_CHILD];
-            continue;
-        }
-        if (key > here) {
-            uint16_t skip = (uint16_t)(((p[TH_FLAGS] & 0xf) << 8)
-                                       + p[TH_SIBLING]);
-
-            if (skip == 0)
-                break;
-            p += skip;
-            continue;
-        }
-        break;
-    }
-    return total;
-}
-
-/* ---- turning a run of text into candidate readings ------------------- */
-
-/* Every reading the run in the text buffer can have.
- *
- * The candidates are grown a character at a time. Hiragana and katakana add
- * one sound to every reading being built; a kanji may answer with several, and
- * each existing reading is then copied once per answer so that the product of
- * all the choices is present. The mark array is what keeps a copy made this
- * round from being copied again in the same round.
- *
- * The four per-candidate arrays are cleared thirty bytes each, which is the
- * whole of the first and half of each of the others -- IBM's own memset, kept
- * because a slot past the fifteenth then starts out holding what was there
- * before, and only the count keeps the reads inside what was cleared.
- *
- * Answers nought when the walk finished or gave up, and minus one when a kanji
- * was not in the dictionary at all, which is the caller's signal that this run
- * cannot be read. */
-int16_t ds_GenerateKanaString(void *d)
-{
-    uint8_t *in = DS_INPUT(d);
-    int32_t  entRoom[DS_ENTRY_SIZE / 4];
-    uint8_t *ent = (uint8_t *)entRoom;
-    int16_t  prev = 0;
-    int16_t  i;
-    int16_t  j;
-    int16_t  k;
-    int16_t  m;
-
-    DS_W(d, DS_NCAND) = 0;
-    DS_W(d, DS_RUNS) = 0;
-    memset(DS_AT(d, DS_LEN), 0, DS_CAND_N);
-    memset(DS_AT(d, DS_MARK), 0, DS_CAND_N);
-    memset(DS_AT(d, DS_CHARS), 0, DS_CAND_N);
-    memset(DS_AT(d, DS_TAKEN), 0, DS_CAND_N);
-    memset(DS_AT(d, DS_READING), 0, DS_READING_N * DS_READING_SIZE);
-
-    for (i = DS_W(d, DS_FROM); i < DS_W(d, DS_TO); i++) {
-        /* Anything that has come exactly this far is available again. */
-        for (j = 0; j < DS_W(d, DS_NCAND); j++)
-            if (DS_CHARS_AT(d, j) == i - DS_W(d, DS_FROM))
-                DS_MARK_AT(d, j) = 0;
-
-        switch (IC_KIND_AT(in, i)) {
-
-        case KIND_KATAKANA:
-            /* A katakana run is a word on its own, so it is only ever the
-               whole of one and the walk ends with it either way. */
-            if (prev != 0)
-                return 0;
-            ds_ProcessKatakana(d, i, ent);
-            k = DS_W(d, DS_NCAND);
-            for (j = 0; j < DE_B(ent, DE_KANALEN); j++)
-                DS_READ_AT(d, k)[j] = DE_B(ent, DE_KANA + j);
-            DS_LEN_AT(d, k) = DE_B(ent, DE_KANALEN);
-            DS_CHARS_AT(d, k) = DE_B(ent, DE_CHARS);
-            for (j = 1; j < DS_LEN_AT(d, k); j++)
-                ds_CheckCnvChoon(d, DS_READ_AT(d, k)[j - 1],
-                                 &DS_READ_AT(d, k)[j]);
-            i = (int16_t)(i + DE_B(ent, DE_CHARS) - 1);
-            DS_W(d, DS_TOTAL) = (int16_t)(DS_W(d, DS_TOTAL)
-                                          + DE_B(ent, DE_CHARS));
-            DS_TAKEN_AT(d, k) = 1;
-            DS_W(d, DS_NCAND)++;
-            return 0;
-
-        case KIND_CHOON:
-            /* A bar on its own lengthens whatever every candidate ended on. */
-            for (j = 0; j < DS_W(d, DS_NCAND); j++) {
-                if (DS_LEN_AT(d, j) == 0)
-                    continue;
-                DS_READ_AT(d, j)[DS_LEN_AT(d, j)] =
-                    (uint8_t)(DS_READ_AT(d, j)[DS_LEN_AT(d, j) - 1] % 8 + 0xf0);
-                DS_LEN_AT(d, j)++;
-            }
-            DS_W(d, DS_TOTAL)++;
-            prev = KIND_CHOON;
-            break;
-
-        case KIND_HIRAGANA:
-            if (prev == KIND_KATAKANA)
-                return 0;
-            ds_ProcessHiragana(d, i, ent);
-            if (prev == 0) {
-                /* Nothing has been built yet, so there is one candidate and
-                   this is the start of it. */
-                DS_W(d, DS_NCAND)++;
-                for (j = 0; j < DS_W(d, DS_NCAND); j++) {
-                    for (m = 0; m < DE_B(ent, DE_KANALEN); m++) {
-                        DS_READ_AT(d, j)[DS_LEN_AT(d, j)] =
-                            DE_B(ent, DE_KANA + m);
-                        DS_LEN_AT(d, j)++;
-                    }
-                    DS_CHARS_AT(d, j) = (int16_t)(DS_CHARS_AT(d, j)
-                                                  + DE_B(ent, DE_CHARS));
-                }
-            } else {
-                int16_t added = 0;
-
-                for (j = 0; j < DS_W(d, DS_NCAND); j++) {
-                    int16_t to;
-
-                    if (DS_MARK_AT(d, j))
-                        continue;
-                    to = (int16_t)(DS_W(d, DS_NCAND) + added);
-                    for (m = 0; m < DS_LEN_AT(d, j); m++)
-                        DS_READ_AT(d, to)[m] = DS_READ_AT(d, j)[m];
-                    DS_LEN_AT(d, to) = DS_LEN_AT(d, j);
-                    DS_CHARS_AT(d, to) = DS_CHARS_AT(d, j);
-                    ds_CheckCnvChoon(d, DS_READ_AT(d, to)[DS_LEN_AT(d, j) - 1],
-                                     (uint8_t *)&DE_B(ent, DE_KANA));
-                    for (m = 0; m < DE_B(ent, DE_KANALEN); m++) {
-                        DS_READ_AT(d, to)[DS_LEN_AT(d, to)] =
-                            DE_B(ent, DE_KANA + m);
-                        DS_LEN_AT(d, to)++;
-                    }
-                    DS_CHARS_AT(d, to) = (int16_t)(DS_CHARS_AT(d, to)
-                                                   + DE_B(ent, DE_CHARS));
-                    DS_MARK_AT(d, j) = 1;
-                    added++;
-                }
-                DS_W(d, DS_NCAND) = (int16_t)(DS_W(d, DS_NCAND) + added);
-            }
-            i = (int16_t)(i + DE_B(ent, DE_CHARS) - 1);
-            DS_W(d, DS_RUNS)++;
-            prev = KIND_HIRAGANA;
-            break;
-
-        case KIND_KANJI: {
-            int16_t found;
-
-            if (prev == KIND_KATAKANA)
-                return 0;
-            found = ds_LookupKanaDict(d, i);
-            if (found == 0) {
-                DS_W(d, DS_NCAND) = 0;
-                return -1;
-            }
-            if (prev == 0) {
-                /* The first thing in the run, so each reading is a candidate
-                   in its own right. */
-                for (j = 0; j < found; j++) {
-                    for (k = 0; k < DS_KANA_LEN_AT(d, j); k++)
-                        DS_READ_AT(d, j)[k] = DS_KANA_AT(d, j)[k];
-                    DS_LEN_AT(d, j) = k;
-                    DS_CHARS_AT(d, j) = (int16_t)(DS_CHARS_AT(d, j)
-                                                  + DS_KANA_CHARS_AT(d, j));
-                    if (DS_KANA_CHARS_AT(d, j) > 1)
-                        DS_MARK_AT(d, j) = 1;
-                    DS_TAKEN_AT(d, j) = 2;
-                }
-                DS_W(d, DS_NCAND) = (int16_t)(DS_W(d, DS_NCAND) + found);
-            } else {
-                int16_t alive = 0;
-                int16_t b = 0;
-                int16_t r;
-
-                for (j = 0; j < DS_W(d, DS_NCAND); j++)
-                    if (!DS_MARK_AT(d, j))
-                        alive++;
-
-                /* One copy of every unfinished candidate per reading, laid
-                   out reading by reading so that the block for reading r
-                   starts at count + alive * r. */
-                for (j = 0; j < DS_W(d, DS_NCAND); j++) {
-                    if (DS_MARK_AT(d, j))
-                        continue;
-                    for (r = 0; r < found; r++) {
-                        int16_t to = (int16_t)(DS_W(d, DS_NCAND)
-                                               + alive * r + b);
-
-                        for (k = 0; k < DS_LEN_AT(d, j); k++)
-                            DS_READ_AT(d, to)[k] = DS_READ_AT(d, j)[k];
-                        DS_LEN_AT(d, to) = DS_LEN_AT(d, j);
-                        DS_CHARS_AT(d, to) = DS_CHARS_AT(d, j);
-                    }
-                    b++;
-                    DS_MARK_AT(d, j) = 1;
-                }
-
-                for (r = 0; r < found; r++) {
-                    for (j = 0; j < alive; j++) {
-                        int16_t to = (int16_t)(DS_W(d, DS_NCAND)
-                                               + alive * r + j);
-
-                        for (k = 0; k < DS_KANA_LEN_AT(d, r); k++)
-                            DS_READ_AT(d, to)[DS_LEN_AT(d, to) + k] =
-                                DS_KANA_AT(d, r)[k];
-                        DS_LEN_AT(d, to) = (int16_t)(DS_LEN_AT(d, to) + k);
-                        DS_CHARS_AT(d, to) = (int16_t)(DS_CHARS_AT(d, to)
-                                                    + DS_KANA_CHARS_AT(d, r));
-                        if (DS_KANA_CHARS_AT(d, r) > 1)
-                            DS_MARK_AT(d, to) = 1;
-                        DS_TAKEN_AT(d, to) = 2;
-                    }
-                }
-                DS_W(d, DS_NCAND) = (int16_t)(DS_W(d, DS_NCAND)
-                                              + (int16_t)(alive * found));
-            }
-            prev = KIND_KANJI;
-            break;
-        }
-
-        default:
-            return 0;
-        }
-    }
-    return 0;
-}
-
-/* ---- reading the word dictionary ------------------------------------- */
-
-/* Whether the kanji in the stretch of input are this entry's own.
- *
- * The reading matched, and a reading is shared by many words: the entry spells
- * one of them out in kanji, and this is what says the input is that word and
- * not another with the same sound. Every kanji in the span has to appear
- * somewhere in the entry -- anywhere, not in order, because the span may also
- * hold hiragana the entry does not carry. Answers nought when they all do and
- * minus one at the first that does not. */
-int16_t ds_CompareKanji(void *d, const uint8_t *ent, int16_t which)
-{
-    uint8_t *in = DS_INPUT(d);
-    char     kanji[64];
-    int16_t  count = (int16_t)(ent[DB_COUNT] >> 4);
-    int16_t  i;
-    int16_t  end;
-    int32_t  ok;
-
-    for (i = 0; i < count; i++) {
-        kanji[i * 2] = (char)ent[DB_KANJI + i * 2];
-        kanji[i * 2 + 1] = (char)ent[DB_KANJI + i * 2 + 1];
-    }
-    kanji[i * 2] = 0;
-
-    ok = 1;
-    end = (int16_t)(DS_W(d, DS_FROM) + DS_CHARS_AT(d, which));
-    for (i = DS_W(d, DS_FROM); i < end; i++) {
-        if (IC_KIND_AT(in, i) == KIND_KANJI) {
-            int16_t j;
-
-            ok = 0;
-            for (j = 0; j < count; j++)
-                if (ju_DbCmp(&kanji[j * 2], IC_CHAR(in, i))) {
-                    ok = 1;
-                    break;
-                }
-        }
-        if (!ok)
-            return -1;
-    }
-    return 0;
-}
-
-/* Copy one dictionary word into the candidate entry array.
- *
- * Answers nought, or minus one when the array is full, which is what stops
- * the walk above. */
-int16_t ds_WriteGWDict(void *d, const uint8_t *word, int16_t which,
-                       int16_t base, int16_t at, int16_t mode)
-{
-    uint8_t *in = DS_INPUT(d);
-    uint8_t *e;
-    int16_t  j;
-
-    if (base + DS_W(d, DS_CURSOR) >= DS_ENTRY_N)
-        return -1;
-    e = DS_ENTRY_AT(d, base + DS_W(d, DS_CURSOR));
-
-    DE_B(e, DE_CHARS) = (uint8_t)DS_CHARS_AT(d, which);
-    DE_B(e, DE_HIRAGANA) = (uint8_t)ds_CountHrgn(d, DE_B(e, DE_CHARS));
-    DE_W(e, DE_ACCENT) = (int16_t)(word[DW_HEAD] >> 4);
-    DE_B(e, DE_KANALEN) = (uint8_t)(word[DW_HEAD] & 0xf);
-    DE_B(e, DE_POS) = word[DW_POS];
-    DE_W(e, DE_AT) = at;
-    DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
-    DE_L(e, DE_COST) = mode == 1 ? 5 : 6;
-    DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
-
-    for (j = 0; j < 2; j++)
-        DE_B(e, DE_ATTR + j) = word[DW_ATTR + j];
-
-    /* A candidate the kanji dictionary itself produced keeps the word's own
-       attributes; anything else is marked as having been guessed at. */
-    if (DS_TAKEN_AT(d, which) != 1) {
-        DE_B(e, DE_ATTR) = (uint8_t)(DE_B(e, DE_ATTR) & 0xe7);
-        DE_B(e, DE_ATTR) = (uint8_t)(DE_B(e, DE_ATTR) | 0x80);
-        DE_B(e, DE_ATTR2) = (uint8_t)(DE_B(e, DE_ATTR2) | 0x41);
-    }
-
-    for (j = 0; j < DE_B(e, DE_KANALEN) && j < KANA_INLINE; j++)
-        DE_B(e, DE_KANA + j) = word[DW_KANA + j];
-
-    DS_W(d, DS_CURSOR)++;
-    return 0;
-}
-
-/* Every word hanging off one node of the kanji trie.
- *
- * In the word-dictionary mode the entry's kanji have to be the input's, and
- * running out of entry array or of dictionary page ends the walk; in the
- * single-kanji mode neither test applies. Answers how many entries the node
- * had, whether or not they were all written. */
-int16_t ds_WriteDictTableData(void *d, const uint8_t *head, int16_t which,
-                              int16_t mode, int16_t at, int16_t base)
-{
-    const uint8_t *p = head + DH_ENTRY;
-    int16_t        count = (int16_t)(head[DH_FLAGS] >> 4);
-    int16_t        i;
-
-    for (i = 0; i < count; i++) {
-        int16_t        page = (int16_t)(((p[DB_COUNT] & 0xf) << 8)
-                                        + p[DB_PAGE]);
-        int16_t        off = *(const int16_t *)(p + DB_OFFSET);
-        const uint8_t *word;
-
-        /* IBM copies the entry's kanji into a local buffer here and never
-           reads it. Not reproduced -- and its buffer is twenty bytes against
-           an entry that may hold fifteen characters, so reproducing it would
-           mean reproducing a stack overrun as well. */
-
-        if (mode == 1) {
-            if (DS_TAKEN_AT(d, which) != 1
-                && ds_CompareKanji(d, p, which) != 0)
-                goto next;
-            word = ds_ReadGWDict(d, page, off, mode);
-            if (word == NULL)
-                return count;
-            if (ds_WriteGWDict(d, word, which, base, at, mode) < 0)
-                return count;
-        } else {
-            word = ds_ReadGWDict(d, page, off, mode);
-            if (word != NULL)
-                ds_WriteGWDict(d, word, which, base, at, mode);
-        }
-    next:
-        p += DB_KANJI + (p[DB_COUNT] >> 4) * 2;
-    }
-    return count;
-}
-
-/* Walk one candidate's reading down the kanji trie, writing out every word
-   whose reading is exactly as long as the candidate's. */
-int16_t ds_GetDictEntry(void *d, int16_t which, int16_t at, int16_t base,
-                        const uint8_t *head, int16_t mode)
-{
-    int16_t i = 0;
-    int16_t depth = 1;
-    int16_t total = 0;
-    uint8_t c = DS_READ_AT(d, which)[i];
-
-    for (;;) {
-        if (c == head[DH_BYTE]) {
-            if ((head[DH_FLAGS] & 0xf0) != 0 && depth == DS_LEN_AT(d, which))
-                total = (int16_t)(total
-                                  + ds_WriteDictTableData(d, head, which,
-                                                          mode, at, base));
-            if (head[DH_CHILD] == 0)
-                break;
-            i++;
-            c = DS_READ_AT(d, which)[i];
-            depth++;
-            head += head[DH_CHILD];
-            continue;
-        }
-        if (c > head[DH_BYTE]) {
-            int16_t skip = (int16_t)(((head[DH_FLAGS] & 0xf) << 8)
-                                     + head[DH_SIBLING]);
-
-            if (skip == 0)
-                break;
-            head += skip;
-            continue;
-        }
-        break;
-    }
-    return total;
-}
-
-/* Look one candidate's reading up in the single-kanji table.
- *
- * The same halving walk LookupKanaDict uses, over a hash of the reading's
- * first two bytes rather than of a character. */
-int16_t ds_SearchTankanTable(void *d, int16_t which, int16_t at, int16_t base)
-{
-    int16_t step = 0x100;
-    int16_t pos = 0xff;
-    int16_t k0 = (int16_t)DS_READ_AT(d, which)[0];
-
-    while (step != 0) {
-        int16_t t0;
-
-        step = (int16_t)(step / 2);
-        t0 = (int16_t)(dm_GetKTDictHashAt((uint16_t)pos, 0) - 1);
-        if (k0 < t0) {
-            if (step)
-                pos = (int16_t)(pos - step);
-        } else if (k0 > t0) {
-            if (step)
-                pos = (int16_t)(pos + step);
-            else
-                pos++;
-        } else {
-            int16_t k1 = (int16_t)DS_READ_AT(d, which)[1];
-            int16_t t1 = (int16_t)(dm_GetKTDictHashAt((uint16_t)pos, 1) - 1);
-
-            if (k1 > t1) {
-                if (step)
-                    pos = (int16_t)(pos + step);
-                else
-                    pos++;
-            } else if (step) {
-                pos = (int16_t)(pos - step);
-            }
-        }
-    }
-    if (pos >= (int16_t)jajp_s_apszTankanKana_n)
-        return 0;
-    return ds_GetDictEntry(d, which, at, base,
-                           jajp_s_apszTankanKana[(uint16_t)pos], 2);
-}
-
-/* Every word the run of text at `at' could be.
- *
- * Copy the run out, work out every way it can be read, and look each reading
- * that the kanji dictionary did not itself produce up in the single-kanji
- * table. Answers how many entries were written. */
-int16_t ds_GenerateWord(void *d, int16_t at, int16_t base)
-{
-    int16_t j;
-
-    DS_W(d, DS_CURSOR) = 0;
-    if (!ds_GetTextBuf(d, at))
-        return 0;
-    ds_GenerateKanaString(d);
-    for (j = 0; j < DS_W(d, DS_NCAND); j++)
-        if (DS_TAKEN_AT(d, j) < 2)
-            ds_SearchTankanTable(d, j, at, base);
-    return DS_W(d, DS_CURSOR);
-}
-
-/* ---- reading the dictionaries proper --------------------------------- */
-
-/* Everything below this line is dictapi.obj: the five dictionaries a stretch
- * of text is looked up in and the three writers that put what they find into
- * the candidate array. They share a shape. Each walks a hash to find where in
- * its dictionary to start, then walks a trie or a block of records from
- * there, and hands every match to a writer that fills in a candidate entry.
- * What differs is the dictionary: the word dictionary is a trie over whole
- * characters, the single-kanji one another, the supplement and English ones
- * are flat blocks of self-delimiting records.
- *
- * The user-dictionary context runs through all of them. When
- * DS_USERDICT_MODE is one, the analysis is not reading the sentence but
- * checking one particular word, and every match has to agree with what
- * DS_USERDICT_WORD names before it is taken. */
-
 /* Reaching the context, whose own record is not mapped past two fields. */
 #define DS_CONTEXT(d)   (*(uint8_t **)DS_AT(d, DS_USERDICT_WORD))
 #define DS_INCONTEXT(d) (DS_L(d, DS_USERDICT_MODE) == 1)
-
-/* Whether a kanji is one of the variant forms the itaiji table covers. */
-int32_t ds_IsItaiji(void *d, uint16_t code)
-{
-    (void)d;
-    if (code < ju_MakeUshort((const char *)dm_GetItaijiAt(0, 0)))
-        return 0;
-    if (code > ju_MakeUshort((const char *)dm_GetItaijiAt(0, 0x3d2)))
-        return 0;
-    return 1;
-}
-
-/* The standard form of a variant kanji, or the kanji itself.
- *
- * The table is grouped by lead byte: the hash gives, for each of thirty-seven
- * lead bytes, which byte it is and how many entries it has, so the search only
- * has to look at one group. Inside the group the entries are in order, so a
- * character smaller than the first or larger than the last is not there. */
-uint16_t ds_SwapKanji(void *d, uint16_t code)
-{
-    int32_t at = 0;
-    int32_t base = 0;
-    int32_t count = 0;
-    int32_t i;
-
-    if (code == 0)
-        return code;
-    if (!ds_IsItaiji(d, code))
-        return code;
-
-    for (at = 0; at < 0x25; at++) {
-        uint16_t lead = (uint16_t)((code & 0xff00) >> 8);
-
-        if (lead < dm_GetItaijiHashAt((uint16_t)at, 0))
-            return code;
-        if (lead == dm_GetItaijiHashAt((uint16_t)at, 0)) {
-            count = dm_GetItaijiHashAt((uint16_t)at, 1);
-            break;
-        }
-        base += dm_GetItaijiHashAt((uint16_t)at, 1);
-    }
-    if (at == 0x25)
-        return code;
-
-    if (code < ju_MakeUshort((const char *)dm_GetItaijiAt(0, (uint16_t)base)))
-        return code;
-    if (code > ju_MakeUshort((const char *)
-                             dm_GetItaijiAt(0, (uint16_t)(base + count - 1))))
-        return code;
-
-    for (i = base; i < base + count; i++) {
-        uint16_t here = ju_MakeUshort((const char *)
-                                      dm_GetItaijiAt(0, (uint16_t)i));
-
-        if (code < here)
-            return code;
-        if (code == here)
-            return ju_MakeUshort((const char *)
-                                 dm_GetItaijiAt(1, (uint16_t)i));
-    }
-    return code;
-}
 
 /* A placeholder candidate for a character no dictionary knew.
  *
@@ -1324,136 +544,6 @@ static void ds_written(void *d, char *out, int16_t at, int16_t chars)
         out[i * 2 + 1] = IC_CHAR(in, at + i)[1];
     }
     out[i * 2] = 0;
-}
-
-/* Every word hanging off one node of the word dictionary.
- *
- * A word may not end where the character after it would join it -- a small
- * kana joins the sound before it, and a long bar after a katakana or another
- * bar lengthens it -- so those are refused outright before anything is
- * written. Answers how many entries were written, or how far it got when the
- * array filled.
- *
- * A caution kept from IBM: the reading is copied out at its own length, which
- * is a nibble and so may be fifteen, into the ten bytes a candidate holds. A
- * record longer than ten writes over the position and the mark that were put
- * in just above it. Reproduced; whether the shipped dictionary has such a
- * record is what the sweep answers. */
-int16_t ds_WriteData(void *d, const uint8_t *head, int16_t chars,
-                     int16_t hiragana, int16_t base, int16_t last, int16_t at)
-{
-    uint8_t       *in = DS_INPUT(d);
-    char           want[256];
-    const uint8_t *p;
-    int16_t        count;
-    int16_t        skipped = 0;
-    int16_t        i;
-
-    if (last + 1 < IC_COUNT_AT(in)) {
-        int16_t y = ds_GetYoonIndex(d, IC_CHAR(in, last + 1));
-
-        if ((y >= 0 && y <= 7) || (y >= 0xa && y <= 0x11))
-            return 0;
-        if ((IC_KIND_AT(in, last) == KIND_KATAKANA
-             || IC_KIND_AT(in, last) == KIND_CHOON)
-            && IC_KIND_AT(in, last + 1) == KIND_CHOON)
-            return 0;
-    }
-
-    if (DS_INCONTEXT(d))
-        ds_written(d, want, at, chars);
-
-    p = head;
-    if ((head[NH_FLAGS] & 0x80) != 0) {
-        count = (int16_t)head[NH_COUNT];
-        p = head + NH_WORD;
-    } else {
-        count = 0;
-    }
-
-    for (i = 0; i < count; i++) {
-        uint8_t *e;
-        int16_t  j;
-
-        if (base + i >= DS_ENTRY_N)
-            return i;
-        if (DS_INCONTEXT(d)
-            && strcmp((const char *)*(char **)(DS_CONTEXT(d) + SN_KEY_AT),
-                      want) != 0) {
-            p += NW_KANA + (p[NW_HEAD] & 0xf);
-            skipped++;
-            continue;
-        }
-
-        e = DS_ENTRY_AT(d, base + i);
-        DE_B(e, DE_CHARS) = (uint8_t)chars;
-        DE_B(e, DE_HIRAGANA) = (uint8_t)hiragana;
-        DE_W(e, DE_ACCENT) = (int16_t)(p[NW_HEAD] >> 4);
-        DE_B(e, DE_KANALEN) = (uint8_t)(p[NW_HEAD] & 0xf);
-        DE_B(e, DE_POS) = p[NW_POS];
-        DE_W(e, DE_AT) = at;
-        DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
-        DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
-        for (j = 0; j < 2; j++)
-            DE_B(e, DE_ATTR + j) = p[NW_ATTR + j];
-        if (DE_B(e, DE_KANALEN) == DE_B(e, DE_HIRAGANA)
-            && DE_B(e, DE_KANALEN) <= 3 && DE_B(e, DE_POS) == 0)
-            DE_B(e, DE_ATTR2) = (uint8_t)(DE_B(e, DE_ATTR2) | 0x41);
-        for (j = 0; j < DE_B(e, DE_KANALEN); j++)
-            DE_B(e, DE_KANA + j) = p[NW_KANA + j];
-        DE_L(e, DE_COST) = 1;
-
-        p += NW_KANA + DE_B(e, DE_KANALEN);
-    }
-    return (int16_t)(count - skipped);
-}
-
-/* The same for the single-kanji dictionary, whose records carry no part of
-   speech of their own worth a flag and whose cost is two rather than one. */
-int16_t ds_WriteTankanData(void *d, const uint8_t *head, int16_t chars,
-                           int16_t base, int16_t at)
-{
-    uint8_t       *in = DS_INPUT(d);
-    char           want[256];
-    const uint8_t *p = head + TH_READING;
-    int16_t        count = (int16_t)(head[TH_FLAGS] >> 4);
-    int16_t        skipped = 0;
-    int16_t        i;
-
-    if (DS_INCONTEXT(d))
-        ds_written(d, want, at, chars);
-
-    for (i = 0; i < count; i++) {
-        uint8_t *e;
-        int16_t  j;
-
-        if (base + i >= DS_ENTRY_N)
-            return i;
-        if (DS_INCONTEXT(d)
-            && strcmp((const char *)*(char **)(DS_CONTEXT(d) + SN_KEY_AT),
-                      want) != 0) {
-            p += TR_KANA + (p[TR_LEN] & 0xf);
-            skipped++;
-            continue;
-        }
-
-        e = DS_ENTRY_AT(d, base + i);
-        DE_B(e, DE_CHARS) = (uint8_t)chars;
-        DE_W(e, DE_ACCENT) = (int16_t)(p[TR_LEN] >> 4);
-        DE_B(e, DE_KANALEN) = (uint8_t)(p[TR_LEN] & 0xf);
-        for (j = 0; j < 2; j++)
-            DE_B(e, DE_ATTR + j) = p[2 + j];
-        for (j = 0; j < DE_B(e, DE_KANALEN); j++)
-            DE_B(e, DE_KANA + j) = p[TR_KANA + j];
-        DE_B(e, DE_POS) = p[1];
-        DE_W(e, DE_AT) = at;
-        DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
-        DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
-        DE_L(e, DE_COST) = 2;
-
-        p += TR_KANA + DE_B(e, DE_KANALEN);
-    }
-    return (int16_t)(count - skipped);
 }
 
 /* And for the supplement and English dictionaries, whose record holds one
@@ -1509,171 +599,136 @@ int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
     return 1;
 }
 
-/* Every word of the supplement dictionary that starts here.
- *
- * The supplement is flat rather than a trie: blocks of a thousand bytes, each
- * a run of self-delimiting records in order, and an index that says which
- * first character each block starts at. The walk finds the first block that
- * could hold the word and reads forward from there. */
-int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
-                          int16_t slot, const uint8_t *index, int16_t at,
-                          int16_t unused)
+/* The built-in names have no overlapping prefixes. A user dictionary
+ * is still searched separately by the caller. */
+static int16_t jp_latin_candidates(void *d, int16_t slot, int16_t at)
 {
-    int32_t  incontext = DS_INCONTEXT(d);
-    int16_t  written = 0;
-    int16_t  ti = 0;
-    uint16_t key;
-    int16_t  i = 0;
-    int16_t  found = 0;
-    int16_t  block = 0;
-    int16_t  end;
-    int16_t  b;
-    uint16_t here = 0;
-
-    (void)unused;
-    if (slot >= DS_ENTRY_N)
+    const uint8_t *in = DS_INPUT(d);
+    if (slot < 0 || slot >= DS_ENTRY_N || at < 0 || at >= IC_COUNT_AT(in))
         return 0;
-
-    key = ju_MakeUshort(text);
-    do {
-        here = ju_MakeUshort((const char *)(index + i * 2));
-        if (!found && here >= key) {
-            block = i;
-            found = 1;
-        }
-        i++;
-    } while (key >= here && i < 0x78);
-    if (i == 0x78)
-        block = (int16_t)(i - 1);
-    end = i;
-
-    for (b = block; b < end; b++) {
-        const uint8_t *p = dict + b * 0x3e8;
-
-        while (p[UH_LEN] != 0) {
-            int16_t        ti2 = ti;
-            const uint8_t *q = p + UH_TEXT;
-            uint16_t       recKey = ju_MakeUshort((const char *)q);
-            int16_t        n;
-
-            key = ju_MakeUshort(&text[ti2 * 2]);
-            if (key != recKey) {
-                if (key <= recKey)
-                    return written;
-                p += p[UH_LEN];
-                continue;
-            }
-
-            for (n = 0; key == recKey && n < p[UH_CHARS]; n++) {
-                q += 2;
-                recKey = ju_MakeUshort((const char *)q);
-                ti2++;
-                key = ju_MakeUshort(&text[ti2 * 2]);
-            }
-
-            if (n != p[UH_CHARS]) {
-                if (key <= recKey)
-                    return written;
-                p += p[UH_LEN];
-                continue;
-            }
-
-            if (!incontext || DS_CONTEXT(d)[SN_CHARS] == p[UH_CHARS]) {
-                if (ds_WriteUserData(d, p, slot, at) == 1) {
-                    written++;
-                    slot++;
-                }
-            }
-            p += p[UH_LEN];
-        }
-    }
-    return written;
+    uint8_t prefix[JP_LOAN_BYTES];
+    if (!jp_loan_prefix((const uint8_t *)IC_CHAR(in, at), IC_COUNT_AT(in) - at, prefix))
+        return 0;
+    if (DS_INCONTEXT(d) && DS_CONTEXT(d)[SN_CHARS] != prefix[UH_CHARS]) return 0;
+    return ds_WriteUserData(d, prefix, slot, at) == 1;
 }
 
-/* Every word of the English dictionary that the romaji in `roman' spells.
- *
- * The mark argument is what says the word ran up to a character of the kind
- * the walk above stops on, and it makes the entry carry a part of speech of
- * its own rather than the record's. */
+/* Adapt only a separate U after an O mora in a confirmed
+ * English OW reading. Long O still occupies two morae. The same number
+ * of positions preserves indices for the native Japanese phrase planner. */
+static void jp_english_ow_length(const uint8_t *input, int16_t at, int16_t length,
+                                 uint8_t *kana, int16_t n)
+{
+    char word[18];
+    int target = -1;
+    if (length < 2 || length > 17 || at < 0 || at + length > IC_COUNT_AT(input))
+        return;
+    for (int i = 1; i < n; ++i) {
+        /* The native mora format has five vowel columns a,i,u,e,o.
+         * Row 31 encodes a bare vowel and row 30 marks its length. */
+        if (kana[i] == jp_mora(JP_VOWEL, JP_U) &&
+            kana[i-1] % 8 == JP_O && kana[i-1] / 8 != JP_LONG) {
+            if (target >= 0) return;
+            target = i;
+        }
+    }
+    if (target < 0) return;
+    for (int i = 0; i < length; ++i) {
+        const unsigned char *p = (const unsigned char *)IC_CHAR(input, at+i);
+        uint16_t cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+        if (cp >= 0xff21 && cp <= 0xff3a) word[i] = (char)('a' + cp - 0xff21);
+        else if (cp >= 0xff41 && cp <= 0xff5a) word[i] = (char)('a' + cp - 0xff41);
+        else return;
+    }
+    word[length] = 0;
+    size_t lo = 0, hi = sizeof jp_english_ow / sizeof *jp_english_ow;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        int cmp = strcmp(word, jp_english_ow[mid]);
+        if (cmp == 0) {
+            kana[target] = jp_length(JP_O);
+            return;
+        }
+        if (cmp < 0) hi = mid;
+        else lo = mid + 1;
+    }
+}
+
+/* Read a complete window stem with optional s from the original source
+ * span. Check width and case without altering neighboring Japanese text.
+ * Caller-supplied readings and spelling retain their existing priority. */
+static int jp_window_span(void *d, int16_t at)
+{
+    static const char name[] = "windows";
+    uint8_t *in = DS_INPUT(d);
+    int end = IC_COUNT_AT(in);
+    if (at < 0 || at + 6 > end || DS_L(d, DS_USERDICT_MODE) != 0 ||
+        (at > 0 && IC_KIND_AT(in, at-1) == KIND_LATIN)) return 0;
+    for (int i = 0; i < 7; ++i) {
+        if (at+i >= end || (IC_KIND_AT(in, at+i) != KIND_LATIN &&
+                           IC_KIND_AT(in, at+i) != KIND_ENGWORD))
+            return i == 6 ? 6 : 0;
+        const unsigned char *p = (const unsigned char *)IC_CHAR(in, at+i);
+        uint16_t cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+        if (cp >= 0xff21 && cp <= 0xff3a) cp += 0x20;
+        if (cp != (uint16_t)(0xfee0 + name[i])) return 0;
+        if (IC_KIND_AT(in, at+i) == KIND_ENGWORD) return i >= 5 ? i+1 : 0;
+    }
+    if (at+7 < end && (IC_KIND_AT(in, at+7) == KIND_LATIN ||
+                       IC_KIND_AT(in, at+7) == KIND_ENGWORD)) return 0;
+    return 7;
+}
+
+/* Project reading of ウインドー with optional ズ, accent on イ.
+ * Use the ordinary Japanese kana interface to retain native phrase joins. */
+static int jp_window_reading(void *d, uint8_t *entry, int16_t at, int length)
+{
+    static const uint16_t syllables[] = {0x30a6,0x30a4,0x30f3,0x30c9,0x30fc,0x30ba};
+    uint8_t *in = DS_INPUT(d);
+    int mark = IC_KIND_AT(in, at + length - 1) == KIND_ENGWORD;
+    char kana[14] = {0};
+    uint8_t reading[28];
+    for (int i = 0; i < length-1; ++i) {
+        uint16_t pair = reloq_jp_unicode_to_sjis(syllables[i], 0);
+        kana[2*i] = (char)(pair >> 8);
+        kana[2*i+1] = (char)pair;
+    }
+    uint8_t n = rud_transKatakana2Yomi(ds_getPtrOfUserDict(d), kana, reading);
+    if (!n || n > KANA_INLINE) return 0;
+    DE_W(entry, DE_ACCENT) = 2;
+    DE_B(entry, DE_CHARS) = (uint8_t)length;
+    DE_B(entry, DE_KANALEN) = n;
+    DE_B(entry, DE_HIRAGANA) = 0;
+    DE_B(entry, DE_POS) = mark ? 0x0e : 0;
+    DE_B(entry, DE_ATTR) = 0x18;
+    DE_B(entry, DE_ATTR2) = 0;
+    memcpy(entry + DE_KANA, reading, n);
+    DE_W(entry, DE_AT) = at;
+    DE_L(entry, DE_MARK) = IC_MARK_AT(in, at);
+    DE_W(entry, DE_OFFSET) = IC_OFFSET_AT(in, at);
+    DE_L(entry, DE_COST) = 9;
+    return 1;
+}
+
 int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                              int16_t at, int16_t want, int32_t mark)
 {
-    int32_t  incontext;
-    int16_t  written = 0;
-    int16_t  ti = 0;
-    uint16_t key;
-    int16_t  i = 0;
-    int16_t  found = 0;
-    int16_t  block = 0;
-    int16_t  end;
-    int16_t  b;
-    uint16_t here = 0;
-
-    if (slot >= DS_ENTRY_N)
-        return 0;
-    incontext = DS_INCONTEXT(d);
-
-    key = ju_MakeUshort((const char *)roman);
-    do {
-        here = ju_MakeUshort((const char *)dm_GetEDictHashAt((uint16_t)(i * 2)));
-        if (!found && here >= key) {
-            block = i > 0 ? (int16_t)((uint16_t)i + (uint16_t)i - 1) : 0;
-            found = 1;
-        }
-        i++;
-    } while (key >= here && i * 2 < 0x78);
-    /* IBM tests for 0x78 here as well, and the loop above cannot reach it:
-       its own bound is i twice that. Left as it is. */
-    if (i == 0x78)
-        block = (int16_t)(i - 1);
-    end = (int16_t)(i * 2);
-
-    for (b = block; b < end; b++) {
-        const uint8_t *p = jajp_s_apszEng[(uint16_t)b];
-
-        while (p != NULL && p[UH_LEN] != 0) {
-            int16_t        ti2 = ti;
-            const uint8_t *q = p + UH_TEXT;
-            uint16_t       recKey = ju_MakeUshort((const char *)q);
-            int16_t        n;
-
-            key = ju_MakeUshort((const char *)&roman[ti2 * 2]);
-            if (key != recKey) {
-                if (key <= recKey)
-                    return written;
-                p += p[UH_LEN];
-                continue;
-            }
-
-            for (n = 0;;) {
-                if (key != recKey || n >= p[UH_CHARS])
-                    break;
-                n++;
-                if (n >= p[UH_CHARS])
-                    break;
-                q += 2;
-                recKey = ju_MakeUshort((const char *)q);
-                ti2++;
-                key = ju_MakeUshort((const char *)&roman[ti2 * 2]);
-            }
-
-            if (n != p[UH_CHARS]) {
-                if (key <= recKey)
-                    return written;
-                p += p[UH_LEN];
-                continue;
-            }
-
-            if (n == want
-                && (!incontext || DS_CONTEXT(d)[SN_CHARS] == p[UH_CHARS])
-                && ds_WriteUserData(d, p, slot, at) == 1) {
-                if (mark)
-                    DE_B(DS_ENTRY_AT(d, slot), DE_POS) = 0xe;
-                written++;
-                slot++;
-            }
-            p += p[UH_LEN];
-        }
+    if (slot < 0 || slot >= DS_ENTRY_N || want <= 0) return 0;
+    int context = DS_INCONTEXT(d);
+    if (context && DS_CONTEXT(d)[SN_CHARS] != want) return 0;
+    uint8_t temporary[JP_ENGLISH_BYTES];
+    int count = jp_english_records(roman, want, temporary);
+    const uint8_t *p = temporary;
+    int16_t written = 0;
+    for (int i = 0; i < count && slot < DS_ENTRY_N; ++i, p += p[UH_LEN]) {
+        if (ds_WriteUserData(d, p, slot, at) != 1) continue;
+        uint8_t *entry = DS_ENTRY_AT(d, slot);
+        int16_t n = DE_B(entry, DE_KANALEN);
+        if (!context && n <= KANA_INLINE)
+            jp_english_ow_length(DS_INPUT(d), at, want, entry + DE_KANA, n);
+        if (mark) DE_B(entry, DE_POS) = 0xe;
+        ++written;
+        ++slot;
     }
     return written;
 }
@@ -1681,8 +736,9 @@ int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
 /* The run of full-width letters starting here, as one English word.
  *
  * It lowercases as it goes and stops at a capital following a small letter,
- * which is how a name written as one run comes apart into its words. Two
- * hashes are appended, which is what the dictionary's own records end with. */
+ * which is how a name written as one run comes apart into its words. The
+ * length-delimited lookup admits letters and the analyzer apostrophe only.
+ * A 0xffff pair can never occur inside this span. */
 int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at)
 {
     uint8_t *in = DS_INPUT(d);
@@ -1726,274 +782,10 @@ int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at)
     return ds_LookupEngWordDict(d, roman, slot, at, n, mark);
 }
 
-/* Every single-kanji reading for the character here.
- *
- * The same trie the compound dictionary uses, keyed by one character at a
- * time, and every kanji is put through the variant table first so that a
- * variant form finds its standard form's readings. Where nothing at all is
- * found the character still gets a placeholder, or the path search would have
- * no way through the sentence. */
-int16_t ds_LookupTankanDict(void *d, int16_t base, int16_t at)
-{
-    uint8_t       *in = DS_INPUT(d);
-    int32_t        incontext;
-    int16_t        i = at;
-    int16_t        chars = 1;
-    int16_t        total = 0;
-    int16_t        step = 0x100;
-    int16_t        pos = 0xff;
-    uint16_t       key;
-    const uint8_t *p;
-    int32_t        done = 0;
-
-    if (DS_INCONTEXT(d)) {
-        if (DS_CONTEXT(d)[SN_CHARS] != 1)
-            return 0;
-        incontext = 1;
-    } else {
-        incontext = 0;
-    }
-
-    if (base >= DS_ENTRY_N)
-        return 0;
-    if (IC_KIND_AT(in, i) != KIND_KANJI && IC_KIND_AT(in, i) != KIND_DIGIT)
-        return 0;
-
-    key = ds_SwapKanji(d, ju_MakeUshort(IC_CHAR(in, i)));
-    while (step != 0) {
-        uint16_t h;
-
-        step = (int16_t)(step / 2);
-        h = ju_MakeUshort((const char *)dm_GetTDictHashAt((uint16_t)pos));
-        if (key > h) {
-            if (step)
-                pos = (int16_t)(pos + step);
-            else
-                pos++;
-        } else if (step) {
-            pos = (int16_t)(pos - step);
-        }
-    }
-    if (pos >= (int16_t)jajp_s_apszTankan_n)
-        return 0;
-
-    p = jajp_s_apszTankan[(uint16_t)pos];
-    while (!done) {
-        uint16_t nodeKey = (uint16_t)((p[TH_KEY] << 8) + p[TH_KEY + 1]);
-
-        if (key == nodeKey) {
-            if ((p[TH_FLAGS] & 0xf0) != 0) {
-                int16_t n = 0;
-
-                if (!incontext || DS_CONTEXT(d)[SN_CHARS] == chars)
-                    n = ds_WriteTankanData(d, p, chars, base, at);
-                total = (int16_t)(total + n);
-                base = (int16_t)(base + n);
-            }
-            if (p[TH_CHILD] == 0) {
-                done = 1;
-                continue;
-            }
-            i++;
-            key = ds_SwapKanji(d, ju_MakeUshort(IC_CHAR(in, i)));
-            chars++;
-            p += p[TH_CHILD];
-            continue;
-        }
-        if (key > nodeKey) {
-            uint16_t skip = (uint16_t)(((p[TH_FLAGS] & 0xf) << 8)
-                                       + p[TH_SIBLING]);
-
-            if (skip == 0)
-                done = 1;
-            else
-                p += skip;
-            continue;
-        }
-        done = 1;
-    }
-
-    if (total == 0 && !DS_INCONTEXT(d))
-        total = (int16_t)(total + ds_ErrorDummy(d, base, at));
-    return total;
-}
-
-/* Every compound word of the main dictionary that starts here.
- *
- * The hash is over two characters rather than one, which is what makes a
- * dictionary of this size searchable: the walk halves a range of 512 on the
- * first character and, where that ties, on the second. Then the trie is walked
- * one character at a time, taking every word that ends on the way down, so a
- * two-character word and a five-character one starting in the same place both
- * come back.
- *
- * Two retries follow. The hash lands on a block boundary, so a word may sit in
- * the block before the one it points at -- hence stepping back one while
- * anything at all matched. And where the walk went deeper than one character
- * it is worth trying the block after, once. Last of all, a run that found
- * nothing is tried again with the variant table on, which is the `swap'
- * argument: a variant kanji then finds its standard form's words. */
-int16_t ds_LookupNormalWordDict(void *d, int16_t base, int16_t at,
-                                int32_t swap)
-{
-    uint8_t *in = DS_INPUT(d);
-    int16_t  firstBase = base;
-    int32_t  incontext = DS_INCONTEXT(d);
-    int16_t  chars;
-    int16_t  hira;
-    int16_t  total = 0;
-    int16_t  i = at;
-    int16_t  step = 0x200;
-    int16_t  pos = 0x1ff;
-    int16_t  saved;
-    int32_t  hit;
-    int32_t  retry;
-    int32_t  first;
-    uint16_t key;
-
-    if (base >= DS_ENTRY_N)
-        return 0;
-
-    chars = 1;
-    hira = 0;
-    key = ju_MakeUshort(IC_CHAR(in, i));
-    if (swap)
-        key = ds_SwapKanji(d, key);
-    if (IC_KIND_AT(in, i) == KIND_HIRAGANA)
-        hira++;
-
-    while (step != 0) {
-        uint16_t h;
-        uint16_t key2;
-        uint16_t h2;
-
-        step = (int16_t)(step / 2);
-        h = ju_MakeUshort((const char *)dm_GetNDictHashAt((uint16_t)pos, 0));
-        if (key < h) {
-            if (step)
-                pos = (int16_t)(pos - step);
-            continue;
-        }
-        if (key > h) {
-            if (step)
-                pos = (int16_t)(pos + step);
-            else
-                pos++;
-            continue;
-        }
-        key2 = ju_MakeUshort(IC_CHAR(in, i + 1));
-        if (swap)
-            key2 = ds_SwapKanji(d, key2);
-        h2 = ju_MakeUshort((const char *)dm_GetNDictHashAt((uint16_t)pos, 2));
-        if (key2 <= h2) {
-            if (step)
-                pos = (int16_t)(pos - step);
-        } else if (step) {
-            pos = (int16_t)(pos + step);
-        } else {
-            pos++;
-        }
-    }
-
-    hit = 0;
-    retry = 1;
-    first = 1;
-    saved = pos;
-
-    for (;;) {
-        const uint8_t *p;
-        int32_t        done = 0;
-
-        if (pos >= (int16_t)jajp_s_apszNormal_n)
-            return 0;
-        p = jajp_s_apszNormal[(uint16_t)pos];
-
-        while (!done) {
-            uint16_t nodeKey = (uint16_t)((p[NH_KEY] << 8) + p[NH_KEY + 1]);
-            uint16_t child = (uint16_t)(((p[NH_FLAGS] & 0x7f) << 4)
-                                        + p[NH_CHILD]);
-
-            if (key == nodeKey) {
-                if (first) {
-                    hit = 1;
-                    first = 0;
-                }
-                if ((p[NH_FLAGS] & 0x80) != 0) {
-                    int16_t n = 0;
-
-                    if (!incontext || DS_CONTEXT(d)[SN_CHARS] == chars)
-                        n = ds_WriteData(d, p, chars, hira, base, i, at);
-                    total = (int16_t)(total + n);
-                    base = (int16_t)(base + n);
-                }
-                if (child == 0) {
-                    done = 1;
-                    continue;
-                }
-                i++;
-                key = ju_MakeUshort(IC_CHAR(in, i));
-                if (swap)
-                    key = ds_SwapKanji(d, key);
-                if (IC_KIND_AT(in, i) == KIND_HIRAGANA)
-                    hira++;
-                chars++;
-                p += child;
-                continue;
-            }
-
-            if (key < nodeKey && first) {
-                hit = 1;
-                done = 1;
-                continue;
-            }
-            first = 0;
-            if (key <= nodeKey) {
-                done = 1;
-                continue;
-            }
-            {
-                uint16_t sib = (uint16_t)((p[NH_SIBLING] << 8)
-                                          + p[NH_SIBLING + 1]);
-
-                if (sib == 0)
-                    done = 1;
-                else
-                    p += sib;
-            }
-        }
-
-        if (pos > 0 && hit == 1) {
-            /* Something matched at the very first node, so the word may
-               begin in the block before this one. */
-            pos--;
-            hit = 0;
-            first = 1;
-        } else if (chars > 1 && retry == 1) {
-            /* And where the walk went deeper than one character, the block
-               after is worth one try. */
-            pos = (int16_t)(saved + 1);
-            retry = 0;
-        } else {
-            break;
-        }
-        chars = 1;
-        hira = 0;
-        i = at;
-        key = ju_MakeUshort(IC_CHAR(in, i));
-        if (swap)
-            key = ds_SwapKanji(d, key);
-    }
-
-    if (!incontext && total == 0 && swap == 0)
-        return ds_LookupNormalWordDict(d, firstBase, at, 1);
-    return total;
-}
-
 /* ---- the function words ---------------------------------------------- */
 
-/* This is fdictapi.obj, and it is a different kind of lookup from the five
- * above. A function word -- a particle, an ending, an auxiliary -- is not
- * chosen on its spelling alone but on what it may attach to, so the dictionary
+/* A function word may be a particle, ending or auxiliary. Its selection
+ * depends on spelling and attachment to the phrase. The dictionary
  * carries a bit vector per word saying which kinds of phrase it can follow,
  * and the search is handed the vector of what actually precedes it. A word is
  * taken only where the two agree.
@@ -2305,354 +1097,31 @@ int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at)
 
 /* ---- English spelling into romaji ------------------------------------ */
 
-/* This is engread.obj, and it is the one part of DictSearch that is not a
- * dictionary at all. An English word written in the text has no entry
- * anywhere -- a Japanese dictionary cannot hold English -- so it is spelled
- * out by rule instead: a table of substitutions turns the letters into romaji,
- * a second table turns the romaji into kana codes, and what falls out is a
- * reading the rest of the analyser can use like any other.
- *
- * A rule is five parallel arrays with one entry each: what to match, what to
- * put in its place, what to leave behind for the next pass to see, and two
- * that say where the accent goes. The position arrays give each entry's start,
- * so an entry's length is the next start less its own -- which is why every
- * loop here reads two of them.
- *
- * Three characters in a rule are not literal. `!' anchors the match to the end
- * of the word; `@' matches any consonant and remembers which; `*' marks, in
- * the replacement, where the accent may fall.
- */
-
-/* The consonants `@' stands for, and the end of the word, which it also
-   matches. */
-static const char ENG_CONSONANTS[] = "bcdfgjklmnpstvz#";
-
-/* What a rule may not exceed, and the sentinel in front of the word so that a
-   rule matching at the start has something to look back at. */
-#define ENG_MOST        0x1b
-#define ENG_GUARD       '%'
-
-/* Every letter uppercased, which is what a word that does not look like
-   English gets instead of the rules: spelled out letter by letter. */
-int16_t ds_EngRulesUppercase(void *d, const uint8_t *in, uint8_t *out)
-{
-    int16_t i = 0;
-    int16_t o = 0;
-
-    (void)d;
-    while (in[i] != '#') {
-        if (in[i] >= 'a' && in[i] <= 'z')
-            out[o++] = (uint8_t)(in[i] - 0x20);
-        else
-            out[o++] = in[i];
-        i++;
-    }
-    out[o++] = '#';
-    out[o++] = '#';
-    return 0;
-}
-
-/* Every letter lowercased, and a judgement on whether the word is English at
- * all.
- *
- * Four things say it is not: no vowel in a word longer than three letters, no
- * vowel at all in a short one, a capital in the middle of a word of four or
- * fewer, and a word of one letter. Any of them answers six, which is what
- * makes the caller spell it out instead. `y' counts as half a vowel -- enough
- * for a short word, not enough for a long one. */
-int16_t ds_EngRulesNormalize(void *d, const uint8_t *in, uint8_t *out)
-{
-    int16_t i = 0;
-    int16_t o = 0;
-    int16_t vowel = 0;
-    int16_t midCap = 0;
-    int16_t rc = 0;
-
-    (void)d;
-    while (in[i] != '#') {
-        uint8_t c;
-
-        if (in[i] >= 'A' && in[i] <= 'Z') {
-            if (o != 0)
-                midCap = 1;
-            out[o++] = (uint8_t)(in[i] + 0x20);
-            i++;
-        } else {
-            out[o++] = in[i];
-            i++;
-        }
-        c = out[o - 1];
-        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u')
-            vowel = 2;
-        if (c == 'y' && vowel == 0)
-            vowel = 1;
-    }
-
-    if (o > 3 && vowel != 2)
-        rc = 6;
-    if (o <= 3 && vowel == 0)
-        rc = 6;
-    if (o <= 4 && midCap == 1)
-        rc = 6;
-    if (o == 1)
-        rc = 6;
-
-    out[o++] = '#';
-    out[o++] = '#';
-    return rc;
-}
-
-/* Run one table of substitutions over a word.
- *
- * The word is walked from the left, and at each position every rule is tried
- * in turn until one matches. What the rule says to put in its place is
- * appended to the output, what it says to leave behind is written back over
- * the input so the next position sees it, and the walk moves on by however
- * much the match consumed less what was left behind.
- *
- * The accent is carried along beside it. A rule may name a weight and a way of
- * choosing: minus one takes the last place a vowel was seen, nought takes the
- * place this rule's own star marked, and one carries the weight forward to the
- * next rule instead of settling anything. The heaviest rule wins, and a tie is
- * broken in favour of the later one only above a weight of eight.
- *
- * Answers nought, twenty for a word longer than the buffer, or sixteen where
- * no rule matched at all. */
-int16_t ds_EngRulesApplyRule(void *d, const uint8_t *in, uint8_t *out,
-                             DictManRules *r, int16_t *accent)
-{
-    const int16_t *fromPos = (const int16_t *)r->fromPos;
-    const int16_t *toPos = (const int16_t *)r->toPos;
-    const int16_t *remainPos = (const int16_t *)r->remainPos;
-    const int16_t *accentValue = (const int16_t *)r->accentValue;
-    const int16_t *accentPos = (const int16_t *)r->accentPos;
-    uint8_t  buf[128];
-    uint8_t  tail[80];
-    uint8_t  capture = 0;
-    int16_t  i = 0;
-    int16_t  o = 0;
-    int16_t  tailLen = 0;
-    int16_t  len;
-    int16_t  best = 0;
-    int16_t  carry = 0;
-    int16_t  where = -1;
-    int16_t  lastVowel = -1;
-    int16_t  matched = 0;
-    int16_t  j;
-
-    (void)d;
-    buf[0] = ENG_GUARD;
-    while (in[i] != '#') {
-        buf[i + 1] = in[i];
-        i++;
-        if (i == ENG_MOST)
-            return 0x14;
-    }
-    len = (int16_t)(i + 1);
-    buf[i + 1] = '#';
-    buf[i + 2] = '#';
-
-    i = 0;
-    while (buf[i] != '#') {
-        int16_t rule;
-
-        matched = 0;
-        for (rule = 0; rule < (int16_t)r->count - 1 && !matched; rule++) {
-            int16_t flen = (int16_t)(fromPos[rule + 1] - fromPos[rule]);
-            int16_t saved = i;
-            int16_t tlen;
-            int16_t star = 0;
-            int16_t starAt = -1;
-
-            matched = 1;
-
-            /* An anchored rule matches against the end of the word rather
-               than against where the walk has got to. */
-            if (r->from[fromPos[rule]] == '!' && len > flen)
-                i = (int16_t)(len - flen + 1);
-
-            for (j = 0; j < flen; j++) {
-                uint8_t c = r->from[fromPos[rule] + j];
-
-                if (c == '@') {
-                    uint8_t k = buf[i + j];
-
-                    if (strchr(ENG_CONSONANTS, (int)k) != NULL && k != 0)
-                        capture = k;
-                    else
-                        matched = 0;
-                } else if (c != buf[i + j] && c != '!') {
-                    matched = 0;
-                }
-            }
-            i = saved;
-            if (matched != 1)
-                continue;
-
-            if (r->from[fromPos[rule]] == '!') {
-                /* The word ends here: cut it short and keep the replacement
-                   to be laid down last of all, after everything in front. */
-                len = (int16_t)(len - (flen - 2));
-                buf[len] = '#';
-                buf[len + 1] = '#';
-                tlen = (int16_t)(toPos[rule + 1] - toPos[rule]);
-                for (j = 1; j < tlen; j++)
-                    tail[tailLen++] = r->to[toPos[rule + 1] - j];
-                goto leave;
-            }
-
-            if (i - 1 <= *accent && *accent < i + flen - 1)
-                where = o;
-            i = (int16_t)(i + flen);
-
-            tlen = (int16_t)(toPos[rule + 1] - toPos[rule]);
-            for (j = 0; j < tlen; j++) {
-                uint8_t c = r->to[toPos[rule] + j];
-
-                if (c == '*') {
-                    starAt = (int16_t)(o - 1);
-                    star = 1;
-                } else {
-                    out[o++] = c;
-                }
-            }
-
-            if (accentValue[rule] != 0) {
-                /* No star of its own: the last vowel it wrote will do. */
-                if (starAt == -1)
-                    for (j = 0; j < tlen; j++) {
-                        uint8_t c = out[o - j - 1];
-
-                        if (c == 'a' || c == 'i' || c == 'u' || c == 'e'
-                            || c == 'o') {
-                            starAt = (int16_t)(o - j - 1);
-                            star = 1;
-                        }
-                    }
-
-                if (star == 1 || r->accentPos != NULL) {
-                    int16_t w = accentValue[rule];
-
-                    if (carry > w)
-                        w = carry;
-                    if (w > best || (w == best && w > 8)) {
-                        best = w;
-                        switch (accentPos[rule]) {
-                        case -1: where = lastVowel; carry = 0; break;
-                        case 0:  where = starAt;    carry = 0; break;
-                        case 1:  carry = accentValue[rule]; break;
-                        default: break;
-                        }
-                    }
-                }
-            }
-            if (starAt != -1)
-                lastVowel = starAt;
-
-        leave:
-            /* And what the rule leaves behind, written back over the input so
-               that the next position sees it. */
-            {
-                int16_t rlen = (int16_t)(remainPos[rule + 1]
-                                         - remainPos[rule]);
-
-                i = (int16_t)(i - rlen);
-                for (j = 0; j < rlen; j++) {
-                    uint8_t c = r->remain[remainPos[rule] + j];
-
-                    buf[i + j] = c == '@' ? capture : c;
-                }
-            }
-        }
-        if (matched == 0)
-            return 0x10;
-    }
-
-    for (j = 0; j < tailLen; j++)
-        out[o++] = tail[tailLen - j - 1];
-    out[o++] = '#';
-    out[o++] = '#';
-    *accent = where;
-    return 0;
-}
-
-/* An English word as the engine's own kana codes.
- *
- * Three passes: lowercase it and decide whether it is English at all, then the
- * letters into romaji, then the romaji into kana. What the last pass leaves is
- * three characters per kana -- a row, a column and an accent -- and this turns
- * each triple into the one byte a reading is made of.
- *
- * The `$' in an accent position means the same as the one before it, which is
- * substituted in place before the switch reads it; the switch has a case for
- * `$' all the same, and it can only be reached where the previous one was a
- * `$' as well. IBM's, and left as it is. */
+/* Resolve ordinary Latin words through the Japanese spelling reader.
+ * Short acronyms and strings without a vowel use Japanese letter names. */
 int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
-                           DictManRules *eng, DictManRules *kana,
                            int16_t *outLen, int16_t *count)
 {
-    uint8_t lower[128];
-    uint8_t roman[256];
-    uint8_t kanaBuf[256];
-    uint8_t prev = 0;
-    int16_t rc;
-    int16_t k;
-
-    *count = -1;
-
-    rc = ds_EngRulesNormalize(d, in, lower);
-    if (rc == 6)
-        rc = ds_EngRulesUppercase(d, in, lower);
-    if (rc > 0)
-        return rc;
-
-    rc = ds_EngRulesApplyRule(d, lower, roman, eng, count);
-    if (rc > 0)
-        return rc;
-    rc = ds_EngRulesApplyRule(d, roman, kanaBuf, kana, count);
-    if (rc > 0)
-        return rc;
-
-    *outLen = 0;
-    for (k = 0; kanaBuf[k] != '#'; k = (int16_t)(k + 3)) {
-        uint8_t v;
-        int32_t column;
-
-        switch (kanaBuf[k]) {
-        case '0': v = 0x00; break;
-        case '1': v = 0x50; break;
-        case '2': v = 0xa0; break;
-        case '3': v = 0xf0; break;
-        default:  return 0x10;
+    (void)d;
+    uint8_t lower[JP_WORD_LIMIT + 2];
+    int n = 0, hasVowel = 0, hasY = 0, internalCapital = 0;
+    while (in[n] != '#') {
+        if (n >= JP_WORD_LIMIT) return 20;
+        uint8_t c = in[n];
+        if (c >= 'A' && c <= 'Z') {
+            if (n) internalCapital = 1;
+            c += 'a' - 'A';
         }
-
-        column = kanaBuf[k + 1] - '0';
-        if ((uint32_t)column > 9)
-            return 0x10;
-        v = (uint8_t)(v + column * 8);
-
-        if (kanaBuf[k + 2] == '$')
-            kanaBuf[k + 2] = prev;
-        switch (kanaBuf[k + 2]) {
-        case '0': break;
-        case '1': v = (uint8_t)(v + 1); break;
-        case '2': v = (uint8_t)(v + 2); break;
-        case '3': v = (uint8_t)(v + 3); break;
-        case '4': v = (uint8_t)(v + 4); break;
-        case '5': v = (uint8_t)(v + 5); break;
-        case '6': v = (uint8_t)(v + 6); break;
-        case '7': v = (uint8_t)(v + 7); break;
-        case '$': v = (uint8_t)(v + prev); break;
-        default:  return 0x10;
-        }
-        prev = kanaBuf[k + 2];
-
-        out[*outLen] = v;
-        (*outLen)++;
+        if (c < 'a' || c > 'z') return 16;
+        lower[n++] = c;
+        if (jp_roman_vowel(c) >= 0) hasVowel = 1;
+        if (c == 'y') hasY = 1;
     }
+    lower[n] = lower[n+1] = '#';
+    if (n <= 1 || (internalCapital && n <= 4) || (!hasVowel && !(hasY && n <= 3)))
+        return jp_roman_spell(lower, n, out, outLen, count);
 
-    *count = (int16_t)(*count / 3 + 1);
-    return 0;
+    return jp_english_word(lower, n, out, outLen, count);
 }
 
 /* ---- what happens when nothing was found ----------------------------- */
@@ -2707,25 +1176,14 @@ void ds_SetDummySymbol(void *d, int16_t at, void *e)
     DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
 }
 
-/* A single letter as its own name -- ay, bee, see -- which is what an English
-   word gets when the rules refuse it. The yomi table carries the name of each
-   letter, six bytes to a row: how long it is and then the codes. */
+/* A named letter is a normal Japanese reading with its own source span. */
 void ds_SetDummyRomanAlphabet(void *d, int16_t at, void *e)
 {
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *yomi;
-    uint8_t        c;
-    int16_t        n;
-    int16_t        i;
-
-    c = (uint8_t)((int8_t)IC_CHAR(in, at)[1] - 0x60);
-    if (c > 0x19)
-        c = (uint8_t)(c - 0x21);
-
-    yomi = dm_GetYomiDataPtr();
-    n = (int16_t)(uint8_t)yomi[YOMI_LETTER + c * 6];
-    for (i = 1; i <= n; i++)
-        DE_B(e, DE_KANA + i - 1) = dm_GetYomiDataPtr()[YOMI_LETTER + c * 6 + i];
+    uint8_t *in = DS_INPUT(d);
+    const uint8_t *p = (const uint8_t *)IC_CHAR(in, at);
+    unsigned cp = reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+    unsigned letter = cp >= 0xff41 ? cp - 0xff41 : cp - 0xff21;
+    unsigned n = jp_spell_letter(letter, (uint8_t *)e + DE_KANA);
 
     DE_W(e, DE_ACCENT) = 1;
     DE_B(e, DE_KANALEN) = (uint8_t)n;
@@ -2813,13 +1271,19 @@ void ds_ProcessRomanAlphabet(void *d, int16_t at, void *e)
         return;
     }
 
-    rc = ds_EngRulesConvert(d, word, kana, &dm_EngToRomanRule,
-                            &dm_RomanToKanaRule, &outLen, &count);
+    /* A regular reading is already in native morae. Only unresolved
+     * candidates still use the general English spelling reader. */
+    outLen = (int16_t)jp_latin_morae(word, len, kana, &count);
+    rc = 0;
+    if (!outLen)
+        rc = ds_EngRulesConvert(d, word, kana, &outLen, &count);
     if (rc != 0 || outLen > room) {
         ds_SetDummyRomanAlphabet(d, at, e);
         return;
     }
 
+    if (!DS_INCONTEXT(d))
+        jp_english_ow_length(in, at, len, kana, outLen);
     DE_B(e, DE_KANALEN) = (uint8_t)outLen;
     if (DE_B(e, DE_KANALEN) > 9)
         ds_SetLongWord(d, (int16_t)DE_B(e, DE_KANALEN), e, kana);
@@ -3582,9 +2046,8 @@ static void copyEntry(void *d, int16_t slot, int32_t from, int32_t to)
  *
  * This is what the whole of the rest of DictSearch is for. It walks the text
  * one character at a time and, at each place a parse mark says a word may
- * begin, asks every dictionary there is: the caller's own taught words, the
- * built-in one loaded from a file, the function words, the single kanji, the
- * ordinary words, and the English rules. What comes back is a run of candidate
+ * begin, checks user readings, the Latin supplement, function words, the
+ * packed Japanese lexicon and the English analysis. It returns candidate
  * entries beginning at the slot the last character finished on, and JPath
  * afterwards picks a way through them.
  *
@@ -3668,6 +2131,7 @@ int16_t ds_Do(void *d)
             || ju_DbCmp(IC_CHAR(in, at), want))
             continue;
 
+        int window_added = 0;
         dummy = 0;
         if (at == 0)
             n = ds_SetDummyWord(d, slot, 0);
@@ -3686,6 +2150,10 @@ int16_t ds_Do(void *d)
 
             udict = ds_getPtrOfUserDict(d);
             kind = IC_KIND_AT(in, at);
+            int window_length = 0;
+            if ((kind == KIND_LATIN || kind == KIND_ENGWORD) &&
+                *(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
+                window_length = jp_window_span(d, at);
             if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0
                 || (kind != KIND_LATIN && kind != KIND_ENGWORD)) {
                 if (udict->dict != NULL) {
@@ -3695,14 +2163,8 @@ int16_t ds_Do(void *d)
                         return rc;
                     n = (int16_t)(n + rc);
                 }
-                if (dm_paUserDict != NULL &&
-                    (kind==KIND_LATIN||kind==KIND_ENGWORD))
-                    n = (int16_t)(n + ds_LookupUserDict(d, dm_paUserDict,
-                                                        IC_CHAR(in, at),
-                                                        (int16_t)(slot + n),
-                                                        dm_paUserDictIdx,
-                                                        at,
-                                                        IC_COUNT_AT(in)));
+                if (!window_length && (kind == KIND_LATIN || kind == KIND_ENGWORD))
+                    n = (int16_t)(n + jp_latin_candidates(d, (int16_t)(slot + n), at));
             }
 
             if (DS_L(d, DS_USERDICT_MODE) == 0)
@@ -3711,7 +2173,11 @@ int16_t ds_Do(void *d)
                                                         at));
             if(kind!=KIND_LATIN&&kind!=KIND_ENGWORD)
                 n=(int16_t)(n+japanese_word_candidates(d,(int16_t)(slot+n),at));
-            if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
+            if (window_length && slot + n < DS_ENTRY_N &&
+                jp_window_reading(d, DS_ENTRY_AT(d, slot+n), at, window_length)) {
+                window_added = 1;
+                ++n;
+            } else if (*(int32_t *)(rom + RZ_SPELL_ENGLISH) == 0)
                 n = (int16_t)(n
                               + ds_LookupEngWordDictFromText(d,
                                                     (int16_t)(slot + n), at));
@@ -3804,7 +2270,8 @@ int16_t ds_Do(void *d)
             return n;
         }
 
-        if (DS_L(d, DS_USERDICT_MODE) == 0)
+        /* Avoid submitting a competing substitution for the same word. */
+        if (!window_added && DS_L(d, DS_USERDICT_MODE) == 0)
             n = ds_HandleError(d, at, n, slot, want);
 
         DS_W(d, DS_COUNT) = (int16_t)(slot + n);

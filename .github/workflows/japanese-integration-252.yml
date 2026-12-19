@@ -1,0 +1,125 @@
+name: Japanese integration with ReLoq 2.5.2
+on:
+  push:
+    branches: [codex/japanese-integration-252-20261219]
+    paths: ['vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', '.github/workflows/japanese-integration-252.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e
+          path: release-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-packages
+          run-id: 50491833346
+          github-token: ${{ github.token }}
+          path: packages
+      - name: Audit all ten signed-off packages against the original probes
+        run: |
+          cmp .github/release.json packages/manifest.json
+          python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest packages/manifest.json packages > inventory252.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inventory252
+          path: inventory252.json
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > /tmp/compile.log
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-linux-252
+          path: eci/libreloq_eci.so
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-native
+          run-id: 50491833346
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Compare Japanese speech and ECI positions with 2.5.2
+        run: |
+          lib=eci/libreloq_eci.so
+          python3 -B tests/check_legacy_xml_absent.py "$lib"
+          python3 -B tests/check_legacy_japanese_encoding_absent.py "$lib"
+          python3 -B tests/check_legacy_japanese_kana_absent.py "$lib"
+          python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
+          python3 -B nvda/test_eci_repeat_counts.py --library "$lib"
+          python3 -B nvda/test_eci_declination_cjk.py --library "$lib" --reference previous/libreloq_eci.so
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: japanese-comparison-252
+          path: japanese.json
+  nvda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
+          make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=4 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix > /tmp/compile.log
+          for test in legacy_xml legacy_japanese_encoding legacy_japanese_kana; do
+            python3 -B "tests/check_${test}_absent.py" eci/eci.dll
+          done
+      - name: Build a development add-on with current community dictionaries
+        env:
+          RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sed -i 's/^version = "2.5.2"$/version = "2.5.3-dev81"/' addon/synth/manifest.ini
+          RELOQ_BUILD_EPOCH=$(date +%s) python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'addon')
+          from build_synth import build, DEFAULT_OUTPUT
+          assert DEFAULT_OUTPUT.name.endswith('2.5.3-dev81.nvda-addon')
+          build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=True)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: japanese-nvda-252
+          path: dist/*dev81.nvda-addon
+          if-no-files-found: error
+  windows:
+    needs: nvda
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-nvda-252
+          path: candidate
+      - name: Compare the two packaged DLLs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.5.2 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.5.2.nvda-addon' --dir baseline
+          if ($LASTEXITCODE) {throw 'Baseline download failed'}
+          python -B -c "import zipfile,pathlib; [zipfile.ZipFile(next(pathlib.Path(f).glob('*.nvda-addon'))).extract('synthDrivers/reloqC/eci.dll',f) for f in ('baseline','candidate')]"
+          if ($LASTEXITCODE) {throw 'DLL extraction failed'}
+          $dll='candidate/synthDrivers/reloqC/eci.dll'
+          python -B tests/test_japanese_width_integration.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll --report japanese.json
+          if ($LASTEXITCODE) {throw 'Japanese comparison failed'}
+          python -B nvda/test_eci_repeat_counts.py --library $dll
+          if ($LASTEXITCODE) {throw 'Repeat counts failed'}

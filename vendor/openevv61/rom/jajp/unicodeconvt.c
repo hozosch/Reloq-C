@@ -20,6 +20,7 @@
 #include <string.h>
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
+#include "reloq_japanese_extensions.inc"
 
 /* Byte ranges accepted by the existing converter interface. */
 #define LEAD1_FIRST 0x81    /* 0x81 to 0x9f */
@@ -90,6 +91,37 @@ static int32_t wideRoom(UnicodeConverter *c, uint32_t want)
     return 1;
 }
 
+/* Keep the JIS converter and its existing aliases unchanged. Only the
+ * Japanese text interface additionally accepts CP932 dictionary kanji
+ * and the two full-width currency aliases. */
+static uint16_t text_pair(uint8_t lead, uint8_t trail)
+{
+    if (lead >= 0xfa) {
+        uint16_t pair = (uint16_t)((lead << 8) | trail);
+        for (size_t i = 0; i < sizeof jp_extra_kanji / sizeof *jp_extra_kanji; ++i)
+            if ((uint16_t)jp_extra_kanji[i] == pair)
+                return (uint16_t)(jp_extra_kanji[i] >> 16);
+    }
+    return reloq_jp_sjis_pair_to_unicode(lead, trail);
+}
+
+static uint16_t text_code(uint16_t c, int yen)
+{
+    uint16_t standard = reloq_jp_unicode_to_sjis(c, yen);
+    if (standard != 0x20 || c < 0x4e00) return standard;
+    if (c == 0xffe0) return 0x8191;
+    if (c == 0xffe1) return 0x8192;
+    size_t lo = 0, hi = sizeof jp_extra_kanji / sizeof *jp_extra_kanji;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        uint32_t row = jp_extra_kanji[mid];
+        if ((row >> 16) == c) return (uint16_t)row;
+        if ((row >> 16) < c) lo = mid + 1;
+        else hi = mid;
+    }
+    return standard;
+}
+
 int32_t uc_MBCSToUCS2(UnicodeConverter *c, const char *in, uint16_t **out)
 {
     const uint8_t *p;
@@ -116,11 +148,11 @@ int32_t uc_MBCSToUCS2(UnicodeConverter *c, const char *in, uint16_t **out)
             *q++ = *p++;
         } else if (*p >= LEAD1_FIRST && *p <= LEAD1_LAST) {
             if (p[1] == 0) break;
-            *q++ = reloq_jp_sjis_pair_to_unicode(*p, p[1]);
+            *q++ = text_pair(*p, p[1]);
             p += 2;
         } else if (*p >= LEAD2_FIRST && *p <= LEAD2_LAST) {
             if (p[1] == 0) break;
-            *q++ = reloq_jp_sjis_pair_to_unicode(*p, p[1]);
+            *q++ = text_pair(*p, p[1]);
             p += 2;
         } else if (*p >= KANA_FIRST && *p <= KANA_LAST) {
             *q++ = reloq_jp_sjis_kana_to_unicode(*p);
@@ -180,7 +212,7 @@ int32_t uc_UCS2ToMBCS(UnicodeConverter *c, const uint16_t *in, char **out,
 
     q = c->mbcs;
     while (*in != 0) {
-        uint16_t encoded = reloq_jp_unicode_to_sjis(*in, yenFlag != 0);
+        uint16_t encoded = text_code(*in, yenFlag != 0);
         if (encoded > 0xff) *q++ = (char)(encoded >> 8);
         *q++ = (char)encoded;
         in++;

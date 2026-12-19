@@ -12,20 +12,9 @@
  * predicates that take a pointer rather than a byte are the ones that need
  * both halves.
  *
- * Three things in the original are written down here rather than smoothed
- * over, and one of them is a hang a caller can reach.
- *
- * Hiragana2Katakana scans its table for a match and does not advance the input
- * when it fails, so it walks the same character for ever. Its table holds
- * eighty-two hiragana and IsHiragana accepts eighty-three, and the one it
- * accepts that the table has not got is 0x82ec, hiragana small wa. That is a
- * hang on real text and it is not reproduced: the character is passed through
- * unchanged instead.
- *
- * The same scan's bound is the table's length in bytes rather than in entries
- * -- 492 where the entries are six bytes and there are eighty-two of them --
- * which only stays inside the table because a match always comes first. Ours
- * stops at the end of the table.
+ * Hiragana-to-katakana conversion uses Unicode/JIS character mappings rather
+ * than the former copied dictionary table. Small wa remains unchanged to
+ * preserve the accepted behavior, which also avoids the original's hang.
  *
  * And WriteRomajiStrBuf's row thirty is not a table at all: it makes the last
  * letter already written a capital, which is how this notation marks a variant
@@ -38,6 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_encoding.h"
 
 /* Which two-byte characters have names of their own here. */
 #define KATAKANA_LEAD 0x83
@@ -54,21 +44,6 @@ static const char DELIM_WIDE_STOP[]  = "\x81\x44";
 /* Where the number data holds the kanji numerals, and how many there are. */
 #define KANJI_NUM_AT 0x307
 #define KANJI_NUM_N  0x13
-
-/* Where the reading data holds what a voicing mark does to a kana. Each is a
-   run of five, except the last two, which are one each. */
-#define VOICED_K_AT   0x365   /* ka to ko */
-#define VOICED_S_AT   0x36a   /* sa to so */
-#define VOICED_T_AT   0x36f   /* ta to to */
-#define VOICED_H_AT   0x374   /* ha to ho */
-#define SEMI_H_AT     0x379   /* ha to ho, the half mark */
-#define VOICED_U_AT   0x37e   /* u, which becomes vu */
-#define KANA_PAIRS_AT 0x2e7   /* every half-width kana as two bytes */
-
-/* One entry of the hiragana-to-katakana table: two bytes in, a byte of
-   nothing, two bytes out, and a byte of nothing again. */
-#define H2K_STRIDE 6
-#define H2K_OUT    3
 
 /* ---- files ---------------------------------------------------------- */
 
@@ -376,70 +351,45 @@ int32_t ju_WriteRomajiStrBuf(uint8_t code, uint8_t *out)
    kana it already was. */
 void ju_ConvertDakuten(char *out, uint8_t kana, uint8_t mark)
 {
-    const uint8_t *yomi;
-
-    out[0] = (char)KATAKANA_LEAD;
-
-    if (mark == 0xde) {
-        yomi = dm_GetYomiDataPtr();
-        if (kana >= 0xb6 && kana <= 0xba)
-            out[1] = (char)yomi[VOICED_K_AT + (kana - 0xb6)];
-        else if (kana >= 0xbb && kana <= 0xbf)
-            out[1] = (char)yomi[VOICED_S_AT + (kana - 0xbb)];
-        else if (kana >= 0xc0 && kana <= 0xc4)
-            out[1] = (char)yomi[VOICED_T_AT + (kana - 0xc0)];
-        else if (kana >= 0xca && kana <= 0xce)
-            out[1] = (char)yomi[VOICED_H_AT + (kana - 0xca)];
-        else if (kana == 0xb3)
-            out[1] = (char)yomi[VOICED_U_AT];
-        else
-            ju_DbCpy(out, (const char *)(yomi + KANA_PAIRS_AT
-                                         + (kana - 0xa1) * 2));
-        return;
-    }
-
-    yomi = dm_GetYomiDataPtr();
-    if (kana >= 0xca && kana <= 0xce)
-        out[1] = (char)yomi[SEMI_H_AT + (kana - 0xca)];
-    else
-        ju_DbCpy(out, (const char *)(yomi + KANA_PAIRS_AT
-                                     + (kana - 0xa1) * 2));
+    /* Preserve the established analyzer-specific voiced-u behavior. The
+     * codeset converter separately uses the standard katakana VU. */
+    uint16_t pair = kana == 0xb3 && mark == 0xde
+        ? reloq_jp_unicode_to_sjis(0x30ee, 0)
+        : reloq_jp_widen_halfwidth(kana, mark == 0xde ? 0xde : 0xdf);
+    out[0] = (char)(pair >> 8);
+    out[1] = (char)pair;
 }
 
 /* ---- hiragana into katakana ---------------------------------------- */
 
-/* Every hiragana becomes its katakana, every other two-byte character is
-   copied whole, and a single byte is copied as it is.
- *
- * The bound on the scan is the end of the table. IBM's is the table's length
- * in bytes, which is six times too many and only stays inside it because a
- * match always comes first -- except for 0x82ec, which IsHiragana accepts and
- * the table has not got, and which makes IBM's walk the same character for
- * ever. Here it falls through and is copied. */
+/* Convert hiragana by its Unicode character, preserving the existing behavior
+ * for historical wi/we and small wa. Other bytes are copied as before. The
+ * JIS mapping is generated from Unicode's data, not from the former table. */
 void ju_Hiragana2Katakana(const uint8_t *in, uint8_t *out)
 {
-    const uint8_t *table = jajp_Hrgn2KtknTbl;
-    int32_t        entries = jajp_Hrgn2KtknTbl_n / H2K_STRIDE;
-
     while (*in != 0) {
         if (ju_IsHiragana((const char *)in)) {
-            int32_t i;
-
-            for (i = 0; i < entries; i++)
-                if (ju_DbCmp((const char *)in,
-                             (const char *)(table + i * H2K_STRIDE)))
-                    break;
-            if (i < entries) {
-                *out++ = table[i * H2K_STRIDE + H2K_OUT];
-                *out++ = table[i * H2K_STRIDE + H2K_OUT + 1];
-                in += 2;
-            } else {
+            uint16_t code = reloq_jp_sjis_pair_to_unicode(in[0], in[1]);
+            uint16_t katakana;
+            uint16_t pair;
+            /* Old ReLoq deliberately passed small wa through rather than
+             * reproduce the old converter's infinite loop. */
+            if (code == 0x308e || code < 0x3041 || code > 0x3093) {
                 *out++ = *in++;
                 *out++ = *in++;
+                continue;
             }
+            if (code == 0x3090) katakana = 0x30a4;      /* wi -> i */
+            else if (code == 0x3091) katakana = 0x30a8; /* we -> e */
+            else katakana = (uint16_t)(code + 0x60);
+            pair = reloq_jp_unicode_to_sjis(katakana, 0);
+            *out++ = (uint8_t)(pair >> 8);
+            *out++ = (uint8_t)pair;
+            in += 2;
         } else if (ju_IsDBCSLeadByte((char)*in)) {
             *out++ = *in++;
-            *out++ = *in++;
+            if (*in != 0)
+                *out++ = *in++;
         } else {
             *out++ = *in++;
         }

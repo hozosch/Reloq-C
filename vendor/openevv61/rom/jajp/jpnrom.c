@@ -182,8 +182,6 @@ int8_t jrz_Init(void *rz)
         rp_setError(param, ROM_ERR_MEMORY);
         return -1;
     }
-    dm_EngRulesInit();
-    dm_InitSupplementDictionary();
     RZ_W(rz, RZ_UNREAD_MID + 0x10) = 0;
     RZ_W(rz, RZ_NUMBER_MODE)       = 0;
     return 0;

@@ -13,8 +13,8 @@
  * comma and a plain one, and the letters and digits all become the same
  * two-byte forms the built-in dictionary is written in. And a reading is
  * stored as the engine's yomi codes rather than as kana, because that is what
- * a candidate entry holds -- transKatakana2Yomi is DictSearch's own katakana
- * walk done again over a string instead of over the input.
+ * a candidate entry holds -- the reading uses the same mora encoder as
+ * ordinary Japanese text.
  *
  * Held to IBM's answer by test/harness/romprims.sh.
  */
@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_mora.h"
 #include "dictsearch.h"
 #include "txtanal.h"
 
@@ -47,35 +48,13 @@ static const char IDEO_SPACE[] = "\x81\x40";   /* the full-width space */
 static const char IDEO_COMMA[] = "\x81\x41";
 static const char IDEO_STOP[]  = "\x81\x42";
 
-/* The small kana that do not count as a mora of their own, which is what
-   decides where a caret falls. IBM's list is the small i, u and e and the
-   small ya, yu and yo in both scripts -- and not the small a or the small o,
-   which is its own choice and is left alone. */
-static const char *const NOT_A_MORA[] = {
-    "\x82\xa1", "\x83\x42",     /* small i */
-    "\x82\xa3", "\x83\x44",     /* small u */
-    "\x82\xa5", "\x83\x46",     /* small e */
-    "\x83\x83", "\x82\xe1",     /* small ya */
-    "\x83\x85", "\x82\xe3",     /* small yu */
-    "\x83\x87", "\x82\xe5",     /* small yo */
-    NULL
-};
-
-/* And the three that take the accent back one, because a doubled consonant or
-   a lengthened vowel is not where an accent may sit. */
-static const char *const NOT_ACCENTED[] = {
-    "\x83\x62",                 /* the small katakana tsu */
-    "\x82\xc1",                 /* and the hiragana one */
-    "\x81\x5b",                 /* the long-vowel bar */
-    NULL
-};
-
-/* Where in the yomi table the letters and digits are, and where the
-   half-width kana are. */
-#define YOMI_ASCII      0x229    /* two bytes each, from 0x21 */
-#define YOMI_HALFKANA   0x2e7    /* two bytes each, from 0xa1 */
-#define YOMI_CHOON      0x224
-#define YOMI_SOKUON     0xfd
+/* In a user reading, small i/u/e and the three small glides attach to
+ * the previous mora for caret positioning. Small a/o count separately. */
+static int attached_vowel(int small)
+{
+    if (small >= 10) small -= 10;
+    return (small >= 1 && small <= 3) || (small >= 5 && small <= 7);
+}
 
 /* What the caller writes to say where the accent is. */
 #define ACCENT_MARK     '^'
@@ -137,11 +116,9 @@ int32_t rud_makeKey(RomUserDict *u, uint8_t *in, int32_t n, char *out,
         }
 
         if (ju_IsAlphaNumSym((char)in[i])) {
-            const uint8_t *p = dm_GetYomiDataPtr() + YOMI_ASCII
-                               + (uint8_t)(in[i] - 0x21) * 2;
-
-            out[o++] = (char)p[0];
-            out[o++] = (char)p[1];
+            uint16_t pair = reloq_jp_widen_ascii(in[i]);
+            out[o++] = (char)(pair >> 8);
+            out[o++] = (char)pair;
             continue;
         }
 
@@ -154,10 +131,11 @@ int32_t rud_makeKey(RomUserDict *u, uint8_t *in, int32_t n, char *out,
             ju_DbCpy(&out[o], IDEO_COMMA);
         else if (in[i] == 0xa1)
             ju_DbCpy(&out[o], IDEO_STOP);
-        else
-            ju_DbCpy(&out[o],
-                     (const char *)(dm_GetYomiDataPtr() + YOMI_HALFKANA
-                                    + (uint8_t)(in[i] - 0xa1) * 2));
+        else {
+            uint16_t pair = reloq_jp_widen_halfwidth(in[i], 0);
+            out[o] = (char)(pair >> 8);
+            out[o+1] = (char)pair;
+        }
         o += 2;
     }
 
@@ -181,120 +159,51 @@ int32_t rud_makeKey(RomUserDict *u, uint8_t *in, int32_t n, char *out,
 int32_t rud_makeTransValue(RomUserDict *u, const char *in, uint8_t *accent,
                           char *out, int16_t room)
 {
-    const char *p = in;
-    int32_t     moras = 0;
-    int16_t     o = 0;
-
     (void)u;
-    while (*p != 0) {
-        if (o > room)
-            return 0;
-
-        if (ju_IsHiragana(p) || ju_IsKatakana(p) || ju_IsLongVowel(p)) {
-            int32_t own = 1;
-
-            if (moras > 0) {
-                int i;
-
-                for (i = 0; NOT_A_MORA[i] != NULL; i++)
-                    if (ju_DbCmp(p, NOT_A_MORA[i])) {
-                        own = 0;
-                        break;
-                    }
-            }
-            if (own)
-                moras++;
-            out[o++] = *p++;
-            out[o++] = *p++;
+    int count = 0, back = 0, used = 0;
+    for (const char *p = in; *p; ) {
+        if (*p == ACCENT_MARK) {
+            *accent = (uint8_t)(count - back);
+            ++p;
+            back = 0;
             continue;
         }
-
-        if (*p != ACCENT_MARK)
+        if (used + 2 > room || !p[1] ||
+            !(ju_IsHiragana(p) || ju_IsKatakana(p) || ju_IsLongVowel(p)))
             return 0;
-
-        {
-            int32_t back = 0;
-            int     i;
-
-            if (moras > 0)
-                for (i = 0; NOT_ACCENTED[i] != NULL; i++)
-                    if (ju_DbCmp(p - 2, NOT_ACCENTED[i])) {
-                        back = 1;
-                        break;
-                    }
-            *accent = (uint8_t)(back ? moras - 1 : moras);
-        }
-        p++;
+        int small = jp_small_kana(reloq_jp_sjis_pair_to_unicode((uint8_t)p[0], (uint8_t)p[1]));
+        if (!count || !attached_vowel(small)) ++count;
+        back = small == 8 || small == 9 || small == 18;
+        out[used++] = *p++;
+        out[used++] = *p++;
     }
-
-    out[o] = 0;
+    out[used] = 0;
     return 1;
 }
 
-/* Spell a katakana reading out as the engine's yomi codes.
- *
- * This is DictSearch::ProcessKatakana's inner walk done again over a string
- * rather than over the input reader, and it has to stay that way: a candidate
- * entry the user dictionary writes has to look like one the built-in
- * dictionary wrote, or the path search above will weigh them differently.
- *
- * A caution. The walk stops at twenty-five codes but a single step may write
- * two, and the lengthening after it one more, so twenty-six can come out --
- * and the caller's buffer is the twenty-five bytes of UserDictData's kana.
- * The twenty-sixth code therefore lands on the accent byte and the terminator
- * on the first attribute byte. IBM's own arithmetic, and harmless only
- * because makeUserDictData writes the attributes afterwards; the accent it
- * does not, so a reading that long loses it. Reproduced rather than fixed,
- * and it takes a fifty-byte kana string to reach. */
+/* User kana are already normalized. Consume a following small kana
+ * only when it can join, then allow one length mark on the result.
+ * Bound every write to the reading field, including the last mora. */
 uint8_t rud_transKatakana2Yomi(RomUserDict *u, char *kana, uint8_t *out)
 {
-    const uint8_t *yomi = dm_GetYomiDataPtr();
-    int16_t        i = 0;
-    int16_t        n = 0;
-
-    for (; kana[i] != 0; i = (int16_t)(i + 2)) {
-        int16_t y0;
-        int16_t y1;
-        uint8_t c;
-
-        if (n >= YOMI_MOST)
-            break;
-
-        c = (uint8_t)((int8_t)kana[i + 1] - 0x40);
-        y0 = ds_GetYoonIndex(u->search, &kana[i]);
-        y1 = ds_GetYoonIndex(u->search, &kana[i + 2]);
-
-        if (y0 < 0 && y1 >= 0xa && y1 <= 0x11) {
-            uint8_t flag = (n > 0 && out[n - 1] % 8 == 2) ? 1 : 0;
-            int16_t v = ds_ConvertYoonDict(u->search, (int16_t)c, y1, flag);
-
-            if (v < 0) {
-                out[n++] = yomi[c];
-                i = (int16_t)(i + 2);
-                c = (uint8_t)((int8_t)kana[i + 1] - 0x40);
-                out[n++] = yomi[c];
-            } else {
-                out[n++] = (uint8_t)v;
-                i = (int16_t)(i + 2);
-            }
-        } else if (y0 == 0x12) {
-            out[n++] = y1 < 0 ? yomi[c] : YOMI_SOKUON;
-        } else {
-            out[n++] = yomi[c];
-        }
-
-        y1 = ds_GetYoonIndex(u->search, &kana[i + 2]);
-        if (y1 == 8 && n < YOMI_MOST + 1) {
-            int16_t col = (int16_t)(out[n - 1] % 8);
-
-            if (col > 4)
-                col = 0;
-            out[n++] = yomi[YOMI_CHOON + col];
-            i = (int16_t)(i + 2);
+    (void)u;
+    unsigned n = 0;
+    const uint8_t *p = (const uint8_t *)kana;
+    while (*p && p[1] && n < YOMI_MOST) {
+        unsigned index = (unsigned)p[1] - 0x40;
+        p += 2;
+        int next = *p ? jp_small_kana(reloq_jp_sjis_pair_to_unicode(p[0], p[1])) : -1;
+        int joined = next >= 10 && next <= 17
+            ? jp_join_mora(index, next, n && out[n-1] % 8 == JP_U) : -1;
+        if (joined >= 0) p += 2;
+        out[n++] = joined < 0 ? jp_plain_mora(index) : (uint8_t)joined;
+        if (n < YOMI_MOST && *p && reloq_jp_sjis_pair_to_unicode(p[0], p[1]) == u'ー') {
+            uint8_t prev = out[n-1];
+            out[n++] = jp_length(prev % 8);
+            p += 2;
         }
     }
-
-    out[n] = 0;
+    if (n < YOMI_MOST) out[n] = 0;
     return (uint8_t)n;
 }
 

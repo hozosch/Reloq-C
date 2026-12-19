@@ -99,24 +99,6 @@ extern const ConverterVtbl JRZ_VTBL;
    they are used; the block is aligned so that the cast is sound. */
 #include "rom_tables_jajp.h"
 
-/* The static dictionary itself, which tools/rom/dictionary.py writes: the words, the
-   single kanji, the two tries that index them by reading, and the two
-   supplement blobs DictMan reaches for. Each array's own count comes with it,
-   because a lookup that has walked off the end of the hash has to be able to
-   tell. */
-extern const uint8_t *const jajp_s_apszNormal[];
-extern const int32_t        jajp_s_apszNormal_n;
-extern const uint8_t *const jajp_s_apszTankan[];
-extern const int32_t        jajp_s_apszTankan_n;
-extern const uint8_t *const jajp_s_apszEng[];
-extern const int32_t        jajp_s_apszEng_n;
-extern const uint8_t *const jajp_s_apszKana[];
-extern const int32_t        jajp_s_apszKana_n;
-extern const uint8_t *const jajp_s_apszTankanKana[];
-extern const int32_t        jajp_s_apszTankanKana_n;
-extern const uint8_t *const jajp_s_apszSuppD[];
-extern const uint8_t *const jajp_s_apszSuppI[];
-
 /* ---- RomInstParam ---------------------------------------------------- */
 
 /* What an instance was told to be. Every parameter the engine sets on a
@@ -178,7 +160,7 @@ extern const char USERINDEXSTR[];
 
 /* ---- UnicodeConverter ------------------------------------------------ */
 
-/* Shift-JIS to UCS-2 and back, using the Unicode-derived mapping. It keeps one buffer of
+/* Shift-JIS to UCS-2 and back, over the tables above. It keeps one buffer of
    each kind and grows it when a longer string arrives, which is why the
    answers are pointers into the converter rather than the caller's. */
 typedef struct UnicodeConverter {
@@ -201,29 +183,6 @@ uint32_t          ucs2len(const uint16_t *s);
 
 /* ---- DictMan --------------------------------------------------------- */
 
-/* One substitution rule as DictMan lays it out: eight tables and a count.
-   The positions and the accent tables are read as sixteen-bit values; what a
-   row of each means is the business of whichever class reads them. */
-typedef struct DictManRules {
-    const uint8_t *from;         /* +0x00 */
-    const uint8_t *to;           /* +0x04 */
-    const uint8_t *remain;       /* +0x08 */
-    const uint8_t *fromPos;      /* +0x0c */
-    const uint8_t *toPos;        /* +0x10 */
-    const uint8_t *remainPos;    /* +0x14 */
-    const uint8_t *accentValue;  /* +0x18 */
-    const uint8_t *accentPos;    /* +0x1c */
-    uint16_t       count;        /* +0x20 */
-} DictManRules;
-
-extern DictManRules dm_EngToRomanRule;
-extern DictManRules dm_RomanToKanaRule;
-extern const uint8_t *dm_paUserDict;
-extern const uint8_t *dm_paUserDictIdx;
-
-void dm_EngRulesInit(void);
-void dm_InitSupplementDictionary(void);
-
 const uint8_t *dm_GetFuncDict(void);
 const uint8_t *dm_GetFuncDictEx(void);
 const uint8_t *dm_GetAccentAt(uint16_t i);
@@ -232,7 +191,6 @@ uint8_t        dm_GetPhrVectorAt(uint16_t i);
 uint8_t        dm_GetPenaltyAt(uint16_t i);
 uint8_t        dm_GetTGAt2(uint8_t row, uint8_t col);
 const uint8_t *dm_GetTGAt(uint8_t row);
-const uint8_t *dm_GetYomiDataPtr(void);
 const uint8_t *dm_GetPhraseDataPtr(void);
 const uint8_t *dm_GetNumberDataPtr(void);
 uint8_t        dm_GetNumMDAt(uint16_t i);
@@ -240,14 +198,6 @@ const uint8_t *dm_GetNumYomiPtrAt(uint8_t i);
 uint8_t        dm_GetNumJMDAt(uint16_t i);
 const uint8_t *dm_GetNumJMDPtr(void);
 uint8_t        dm_GetNumJCCAt(uint16_t i);
-const uint8_t *dm_GetNDictHashAt(uint16_t i, uint8_t j);
-const uint8_t *dm_GetTDictHashAt(uint16_t i);
-const uint8_t *dm_GetKDictHashAt(uint16_t i);
-uint8_t        dm_GetKNDictHashAt(uint16_t i, uint8_t j);
-uint8_t        dm_GetKTDictHashAt(uint16_t i, uint8_t j);
-const uint8_t *dm_GetEDictHashAt(uint16_t i);
-uint8_t        dm_GetItaijiHashAt(uint16_t i, uint8_t j);
-const uint8_t *dm_GetItaijiAt(uint8_t row, uint16_t i);
 
 /* ---- JpnUtil --------------------------------------------------------- */
 
@@ -340,48 +290,15 @@ int16_t ds_FzkParsingReverse(void *d);
    rom/jajp/romanizer.h. */
 int32_t rz_GetParameter(void *rz, char *p);
 
-int32_t ds_CountHrgn(void *d, int32_t n);
-const uint8_t *ds_ReadGWDict(void *d, int16_t page, int16_t at,
-                             int16_t which);
-int32_t ds_CheckCaseMarker(void *d, int16_t at);
-void    ds_CheckCnvChoon(void *d, uint8_t code, uint8_t *next);
-int32_t ds_GetTextBuf(void *d, int16_t from);
 int16_t ds_ConvertYoonDict(void *d, int16_t base, int16_t yoon, uint8_t flag);
 void    ds_ProcessHiragana(void *d, int16_t at, void *e);
 void    ds_ProcessKatakana(void *d, int16_t at, void *e);
-int16_t ds_WriteKanaData(void *d, const uint8_t *head, int16_t chars,
-                         int16_t unused, int16_t base);
-int16_t ds_LookupKanaDict(void *d, int16_t at);
-int16_t ds_GenerateKanaString(void *d);
-int16_t ds_CompareKanji(void *d, const uint8_t *ent, int16_t which);
-int16_t ds_WriteGWDict(void *d, const uint8_t *word, int16_t which,
-                       int16_t base, int16_t at, int16_t mode);
-int16_t ds_WriteDictTableData(void *d, const uint8_t *head, int16_t which,
-                              int16_t mode, int16_t at, int16_t base);
-int16_t ds_GetDictEntry(void *d, int16_t which, int16_t at, int16_t base,
-                        const uint8_t *head, int16_t mode);
-int16_t ds_SearchTankanTable(void *d, int16_t which, int16_t at,
-                             int16_t base);
-int16_t ds_GenerateWord(void *d, int16_t at, int16_t base);
-int32_t ds_IsItaiji(void *d, uint16_t code);
-uint16_t ds_SwapKanji(void *d, uint16_t code);
 int16_t ds_ErrorDummy(void *d, int16_t slot, int16_t at);
-int16_t ds_WriteData(void *d, const uint8_t *head, int16_t chars,
-                     int16_t hiragana, int16_t base, int16_t last,
-                     int16_t at);
-int16_t ds_WriteTankanData(void *d, const uint8_t *head, int16_t chars,
-                           int16_t base, int16_t at);
 int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
                          int16_t at);
-int16_t ds_LookupUserDict(void *d, const uint8_t *dict, char *text,
-                          int16_t slot, const uint8_t *index, int16_t at,
-                          int16_t unused);
 int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                              int16_t at, int16_t want, int32_t mark);
 int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at);
-int16_t ds_LookupTankanDict(void *d, int16_t base, int16_t at);
-int16_t ds_LookupNormalWordDict(void *d, int16_t base, int16_t at,
-                                int32_t swap);
 int16_t ds_HitFuncWordDict(void *d, const uint8_t *head, int16_t slot,
                            int16_t at, int16_t count, int16_t run,
                            int16_t hiragana, const uint8_t *vec,
@@ -390,12 +307,7 @@ int16_t ds_SearchFuncWordDict(void *d, const uint8_t *vec, int16_t at,
                               int16_t slot, const uint8_t *dict,
                               int16_t flag);
 int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at);
-int16_t ds_EngRulesUppercase(void *d, const uint8_t *in, uint8_t *out);
-int16_t ds_EngRulesNormalize(void *d, const uint8_t *in, uint8_t *out);
-int16_t ds_EngRulesApplyRule(void *d, const uint8_t *in, uint8_t *out,
-                             DictManRules *r, int16_t *accent);
 int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
-                           DictManRules *eng, DictManRules *kana,
                            int16_t *outLen, int16_t *count);
 void    ds_SetDummySymbol(void *d, int16_t at, void *e);
 void    ds_SetDummyRomanAlphabet(void *d, int16_t at, void *e);
@@ -480,8 +392,7 @@ int32_t     an_Flush(Annotation *a, int32_t escape, DynaBuf *out,
    the layout is IBM's because Translation keeps it as opaque bytes and
    writeData reads it back field by field.
  *
- * The reading may overrun into the two bytes after it -- see
- * rud_transKatakana2Yomi -- so nothing may be put between `kana' and `attr'. */
+ * kanaLen bounds the reading. The next byte stores the accent. */
 typedef struct UserDictData {
     uint8_t chars;      /* +0x00, characters of written form */
     uint8_t kanaLen;    /* +0x01, yomi codes in the reading */
