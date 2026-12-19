@@ -185,3 +185,28 @@ git show 21aaadbe1a72bc22b8989ae2e9a54390e102d601:.github/release.json > manifes
 python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest251.json packages251 > inventory251.json
 diff -u docs/issue81-release-251.json inventory251.json
 ```
+
+## 2.5.2 on December 19, 2026
+
+The [2.5.2 manifest](https://github.com/hozosch/Reloq-C/blob/c296e0b83a7b2b47b94387e8ecb2c15d36b2f880/.github/release.json)
+identifies build 1797686117. The [inventory](issue81-release-252.json)
+covers all ten packages. The 17 native images have 14 distinct hashes,
+none shared with 2.5.1. As before, the x64 SAPI and NVDA cores match,
+and the two Linux libraries match the respective Linda cores.
+
+All 17 images match the same 48 of 65 probes as in 2.5.1. These are 45
+language sequences, two overlapping Japanese probes and the Chinese
+string block. Only the three Windows images also match the 40-byte
+Klatt sequence discussed above. No complete XML scanner array matches.
+The [Japanese integration tests](JAPANESE-INTEGRATION-252.md) cover
+a separate development build.
+
+To reproduce the inventory, use the unmodified probe checkout at
+`e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e` as release-source and put
+the ten published files in packages252.
+
+```sh
+git show c296e0b83a7b2b47b94387e8ecb2c15d36b2f880:.github/release.json > manifest252.json
+python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest252.json packages252 > inventory252.json
+diff -u docs/issue81-release-252.json inventory252.json
+```
