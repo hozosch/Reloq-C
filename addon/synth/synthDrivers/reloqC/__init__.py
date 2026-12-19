@@ -36,7 +36,7 @@ from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, Langu
 from ._reloq_eci_direct import (DirectEciEngine, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
-                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
+                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
                                 EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, EQ_FILTER_COUNT, EQ_FILTER_STRIDE, PITCH_HZ)
 from ._reloq_eci_transport import DictionaryStartupError, EciTextTransport
 from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionaries, DictionarySource
@@ -343,7 +343,12 @@ class SynthDriver(BaseSynthDriver):
         BooleanDriverSetting("originalQuestions", _("Use original &question intonation"), defaultVal=False),
         BooleanDriverSetting("voiceTags", _("Process &ECI tags"), defaultVal=False),
         BooleanDriverSetting("ignoreSSML", _("Ignore SSML tags in text"), defaultVal=False),
+        BooleanDriverSetting("smartSymbols", _("Summarize repeated symbols"), defaultVal=False),
+        BooleanDriverSetting("smartEmoji", _("Summarize repeated emoji"), defaultVal=False),
         BooleanDriverSetting("_dictionaryCommunity", _("Use &community pronunciation dictionaries"), defaultVal=False),
+        DriverSetting("numberMode", _("Number reading"), defaultVal="0"),
+        NumericDriverSetting("digitThreshold", _("Read individual digits from this many digits"), False,
+                             defaultVal=5, minVal=1, maxVal=20, minStep=1, normalStep=1, largeStep=5),
         DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
         DriverSetting("sampleRate", _("&Sample rate"), defaultVal="1"),
         BooleanDriverSetting("mellowMode", _("&Mellow mode (16 kHz and above)"), defaultVal=False),
@@ -425,6 +430,8 @@ class SynthDriver(BaseSynthDriver):
         self._applied_eq = (12, 12, 12) + tuple(v for frequency in EQ_FILTER_FREQUENCIES for v in (0,frequency,12,100))
         self._voiceTags = False
         self._ignoreSSML = False
+        self._smartSymbols = False
+        self._smartEmoji = False
         self._wordSegmentation = False
         self._camelCase = False
         self._camelDictionaryPriority = True
@@ -437,6 +444,8 @@ class SynthDriver(BaseSynthDriver):
         self._imported_dictionaries = ImportedDictionaries(globalVars.appArgs.configPath)
         self._communityDictionaries = self._initial_dictionary_setting()
         self._dictionary_updater = None
+        self._numberMode = "0"
+        self._digitThreshold = 5
         self._pauseMode = "0"
         self._sampleRate = "1"
         self._sample_rate_revision = 0
@@ -1410,6 +1419,27 @@ class SynthDriver(BaseSynthDriver):
             # call during shutdown. A UI refresh must not break synthesis.
             log.debugWarning("Could not schedule acoustic timing control refresh", exc_info=True)
 
+    def _set_repeat_option(self, name, enable):
+        if not isinstance(enable, bool):
+            raise ValueError("repeat settings must be boolean")
+        with self._submit_lock:
+            if self._terminating or getattr(self, name) == enable:
+                return
+            setattr(self, name, enable)
+            self._transport.set_parameter(REPEAT_COUNTS, int(self._smartSymbols) | (int(self._smartEmoji) << 1))
+
+    def _get_smartSymbols(self):
+        return self._smartSymbols
+
+    def _set_smartSymbols(self, enable):
+        self._set_repeat_option("_smartSymbols", enable)
+
+    def _get_smartEmoji(self):
+        return self._smartEmoji
+
+    def _set_smartEmoji(self, enable):
+        self._set_repeat_option("_smartEmoji", enable)
+
     def _get_ignoreSSML(self):
         return self._ignoreSSML
 
@@ -1429,6 +1459,36 @@ class SynthDriver(BaseSynthDriver):
                 return
             self._transport.set_parameter(PROCESS_TAGS, int(enable))
             self._voiceTags = enable
+
+    def _get_availableNumbermodes(self):
+        return OrderedDict((value, StringParameterInfo(value, label)) for value, label in (
+            ("0", _("Value")), ("1", _("Digits")), ("2", _("Automatic"))))
+
+    _get_availableNumberModes = _get_availableNumbermodes
+
+    def _get_numberMode(self):
+        return self._numberMode
+
+    def _set_numberMode(self, mode):
+        mode = str(mode)
+        if mode not in ("0", "1", "2"):
+            mode = "0"
+        with self._submit_lock:
+            if self._terminating or mode == self._numberMode:
+                return
+            self._transport.set_parameter(NUMBER_READING, int(mode))
+            self._numberMode = mode
+
+    def _get_digitThreshold(self):
+        return self._digitThreshold
+
+    def _set_digitThreshold(self, length):
+        length = max(1, min(20, int(length)))
+        with self._submit_lock:
+            if self._terminating or length == self._digitThreshold:
+                return
+            self._transport.set_parameter(DIGIT_THRESHOLD, length)
+            self._digitThreshold = length
 
     def _get_availablePausemodes(self):
         return OrderedDict((value, StringParameterInfo(value, label)) for value, label in (
@@ -1488,6 +1548,7 @@ class SynthDriver(BaseSynthDriver):
                 (NATIVE_VOLUME, self._volume), (HEAD_SIZE, self._headSize),
                 (ROUGHNESS, self._roughness), (BREATHINESS, self._breathiness),
                 (PROCESS_TAGS, int(self._voiceTags)), (PAUSE_MODE, int(self._pauseMode)),
+                (NUMBER_READING, int(self._numberMode)), (DIGIT_THRESHOLD, self._digitThreshold),
                 (DICTIONARY, int(not self._abbreviationDictionary)),
                 (PHRASE_PREDICTION, int(self._phrasePrediction)),
                 (ORIGINAL_QUESTIONS, int(self._originalQuestions)),

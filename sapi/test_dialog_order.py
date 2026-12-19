@@ -249,7 +249,16 @@ def main():
         assert user32.GetNextDlgTabItem(window, clock, False) == rate
         actions = [user32.GetDlgItem(window, control) for control in (141, 153)]
         assert all(actions)
-        assert user32.GetNextDlgTabItem(window, pauses, False) == actions[0]
+        mode, threshold = (user32.GetDlgItem(window, control) for control in (162, 163))
+        assert mode and threshold and user32.GetNextDlgTabItem(window, pauses, False) == mode
+        assert user32.SendMessageW(mode, 0x146, 0, 0) == 3  # CB_GETCOUNT
+        assert user32.SendMessageW(threshold, 0x146, 0, 0) == 20
+        original = user32.SendMessageW(mode, 0x147, 0, 0)
+        for option in (1, 2, original):
+            user32.SendMessageW(mode, 0x14e, option, 0)
+            user32.SendMessageW(window, 0x111, 162 | (1 << 16), mode)
+            following = user32.GetNextDlgTabItem(window, mode, False)
+            assert following == (threshold if option == 1 else actions[0])
         assert user32.GetNextDlgTabItem(window, actions[0], False) == actions[1]
         assert user32.GetNextDlgTabItem(window, actions[1], False) == tags
         speed_rectangles = [wintypes.RECT() for _ in range(3)]
@@ -264,7 +273,20 @@ def main():
         assert all(dictionary) and all(text(window, control) for control in (111, 113, 155, 121, 116))
         decline = user32.GetDlgItem(window, reduced_pitch_id)
         assert user32.GetNextDlgTabItem(window, user32.GetDlgItem(window, 122), False) == decline
-        assert user32.GetNextDlgTabItem(window, decline, False) == dictionary[0]
+        repeat_ids = (160, 161)
+        previous = decline
+        for control in repeat_ids:
+            box = user32.GetDlgItem(window, control)
+            assert box and text(window, control)
+            assert user32.GetNextDlgTabItem(window, previous, False) == box
+            initial = checked(window, control)
+            try:
+                set_checked(window, control, not initial)
+                assert checked(window, control) != initial
+            finally:
+                set_checked(window, control, initial)
+            previous = box
+        assert user32.GetNextDlgTabItem(window, previous, False) == dictionary[0]
         for first, second in zip(dictionary, dictionary[1:]):
             assert user32.GetNextDlgTabItem(window, first, False) == second
         dictionary_rects = [wintypes.RECT() for _ in dictionary[:3]]

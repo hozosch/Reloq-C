@@ -32,6 +32,15 @@ struct ContentView: View {
                          + "every ReLoq voice.")
                 }
 
+                if !store.shared {
+                    Section("Live VoiceOver settings unavailable") {
+                        Text("ReLoq can save changes locally but cannot share them with the system voice. Check that the app and ReLoqVoices extension are signed with the same App Group.")
+                        #if os(iOS)
+                        NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
+                        #endif
+                    }
+                }
+
                 Section("Speech test") {
                     Picker("Language", selection: $languageID) {
                         ForEach(ReLoqCatalog.languages) { Text($0.name).tag($0.id) }
@@ -83,14 +92,13 @@ struct ContentView: View {
     private static let instructions = """
         Open System Settings, Accessibility, Spoken Content. Choose System voice, then Manage Voices, \
         and select a ReLoq voice under its language. For VoiceOver, open VoiceOver Utility, Speech, \
-        and choose a ReLoq voice there. A changed sample rate applies after you switch voices or \
-        restart VoiceOver.
+        and choose a ReLoq voice there. Changes apply to the next speech request.
         """
     #else
     private static let instructions = """
         Open Settings, Accessibility, VoiceOver (or Spoken Content), Speech, Voice. Choose a language \
         and select a ReLoq voice. You can add ReLoq voices to the VoiceOver rotor under Languages. \
-        A changed sample rate applies after you switch voices or restart VoiceOver.
+        Changes apply to the next speech request.
         """
     #endif
 }

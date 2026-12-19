@@ -176,7 +176,8 @@ public final class ReLoqService extends TextToSpeechService {
         int profile=Catalog.profile(androidVoice?request.getVoiceName():null,
             preferences.getInt("profile",0));
         VoiceSettings settings=Preferences.read(preferences,profile);
-        final int digitThreshold=VoiceSettings.bounded(preferences.getInt("numberDigitThreshold",5),1,20);
+        settings.numberMode=VoiceSettings.bounded(preferences.getInt("numberMode",NumberReading.AUTO),0,2);
+        settings.digitThreshold=VoiceSettings.bounded(preferences.getInt("numberDigitThreshold",5),1,20);
         int rate=VoiceSettings.bounded(settings.rate,0,Catalog.RATES.length-1);
         int[] controls=settings.controls(request.getSpeechRate(),request.getPitch(),item.id);
         String originalText=request.getCharSequenceText().toString();
@@ -227,7 +228,9 @@ public final class ReLoqService extends TextToSpeechService {
                             }
                             SpeechDictionary.Result changed=speechDictionary.apply(speechText);
                             String prepared=NumberReading.prepare(changed.text,
-                                preferences.getInt("numberMode",NumberReading.AUTO),dialect,digitThreshold,settings.tags,settings.smartSymbols);
+                                (dialect>>16)==6 && settings.numberMode==NumberReading.AUTO
+                                    ? NumberReading.AUTO : NumberReading.VALUE,
+                                dialect,settings.digitThreshold,settings.tags,settings.smartSymbols);
                             if(!automatic) {
                                 success=NativeEngine.synthesize(handle,dialect,controls,
                                     prepared.getBytes(StandardCharsets.UTF_8),queue,changed.matched);

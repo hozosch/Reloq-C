@@ -1,5 +1,15 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.6.2
+
+Zahlenlesung bietet Wert, Ziffern und Automatisch. Bei Ziffern lässt sich die Mindestlänge von 1 bis 20 Stellen wählen. Der Vorgabewert ist 5. So bleibt 2026 eine Zahl, während 12345 als eins zwei drei vier fünf gesprochen wird. Automatisch erkennt Hinweise wie „Bestellnummer“ oder „Telefonnummer“. Beträge, Dezimalzahlen, Uhrzeiten und Datumsangaben behalten ihre normale Lesung. Auf Android bleibt die bisherige Auswahl erhalten, auf den anderen Plattformen ist Wert voreingestellt. Nur Ziffern, die den Synthesizer erreichen, lassen sich umstellen.
+
+## Version 2.6.1
+
+In NVDA und Linda findest du „Wiederholte Symbole zusammenfassen“ und „Wiederholte Emojis zusammenfassen“ in den Sprachausgabeeinstellungen. Unter SAPI5 stehen sie in den Stimmeinstellungen, in der Apple-App unter „Output and reading“. Beide Optionen sind zunächst ausgeschaltet. NVDAs und Lindas eigene Symbolverarbeitung hat Vorrang. ReLoq fasst nur die Zeichen zusammen, die es noch als Zeichen erhält. Beim Speech Dispatcher schaltest du sie mit SmartSymbols 1 und SmartEmoji 1 in reloq.conf ein. ReLoq kann nur Zeichen zählen, die es tatsächlich erhält.
+
+Für VoiceOver öffne nach dem Update einmal die ReLoq-App. Die Systemstimme liest für jede neue Ausgabe die gemeinsamen Einstellungen einschließlich Kopfgröße, Behauchtheit, Pausen und Abtastrate. App und Stimmerweiterung müssen beim Signieren Zugriff auf dieselbe App-Gruppe erhalten.
+
 ## Version 2.6.0
 
 Alle acht Stimmen sprechen jetzt auch Zentralkatalanisch. Der Sprachcode ist ca-ES. Eigene Aussprachewörterbücher verwenden das Kürzel CAT.
@@ -191,7 +201,7 @@ Deutsch verwendet wie die übrigen Sprachen das eingebaute C-Wörterbuch. Die zu
 
 Emoji-Namen werden beim normalen Lesen und bei der Zeichennavigation in der gewählten Sprache gesprochen, einschließlich Hautfarben, Flaggen, Tastensymbolen und verbundenen Emojis. Das liegt im gemeinsamen Kern und funktioniert auch unter Android. Gewöhnliche Ziffern und Satzzeichen behalten ihre bisherige Behandlung; die Auswahl der Textdarstellung wird berücksichtigt. NVDA kann vor der Übergabe an die Sprachausgabe außerdem seine eigene Symbolaussprache anwenden.
 
-Unter Android kannst du die Zusammenfassung für Zeichen und Emojis getrennt einschalten. Bei einer Ausgabe aus zwei Kommas hörst du „zwei Komma“. Bei „Hallo,, Welt!!!“ bleiben die Pausen und die Satzmelodie erhalten. Die Engine zählt Wiederholungen im Satz nur dort, wo sie das Zeichen als Namen liest. Beim ausdrücklichen Buchstabieren bleibt jedes Zeichen erhalten.
+Auf allen Plattformen kannst du die Zusammenfassung für Zeichen und Emojis getrennt einschalten. Bei einer Ausgabe aus zwei Kommas hörst du „zwei Komma“. Bei „Hallo,, Welt!!!“ bleiben die Pausen und die Satzmelodie erhalten. Die Engine zählt Wiederholungen im Satz nur dort, wo sie das Zeichen als Namen liest. Beim ausdrücklichen Buchstabieren bleibt jedes Zeichen erhalten.
 
 Enthält eine Android-Anfrage lediglich einen Zeilenumbruch, bleibt sie stumm. Das gilt auch bei der Navigation. Ein einzeln übermitteltes Satzzeichen wird weiterhin angesagt. Wenn die automatische Sprachwahl eine längere Ausgabe aufteilt, behandelt ReLoq deren Teile als zusammenhängenden Text.
 

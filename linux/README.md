@@ -94,3 +94,18 @@ python3 linux/package.py                       # the module archive, in dist/
 `make -C eci speechd-install` installs the module for every user, and `make -C eci speechd-install-user` for yourself. `make -C eci install-lib` installs the library and its header under `PREFIX`, `/usr/local` by default.
 
 A library built on a recent distribution needs that distribution's C library. Release packages are built on Ubuntu 22.04 so that they also run on older systems.
+
+## Repeated symbols and emoji
+
+In the Speech Dispatcher module configuration (reloq.conf), set
+`SmartSymbols 1` or `SmartEmoji 1` to count repeated symbols or emoji.
+Both default to 0. Reload the module after changing the file. The client
+can filter punctuation before it reaches ReLoq. In Linda use the two
+checkboxes in the synthesizer settings.
+
+
+Number reading
+--------------
+
+Number reading offers Value, Digits and Automatic. Digits starts at a configurable length of 1 to 20 digits, with 5 as the default. For example, 2026 remains a value and 12345 becomes one two three four five. Automatic recognizes labels such as “order number” and “phone number”. Monetary amounts, decimals, times and dates keep their usual reading. Android retains your existing selection. Other platforms default to Value. Only digits that reach the synthesizer can be processed.
+For Speech Dispatcher, set `NumberMode value`, `NumberMode digits` or `NumberMode auto` in reloq.conf. Set `DigitThreshold 5` to read numbers of five or more digits individually in Digits mode.

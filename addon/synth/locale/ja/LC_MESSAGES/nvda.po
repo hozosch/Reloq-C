@@ -525,3 +525,24 @@ msgstr "リリースノートはありません。"
 
 msgid "Ignore SSML tags in text"
 msgstr "テキスト内の SSML タグを無視"
+
+msgid "Summarize repeated symbols"
+msgstr "連続する記号をまとめる"
+
+msgid "Summarize repeated emoji"
+msgstr "連続する絵文字をまとめる"
+
+msgid "Number reading"
+msgstr "数字の読み方"
+
+msgid "Value"
+msgstr "数値"
+
+msgid "Digits"
+msgstr "桁読み"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Read individual digits from this many digits"
+msgstr "桁読みを始める桁数"

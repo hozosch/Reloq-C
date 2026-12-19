@@ -525,3 +525,24 @@ msgstr "Aucune note de version disponible."
 
 msgid "Ignore SSML tags in text"
 msgstr "Ignorer les balises SSML du texte"
+
+msgid "Summarize repeated symbols"
+msgstr "Résumer les symboles répétés"
+
+msgid "Summarize repeated emoji"
+msgstr "Résumer les émojis répétés"
+
+msgid "Number reading"
+msgstr "Nombres"
+
+msgid "Value"
+msgstr "Valeur"
+
+msgid "Digits"
+msgstr "Chiffres"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Read individual digits from this many digits"
+msgstr "À partir de ce nombre de chiffres"

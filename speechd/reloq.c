@@ -119,6 +119,8 @@ typedef struct {
     int wordSegmentation;
     int camelCase;
     int ignoreSSML;
+    int smartSymbols, smartEmoji;
+    int numberMode, digitThreshold;
     int capitalPitchChange;
     char *dictionaryDirectory;
 } ModuleConfig;
@@ -161,6 +163,7 @@ static ModuleConfig config = {
     .sampleRate = 11025,
     .sampleRateCode = 1,
     .pauseMode = 0,
+    .digitThreshold = 5,
     .abbreviations = 1,
     .phrasePrediction = 0,
     .originalQuestions = 0,
@@ -491,6 +494,10 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_PITCH_DECLINATION, config.pitchDeclination)
         || !set_param(handle, RELOQ_ECI_MELLOW_MODE, config.mellowMode)
         || !set_param(handle, RELOQ_ECI_PAUSE_MODE, config.pauseMode)
+        || !set_param(handle, RELOQ_ECI_NUMBER_READING, config.numberMode)
+        || !set_param(handle, RELOQ_ECI_DIGIT_THRESHOLD, config.digitThreshold)
+        || !set_param(handle, RELOQ_ECI_REPEAT_COUNTS,
+                      config.smartSymbols | (config.smartEmoji << 1))
         || !set_param(handle, RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK, config.acousticClock)
         || !set_param(handle, RELOQ_ECI_WORD_SEGMENTATION, config.wordSegmentation)
         || !set_param(handle, RELOQ_ECI_CAMEL_CASE, config.camelCase)) {
@@ -1114,6 +1121,18 @@ int module_config(const char *configFile)
             config_flag(key, value, &config.wordSegmentation);
         } else if (!strcasecmp(key, "CamelCase")) {
             config_flag(key, value, &config.camelCase);
+        } else if (!strcasecmp(key, "NumberMode")) {
+            if (!strcasecmp(value, "value")) config.numberMode = 0;
+            else if (!strcasecmp(value, "digits")) config.numberMode = 1;
+            else if (!strcasecmp(value, "auto")) config.numberMode = 2;
+            else warn("ignoring NumberMode %s; use value, digits or auto", value);
+        } else if (!strcasecmp(key, "DigitThreshold")) {
+            if (parse_number(value, 1, 20, &number) == 0) config.digitThreshold = number;
+            else warn("ignoring DigitThreshold %s; use 1 to 20", value);
+        } else if (!strcasecmp(key, "SmartSymbols")) {
+            config_flag(key, value, &config.smartSymbols);
+        } else if (!strcasecmp(key, "SmartEmoji")) {
+            config_flag(key, value, &config.smartEmoji);
         } else if (!strcasecmp(key, "IgnoreSSML")) {
             config_flag(key, value, &config.ignoreSSML);
         } else if (!strcasecmp(key, "AcousticTiming")) {

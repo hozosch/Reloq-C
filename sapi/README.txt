@@ -61,7 +61,9 @@ The default is 11,025 Hz. Reset preserves the common sample rate.
 
 Eight profiles, male/female model, head size, pitch, inflection, roughness,
 breathiness, seven rates, pause shortening, speed boost, ECI tags, abbreviations,
-phrase prediction and dictionaries are available. By default, SAPI controls
+phrase prediction and dictionaries are available. The two checkboxes for
+repeated symbols and emoji work independently and default to off. Explicit
+spelling and punctuation used for sentence melody are preserved. By default, SAPI controls
 speed and volume. Normal speed follows SAPI5IBMTTS: ECI = 60 + 10 × (SAPI rate + XML
 adjustment), bounded to 0–250. SAPI 0 is ECI 60; +10 is ECI 160; values at
 -6 or lower select ECI 0. Optional speed boost multiplies this by 1.6, capped
@@ -207,3 +209,9 @@ at login and daily thereafter. An available update opens a dialog with release
 notes and focus on “Download and install update”. With your confirmation, it
 downloads the newer installer, verifies its published SHA-256 and starts the
 normal setup.
+
+
+Number reading
+--------------
+
+Number reading offers Value, Digits and Automatic. Digits starts at a configurable length of 1 to 20 digits, with 5 as the default. For example, 2026 remains a value and 12345 becomes one two three four five. Automatic recognizes labels such as “order number” and “phone number”. Monetary amounts, decimals, times and dates keep their usual reading. Android retains your existing selection. Other platforms default to Value. Only digits that reach the synthesizer can be processed.

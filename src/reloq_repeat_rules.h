@@ -53,5 +53,5 @@ static int named_in_prose(int language,const unsigned char *s,size_t n,
 }
 static struct reloq_repeat_options repeat_options(int counts,int context)
 {
-    return (struct reloq_repeat_options){counts&1,!!(counts&2),context,named_in_prose};
+    return (struct reloq_repeat_options){counts&1,!!(counts&2),context,named_in_prose,0,5};
 }

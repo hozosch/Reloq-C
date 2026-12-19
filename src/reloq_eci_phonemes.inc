@@ -79,7 +79,7 @@ int ECICALL eciGeneratePhonemes(ECIHand handle,int room,void *buffer)
     unsigned char *admitted=NULL;size_t admitted_length=0;
     int admission=reloq_unicode_admit_repeats(text,length,modes,e->language,
         e->process_tags,aragonese_dictionary_letters(e->rule_worker,e->language),
-        repeat_options(e->repeat_counts,source_in_context),&admitted,&admitted_length,&map);
+        reading_options(e,source_in_context),&admitted,&admitted_length,&map);
     if(admission){status=admission==-2?RELOQ_ECI_MEMORY:RELOQ_ECI_INVALID;goto done;}
     if(guards){unsigned char *mapped=project_guards(guards,length,admitted_length,map,0);
         if(!mapped){free(admitted);status=RELOQ_ECI_MEMORY;goto done;}

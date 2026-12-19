@@ -525,3 +525,24 @@ msgstr "یادداشت انتشاری موجود نیست."
 
 msgid "Ignore SSML tags in text"
 msgstr "نادیده گرفتن برچسب‌های SSML در متن"
+
+msgid "Summarize repeated symbols"
+msgstr "خلاصه کردن نمادهای تکراری"
+
+msgid "Summarize repeated emoji"
+msgstr "خلاصه کردن ایموجی‌های تکراری"
+
+msgid "Number reading"
+msgstr "خواندن اعداد"
+
+msgid "Value"
+msgstr "مقدار"
+
+msgid "Digits"
+msgstr "رقم‌ها"
+
+msgid "Automatic"
+msgstr "خودکار"
+
+msgid "Read individual digits from this many digits"
+msgstr "حداقل تعداد رقم‌ها"

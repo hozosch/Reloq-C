@@ -58,6 +58,9 @@ final class NumberReading {
         if(text==null || text.isEmpty())return text;
         String prepared=prepareDateTimes(prepareUrls(text,baseDialect),baseDialect);
         prepared=prepareSymbols(prepared,baseDialect,counts);
+        // The service delegates numbers to the shared engine. Keep Android's
+        // Mandarin counters and local phone formatting where they are needed.
+        if(mode==VALUE && !isMandarin(baseDialect))return prepared;
         prepared=prepareLandlines(prepared,baseDialect,mode==AUTO);
         StringBuilder out=new StringBuilder(prepared.length()+32);
         for(int at=0;at<prepared.length();) {

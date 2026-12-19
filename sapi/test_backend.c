@@ -64,7 +64,7 @@ static HRESULT complete(ISpTTSEngineSite *p,LONG n){(void)p;(void)n;return S_OK;
 static const ISpTTSEngineSiteVtbl vtable={NULL,NULL,NULL,events,interest,actions,write_pcm,rate,volume,skip,complete};
 static struct sapi_settings settings(void)
 {struct sapi_settings s={.schema=1,.profile=0,.head=50,.pitch=65,.inflection=30,.rate=1,.abbreviations=1,
-    .eq_low=12,.eq_mid=12,.eq_high=12,.pitch_declination=100,
+    .eq_low=12,.eq_mid=12,.eq_high=12,.pitch_declination=100,.digit_threshold=5,
     .eq_filters={{0,125,12,100},{0,500,12,100},{0,1200,12,100},{0,3000,12,100},{0,6000,12,100}}};return s;}
 static uint64_t hash(const short *pcm,size_t count)
 {uint64_t h=1469598103934665603ULL;for(size_t i=0;i<count;++i){h^=(uint16_t)pcm[i];h*=1099511628211ULL;}return h;}

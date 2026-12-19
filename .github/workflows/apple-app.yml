@@ -183,6 +183,10 @@ jobs:
             "$RUNNER_TEMP/dist/ReLoq-C-macOS.zip"
           cp -R "$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app" "$RUNNER_TEMP/dist/Payload/"
           (cd "$RUNNER_TEMP/dist" && zip -qry ReLoq-C-iOS-unsigned.ipa Payload && rm -rf Payload)
+          ipa="$RUNNER_TEMP/dist/ReLoq-C-iOS-unsigned.ipa"
+          python3 tools/apple/voice_template.py "$ipa"
+          "$RUNNER_TEMP/engine-smoke" --test-ipa "$ipa" "$RUNNER_TEMP/test-copy.ipa"
+          python3 tools/apple/voice_template.py "$ipa" "$RUNNER_TEMP/test-copy.ipa"
           cp -R apple/ReLoq.xcodeproj "$RUNNER_TEMP/dist/"
       - uses: actions/upload-artifact@v7
         with:

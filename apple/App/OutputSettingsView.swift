@@ -38,11 +38,19 @@ struct OutputSettingsView: View {
             } header: {
                 Text("Output")
             } footer: {
-                Text("A changed sample rate applies after the system loads the voice again, for example "
-                     + "after you switch voices or restart VoiceOver.")
+                Text("The voice uses the selected synthesis rate for the next speech request.")
             }
 
             Section("Reading") {
+                Picker("Number reading", selection: $store.settings.numberMode) {
+                    Text("Value").tag(0)
+                    Text("Digits").tag(1)
+                    Text("Automatic").tag(2)
+                }
+                if store.settings.numberMode == 1 {
+                    Stepper("Read individual digits from \(store.settings.digitThreshold) digits",
+                            value: $store.settings.digitThreshold, in: 1...20)
+                }
                 Toggle("Abbreviation dictionary", isOn: $store.settings.abbreviations)
                 Toggle("Phrase prediction", isOn: $store.settings.phrasePrediction)
                 Toggle("Native question melody", isOn: $store.settings.originalQuestions)
@@ -50,6 +58,8 @@ struct OutputSettingsView: View {
                 Toggle("Split CamelCase words", isOn: $store.settings.camelCase)
                 Toggle("Process ECI tags", isOn: $store.settings.processTags)
                 Toggle("Ignore SSML tags in text", isOn: $store.settings.ignoreSSML)
+                Toggle("Summarize repeated symbols", isOn: $store.settings.smartSymbols)
+                Toggle("Summarize repeated emoji", isOn: $store.settings.smartEmoji)
             }
 
             Section {

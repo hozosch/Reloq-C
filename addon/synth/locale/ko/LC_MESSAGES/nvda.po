@@ -525,3 +525,24 @@ msgstr "릴리스 노트를 사용할 수 없습니다."
 
 msgid "Ignore SSML tags in text"
 msgstr "텍스트의 SSML 태그 무시"
+
+msgid "Summarize repeated symbols"
+msgstr "반복되는 기호 요약"
+
+msgid "Summarize repeated emoji"
+msgstr "반복되는 이모지 요약"
+
+msgid "Number reading"
+msgstr "숫자 읽기"
+
+msgid "Value"
+msgstr "값"
+
+msgid "Digits"
+msgstr "한 자리씩"
+
+msgid "Automatic"
+msgstr "자동"
+
+msgid "Read individual digits from this many digits"
+msgstr "최소 자릿수"

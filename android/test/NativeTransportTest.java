@@ -47,6 +47,14 @@ public final class NativeTransportTest {
     }
     private static void checkSymbols() throws Exception {
         VoiceSettings count=new VoiceSettings(0);
+        count.numberMode=1;
+        if(!render(0x40000,count,"12345").equals(render(0x40000,0,"1 2 3 4 5")) ||
+           !render(0x40000,count,"12.345,67 €").equals(render(0x40000,0,"12.345,67 €")))
+            throw new AssertionError("Digit threshold or currency");
+        count.numberMode=2;
+        if(!render(0x40000,count,"Bestellnummer 123456").equals(render(0x40000,0,"Bestellnummer 1 2 3 4 5 6")))
+            throw new AssertionError("Automatic identifier");
+        count.numberMode=0;
         count.smartSymbols=true;
         if(!render(0x40000,count,",,").equals(render(0x40000,0,"2 Komma"))||
            !render(0x10000,count,"!!!").equals(render(0x10000,0,"3 exclamation mark")))

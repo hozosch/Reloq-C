@@ -77,6 +77,8 @@ def verify_apple(path, version):
             raise ValueError(f'Corrupt or duplicate Apple package members: {path}')
         for base, suffix, exe in ((root, '', 'ReLoq C'), (extension, '.voices', 'ReLoqVoices')):
             info = plistlib.loads(archive.read(base + 'Info.plist'))
+            if not mac and info.get('ReLoqAppGroup') != 'group.org.reloq.tts.apple':
+                raise ValueError(f'Unexpected iOS settings group: {path} {base}')
             binary = base + ('MacOS/' if mac else '') + exe
             if (info.get('CFBundleShortVersionString') != version or
                     info.get('CFBundleIdentifier') != 'org.reloq.tts.apple' + suffix or

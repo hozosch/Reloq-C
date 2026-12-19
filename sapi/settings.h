@@ -24,9 +24,12 @@ struct sapi_settings {
     DWORD reduced_pitch_declination; /* 2.2.1 compatibility */
     DWORD pitch_declination; /* shared by all language voices */
     DWORD ignore_ssml;
+    DWORD repeat_counts; /* bit 0 for symbols, bit 1 for emoji */
+    DWORD number_mode,digit_threshold;
 };
 #ifndef RELOQ_SAPI_TEST_HOST
-_Static_assert(sizeof(struct sapi_settings)==2276,"SAPI settings must be compatible across x86/x64");
+_Static_assert(offsetof(struct sapi_settings,number_mode)==2280,"Preserve the 2.6.1 settings prefix");
+_Static_assert(sizeof(struct sapi_settings)==2288,"SAPI settings must be compatible across x86/x64");
 #endif
 static inline void sapi_equalizer_gains(const struct sapi_settings *s,int result[3])
 {

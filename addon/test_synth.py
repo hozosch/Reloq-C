@@ -358,7 +358,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert PitchCommand in driver.supportedCommands
                 assert CharacterModeCommand in driver.supportedCommands
                 assert [setting.id for setting in driver.supportedSettings] == [
-                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "_dictionaryCommunity", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
+                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "smartSymbols", "smartEmoji", "_dictionaryCommunity", "numberMode", "digitThreshold", "pauseMode", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
                 assert driver.supportedSettings[0].availableInSettingsRing
                 decline_setting = next(item for item in driver.supportedSettings if item.id == "pitchDeclination")
                 assert decline_setting.availableInSettingsRing
@@ -887,6 +887,15 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 until(lambda: Engine.instances[0].parameters[-1] == (11, 0))
                 assert driver.originalQuestions is False
                 assert driver.pitchDeclination == 100
+                assert not driver.smartSymbols and not driver.smartEmoji
+                driver.smartSymbols = True
+                until(lambda: worker.parameters[-1] == (0x1038, 1))
+                driver.smartEmoji = True
+                until(lambda: worker.parameters[-1] == (0x1038, 3))
+                driver.smartSymbols = False
+                until(lambda: worker.parameters[-1] == (0x1038, 2))
+                driver.smartEmoji = False
+                until(lambda: worker.parameters[-1] == (0x1038, 0))
                 driver.pitchDeclination = 4
                 until(lambda: Engine.instances[0].parameters[-1] == (0x1036, 4))
                 assert driver.pitchDeclination == 4
@@ -909,6 +918,14 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert driver.originalAcousticClock is True
                 driver.originalAcousticClock = False
                 until(lambda: Engine.instances[0].parameters[-1] == (0x101b, 0))
+                assert list(driver.availableNumbermodes) == ["0", "1", "2"]
+                assert driver.numberMode == "0" and driver.digitThreshold == 5
+                for mode in ("1", "2", "0"):
+                    driver.numberMode = mode
+                    until(lambda: worker.parameters[-1] == (0x1039, int(mode)))
+                for length in (1, 20, 5):
+                    driver.digitThreshold = length
+                    until(lambda: worker.parameters[-1] == (0x103A, length))
                 assert list(driver.availablePausemodes) == ["0", "1", "2"]
                 assert list(driver.availablePauseModes) == ["0", "1", "2"]
                 assert driver.pauseMode == "0"

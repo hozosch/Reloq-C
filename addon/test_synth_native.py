@@ -165,6 +165,40 @@ def main():
                         if args.earcons_only:
                             print('NVDA Earcons interoperability passed:', report['checks'], 'checks')
                             return
+                    # Only text that survives NVDA preprocessing is counted.
+                    # Compare direct driver input, then exercise the real symbol
+                    # processor with a custom spoken replacement.
+                    def raw(text):
+                        return run([text], speaker=lambda seq, **kw: driver.speak(seq))
+                    value, digits = raw("12345"), raw("1 2 3 4 5")
+                    assert value != digits
+                    amount = raw("12.345,67 €")
+                    automatic = raw("Bestellnummer 1 2 3 4 5")
+                    driver.numberMode = "1"
+                    assert raw("12345") == digits and raw("12.345,67 €") == amount
+                    driver.digitThreshold = 6
+                    assert raw("12345") == value
+                    driver.numberMode = "2"
+                    assert raw("Bestellnummer 12345") == automatic
+                    driver.numberMode = "0"
+                    driver.digitThreshold = 5
+                    original_sentence = raw("Hallo!!! Welt.")
+                    emoji_before = raw("😀😀")
+                    driver.smartSymbols = True
+                    assert raw(",,") == raw("2 Komma")
+                    assert raw("Hallo!!! Welt.") == original_sentence
+                    assert raw("😀😀") == emoji_before
+                    driver.smartEmoji = True
+                    for emoji in ("😀", "☕", "👍🏾", "👩‍💻", "❤️", "🇩🇪"):
+                        assert raw(emoji * 2) == raw("2 " + emoji), emoji
+                    process_symbols = api.symbols.processSpeechSymbols
+                    with mock.patch.object(api.symbols, "processSpeechSymbols",
+                            side_effect=lambda locale, text, level: "Mein Zeichen" if text == ",,"
+                            else process_symbols(locale, text, level)):
+                        assert run([",,"], level=300) == run(["Mein Zeichen"], level=300)
+                    driver.smartEmoji = False
+                    driver.smartSymbols = False
+                    report["checks"] += 10
                     # Real NVDA symbol processing may insert the spoken word
                     # "Fragezeichen" after the subject in an inverted question.
                     for level in (0, 300):

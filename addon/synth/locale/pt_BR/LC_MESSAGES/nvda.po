@@ -525,3 +525,24 @@ msgstr "Não há notas de lançamento disponíveis."
 
 msgid "Ignore SSML tags in text"
 msgstr "Ignorar tags SSML no texto"
+
+msgid "Summarize repeated symbols"
+msgstr "Resumir símbolos repetidos"
+
+msgid "Summarize repeated emoji"
+msgstr "Resumir emojis repetidos"
+
+msgid "Number reading"
+msgstr "Ler números"
+
+msgid "Value"
+msgstr "Valor"
+
+msgid "Digits"
+msgstr "Dígitos"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Read individual digits from this many digits"
+msgstr "A partir de quantos dígitos"

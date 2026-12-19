@@ -26,6 +26,9 @@ private enum ECI {
     static let nativeVolume: Int32 = 0x100a
     static let processTags: Int32 = 0x100b
     static let ignoreSSML: Int32 = 0x1037
+    static let repeatCounts: Int32 = 0x1038
+    static let numberReading: Int32 = 0x1039
+    static let digitThreshold: Int32 = 0x103a
     static let pauseMode: Int32 = 0x100c
     static let headSize: Int32 = 0x100d
     static let roughness: Int32 = 0x100e
@@ -56,7 +59,17 @@ private let reloqCallback: @convention(c) (UnsafeMutableRawPointer?, Int32, Int3
 final class ReLoqEngine {
     static let bufferSamples = 2048
 
-    let sampleRate: ReLoqSampleRate
+    private(set) var sampleRate: ReLoqSampleRate
+
+    /// Called only between utterances on the serial synthesis queue.
+    /// Keep the cancellation generation even if the native handles change.
+    func useSampleRate(_ rate: ReLoqSampleRate) {
+        guard rate != sampleRate else { return }
+        for handle in handles.values { _ = eciDelete(handle) }
+        handles.removeAll()
+        applied.removeAll()
+        sampleRate = rate
+    }
     private let dictionaryRoot: URL?
     private var applied: [Int32: UUID] = [:]
     private var handles: [Int32: UnsafeMutableRawPointer] = [:]
@@ -217,6 +230,9 @@ final class ReLoqEngine {
         _ = eciSetParam(handle, ECI.pauseMode, Int32(settings.pauseMode))
         _ = eciSetParam(handle, ECI.processTags, settings.processTags ? 1 : 0)
         _ = eciSetParam(handle, ECI.ignoreSSML, settings.ignoreSSML ? 1 : 0)
+        _ = eciSetParam(handle, ECI.repeatCounts, settings.repeatCounts)
+        _ = eciSetParam(handle, ECI.numberReading, Int32(settings.numberMode))
+        _ = eciSetParam(handle, ECI.digitThreshold, Int32(settings.digitThreshold))
         _ = eciSetParam(handle, ECI.dictionary, settings.abbreviations ? 0 : 1)
         _ = eciSetParam(handle, ECI.phrasePrediction, settings.phrasePrediction ? 1 : 0)
         _ = eciSetParam(handle, ECI.originalQuestions, settings.originalQuestions ? 1 : 0)
