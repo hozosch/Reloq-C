@@ -103,7 +103,7 @@ static void unlock_session(reloq_eci_atomic *p)
 enum { CONTROL_FIELDS = 62, MAX_FRAME_SAMPLES = 4096 };
 static const unsigned int eci_languages[]={0x10000,0x10001,0x20000,0x20001,
     0x30000,0x30001,0x40000,0x50000,0x60000,0x60001,0x70000,0x80000,
-    0x90000,0xa0000,0x120000,0x130000};
+    0x90000,0xa0000,0x120000,0x130000,0x140000};
 #define ECI_LANGUAGE_COUNT (sizeof eci_languages/sizeof *eci_languages)
 static unsigned dictionary_language_slot(int language)
 {
@@ -591,7 +591,7 @@ static int synthesize_generic(struct reloq_eci_engine *e,
     int rendered=reset?RELOQ_DE_UTTERANCE_INVALID:reloq_language_rules_render(e->language,phrase,length,e->process_tags||admitted,
         frame_volume?(e->native_volume_active?e->native_volume:e->generic_volume):100,
         e->native_wpm,e->original_acoustic_clock==1||(e->original_acoustic_clock==2&&
-            (e->language==0x20000||e->language==0x120000||e->language==0x130000)),e->pitch_glide_ms,&e->pitch_glide_ms,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
+            (e->language==0x20000||e->language==0x120000||e->language==0x130000||e->language==0x140000)),e->pitch_glide_ms,&e->pitch_glide_ms,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
         send_pcm,send_generic_index,&bridge);
     reloq61_pitch_declination_scope(previous_declination);
     reloq_wordseg_scope(wordseg);
@@ -877,7 +877,7 @@ int ECICALL eciAddText(ECIHand handle, const void *text)
         utf8[length] = 0;
     }
     if (append_item(e, (struct queued_item){.utf8 = utf8,
-                       .length = length,.voice=capture_voice(e),.unicode_input=e->text_mode||(e->language_dialect&0x800)||e->language==0x120000||e->language==0x60000||e->language==0x60001||e->language==0x80000||e->language==0xa0000,.character_mode=e->text_mode})) {
+                       .length = length,.voice=capture_voice(e),.unicode_input=e->text_mode||(e->language_dialect&0x800)||e->language==0x120000||e->language==0x140000||e->language==0x60000||e->language==0x60001||e->language==0x80000||e->language==0xa0000,.character_mode=e->text_mode})) {
         free(utf8);
         eci_error(e,RELOQ_ECI_MEMORY);
         return 0;

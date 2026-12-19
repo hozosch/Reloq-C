@@ -16,11 +16,11 @@ LCIDS = {'de_DE': 0x407, 'en_US': 0x409, 'en_GB': 0x809, 'es_ES': 0xc0a,
          'ko_KR': 0x412, 'el_GR': 0x408,
          # SAPI needs a persistent Windows LCID. Aragonese has no assigned
          # LCID; use Spain for the test voice while retaining its an_ES tag.
-         'an_ES': 0xc0a}
+         'an_ES': 0xc0a, 'ca_ES': 0x403}
 
 
 def generate():
-    java = (ROOT / 'android/java/org/reloq/tts/Catalog.java').read_text()
+    java = (ROOT / 'android/java/org/reloq/tts/Catalog.java').read_text(encoding='utf-8')
     samples = {int(i, 16): json.loads('"' + sample + '"') for i, sample in
                re.findall(r'new Language\((0x[0-9a-f]+),"[^"]+","[^"]+","([^"]+)"\)', java)}
     wide = lambda value: 'L' + json.dumps(value, ensure_ascii=False)
@@ -50,6 +50,6 @@ if __name__ == '__main__':
     target = Path(__file__).with_name('catalogue.inc')
     content = generate()
     if args.check:
-        assert target.read_text() == content, 'SAPI catalogue is stale'
+        assert target.read_text(encoding='utf-8') == content, 'SAPI catalogue is stale'
     else:
-        target.write_text(content)
+        target.write_text(content, encoding='utf-8', newline='\n')

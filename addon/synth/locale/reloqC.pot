@@ -463,7 +463,7 @@ msgid "NVDA speech dictionary"
 msgstr ""
 
 #: addon/build_translations.py:32
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
 msgstr ""
 
 #: addon/synth/synthDrivers/reloqC/__init__.py:1197
@@ -679,4 +679,8 @@ msgid "No release notes are available."
 msgstr ""
 
 msgid "Ignore SSML tags in text"
+msgstr ""
+
+#: nvda/_reloq_languages.py:142
+msgid "Catalan (Central)"
 msgstr ""

@@ -24,6 +24,7 @@ def build(dll, output, version, revision):
         "NOTICE.txt": (ROOT / "NOTICE").read_bytes(),
         "ECI-COMPATIBILITY.md": (ROOT / "docs/ECI-COMPATIBILITY.md").read_bytes(),
         "licenses/OpenEVV-LICENSE.txt": (ROOT / "vendor/openevv61/LICENSE").read_bytes(),
+        "licenses/FestCat-LICENSE.txt": (ROOT / "vendor/openevv61/FestCat-LICENSE.txt").read_bytes(),
         "licenses/OpenEVV-NOTICE.txt": (ROOT / "vendor/openevv61/NOTICE").read_bytes(),
         "licenses/Unicode-LICENSE.txt": (ROOT / "reference-apple/behavior-0.2.82/unicode-input/LICENSE.txt").read_bytes(),
         "licenses/SCOWL-Copyright.txt": (ROOT / "reference-apple/behavior-0.2.83/input/SCOWL-Copyright.txt").read_bytes(),

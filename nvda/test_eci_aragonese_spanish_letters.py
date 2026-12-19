@@ -80,9 +80,13 @@ def main():
                         engine.set_parameter(PROCESS_TAGS, tags)
                         for letter, replacement in (('v', 'casa'), ('V', 'naranja')):
                             assert phonemes(engine, letter) == phonemes(engine, replacement)
-                            assert render(engine, [letter]) == render(engine, [replacement])
+                            # An unguarded single scalar navigates the character.
+                            assert render(engine, [letter]) == render(engine, [EciText(letter, True)])
+                            assert render(engine, [letter]) == render(engine, ['ve baixa'])
+                            word = EciText(letter, source_in_context=True)
+                            assert render(engine, [word]) == render(engine, [replacement])
                             assert character_phonemes(engine, letter) == phonemes(engine, 've baixa')
-                            checks += 3
+                            checks += 5
                     engine.set_dictionary_path(None)
             for rate in (1, 3, 6):
                 engine.set_parameter(SAMPLE_RATE, rate)

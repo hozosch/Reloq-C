@@ -34,7 +34,10 @@ def unpack_sapi(archive, *, version='2.4.1'):
     offset = archive.index(header) + len(header)
     decoder = lzma.LZMADecompressor(format=lzma.FORMAT_RAW,
                                     filters=[{'id': lzma.FILTER_LZMA2, 'dict_size': 1 << 26}])
-    if version == '2.5.2':
+    if version == '2.6.0':
+        size = 111490653
+        spans = [('x64', 0, 53599744), ('x86', 54547456, 108092416)]
+    elif version == '2.5.2':
         size = 109615200
         spans = [('x64', 0, 52675072), ('x86', 53622784, 106243584)]
     elif version == '2.5.1':

@@ -25,6 +25,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
 #include "reloq61_aragonese.h"
 
 /* Where each global the rules touch lands in the state,
@@ -2889,9 +2890,14 @@ L181:;
     reloq_local_192.i32 = ((int32_t)AT(int32_t, -4));
     reloq_local_196.i32 = (1500000);
 L197:;
-    STATE(int32_t, f20) = delta_lang_now()->id==RELOQ61_ARAGONESE&&
-        reloq61_an_standalone_sh(state,STATE_AT(w60,-4)) ?
-        (int32_t)((int64_t)reloq_local_196.i32*65/100) : (int32_t)reloq_local_196.i32;
+    STATE(int32_t, f20) = reloq_local_196.i32;
+    if((delta_lang_now()->id==RELOQ61_ARAGONESE||delta_lang_now()->id==RELOQ61_CATALAN)&&
+       reloq61_an_standalone_sh(state,STATE_AT(w60,-4))) {
+        /* Give Catalan x/ix a longer frication than the Aragonese
+         * setting. The stop plus fricative in tx keeps its own timing. */
+        int percent=delta_lang_now()->id==RELOQ61_CATALAN?85:65;
+        STATE(int32_t, f20)=(int32_t)((int64_t)reloq_local_196.i32*percent/100);
+    }
     goto L514;
 L210:;
     r0 = reloq61_typed_bspush_ca_scan_boa(DELTA_ENTRY_bspush_ca_scan_boa, state, (int16_t)(2));

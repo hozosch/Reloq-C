@@ -78,6 +78,9 @@ msgstr "انگلیسی (ایالات متحده)"
 msgid "Apply to which voices?"
 msgstr "برای کدام صداها اعمال شود؟"
 
+msgid "Catalan (Central)"
+msgstr "کاتالان مرکزی"
+
 msgid "Aragonese"
 msgstr "آراگونی"
 
@@ -354,8 +357,8 @@ msgstr "واژه‌نامه‌های گفتاری NVDA"
 msgid "NVDA speech dictionary"
 msgstr "واژه‌نامهٔ گفتاری NVDA"
 
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
-msgstr "موتور گفتار بومی C با پانزده گونهٔ زبانی و نرخ نمونه‌برداری ۸ تا ۴۸ کیلوهرتز، شامل آراگونی، ژاپنی، کره‌ای، چینی و یونانی."
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
+msgstr "موتور گفتار بومی C با شانزده گونهٔ زبانی و نرخ نمونه‌برداری ۸ تا ۴۸ کیلوهرتز، شامل کاتالان مرکزی، آراگونی، ژاپنی، کره‌ای، چینی و یونانی."
 
 msgid "Never"
 msgstr "هرگز"

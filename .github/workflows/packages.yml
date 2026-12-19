@@ -185,6 +185,8 @@ jobs:
           python3 -B nvda/test_eci_greek_english_prosody.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_upper_number.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_aragonese_native.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_aragonese_spanish_letters.py --library eci/libreloq_eci.so
+          python3 -B nvda/test_eci_catalan_native.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_unicode_single.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_repeat_counts.py --library eci/libreloq_eci.so
           python3 -B nvda/test_eci_unicode_switch.py --library eci/libreloq_eci.so
@@ -432,7 +434,7 @@ jobs:
           python -c "import zipfile; z=zipfile.ZipFile(r'$addon'); assert z.testzip() is None; z.extract('synthDrivers/reloqC/eci.dll', 'candidate')"
           if ($LASTEXITCODE -ne 0) { throw 'Core extraction failed' }
           $dll = (Get-Item candidate/synthDrivers/reloqC/eci.dll).FullName
-          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_pause_language_segments.py','nvda/test_eci_sayall_pause.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py')) {
+          foreach ($test in @('nvda/test_eci_ptbr_numbers.py','nvda/test_eci_equalizer.py','nvda/test_eci_inflection_tags.py','nvda/test_eci_wpm_setting.py','nvda/test_eci_italian_apostrophe_native.py','nvda/test_eci_acronyms_native.py','nvda/test_eci_wordseg_native.py','nvda/test_eci_camel_prominence.py','nvda/test_eci_pitch_glide.py','nvda/test_eci_pitch_boundary.py','nvda/test_eci_f0_tag.py','nvda/test_eci_pause_language_segments.py','nvda/test_eci_sayall_pause.py','nvda/test_eci_declination_cjk.py','nvda/test_eci_german_main_quotes.py','nvda/test_eci_upper_number.py','nvda/test_eci_inline_queue_digits.py','nvda/test_eci_english_currency_case.py','nvda/test_eci_aragonese_native.py','nvda/test_eci_aragonese_spanish_letters.py','nvda/test_eci_repeat_counts.py','nvda/test_eci_catalan_native.py')) {
             python -B $test --library $dll
             if ($LASTEXITCODE -ne 0) { throw "$test failed" }
           }
@@ -441,6 +443,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA Remote integration failed' }
           python -B addon/test_synth_native.py --library $dll --addon $addon
           if ($LASTEXITCODE -ne 0) { throw 'NVDA/native integration failed' }
+      - name: Verify the NVDA upgrade from 2.5.2
+        if: needs.version.outputs.value == '2.6.0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.5.2 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.5.2.nvda-addon' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw '2.5.2 baseline download failed' }
+          python -B tools/test_nvda_upgrade.py --previous baseline/reloq-c-synth-x64-2.5.2.nvda-addon --candidate candidate/reloq-c-synth-x64-2.6.0.nvda-addon
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA 2.5.2 upgrade identity regression' }
       - name: Check English quotation marks, possessives and upgrades from 2.4.2, 2.5.0 and 2.5.1
         if: needs.version.outputs.value == '2.5.2'
         shell: pwsh

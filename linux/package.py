@@ -30,6 +30,7 @@ LICENSES = {
     "ReLoq-C-LICENSE.txt": "LICENSE",
     "ReLoq-C-NOTICE.txt": "NOTICE",
     "OpenEVV-LICENSE.txt": "vendor/openevv61/LICENSE",
+    "FestCat-LICENSE.txt": "vendor/openevv61/FestCat-LICENSE.txt",
     "OpenEVV-NOTICE.txt": "vendor/openevv61/NOTICE",
     "SpeechDispatcher-module-LICENSE.txt": "vendor/speechd-module/LICENSE",
     "Dictionaries-CC0.txt": "data/community/LICENSE.md",

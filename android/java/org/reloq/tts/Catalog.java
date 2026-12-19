@@ -42,7 +42,8 @@ final class Catalog {
         new Language(0x120000,"el-GR","Greek","Αυτή είναι μια δοκιμή ομιλίας."),
         // Append to preserve the stored selection indices from earlier APKs.
         new Language(0x60001,"zh-TW","Taiwanese Mandarin","你好。這是語音測試。This is a test."),
-        new Language(0x130000,"an-ES","Aragonese","Esta ye una preba de voz.")
+        new Language(0x130000,"an-ES","Aragonese","Esta ye una preba de voz."),
+        new Language(0x140000,"ca-ES","Catalan (Central)","Bon dia. Aquesta és una prova de veu en català central.")
     };
     static Language find(String lang, String country) {
         if (lang == null || lang.isEmpty()) return null;

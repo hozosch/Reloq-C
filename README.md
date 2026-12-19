@@ -4,6 +4,7 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
+**2.6.0** adds Central Catalan on all platforms, with all eight voice presets. See the [release notes](docs/releases/2.6.0.md).
 **2.5.2** improves repeated symbol and emoji announcements on Android, preserves sentence intonation and silences isolated line breaks. See the [release notes](docs/releases/2.5.2.md).
 **2.5.1** adds an optional setting to ignore SSML tags in text on all platforms. See the [release notes](docs/releases/2.5.1.md).
 **2.5.0** adds system speech on iPhone, iPad and Mac with pronunciation dictionaries and manual updates. It also corrects English apostrophes and the Latin American Spanish names of V and W. See the [release notes](docs/releases/2.5.0.md).
@@ -45,7 +46,7 @@ See the [Apple signing instructions](apple/README.md#signing) for shared setting
 
 ## Current features
 
-- **15 language choices in NVDA**, including German, American and British English, Chinese, Japanese, Korean, Greek and Aragonese.
+- **16 language choices in NVDA**, including German, American and British English, Chinese, Japanese, Korean, Greek, Aragonese and [Central Catalan](docs/CATALAN.md).
 - **Eight voice presets:** Reed, Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa, with adjustable head size, pitch, roughness and breathiness.
 - **Optional exact base pitch in hertz**, alongside the normal pitch controls.
 - **Seven sample rates from 8 to 48 kHz**, covering the classic sound and an extended frequency range.
@@ -102,7 +103,7 @@ The [Android instructions](android/README.md) explain installation, building and
 
 ## iOS and macOS
 
-ReLoq C runs on iPhone, iPad and Mac as a system speech voice for VoiceOver, Spoken Content and apps that use `AVSpeechSynthesizer`. It's an Audio Unit speech synthesis extension with a companion settings app. Apple and Android list Mandarin for mainland China (zh-CN) and Taiwan (zh-TW) separately. NVDA combines both writing systems into one Mandarin entry. This gives Apple 16 language choices and NVDA 15, with eight voice presets each. The project also builds for Intel Macs. We recommend iOS 17 or later and macOS 14 or later. See the [Apple instructions](apple/README.md) for setup and building with Xcode.
+ReLoq C runs on iPhone, iPad and Mac as a system speech voice for VoiceOver, Spoken Content and apps that use `AVSpeechSynthesizer`. It's an Audio Unit speech synthesis extension with a companion settings app. Apple and Android list Mandarin for mainland China (zh-CN) and Taiwan (zh-TW) separately. NVDA combines both writing systems into one Mandarin entry. This gives Apple 17 language choices and NVDA 16, with eight voice presets each. The project also builds for Intel Macs. We recommend iOS 17 or later and macOS 14 or later. See the [Apple instructions](apple/README.md) for setup and building with Xcode.
 
 ## Linux
 

@@ -210,3 +210,29 @@ git show c296e0b83a7b2b47b94387e8ecb2c15d36b2f880:.github/release.json > manifes
 python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest252.json packages252 > inventory252.json
 diff -u docs/issue81-release-252.json inventory252.json
 ```
+
+## 2.6.0 on December 19, 2026
+
+The [2.6.0 manifest](https://github.com/hozosch/Reloq-C/blob/a1aea0ca603e64327078f2121f97a888234a3cca/.github/release.json)
+identifies build 1797690435. The [inventory](issue81-release-260.json)
+covers all ten packages. The 17 native images have 14 distinct hashes,
+none shared with 2.5.2. The x64 SAPI and NVDA cores match and both
+Linux cores match the respective Linda cores. The build used community
+dictionary revision `a66a491b4add1c8044c8f102beccefb5c3522729`.
+
+The same 48 of 65 probes as in 2.5.2 match all images. The additional
+40-byte Klatt sequence still matches only the three Windows images.
+No complete XML scanner array matches. These checks use the 2.4.2
+probes, which do not cover the new Catalan FestCat and CLDR inputs.
+See [NOTICE](../NOTICE) for those sources. The Japanese development
+changes are separate from the published release.
+
+Use the same unmodified release-source as above. Put the ten files
+from [2.6.0](https://github.com/hozosch/Reloq-C/releases/tag/v2.6.0)
+in packages260.
+
+```sh
+git show a1aea0ca603e64327078f2121f97a888234a3cca:.github/release.json > manifest260.json
+python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest260.json packages260 > inventory260.json
+diff -u docs/issue81-release-260.json inventory260.json
+```

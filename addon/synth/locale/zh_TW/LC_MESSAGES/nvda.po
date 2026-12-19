@@ -78,6 +78,9 @@ msgstr "英文（美國）"
 msgid "Apply to which voices?"
 msgstr "要套用到哪些語音？"
 
+msgid "Catalan (Central)"
+msgstr "中部加泰隆尼亞語"
+
 msgid "Aragonese"
 msgstr "阿拉貢文"
 
@@ -354,8 +357,8 @@ msgstr "NVDA 語音字典"
 msgid "NVDA speech dictionary"
 msgstr "NVDA 語音字典"
 
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
-msgstr "原生 C 語音合成器，在 8 至 48 kHz 下提供十五種語言變體，包括亞拉岡語、日語、韓語、中文和希臘語。"
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
+msgstr "原生 C 語音合成器，在 8 至 48 kHz 下提供十六種語言變體，包括中部加泰隆尼亞語、亞拉岡語、日語、韓語、中文和希臘語。"
 
 msgid "Never"
 msgstr "從不"

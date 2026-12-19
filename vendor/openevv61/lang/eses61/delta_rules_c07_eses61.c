@@ -25,6 +25,8 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
+#include "reloq61_aragonese.h"
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */
@@ -3306,6 +3308,14 @@ int32_t reloq_eses61_span_ph_S(void *state, int32_t p0)
     STATE(int16_t, s410) = (62);
     STATE(int16_t, s411) = (62);
     r0 = reloq_call_eses61_span_pal_Fv(state, (int32_t)(FIELD(0)));
+    if(delta_lang_now()->id==RELOQ61_CATALAN&&
+       reloq61_an_standalone_sh(state,STATE_AT(w60,-4))) {
+        /* In caixa the preceding vowel fronts into /sh/. Raise F2 at
+         * the join, without inserting a separate glide or changing /ch/. */
+        STATE(int16_t,s450)=1950;
+        STATE(int16_t,s451)=1800;
+        STATE(int16_t,s404)=59;
+    }
     r0 = reloq_call_eses61_modulate_noise(state, (int32_t)(FIELD(0)));
     goto L183;
 L164:;

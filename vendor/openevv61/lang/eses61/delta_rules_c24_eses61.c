@@ -25,6 +25,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
 #include "delta_lang.h"
 #include "reloq61_aragonese.h"
 
@@ -5503,7 +5504,9 @@ L6083:;
     AT(int32_t, -68) = ((int32_t)AT(int32_t, -4));
     AT(int32_t, -52) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 216));
     AT(int32_t, -56) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 208));
-    r0 = reloq_call_eses61_syneresis(state, (int32_t)(FIELD(0)), (int32_t)((int32_t)AT(int32_t, -52)), (int32_t)((int32_t)AT(int32_t, -56)));
+    /* Catalan already marked glides in the SPR. Preserve hiatus in
+     * words such as reunió, reiniciar and raïm. */
+    r0 = delta_lang_now()->id==RELOQ61_CATALAN?0:reloq_call_eses61_syneresis(state, (int32_t)(FIELD(0)), (int32_t)((int32_t)AT(int32_t, -52)), (int32_t)((int32_t)AT(int32_t, -56)));
     AT(int32_t, -64) = (r0);
 L6133:;
     AT(int32_t, -68) = ((int32_t)AT(int32_t, -4));

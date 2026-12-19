@@ -283,3 +283,16 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 SPDX-License-Identifier: Unicode-3.0
+
+The Central Catalan mid-vowel table is adapted from UPC FestCat 3.0.6
+(upcdict_catalan-1.0-central.out), copyright 2007-2012 Antonio Bonafonte,
+Universitat Politècnica de Catalunya and Sergio Oller, under LGPL-2.1.
+See vendor/openevv61/FestCat-LICENSE.txt. The source table in
+vendor/openevv61/src/reloq61_catalan_vowels.h retains only mid-vowel
+quality for unaccented spellings. See tools/catalan_vowels.py for the
+source URL and the transformation.
+
+Catalan emoji and symbol names in src/reloq_unicode_catalan.inc come
+from Unicode CLDR 48.2 under the Unicode License v3. See the accompanying
+Unicode license and https://github.com/unicode-org/cldr/tree/release-48-2/common.
+Regenerate with tools/catalan_symbols.py.

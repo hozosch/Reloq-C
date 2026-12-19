@@ -11,14 +11,14 @@ the NVDA, Android, SAPI5 and Linux builds, and works offline.
 | iOS / iPadOS | 16 (system voice selection: 17 or later recommended) | arm64 |
 | macOS | 13 (system voice selection: 14 or later recommended) | Apple silicon and Intel |
 
-All 16 language variants are offered, each with the eight presets Reed,
+All 17 language variants including Central Catalan are offered, each with the eight presets Reed,
 Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa. They're named, for
 example, **ReLoq Reed (American English)**.
 
 ## Release packages
 
-For 2.5.2, use `reloq-c-macos-2.5.2.zip` on Mac or
-`reloq-c-ios-2.5.2-unsigned.ipa` on iPhone or iPad. The Mac app is
+For 2.6.0, use `reloq-c-macos-2.6.0.zip` on Mac or
+`reloq-c-ios-2.6.0-unsigned.ipa` on iPhone or iPad. The Mac app is
 ad-hoc signed and has not been notarized. The IPA requires signing.
 For shared settings and dictionaries, sign both targets with the
 same App Group as described under [Signing](#signing).

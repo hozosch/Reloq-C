@@ -50,6 +50,8 @@ def main():
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     western, other = labels(); checks = 0
+    catalan = {"😀": "cara molt somrient", "👩🏽‍💻": "tecnòloga: pell morena",
+               "🇩🇪": "bandera: Alemanya", "1\u20e3": "tecla: 1", "\U0001fa8a": "trombó"}
     # Aragonese currently shares the Castilian character-name table.
     locale = {2: 0, 3: 1, 5: 2, 6: 3, 7: 4, 8: 5, 9: 6, 10: 7, 18: 8, 19: 0}
     for language in LANGUAGES.values():
@@ -62,7 +64,8 @@ def main():
                 for emoji in ('😀', '👩🏽‍💻', '🇩🇪', '1️⃣', '\U0001fa8a'):
                     key = emoji.replace('\ufe0f', '')
                     family = language.id >> 16
-                    name = western[key][family == 1] if family in (1, 4) else other[key][locale[family]]
+                    name = (catalan[key] if family == 20 else
+                            western[key][family == 1] if family in (1, 4) else other[key][locale[family]])
                     assert name
                     expected = capture(engine, [' ' + name + ' '])
                     for parts in ([emoji], list(emoji), [EciText(emoji, True)]):
