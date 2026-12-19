@@ -12,8 +12,16 @@ import java.util.Locale;
  *  itself is written with Latin letters. Runs of the same language merge,
  *  and short silences separate language changes. */
 final class AutoLanguage {
-    /** Spinner index and stored preference value of the automatic entry. */
+    /** The spinner keeps Automatic last. Stored index 16 already meant
+     * Automatic before Catalan was added and must survive an upgrade. */
     static final int INDEX=Catalog.LANGUAGES.length;
+    private static final int STORED_AUTO=16;
+    static int fromPreference(int saved) {
+        return saved==STORED_AUTO?INDEX:saved>STORED_AUTO?saved-1:saved;
+    }
+    static int toPreference(int position) {
+        return position==INDEX?STORED_AUTO:position>=STORED_AUTO?position+1:position;
+    }
     private static final int LATIN=1,HAN=2,KANA=3,HANGUL=4,GREEK=5,OTHER=6,CJK_PUNCT=7,DIGIT=8;
     private static final String PREFIX="auto-";
     private AutoLanguage() {}
@@ -34,7 +42,7 @@ final class AutoLanguage {
         switch(base) {
             case 0x10000: case 0x10001: case 0x20000: case 0x20001:
             case 0x30000: case 0x30001: case 0x40000: case 0x50000:
-            case 0x70000: case 0x90000: case 0x130000: return base;
+            case 0x70000: case 0x90000: case 0x130000: case 0x140000: return base;
             default: return 0x10000;
         }
     }

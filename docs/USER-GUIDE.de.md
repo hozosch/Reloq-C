@@ -1,5 +1,9 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.6.0
+
+Alle acht Stimmen sprechen jetzt auch Zentralkatalanisch. Der Sprachcode ist ca-ES. Eigene Aussprachewörterbücher verwenden das Kürzel CAT.
+
 ## Version 2.5.0
 
 Im amerikanischen und britischen Englisch fügt das schließende einfache Anführungszeichen nach einem Wort auf s keine zusätzliche Silbe mehr an. Die Besitzformen „Charles’ car“ und „Charles’s car“ bleiben erhalten. Im lateinamerikanischen Spanisch heißen V und W wieder „uve“ und „doble uve“.
@@ -124,7 +128,7 @@ Die ZIP-Datei des Repository-Quellcodes ist kein installierbares Add-on. Weitere
 
 ## Sprachen und Stimmen
 
-Es gibt 15 Sprachauswahlen. Die beiden chinesischen Schriftvarianten teilen sich eine Auswahl. Aragonesisch verwendet eigene Regeln für Aussprache, Zahlen und Buchstabennamen.
+Es gibt 16 Sprachauswahlen. Die beiden chinesischen Schriftvarianten teilen sich eine Auswahl. Aragonesisch verwendet eigene Regeln für Aussprache, Zahlen und Buchstabennamen.
 
 | Sprache | Wörterbuch-Präfix |
 | --- | --- |
@@ -143,6 +147,7 @@ Es gibt 15 Sprachauswahlen. Die beiden chinesischen Schriftvarianten teilen sich
 | Brasilianisches Portugiesisch | PTB |
 | Griechisch | ELL |
 | Aragonesisch | ARA |
+| Katalanisch (Zentralkatalanisch) | CAT |
 
 Die Stimmprofile heißen **Reed, Shelly, Bobby, Rocko, Glen, Sandy, Grandma und Grandpa**. Die Sprachwahl legt die Aussprache fest, die Stimmwahl ein Klangprofil. NVDA kann bei entsprechend ausgezeichneten Texten automatisch zwischen unterstützten Sprachen wechseln, wenn diese NVDA-Option aktiviert ist.
 

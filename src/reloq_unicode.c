@@ -339,7 +339,7 @@ static int one(struct buffer *b,uint32_t c,int mode,int en,int tags)
  * including polytonic and mathematical variants already named in DE/US. */
 static const char *greek_label(uint32_t cp,int locale)
 {
-    if(locale!=255 && (unsigned)locale>=9)return NULL;
+    if(locale!=255 && (unsigned)locale>9)return NULL;
     size_t lo=0,hi=COUNT(unicode_greek);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(unicode_greek[m]<cp)lo=m+1;else hi=m;}
     if(lo==COUNT(unicode_greek)||unicode_greek[lo]!=cp)return NULL;
@@ -350,8 +350,18 @@ static const char *greek_label(uint32_t cp,int locale)
     if(locale==255)return alias;
     lo=0;hi=COUNT(unicode_greek_labels);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(strcmp(unicode_greek_labels[m].english,alias)<0)lo=m+1;else hi=m;}
-    return lo<COUNT(unicode_greek_labels)&&!strcmp(unicode_greek_labels[lo].english,alias)?
-        unicode_greek_labels[lo].local[locale+1]:NULL;
+    if(lo==COUNT(unicode_greek_labels)||strcmp(unicode_greek_labels[lo].english,alias))return NULL;
+    if(locale==9) {
+        /* Use the same normalized aliases for mathematical and accented letters. */
+        static const char *const catalan[]={
+            "alfa","beta","khi","delta","digamma",u8"èpsilon","eta","gamma",
+            "iota","kappa","koppa","lambda","mi","ni","omega",u8"òmicron",
+            "fi","pi","psi","ro","sampi","sigma","estigma","tau","theta",
+            u8"ípsilon","ksi","zeta"};
+        _Static_assert(COUNT(catalan)==COUNT(unicode_greek_labels),"Catalan Greek aliases");
+        return catalan[lo];
+    }
+    return unicode_greek_labels[lo].local[locale+1];
 }
 int reloq_unicode_greek_name_english(uint32_t cp,char *output,size_t capacity)
 {
@@ -361,12 +371,23 @@ int reloq_unicode_greek_name_english(uint32_t cp,char *output,size_t capacity)
     if(!output || capacity<=length)return -1;
     memcpy(output,name,length+1);return 1;
 }
+#include "reloq_unicode_catalan.inc"
 static const char *language_label(const char *key,int locale)
 {
-    if(locale!=255 && (unsigned)locale>=9)return NULL;
+    if(locale!=255 && (unsigned)locale>9)return NULL;
     size_t bytes=strlen(key),used=0;uint32_t cp;
     if(bytes && !decode((const unsigned char *)key,bytes,&used,&cp) && used==bytes) {
         const char *greek=greek_label(cp,locale);if(greek)return greek;
+    }
+    if(locale==9) {
+        size_t lo=0,hi=COUNT(ca_labels);
+        while(lo<hi) {
+            size_t m=lo+(hi-lo)/2;
+            int order=strcmp(key,ca_labels[m].key);
+            if(!order)return ca_labels[m].name;
+            if(order<0)hi=m;else lo=m+1;
+        }
+        return NULL;
     }
     if(locale==255)return cldr(key,1);
     size_t lo=0,hi=COUNT(multi_names);
@@ -457,7 +478,7 @@ int reloq_unicode_is_emoji(uint32_t cp)
 }
 static int language_unknown(struct buffer *b,uint32_t c,int locale)
 {
-    static const char *const prefix[]={"Unicode U más","Unicode U plus","Unicode U più","统一码 U 加","Unicode U mais","ユニコード U プラス","Unicode U plus","유니코드 U 플러스","Γιούνικοντ U συν"};
+    static const char *const prefix[]={"Unicode U más","Unicode U plus","Unicode U più","统一码 U 加","Unicode U mais","ユニコード U プラス","Unicode U plus","유니코드 U 플러스","Γιούνικοντ U συν","Unicode U més"};
     if(say(b,(unsigned)locale<COUNT(prefix)?prefix[locale]:"Unicode U plus"))return -1;
     char hex[16];snprintf(hex,sizeof hex,"%04X",c);
     for(size_t i=0;hex[i];++i)if(add(b,hex+i,1)||add(b," ",1))return -1;
@@ -686,6 +707,21 @@ static int unicode_admit(const unsigned char *text,size_t length,
                 offsets[matched]=b.n;i=matched;continue;
             }
         }
+        /* Keep the middle dot of Catalan Ŀ/ŀ when converting to the
+         * Western alphabet. Generic Latin folding would turn ŀl into ll. */
+        int dotted_l=language==0x140000&&(c==0x13f||c==0x140);
+        if(dotted_l)c=c==0x13f?'L':'l';
+        /* The Catalan frontend names Latin characters and accents before
+         * its generated phonetic groups enter the Castilian rules. */
+        if(language==0x140000&&mode&&((c<127&&c!=96)||c==183||c==0x20ac||
+           c==0x2019||(c>=192&&c<=255&&c!=215&&c!=247))) {
+            old=b.n;
+            if(!native_run&&add(&b," `ts2 ",6)){rc=-2;goto fail;}
+            native_run=1;
+            if(scalar(&b,c)||(dotted_l&&scalar(&b,183))){rc=-2;goto fail;}
+            offsets[begin]=old;for(size_t j=begin+1;j<end;++j)offsets[j]=b.n;
+            offsets[end]=b.n;i=end;continue;
+        }
         {
             /* Foreign Greek letters use their alphabet names in continuous
              * text as well as in explicit spelling. Native Greek remains
@@ -755,19 +791,19 @@ static int unicode_admit(const unsigned char *text,size_t length,
             int native=c>32&&!(c>=0x7f&&c<=0x9f)&&(cp1252(c)||language_owns(c,language));
             struct reloq_character_extension extension={0};int terminal=0;
             const struct unicode_latin *l=latin(c);
-            if(mode&&cp1252(c)&&!reloq_character_native_available_language(c,language)){
+            if(mode&&cp1252(c)&&(language==0x140000||!reloq_character_native_available_language(c,language))){
                 native=0;
                 if(!label){char key[5]={0};encode((unsigned char *)key,c);
                     label=language_label(key,locale);if(label)matched=end;}
             }
-            if(mode&&!reloq_character_native_available_language(c,language)){
+            if(mode&&language!=0x140000&&!reloq_character_native_available_language(c,language)){
                 terminal=reloq_character_extension_read(c,language,&extension);
                 if(terminal<0){rc=-2;goto fail;}
                 if(terminal)native=0;
             }
             if(mode&&(c=='`'||c=='\\')){
                 native=0;terminal=0;
-                char key[2]={(char)c,0};label=locale==255?(c=='`'?"backquote":"backslash"):language_label(key,locale);
+                char key[2]={(char)c,0};label=language==0x140000?((c==96)?"accent greu":"barra inversa"):locale==255?(c=='`'?"backquote":"backslash"):language_label(key,locale);
                 matched=end;
             }
             int raw=mode&&native&&(!label||matched<=end)&&!terminal;
@@ -796,6 +832,7 @@ static int unicode_admit(const unsigned char *text,size_t length,
                 if(c==0x2010||c==0x2011||c==0x2212)c='-';
                 if(c==0xfe0e||c==0xfe0f||c==0x200b||c==0x200c||c==0x200d||c==0x2060||c==0xfeff){}
                 else if(c=='`'&&!tags)failed=add(&b," ` ",3);
+                else if(dotted_l)failed=scalar(&b,c)||scalar(&b,183);
                 else if(cp1252(c)||language_owns(c,language))failed=scalar(&b,c);
                 else if(english==3&&!(c>=0x1f000&&c<=0x1faff))failed=scalar(&b,c);
                 else if(l)failed=add(&b,STR(l->fold),strlen(STR(l->fold)));

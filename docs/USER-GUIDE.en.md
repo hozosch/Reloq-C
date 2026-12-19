@@ -1,5 +1,9 @@
 # ReLoq C – user guide
 
+## Version 2.6.0
+
+Select Catalan (Central) to use any of the eight voices in Central Catalan. The language code is ca-ES and the dictionary prefix is CAT.
+
 ## Version 2.5.0
 
 In American and British English, closing single quotation marks after a word ending in s no longer add an extra syllable. Both “Charles’ car” and “Charles’s car” keep the possessive pronunciation. Latin American Spanish again reads V and W as “uve” and “doble uve”.
@@ -124,7 +128,7 @@ The repository source ZIP is not an installable add-on. See the [NVDA user guide
 
 ## Languages and voices
 
-There are 15 language choices. Both Chinese writing systems share one choice. Aragonese uses its own pronunciation, number and character-name rules.
+There are 16 language choices. Both Chinese writing systems share one choice. Aragonese uses its own pronunciation, number and character-name rules.
 
 | Language | Dictionary prefix |
 | --- | --- |
@@ -143,6 +147,7 @@ There are 15 language choices. Both Chinese writing systems share one choice. Ar
 | Brazilian Portuguese | PTB |
 | Greek | ELL |
 | Aragonese | ARA |
+| Catalan (Central) | CAT |
 
 The voice presets are **Reed, Shelly, Bobby, Rocko, Glen, Sandy, Grandma and Grandpa**. Language selects pronunciation; voice selects a sound profile. NVDA can automatically switch between supported languages in appropriately marked text when its automatic language switching option is enabled.
 

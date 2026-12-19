@@ -68,6 +68,10 @@ public final class AutoLanguageTest {
             AutoLanguage.segments("17.11MB",0x10000,0x10000))),"decimal english");
         require(AutoLanguage.latinDialect(0x60000)==0x10000,"latin fallback");
         require(AutoLanguage.latinDialect(0x40000)==0x40000,"latin keep base");
+        require(AutoLanguage.fromPreference(16)==AutoLanguage.INDEX,"Preserve stored automatic selection");
+        for(int i=0;i<=AutoLanguage.INDEX;i++)
+            require(AutoLanguage.fromPreference(AutoLanguage.toPreference(i))==i,"Stored selection round trip");
+        require(AutoLanguage.latinDialect(0x140000)==0x140000,"Catalan keeps its Latin dialect");
         require(AutoLanguage.latinDialect(0x130000)==0x130000,"Aragonese keeps its Latin dialect");
         require("[130000]Esta ye una preba de voz.|".equals(show(
             AutoLanguage.segments("Esta ye una preba de voz.",AutoLanguage.latinDialect(0x130000),0x130000))),"Aragonese base");

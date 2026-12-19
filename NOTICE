@@ -98,3 +98,16 @@ The Linux Speech Dispatcher output module statically incorporates the BSD-2-Clau
 module helper from Speech Dispatcher 0.12.1 (commit 6781ff1709eca1c3d7f748e5361a6aa157dd5f18).
 Its copyright notice and license are in vendor/speechd-module/LICENSE and are
 included in the Linux archive.
+
+The Central Catalan mid-vowel table is adapted from UPC FestCat 3.0.6
+(upcdict_catalan-1.0-central.out), copyright 2007-2012 Antonio Bonafonte,
+Universitat Politècnica de Catalunya and Sergio Oller, under LGPL-2.1.
+See vendor/openevv61/FestCat-LICENSE.txt. The source table in
+vendor/openevv61/src/reloq61_catalan_vowels.h retains only mid-vowel
+quality for unaccented spellings. See tools/catalan_vowels.py for the
+source URL and the transformation.
+
+Catalan emoji and symbol names in src/reloq_unicode_catalan.inc come
+from Unicode CLDR 48.2 under the Unicode License v3. See the accompanying
+Unicode license and https://github.com/unicode-org/cldr/tree/release-48-2/common.
+Regenerate with tools/catalan_symbols.py.

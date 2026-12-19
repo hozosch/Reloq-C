@@ -148,8 +148,10 @@ public final class NativeTransportTest {
             dictionary(arguments[0]);render(0x10000,0,"This is cancellationtoken.");
             render(0x40000,0,"Ich bin TokenX dir.");
             render(0x130000,0,"Esta ye TokenX.");
+            render(0x140000,0,"La lluna i TokenX.");
             dictionary(arguments[1]);render(0x10000,0,"This is cancellationtoken.");
             render(0x130000,0,"Esta ye TokenX.");
+            render(0x140000,0,"La lluna i TokenX.");
             dictionary(null);render(0x10000,0,"This is cancellationtoken.");
         } finally {
             worker.submit(() -> NativeEngine.destroy(context)).get(10,TimeUnit.SECONDS);

@@ -78,6 +78,9 @@ msgstr "englanti (Yhdysvallat)"
 msgid "Apply to which voices?"
 msgstr "Mihin ääniin käytetään?"
 
+msgid "Catalan (Central)"
+msgstr "keskikatalaani"
+
 msgid "Aragonese"
 msgstr "aragonia"
 
@@ -354,8 +357,8 @@ msgstr "NVDA:n puhesanastot"
 msgid "NVDA speech dictionary"
 msgstr "NVDA-puhesanasto"
 
-msgid "Native C synthesizer with fifteen language variants at 8 to 48 kHz, including Aragonese, Japanese, Korean, Chinese and Greek."
-msgstr "Natiivi C-puhesyntetisaattori, jossa on viisitoista kielimuunnelmaa 8–48 kHz:n näytteenottotaajuudella, mukaan lukien aragonia, japani, korea, kiina ja kreikka."
+msgid "Native C synthesizer with sixteen language variants at 8 to 48 kHz, including Central Catalan, Aragonese, Japanese, Korean, Chinese and Greek."
+msgstr "Natiivi C-puhesyntetisaattori, jossa on kuusitoista kielimuunnelmaa 8–48 kHz:n näytteenottotaajuudella, mukaan lukien keskikatalaani, aragonia, japani, korea, kiina ja kreikka."
 
 msgid "Never"
 msgstr "Ei koskaan"
