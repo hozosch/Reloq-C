@@ -54,6 +54,7 @@ EQ_LOW, EQ_MID, EQ_HIGH = 0x1018, 0x1019, 0x101a
 ORIGINAL_ACOUSTIC_CLOCK = 0x101b
 PITCH_SMOOTHING = 0x1035
 PITCH_DECLINATION = 0x1036
+REPEAT_COUNTS = 0x1038
 WORD_SEGMENTATION, CAMEL_CASE = 0x101c, 0x101d
 CAMEL_IGNORE_DICTIONARY = 0x101f
 UTF8_INPUT_MODES = 0x101e
@@ -205,6 +206,7 @@ class DirectEciEngine:
         self._callback_error: BaseException | None = None
         self._first_pcm_diagnostic = None
         self._utf8_input_modes = None
+        self._repeat_counts = 0
         self._buffer_samples = buffer_samples
         self._buffer = (ctypes.c_int16 * buffer_samples)()
         self._callback = _CallbackType(self._receive)
@@ -316,7 +318,7 @@ class DirectEciEngine:
         eq_filter = EQ_FILTER_BASE <= parameter < EQ_FILTER_BASE + EQ_FILTER_COUNT * EQ_FILTER_STRIDE
         if not eq_filter and parameter not in (GENERIC_RATE, GENERIC_PITCH, GENERIC_VOLUME,
                              NATIVE_SPEED, NATIVE_PITCH, NATIVE_INFLECTION,
-                             NATIVE_VOLUME, NATIVE_WPM, PROCESS_TAGS, DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_SMOOTHING, PITCH_DECLINATION, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY, PITCH_GLIDE_MS, EQ_LOW, EQ_MID, EQ_HIGH, PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATE, HIGH_RATE_PROFILE, GERMAN_GLIDE_OPENING, GERMAN_GLIDE_BACKNESS, GERMAN_GLIDE_SOFTNESS):
+                             NATIVE_VOLUME, NATIVE_WPM, PROCESS_TAGS, DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_SMOOTHING, PITCH_DECLINATION, REPEAT_COUNTS, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY, PITCH_GLIDE_MS, EQ_LOW, EQ_MID, EQ_HIGH, PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATE, HIGH_RATE_PROFILE, GERMAN_GLIDE_OPENING, GERMAN_GLIDE_BACKNESS, GERMAN_GLIDE_SOFTNESS):
             raise ValueError("unsupported generic voice parameter")
         low, high = (((0,1),(1,24000),(0,24),(10,400))[(parameter-EQ_FILTER_BASE)%EQ_FILTER_STRIDE] if eq_filter else
                      (0, 500) if parameter == PITCH_GLIDE_MS else
@@ -326,13 +328,15 @@ class DirectEciEngine:
                      (0, 2) if parameter == ORIGINAL_ACOUSTIC_CLOCK else
                      (0, 1) if parameter in (PROCESS_TAGS, GENDER, DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, PITCH_SMOOTHING, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY) else
                      (0, 6) if parameter == SAMPLE_RATE else
-                     (0, 3) if parameter == HIGH_RATE_PROFILE else
+                     (0, 3) if parameter in (HIGH_RATE_PROFILE, REPEAT_COUNTS) else
                      (0, 2) if parameter == PAUSE_MODE else (0, 100))
         if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
             raise ValueError(f"generic voice parameter must be {low}..{high}")
         previous = self._dll.eciSetParam(self._handle, parameter, value)
         if previous < 0 or self._dll.eciGetParam(self._handle, parameter) != value:
             raise RuntimeError(f"eciSetParam rejected generic parameter {parameter:#x}")
+        if parameter == REPEAT_COUNTS:
+            self._repeat_counts = value
         if parameter == NATIVE_PITCH:
             self._pitch_hz = 0
         if parameter in (SAMPLE_RATE, HIGH_RATE_PROFILE, PROCESS_TAGS):
@@ -538,7 +542,11 @@ class DirectEciEngine:
                     return False
                 if isinstance(part, _Utf8Text):
                     mode = int(part.character_mode) | (int(part.segmentation_guarded) << 1)
-                    if one_scalar and part.source_in_context and not part.character_mode and not part.segmentation_guarded:
+                    # Repeated punctuation in a partial run must not become
+                    # a standalone announcement, even for several scalars.
+                    if self._repeat_counts and part.source_in_context and not part.character_mode:
+                        mode |= 4
+                    elif one_scalar and part.source_in_context and not part.character_mode and not part.segmentation_guarded:
                         if self._utf8_input_modes is None:
                             self._utf8_input_modes = self._dll.eciGetParam(self._handle, UTF8_INPUT_MODES)
                         mode |= 4 if self._utf8_input_modes >= 0 and self._utf8_input_modes & 4 else 2
@@ -646,4 +654,4 @@ class DirectEciEngine:
 __all__ = ["EciText", "DirectEciEngine", "EciIndex", "EciPitch", "EciPitchHz", "EciProsody", "EciLanguage", "EciSynthesisError", "PITCH_HZ",
            "GERMAN_DIALECT", "NATIVE_VOICE_MODE", "GENERIC_RATE",
            "GENERIC_PITCH", "GENERIC_VOLUME", "NATIVE_SPEED", "NATIVE_WPM", "NATIVE_PITCH",
-           "NATIVE_INFLECTION", "NATIVE_VOLUME", "DICTIONARY", "PHRASE_PREDICTION", "ORIGINAL_QUESTIONS", "MELLOW_MODE", "ORIGINAL_ACOUSTIC_CLOCK", "PITCH_SMOOTHING", "PITCH_DECLINATION", "EQ_LOW", "EQ_MID", "EQ_HIGH", "EQ_FILTER_BASE", "EQ_FILTER_COUNT", "EQ_FILTER_STRIDE", "PROCESS_TAGS", "PAUSE_MODE", "HEAD_SIZE", "ROUGHNESS", "BREATHINESS", "GENDER", "HIGH_RATE_PROFILE", "GERMAN_GLIDE_OPENING", "GERMAN_GLIDE_BACKNESS", "GERMAN_GLIDE_SOFTNESS", "SAMPLE_RATE", "SAMPLE_RATES"]
+           "NATIVE_INFLECTION", "NATIVE_VOLUME", "DICTIONARY", "PHRASE_PREDICTION", "ORIGINAL_QUESTIONS", "MELLOW_MODE", "ORIGINAL_ACOUSTIC_CLOCK", "PITCH_SMOOTHING", "PITCH_DECLINATION", "REPEAT_COUNTS", "EQ_LOW", "EQ_MID", "EQ_HIGH", "EQ_FILTER_BASE", "EQ_FILTER_COUNT", "EQ_FILTER_STRIDE", "PROCESS_TAGS", "PAUSE_MODE", "HEAD_SIZE", "ROUGHNESS", "BREATHINESS", "GENDER", "HIGH_RATE_PROFILE", "GERMAN_GLIDE_OPENING", "GERMAN_GLIDE_BACKNESS", "GERMAN_GLIDE_SOFTNESS", "SAMPLE_RATE", "SAMPLE_RATES"]

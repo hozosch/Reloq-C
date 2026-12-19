@@ -56,9 +56,12 @@ public final class NativeTransportTest {
             if(!render(0x10000,count,sample+sample).equals(render(0x10000,0,"2 "+sample)))
                 throw new AssertionError("Wrong emoji count: "+sample);
         }
-        for(String sentence:new String[]{"Hallo,, Welt!!!","Wie bitte???","Ja... Nein!","Text — — Ende."})
+        for(String sentence:new String[]{"Hallo,, Welt!!!","Wie bitte???","Ja... Nein!","Text — — Ende.","Test !!Test","Test...Test"})
             if(!render(0x40000,count,sentence).equals(render(0x40000,0,sentence)))
                 throw new AssertionError("Unexpected prosody change: "+sentence);
+        if(render(0x40000,count,"Test!!Test").equals(render(0x40000,0,"Test!!Test"))||
+           render(0x40000,count,"Test (,,) Test").equals(render(0x40000,0,"Test (,,) Test")))
+            throw new AssertionError("Spoken marks were not counted");
         for(String text:new String[]{",","\n","⚭"}) {
             if(bytesFor(text,false)==0||bytesFor(text,true)!=0||bytesFor(text,false)==0)
                 throw new AssertionError("Single-character context leaked: "+text);

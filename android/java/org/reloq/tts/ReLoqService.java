@@ -227,7 +227,7 @@ public final class ReLoqService extends TextToSpeechService {
                             }
                             SpeechDictionary.Result changed=speechDictionary.apply(speechText);
                             String prepared=NumberReading.prepare(changed.text,
-                                preferences.getInt("numberMode",NumberReading.AUTO),dialect,digitThreshold,settings.tags);
+                                preferences.getInt("numberMode",NumberReading.AUTO),dialect,digitThreshold,settings.tags,settings.smartSymbols);
                             if(!automatic) {
                                 success=NativeEngine.synthesize(handle,dialect,controls,
                                     prepared.getBytes(StandardCharsets.UTF_8),queue,changed.matched);

@@ -35,6 +35,10 @@ int main(void)
         check(l,"https://example.org/a//b",3,0,0,0);
         check(l,"aabb 1122",3,0,0,0);
         check(l,"Text ** Test",1,1,0,1);
+        check(l,"Test !!Test",1,0,0,0);
+        check(l,"Test...Test",1,0,0,0);
+        if(l!=0x80000)check(l,"Test (,,) Test",1,0,0,1);
+        if(l!=0x80000&&(l>>16)!=6)check(l,"Test!!Test",1,0,0,1);
         check(l,"Text ** Test",2,0,0,0);
         check(l,"Text 😀😀 Test",2,1,0,1);
         check(l,",,",1,1,0,0);

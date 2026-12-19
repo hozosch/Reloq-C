@@ -24,21 +24,25 @@ final class NumberReading {
 
     /** Keep explicitly enabled controls and spelling/phonetic spans opaque. */
     static String prepare(String text,int mode,int baseDialect,int digitThreshold,boolean tags) {
-        if(text==null||text.indexOf('`')<0)return prepare(text,mode,baseDialect,digitThreshold);
+        return prepare(text,mode,baseDialect,digitThreshold,tags,false);
+    }
+
+    static String prepare(String text,int mode,int baseDialect,int digitThreshold,boolean tags,boolean counts) {
+        if(text==null||text.indexOf('`')<0)return preparePlain(text,mode,baseDialect,digitThreshold,counts);
         Matcher matcher=INLINE_TAG.matcher(text);StringBuilder out=new StringBuilder(text.length());
         int at=0;boolean spelling=false;
         while(matcher.find()) {
             // Dictionary pronunciations use SPR even with public tags disabled.
             if(!tags&&!matcher.group().startsWith("`["))continue;
             String plain=text.substring(at,matcher.start());
-            out.append(spelling?plain:prepare(plain,mode,baseDialect,digitThreshold));
+            out.append(spelling?plain:preparePlain(plain,mode,baseDialect,digitThreshold,counts));
             String tag=matcher.group();out.append(tag);
             if(tag.equals("`ts0"))spelling=false;
             else if(tag.equals("`ts1")||tag.equals("`ts2"))spelling=true;
             at=matcher.end();
         }
         String tail=text.substring(at);
-        out.append(spelling?tail:prepare(tail,mode,baseDialect,digitThreshold));
+        out.append(spelling?tail:preparePlain(tail,mode,baseDialect,digitThreshold,counts));
         return out.toString();
     }
 
@@ -47,9 +51,13 @@ final class NumberReading {
     }
 
     static String prepare(String text,int mode,int baseDialect,int digitThreshold) {
+        return preparePlain(text,mode,baseDialect,digitThreshold,false);
+    }
+
+    private static String preparePlain(String text,int mode,int baseDialect,int digitThreshold,boolean counts) {
         if(text==null || text.isEmpty())return text;
         String prepared=prepareDateTimes(prepareUrls(text,baseDialect),baseDialect);
-        prepared=prepareSymbols(prepared,baseDialect);
+        prepared=prepareSymbols(prepared,baseDialect,counts);
         prepared=prepareLandlines(prepared,baseDialect,mode==AUTO);
         StringBuilder out=new StringBuilder(prepared.length()+32);
         for(int at=0;at<prepared.length();) {
@@ -203,8 +211,18 @@ final class NumberReading {
         return out.toString();
     }
 
-    private static String prepareSymbols(String text,int baseDialect) {
-        text=removeDecorativeBullets(text);
+    // Keep repeated input intact for the engine before the Android-only
+    // bullet filter or Mandarin replacements erase the original codepoints.
+    private static boolean repeatedNeighbor(String text,int at) {
+        char c=text.charAt(at);
+        int a=at-1,b=at+1;
+        while(a>=0&&(text.charAt(a)==' '||text.charAt(a)=='\t'))--a;
+        while(b<text.length()&&(text.charAt(b)==' '||text.charAt(b)=='\t'))++b;
+        return (a>=0&&text.charAt(a)==c)||(b<text.length()&&text.charAt(b)==c);
+    }
+
+    private static String prepareSymbols(String text,int baseDialect,boolean counts) {
+        text=removeDecorativeBullets(text,counts);
         if(baseDialect!=0x60000 && baseDialect!=0x60001)return text;
         String slash=baseDialect==0x60001 ? " \u659c\u7dda " : " \u659c\u6760 ";
         String backslash=baseDialect==0x60001 ? " \u53cd\u659c\u7dda " : " \u53cd\u659c\u6760 ";
@@ -217,7 +235,8 @@ final class NumberReading {
         StringBuilder out=new StringBuilder(text.length());
         for(int at=0;at<text.length();++at) {
             char c=text.charAt(at);
-            if(c=='/' || c=='\uFF0F')out.append(slash);
+            if(counts&&"/／\\＼@＠=＝&+＋#＃_＿".indexOf(c)>=0&&repeatedNeighbor(text,at))out.append(c);
+            else if(c=='/' || c=='\uFF0F')out.append(slash);
             else if(c=='\\' || c=='\uFF3C')out.append(backslash);
             else if(c=='@' || c=='\uFF20')out.append(" at ");
             else if(c=='=' || c=='\uFF1D')out.append(equals);
@@ -236,13 +255,13 @@ final class NumberReading {
         return out.toString();
     }
 
-    private static String removeDecorativeBullets(String text) {
+    private static String removeDecorativeBullets(String text,boolean counts) {
         // A character-navigation request must still speak an isolated bullet.
         if(text.trim().equals("\u2022"))return text;
         StringBuilder out=new StringBuilder(text.length());
         for(int at=0;at<text.length();++at) {
             char c=text.charAt(at);
-            if(c!='\u2022') {out.append(c);continue;}
+            if(c!='\u2022'||(counts&&repeatedNeighbor(text,at))) {out.append(c);continue;}
             boolean left=out.length()>0&&!Character.isWhitespace(out.charAt(out.length()-1));
             boolean right=at+1<text.length()&&!Character.isWhitespace(text.charAt(at+1));
             if(left&&right)out.append(' ');
@@ -276,7 +295,7 @@ final class NumberReading {
     }
 
     private static String urlReadable(String url,int baseDialect) {
-        return prepareSymbols(url.replace("/"," \u659c\u6760 ").replaceAll(" +"," "),baseDialect);
+        return prepareSymbols(url.replace("/"," \u659c\u6760 ").replaceAll(" +"," "),baseDialect,false);
     }
 
     static boolean identifier(String text,int start,int end) {

@@ -2,7 +2,7 @@ name: Android symbol and reading context checks
 on:
   push:
     branches: [codex/issue86-android-symbols-20261219]
-    paths: ['android/**', 'src/**', 'include/**', 'eci/**', 'tests/**', '.github/workflows/issue86-android-symbols.yml']
+    paths: ['android/**', 'src/**', 'include/**', 'eci/**', 'nvda/_reloq_eci_direct.py', 'tests/**', '.github/workflows/issue86-android-symbols.yml']
 permissions:
   contents: read
   actions: read
@@ -64,7 +64,7 @@ jobs:
           path = Path('android/AndroidManifest.xml')
           source = path.read_text()
           assert 'android:versionName="2.5.1"' in source
-          path.write_text(source.replace('android:versionName="2.5.1"', 'android:versionName="2.5.2-dev2"'))
+          path.write_text(source.replace('android:versionName="2.5.1"', 'android:versionName="2.5.2-dev3"'))
           PY
           python3 android/test_versioning.py
           gh release download v2.5.1 --repo "$GITHUB_REPOSITORY" --pattern 'reloq-c-android-arm64-2.5.1.apk' --dir baseline
@@ -74,8 +74,8 @@ jobs:
           RELOQ_BUILD_EPOCH=$(date +%s) python3 android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi arm64-v8a --verified-dictionaries --replace-from baseline/reloq-c-android-arm64-2.5.1.apk --jobs 2
       - uses: actions/upload-artifact@v7
         with:
-          name: issue86-android-arm64-dev2
-          path: dist/reloq-c-android-arm64-2.5.2-dev2.apk
+          name: issue86-android-arm64-dev3
+          path: dist/reloq-c-android-arm64-2.5.2-dev3.apk
           compression-level: 0
           if-no-files-found: error
           retention-days: 14

@@ -5,6 +5,9 @@ public final class NumberReadingTest {
     private static void require(boolean value,String name)
         {++checks;if(!value)throw new AssertionError("check "+checks+": "+name);}
     public static void main(String[] arguments) {
+        require(NumberReading.prepare("••",NumberReading.AUTO,0x40000,5,false,true).equals("••"),"standalone bullets reach native repeat rules");
+        require(NumberReading.prepare("• Titel",NumberReading.AUTO,0x40000,5,false,true).equals("Titel"),"single decorative bullet");
+        require(NumberReading.prepare("++ ++",NumberReading.AUTO,0x60000,5,false,true).equals("++ ++"),"Mandarin repeat input");
         require(NumberReading.prepare("22",NumberReading.DIGITS,0x40000,5).equals("22"),"short number remains a value");
         require(!NumberReading.prepare("12345",NumberReading.DIGITS,0x40000,5).equals("12345"),"threshold splits a five-digit number");
         require(NumberReading.prepare("1234567890123",NumberReading.DIGITS,0x40000,14).equals("1234567890123"),"allow a German Billion as a value");
