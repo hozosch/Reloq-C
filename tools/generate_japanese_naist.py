@@ -694,6 +694,22 @@ def residual_class(word, keys, head):
     return 0
 
 
+def compound_class(word, ending, head, category):
+    """Propose a whole-word class for selected compound analyses only."""
+    if not ending or not head or word == ending or not word.endswith(ending):
+        return category
+    # A standalone adverb can supply the reading of nominalizing -sa.
+    if ending == 'さ' and head[0] == '副詞':
+        return 1
+    if category == 1:
+        if head[:3] == ['名詞', '接尾', 'サ変接続']:
+            return 3
+        # Administrative and physical features used as name suffixes.
+        if head[:2] == ['名詞', '一般'] and ending in ('市', '町', '村', '川', '山', '島'):
+            return 2
+    return category
+
+
 def annotate(path, rows, *, strict=False):
     """Derive two flags, class and pitch independently.
 
@@ -707,10 +723,12 @@ def annotate(path, rows, *, strict=False):
     classes = {}
     identities = {}
     tags = {}
+    surfaces_by_id = {}
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
             if i in ids:
                 tags[i] = row[4:10]
+                surfaces_by_id[i] = row[0]
             if row[0] not in surfaces:
                 continue
             identity = row[0], row[12]
@@ -749,8 +767,15 @@ def annotate(path, rows, *, strict=False):
                 category = 1
         if not strict and not category:
             category = residual_class(word, keys, head)
+        # Keep the existing flag prediction independent from the new
+        # whole-word analysis. In particular a place name may still use
+        # the flag defaults of its common-noun head.
+        first, second = planner_flags(word, len(value)-1, PLANNER_POS[category],
+                                      head, compound=len(seq) > 1)
+        if not strict and len(keys) > 1 and head:
+            last_id = int(re.match('[0-9]+', keys[-1])[0])
+            category = compound_class(word, surfaces_by_id[last_id], head, category)
         pos = PLANNER_POS[category]
-        first, second = planner_flags(word, len(value)-1, pos, head, compound=len(seq) > 1)
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
 

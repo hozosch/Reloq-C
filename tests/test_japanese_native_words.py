@@ -32,7 +32,18 @@ KATAKANA = {
 def check_boundaries():
     from generate_japanese_naist import planner_flags, residual_class
     from japanese_naist_components import loan_glides, inflections, counting_forms
-    from generate_japanese_naist import row_class, PLANNER_POS
+    from generate_japanese_naist import compound_class, row_class, PLANNER_POS
+    adverb = ['副詞', '助詞類接続', '*']
+    noun = ['名詞', '一般', '*']
+    assert compound_class('うかつさ', 'さ', adverb, 15) == 1
+    assert compound_class('さ', 'さ', adverb, 15) == 15
+    assert compound_class('いぐさ', 'ぐさ', adverb, 15) == 15
+    assert compound_class('安定化', '化', ['名詞', '接尾', 'サ変接続'], 1) == 3
+    assert compound_class('安定化', '化', noun, 1) == 1
+    assert compound_class('はりまや町', '町', noun, 1) == 2
+    assert compound_class('城下町', '下町', noun, 1) == 1
+    assert compound_class('市内', '市', noun, 1) == 1
+    assert compound_class('木村', '村', noun, 3) == 3
     assert list(inflections('ヘダテル')) == ['ヘダテル', 'ヘダテ', 'ヘダテレ']
     assert list(inflections('カク')) == ['カク', 'カ']
     assert list(inflections('イ')) == ['イ']
@@ -222,7 +233,7 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 107634 and complete == 28152
+    assert source_pos == 108981 and complete == 28165
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 135640
     assert used == readings and retained == 19161
