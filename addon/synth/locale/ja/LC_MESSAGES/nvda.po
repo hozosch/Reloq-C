@@ -525,3 +525,9 @@ msgstr "リリースノートはありません。"
 
 msgid "Ignore SSML tags in text"
 msgstr "テキスト内の SSML タグを無視"
+
+msgid "Summarize repeated symbols"
+msgstr "連続する記号をまとめる"
+
+msgid "Summarize repeated emoji"
+msgstr "連続する絵文字をまとめる"

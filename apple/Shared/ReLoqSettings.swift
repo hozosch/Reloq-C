@@ -1,10 +1,8 @@
 // Settings shared between the ReLoq C app and its speech extension. They
 // follow the Android app's settings (android/java/org/reloq/tts/VoiceSettings.java).
 //
-// The app stores them as one JSON value in the App Group named by the
-// ReLoqAppGroup Info.plist key; the extension reads them for every request.
-// The output sample rate is fixed per Audio Unit instance, so a changed rate
-// applies once the system loads the voice again.
+// App and extension share an atomic snapshot. Only the app writes settings.
+// The provider keeps its host bus format while the engine rate can change.
 //
 // ReLoq C
 // Copyright (C) 2026 Karl Eick and ReLoq C contributors
@@ -136,6 +134,9 @@ struct ReLoqSettings: Codable, Equatable {
     /// Process inline ECI commands such as `vs50 in the text.
     var processTags = false
     var ignoreSSML = false
+    var smartSymbols = false
+    var smartEmoji = false
+    var repeatCounts: Int32 { (smartSymbols ? 1 : 0) | (smartEmoji ? 2 : 0) }
 
     // MARK: Equalizer
 
@@ -179,6 +180,8 @@ struct ReLoqSettings: Codable, Equatable {
         read(.camelCase, &camelCase)
         read(.processTags, &processTags)
         read(.ignoreSSML, &ignoreSSML)
+        read(.smartSymbols, &smartSymbols)
+        read(.smartEmoji, &smartEmoji)
         read(.equalizerEnabled, &equalizerEnabled)
         read(.equalizerPreset, &equalizerPreset)
         read(.customLow, &customLow)
@@ -231,33 +234,16 @@ struct ReLoqSettings: Codable, Equatable {
 
     // MARK: Storage
 
-    private static let storageKey = "settings.v1"
-
-    static var appGroup: String? {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReLoqAppGroup") as? String,
-              !group.isEmpty, !group.contains("$(") else { return nil }
-        return group
-    }
-
-    static var defaults: UserDefaults {
-        if let group = appGroup, let shared = UserDefaults(suiteName: group) {
-            return shared
-        }
-        return .standard
-    }
+    static let storage = ReLoqSettingsStorage.live()
+    static var appGroup: String? { storage.group }
 
     static func load() -> ReLoqSettings {
-        guard let data = defaults.data(forKey: storageKey),
-              let settings = try? JSONDecoder().decode(ReLoqSettings.self, from: data) else {
-            return ReLoqSettings()
-        }
-        return settings
+        storage.load()
     }
 
-    func save() {
-        if let data = try? JSONEncoder().encode(self) {
-            Self.defaults.set(data, forKey: Self.storageKey)
-        }
+    @discardableResult
+    func save() -> Bool {
+        Self.storage.save(self)
     }
 
     /// Readable JSON for settings export.

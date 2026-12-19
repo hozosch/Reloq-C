@@ -115,6 +115,17 @@ int main(void)
     s.ignore_ssml=1;
     assert(sapi_settings_write(0x40000,&s)==S_OK);
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.ignore_ssml);
+    /* 2.6.0 has ignore_ssml but lacks repeat_counts. */
+    s.repeat_counts=3;
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,repeat_counts)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.ignore_ssml&&!s.repeat_counts&&s.pitch==78);
+    for(DWORD mask=0;mask<=3;++mask) {
+        s.repeat_counts=mask;
+        assert(sapi_settings_write(0x40000,&s)==S_OK);
+        assert(sapi_settings_read(0x40000,&s)==S_OK&&s.repeat_counts==mask);
+    }
+    s.repeat_counts=4;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);
+    s.repeat_counts=0;
     s.ignore_ssml=2;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);
     s.ignore_ssml=0;
     s.pitch_declination=4;assert(sapi_settings_write(0x40000,&s)==S_OK);

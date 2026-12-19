@@ -38,8 +38,7 @@ struct OutputSettingsView: View {
             } header: {
                 Text("Output")
             } footer: {
-                Text("A changed sample rate applies after the system loads the voice again, for example "
-                     + "after you switch voices or restart VoiceOver.")
+                Text("The voice uses the selected synthesis rate for the next speech request.")
             }
 
             Section("Reading") {
@@ -50,6 +49,8 @@ struct OutputSettingsView: View {
                 Toggle("Split CamelCase words", isOn: $store.settings.camelCase)
                 Toggle("Process ECI tags", isOn: $store.settings.processTags)
                 Toggle("Ignore SSML tags in text", isOn: $store.settings.ignoreSSML)
+                Toggle("Summarize repeated symbols", isOn: $store.settings.smartSymbols)
+                Toggle("Summarize repeated emoji", isOn: $store.settings.smartEmoji)
             }
 
             Section {

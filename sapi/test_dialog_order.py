@@ -264,7 +264,20 @@ def main():
         assert all(dictionary) and all(text(window, control) for control in (111, 113, 155, 121, 116))
         decline = user32.GetDlgItem(window, reduced_pitch_id)
         assert user32.GetNextDlgTabItem(window, user32.GetDlgItem(window, 122), False) == decline
-        assert user32.GetNextDlgTabItem(window, decline, False) == dictionary[0]
+        repeat_ids = (160, 161)
+        previous = decline
+        for control in repeat_ids:
+            box = user32.GetDlgItem(window, control)
+            assert box and text(window, control)
+            assert user32.GetNextDlgTabItem(window, previous, False) == box
+            initial = checked(window, control)
+            try:
+                set_checked(window, control, not initial)
+                assert checked(window, control) != initial
+            finally:
+                set_checked(window, control, initial)
+            previous = box
+        assert user32.GetNextDlgTabItem(window, previous, False) == dictionary[0]
         for first, second in zip(dictionary, dictionary[1:]):
             assert user32.GetNextDlgTabItem(window, first, False) == second
         dictionary_rects = [wintypes.RECT() for _ in dictionary[:3]]

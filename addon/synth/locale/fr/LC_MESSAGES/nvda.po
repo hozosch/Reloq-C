@@ -525,3 +525,9 @@ msgstr "Aucune note de version disponible."
 
 msgid "Ignore SSML tags in text"
 msgstr "Ignorer les balises SSML du texte"
+
+msgid "Summarize repeated symbols"
+msgstr "Résumer les symboles répétés"
+
+msgid "Summarize repeated emoji"
+msgstr "Résumer les émojis répétés"

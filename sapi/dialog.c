@@ -17,7 +17,7 @@ enum {LANGUAGE=100,PROFILE,GENDER,RATE,PAUSES,PITCH,INFLECTION,HEAD,ROUGH,BREATH
       OWN_PITCH_VALUE,OWN_PITCH_HZ_VALUE,PITCH_LABEL,PITCH_GROUP_CONTROL,
       EQ_DIALOG,EQ_ENABLED,EQ_PRESET,EQ_LOW,EQ_MID,EQ_HIGH,EQ_ADVANCED,
       FILTER_SELECT,FILTER_ENABLED,FILTER_FREQ,FILTER_GAIN,FILTER_WIDTH,UPDATE_SETTINGS,ORIGINAL_ACOUSTIC_CLOCK,OWN_DICTIONARIES,
-      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML};
+      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI};
 #define DICTIONARY_DONE (WM_APP+31)
 struct dictionary_task {HWND window;HMODULE module;DWORD source;BOOL automatic;const struct sapi_ui *ui;};
 static void dictionary_message(const struct sapi_ui *ui,LPARAM info,WCHAR *message,size_t length)
@@ -137,6 +137,8 @@ static void populate(HWND window,struct dialog *d)
     CheckDlgButton(window,WORD_SEGMENTATION,d->s.word_segmentation?BST_CHECKED:BST_UNCHECKED);
     CheckDlgButton(window,CAMEL_CASE,d->s.camel_case?BST_CHECKED:BST_UNCHECKED);
     CheckDlgButton(window,IGNORE_SSML,d->s.ignore_ssml?BST_CHECKED:BST_UNCHECKED);
+    CheckDlgButton(window,SMART_SYMBOLS,(d->s.repeat_counts&1)?BST_CHECKED:BST_UNCHECKED);
+    CheckDlgButton(window,SMART_EMOJI,(d->s.repeat_counts&2)?BST_CHECKED:BST_UNCHECKED);
     CheckDlgButton(window,SHARED,d->shared?BST_CHECKED:BST_UNCHECKED);
     SetDlgItemTextW(window,RESET,d->shared?T(RESET_ALL):T(RESET));
     SetDlgItemTextW(window,DIRECTORY,d->s.directory);d->loading=0;
@@ -458,8 +460,10 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         SendMessageW(decline,TBM_SETRANGE,TRUE,MAKELONG(0,100));
         SendMessageW(decline,TBM_SETPAGESIZE,0,10);
         SendMessageW(decline,TBM_SETLINESIZE,0,1);
-        check(w,ABBREVIATIONS,T(ABBREVIATIONS),469);
-        check(w,DICTIONARIES,T(DICTIONARIES),492);
+        control(w,L"BUTTON",T(SMART_SYMBOLS),WS_TABSTOP|BS_AUTOCHECKBOX,SMART_SYMBOLS,312,469,296,23);
+        control(w,L"BUTTON",T(SMART_EMOJI),WS_TABSTOP|BS_AUTOCHECKBOX,SMART_EMOJI,312,492,296,23);
+        control(w,L"BUTTON",T(ABBREVIATIONS),WS_TABSTOP|BS_AUTOCHECKBOX,ABBREVIATIONS,12,469,296,23);
+        control(w,L"BUTTON",T(DICTIONARIES),WS_TABSTOP|BS_AUTOCHECKBOX,DICTIONARIES,12,492,296,23);
         for(size_t i=0;i<sapi_language_count();++i){WCHAR name[128];const struct sapi_language *language=sapi_language_at(i);
             if(!GetLocaleInfoW(language->lcid,LOCALE_SLOCALIZEDDISPLAYNAME,name,128))wcscpy(name,language->name);
             add(w,LANGUAGE,name);}
@@ -557,6 +561,10 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         d->s.original_acoustic_clock=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==WORD_SEGMENTATION){
         d->s.word_segmentation=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
+    if(notification==BN_CLICKED&&(id==SMART_SYMBOLS||id==SMART_EMOJI)){
+        d->s.repeat_counts=(IsDlgButtonChecked(w,SMART_SYMBOLS)==BST_CHECKED?1u:0u)|
+                           (IsDlgButtonChecked(w,SMART_EMOJI)==BST_CHECKED?2u:0u);
+        persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==IGNORE_SSML){
         d->s.ignore_ssml=IsDlgButtonChecked(w,id)==BST_CHECKED;persist(w,d);return TRUE;}
     if(notification==BN_CLICKED&&id==CAMEL_CASE){

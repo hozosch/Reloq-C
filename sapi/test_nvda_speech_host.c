@@ -34,6 +34,13 @@ int main(int argc,char **argv)
     for(size_t i=0;i<=strlen(folder);++i)s.directory[i]=(unsigned char)folder[i];
     struct sapi_backend *b=sapi_backend_new(0x10000);assert(b);
     ULONGLONG events=((ULONGLONG)1<<SPEI_WORD_BOUNDARY)|((ULONGLONG)1<<SPEI_SENTENCE_BOUNDARY);
+    assert(!s.repeat_counts);
+    s.repeat_counts=1;
+    sound_matches(b,&s,L",,",L"2 comma",0);
+    /* The test host uses UTF-16 code units even with a 32-bit wchar_t. */
+    s.repeat_counts=2;
+    sound_matches(b,&s,L"\xd83d\xde00\xd83d\xde00",L"2 \xd83d\xde00",0);
+    s.repeat_counts=0;
     assert(!s.ignore_ssml);
     s.ignore_ssml=1;
     struct site marked=render(b,&s,L"<speak>youtube</speak>",events);

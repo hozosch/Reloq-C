@@ -119,6 +119,7 @@ typedef struct {
     int wordSegmentation;
     int camelCase;
     int ignoreSSML;
+    int smartSymbols, smartEmoji;
     int capitalPitchChange;
     char *dictionaryDirectory;
 } ModuleConfig;
@@ -491,6 +492,8 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_PITCH_DECLINATION, config.pitchDeclination)
         || !set_param(handle, RELOQ_ECI_MELLOW_MODE, config.mellowMode)
         || !set_param(handle, RELOQ_ECI_PAUSE_MODE, config.pauseMode)
+        || !set_param(handle, RELOQ_ECI_REPEAT_COUNTS,
+                      config.smartSymbols | (config.smartEmoji << 1))
         || !set_param(handle, RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK, config.acousticClock)
         || !set_param(handle, RELOQ_ECI_WORD_SEGMENTATION, config.wordSegmentation)
         || !set_param(handle, RELOQ_ECI_CAMEL_CASE, config.camelCase)) {
@@ -1114,6 +1117,10 @@ int module_config(const char *configFile)
             config_flag(key, value, &config.wordSegmentation);
         } else if (!strcasecmp(key, "CamelCase")) {
             config_flag(key, value, &config.camelCase);
+        } else if (!strcasecmp(key, "SmartSymbols")) {
+            config_flag(key, value, &config.smartSymbols);
+        } else if (!strcasecmp(key, "SmartEmoji")) {
+            config_flag(key, value, &config.smartEmoji);
         } else if (!strcasecmp(key, "IgnoreSSML")) {
             config_flag(key, value, &config.ignoreSSML);
         } else if (!strcasecmp(key, "AcousticTiming")) {

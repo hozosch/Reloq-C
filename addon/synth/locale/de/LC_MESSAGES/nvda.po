@@ -661,3 +661,9 @@ msgstr "Für diese Version sind keine Versionshinweise verfügbar."
 
 msgid "Ignore SSML tags in text"
 msgstr "SSML-Tags im Text ignorieren"
+
+msgid "Summarize repeated symbols"
+msgstr "Wiederholte Symbole zusammenfassen"
+
+msgid "Summarize repeated emoji"
+msgstr "Wiederholte Emojis zusammenfassen"

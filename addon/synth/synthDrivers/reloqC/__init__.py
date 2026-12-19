@@ -36,7 +36,7 @@ from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, Langu
 from ._reloq_eci_direct import (DirectEciEngine, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
-                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
+                                DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
                                 EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, EQ_FILTER_COUNT, EQ_FILTER_STRIDE, PITCH_HZ)
 from ._reloq_eci_transport import DictionaryStartupError, EciTextTransport
 from ._reloq_dictionary_manager import DictionaryManager as CommunityDictionaries, DictionarySource
@@ -343,6 +343,8 @@ class SynthDriver(BaseSynthDriver):
         BooleanDriverSetting("originalQuestions", _("Use original &question intonation"), defaultVal=False),
         BooleanDriverSetting("voiceTags", _("Process &ECI tags"), defaultVal=False),
         BooleanDriverSetting("ignoreSSML", _("Ignore SSML tags in text"), defaultVal=False),
+        BooleanDriverSetting("smartSymbols", _("Summarize repeated symbols"), defaultVal=False),
+        BooleanDriverSetting("smartEmoji", _("Summarize repeated emoji"), defaultVal=False),
         BooleanDriverSetting("_dictionaryCommunity", _("Use &community pronunciation dictionaries"), defaultVal=False),
         DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
         DriverSetting("sampleRate", _("&Sample rate"), defaultVal="1"),
@@ -425,6 +427,8 @@ class SynthDriver(BaseSynthDriver):
         self._applied_eq = (12, 12, 12) + tuple(v for frequency in EQ_FILTER_FREQUENCIES for v in (0,frequency,12,100))
         self._voiceTags = False
         self._ignoreSSML = False
+        self._smartSymbols = False
+        self._smartEmoji = False
         self._wordSegmentation = False
         self._camelCase = False
         self._camelDictionaryPriority = True
@@ -1409,6 +1413,27 @@ class SynthDriver(BaseSynthDriver):
             # The application can also disappear between the check and the
             # call during shutdown. A UI refresh must not break synthesis.
             log.debugWarning("Could not schedule acoustic timing control refresh", exc_info=True)
+
+    def _set_repeat_option(self, name, enable):
+        if not isinstance(enable, bool):
+            raise ValueError("repeat settings must be boolean")
+        with self._submit_lock:
+            if self._terminating or getattr(self, name) == enable:
+                return
+            setattr(self, name, enable)
+            self._transport.set_parameter(REPEAT_COUNTS, int(self._smartSymbols) | (int(self._smartEmoji) << 1))
+
+    def _get_smartSymbols(self):
+        return self._smartSymbols
+
+    def _set_smartSymbols(self, enable):
+        self._set_repeat_option("_smartSymbols", enable)
+
+    def _get_smartEmoji(self):
+        return self._smartEmoji
+
+    def _set_smartEmoji(self, enable):
+        self._set_repeat_option("_smartEmoji", enable)
 
     def _get_ignoreSSML(self):
         return self._ignoreSSML

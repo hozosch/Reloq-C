@@ -684,3 +684,9 @@ msgstr ""
 #: nvda/_reloq_languages.py:142
 msgid "Catalan (Central)"
 msgstr ""
+
+msgid "Summarize repeated symbols"
+msgstr ""
+
+msgid "Summarize repeated emoji"
+msgstr ""

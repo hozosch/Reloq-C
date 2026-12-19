@@ -15,6 +15,81 @@ func check(_ condition: Bool, _ message: String) {
     }
 }
 
+// Launch a second process with its own preferences. The provider must
+// see the entire app snapshot and must not depend on a cached suite.
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--read-settings" {
+    let store = ReLoqSettingsStorage(group: nil, root: URL(fileURLWithPath: CommandLine.arguments[2]),
+                                      defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    let data = try! store.load().exported()
+    FileHandle.standardOutput.write(data)
+    exit(0)
+}
+
+func verifySharedSettings() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let suite = UUID().uuidString
+    let prefs = UserDefaults(suiteName: suite)!
+    defer {
+        try? FileManager.default.removeItem(at: dir)
+        prefs.removePersistentDomain(forName: suite)
+    }
+    let store = ReLoqSettingsStorage(group: "group.test", root: dir, defaults: prefs)
+    let local = ReLoqSettingsStorage(group: nil, root: nil, defaults: prefs)
+    check(ReLoqSettingsStorage.candidates(configured: "group.old", appIdentifier: "org.test")
+        == ["group.old", "group.org.test"], "re-signed app group candidate")
+    prefs.set(Data("{\"pauseMode\":1}".utf8), forKey: "settings.v1")
+    check(store.load().pauseMode == 1 && store.load().repeatCounts == 0, "legacy settings upgrade")
+    func providerRead() throws -> ReLoqSettings {
+        let task = Process(), pipe = Pipe()
+        task.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+        task.arguments = ["--read-settings", dir.path]
+        task.standardOutput = pipe
+        try task.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        task.waitUntilExit()
+        check(task.terminationStatus == 0, "settings reader process")
+        return try ReLoqSettings.imported(data)
+    }
+    var value = ReLoqSettings()
+    let reed = ReLoqCatalog.presets[0]
+    var voice = value.voice(reed)
+    voice.headSize = 23
+    voice.breathiness = 64
+    value.setVoice(voice, for: reed)
+    value.pauseMode = 2
+    value.sampleRateHertz = 16000
+    value.smartEmoji = true
+    value.smartSymbols = true
+    value.equalizerEnabled = true
+    value.systemPitch = false
+    check(!local.save(value) && local.load() == value, "local-only settings")
+    check(store.save(value), "publish settings")
+    let reader = try providerRead()
+    check(reader == value && reader.voice(reed) == voice, "provider sees all settings")
+    check(store.save(ReLoqSettings()), "publish reset")
+    check(try providerRead() == ReLoqSettings(), "provider sees reset")
+    try Data("invalid".utf8).write(to: dir.appendingPathComponent("settings.v1.json"))
+    check(store.load() == ReLoqSettings(), "damaged snapshot uses suite")
+}
+try verifySharedSettings()
+
+#if canImport(AVFoundation)
+for (source, target) in [(8000,48000), (48000,8000), (16000,22050), (22050,44100), (44100,11025)] {
+    let converter = ReLoqRateConverter(source: source, target: target)!
+    var converted = [Int16]()
+    let signal = (0..<source).map { Int16(8000.0 * sin(Double($0) * 880.0 * Double.pi / Double(source))) }
+    for start in stride(from: 0, to: source, by: 997) {
+        let chunk = Array(signal[start..<min(start+997,source)])
+        chunk.withUnsafeBufferPointer { pcm in
+            converter.push(pcm) { converted.append(contentsOf: $0) }
+        }
+    }
+    converter.finish { converted.append(contentsOf: $0) }
+    check(abs(converted.count - target) < 16 && converted.contains { $0 > 5000 },
+          "provider conversion \(source) to \(target), \(converted.count) samples")
+}
+#endif
+
 // SSML as iOS and macOS deliver it to a speech provider.
 let ssml = """
 <?xml version="1.0" encoding="UTF-8"?>
@@ -102,6 +177,36 @@ everything.camelCase = true
 everything.processTags = true
 everything.originalClockLocales.insert("en-US")
 let optionsEngine = ReLoqEngine(sampleRate: ReLoqCatalog.sampleRate(hertz: 22050))
+func providerSamples(_ text: String, _ options: ReLoqSettings, spelled: Bool = false) -> [Int16] {
+    optionsEngine.useSampleRate(ReLoqCatalog.sampleRate(hertz: options.sampleRateHertz))
+    var samples = [Int16]()
+    let ok = optionsEngine.speak([.text(text, characters: spelled, prosody: ReLoqProsody())],
+        language: ReLoqCatalog.languages[0], preset: ReLoqCatalog.presets[0],
+        settings: options) { samples.append(contentsOf: $0) }
+    check(ok && !samples.isEmpty, "provider rendered \(text)")
+    return samples
+}
+var voiceOptions = ReLoqSettings()
+let originalSpeech = providerSamples("Hello, testing.", voiceOptions)
+var reedOptions = voiceOptions.voice(ReLoqCatalog.presets[0])
+reedOptions.headSize = 25
+reedOptions.breathiness = 65
+voiceOptions.setVoice(reedOptions, for: ReLoqCatalog.presets[0])
+check(providerSamples("Hello, testing.", voiceOptions) != originalSpeech, "edited Reed")
+voiceOptions.sampleRateHertz = 8000
+check(providerSamples("Hello, testing.", voiceOptions).count < originalSpeech.count / 2, "live rate change")
+let standard = ReLoqSettings()
+check(providerSamples("Hello, testing.", standard) == originalSpeech, "restore defaults")
+var repeats = ReLoqSettings()
+repeats.smartSymbols = true
+check(providerSamples(",,", repeats) == providerSamples("2 comma", standard), "count punctuation")
+check(providerSamples("😀😀", repeats) == providerSamples("😀😀", standard), "emoji independent")
+repeats.smartEmoji = true
+check(providerSamples("😀😀", repeats) == providerSamples("2 😀", standard), "count emoji")
+check(providerSamples("Hello!!!", repeats) == providerSamples("Hello!!!", standard), "sentence prosody")
+check(providerSamples(",,", repeats, spelled: true) == providerSamples(",,", standard, spelled: true),
+      "preserve explicit spelling")
+
 func literalSamples(_ text: String, ignore: Bool) -> [Int16] {
     var options = ReLoqSettings()
     options.ignoreSSML = ignore

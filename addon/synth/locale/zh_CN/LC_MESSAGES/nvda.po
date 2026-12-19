@@ -525,3 +525,9 @@ msgstr "没有可用的发行说明。"
 
 msgid "Ignore SSML tags in text"
 msgstr "忽略文本中的 SSML 标签"
+
+msgid "Summarize repeated symbols"
+msgstr "汇总重复符号"
+
+msgid "Summarize repeated emoji"
+msgstr "汇总重复表情符号"

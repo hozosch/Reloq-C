@@ -120,7 +120,9 @@
     "UPDATE_NOTES",
     "UPDATE_NO_NOTES",
     "UPDATE_INSTALL",
-    "IGNORE_SSML"
+    "IGNORE_SSML",
+    "SMART_SYMBOLS",
+    "SMART_EMOJI"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -243,7 +245,9 @@
     "Release notes",
     "No release notes are available.",
     "Download and install update",
-    "Ignore SSML tags in text"
+    "Ignore SSML tags in text",
+    "Summarize repeated symbols",
+    "Summarize repeated emoji"
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -366,7 +370,9 @@
     "Änderungsverlauf",
     "Für diese Version sind keine Versionshinweise verfügbar.",
     "Update herunterladen und installieren",
-    "SSML-Tags im Text ignorieren"
+    "SSML-Tags im Text ignorieren",
+    "Wiederholte Symbole zusammenfassen",
+    "Wiederholte Emojis zusammenfassen"
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -489,7 +495,9 @@
     "Notas de la versión",
     "No hay notas de la versión disponibles.",
     "Descargar e instalar la actualización",
-    "Ignorar etiquetas SSML en el texto"
+    "Ignorar etiquetas SSML en el texto",
+    "Resumir símbolos repetidos",
+    "Resumir emojis repetidos"
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -612,7 +620,9 @@
     "Notes de version",
     "Aucune note de version disponible.",
     "Télécharger et installer la mise à jour",
-    "Ignorer les balises SSML du texte"
+    "Ignorer les balises SSML du texte",
+    "Résumer les symboles répétés",
+    "Résumer les émojis répétés"
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -735,7 +745,9 @@
     "Note di rilascio",
     "Nessuna nota di rilascio disponibile.",
     "Scarica e installa aggiornamento",
-    "Ignora i tag SSML nel testo"
+    "Ignora i tag SSML nel testo",
+    "Riepiloga simboli ripetuti",
+    "Riepiloga emoji ripetute"
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -858,7 +870,9 @@
     "Notas de lançamento",
     "Não há notas de lançamento disponíveis.",
     "Baixar e instalar atualização",
-    "Ignorar tags SSML no texto"
+    "Ignorar tags SSML no texto",
+    "Resumir símbolos repetidos",
+    "Resumir emojis repetidos"
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -981,7 +995,9 @@
     "Julkaisutiedot",
     "Julkaisutietoja ei ole saatavilla.",
     "Lataa ja asenna päivitys",
-    "Ohita tekstin SSML-tunnisteet"
+    "Ohita tekstin SSML-tunnisteet",
+    "Yhdistä toistuvat symbolit",
+    "Yhdistä toistuvat emojit"
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1104,7 +1120,9 @@
     "Σημειώσεις έκδοσης",
     "Δεν υπάρχουν διαθέσιμες σημειώσεις έκδοσης.",
     "Λήψη και εγκατάσταση ενημέρωσης",
-    "Αγνόηση ετικετών SSML στο κείμενο"
+    "Αγνόηση ετικετών SSML στο κείμενο",
+    "Σύνοψη επαναλαμβανόμενων συμβόλων",
+    "Σύνοψη επαναλαμβανόμενων emoji"
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1227,7 +1245,9 @@
     "リリースノート",
     "リリースノートはありません。",
     "更新をダウンロードしてインストール",
-    "テキスト内の SSML タグを無視"
+    "テキスト内の SSML タグを無視",
+    "連続する記号をまとめる",
+    "連続する絵文字をまとめる"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1350,7 +1370,9 @@
     "릴리스 노트",
     "릴리스 노트를 사용할 수 없습니다.",
     "업데이트 다운로드 및 설치",
-    "텍스트의 SSML 태그 무시"
+    "텍스트의 SSML 태그 무시",
+    "반복되는 기호 요약",
+    "반복되는 이모지 요약"
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1473,7 +1495,9 @@
     "发行说明",
     "没有可用的发行说明。",
     "下载并安装更新",
-    "忽略文本中的 SSML 标签"
+    "忽略文本中的 SSML 标签",
+    "汇总重复符号",
+    "汇总重复表情符号"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1596,6 +1620,8 @@
     "發行說明",
     "沒有可用的發行說明。",
     "下載並安裝更新",
-    "忽略文字中的 SSML 標籤"
+    "忽略文字中的 SSML 標籤",
+    "彙總重複符號",
+    "彙總重複表情符號"
   ]
 }

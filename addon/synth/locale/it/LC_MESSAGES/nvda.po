@@ -525,3 +525,9 @@ msgstr "Nessuna nota di rilascio disponibile."
 
 msgid "Ignore SSML tags in text"
 msgstr "Ignora i tag SSML nel testo"
+
+msgid "Summarize repeated symbols"
+msgstr "Riepiloga simboli ripetuti"
+
+msgid "Summarize repeated emoji"
+msgstr "Riepiloga emoji ripetute"

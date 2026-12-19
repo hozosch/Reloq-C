@@ -139,7 +139,7 @@ public final class ReLoqAudioUnit: AVSpeechSynthesisProviderAudioUnit {
                     supportedLanguages: [language.locale])
                 voice.gender = preset.gender == 0 ? .male : .female
                 voice.age = preset.name.hasPrefix("Grand") ? 70 : (preset.name == "Bobby" ? 10 : 35)
-                voice.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.4.2"
+                voice.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.6.1"
                 voices.append(voice)
             }
         }
@@ -184,15 +184,26 @@ public final class ReLoqAudioUnit: AVSpeechSynthesisProviderAudioUnit {
         let voiceIdentifier = speechRequest.voice.identifier
         let engine = self.engine
         let stream = self.stream
+        let hostRate = Int(format.sampleRate)
         queue.async {
             guard request == engine.requestGeneration else { return }
             let pieces = ReLoqSSMLReader.pieces(from: ssml)
             let (language, preset) = ReLoqCatalog.resolve(voiceIdentifier: voiceIdentifier)
-            engine.speak(pieces, language: language, preset: preset,
-                         settings: ReLoqSettings.load(), request: request) { pcm in
+            defer { stream.finish(token: token) }
+            let settings = ReLoqSettings.load()
+            let rate = ReLoqCatalog.sampleRate(hertz: settings.sampleRateHertz)
+            let converter = ReLoqRateConverter(source: rate.hertz, target: hostRate)
+            engine.useSampleRate(converter == nil
+                ? ReLoqCatalog.sampleRate(hertz: hostRate) : rate)
+            let append: (UnsafeBufferPointer<Int16>) -> Void = { pcm in
                 stream.append(pcm, token: token)
             }
-            stream.finish(token: token)
+            let complete = engine.speak(pieces, language: language, preset: preset,
+                                        settings: settings, request: request) { pcm in
+                if let converter = converter { converter.push(pcm, output: append) }
+                else { append(pcm) }
+            }
+            if complete { converter?.finish(output: append) }
         }
     }
 

@@ -525,3 +525,9 @@ msgstr "یادداشت انتشاری موجود نیست."
 
 msgid "Ignore SSML tags in text"
 msgstr "نادیده گرفتن برچسب‌های SSML در متن"
+
+msgid "Summarize repeated symbols"
+msgstr "خلاصه کردن نمادهای تکراری"
+
+msgid "Summarize repeated emoji"
+msgstr "خلاصه کردن ایموجی‌های تکراری"

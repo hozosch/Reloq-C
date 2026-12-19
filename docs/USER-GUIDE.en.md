@@ -1,5 +1,11 @@
 # ReLoq C – user guide
 
+## Version 2.6.1
+
+In NVDA and Linda use the synthesizer settings, in SAPI5 the voice settings and in the Apple app Output and reading. Summarize repeated symbols and Summarize repeated emoji are independent and off by default. NVDA and Linda process symbols first. ReLoq counts only the original characters that reach the driver. In Speech Dispatcher use SmartSymbols 1 and SmartEmoji 1 in reloq.conf. Only characters that reach the synthesizer can be counted.
+
+For VoiceOver, open the ReLoq app once after upgrading. The system voice reads the shared settings for each request, including changes to head size, breathiness, pauses and synthesis rate. The app and extension must be signed with access to the same App Group.
+
 ## Version 2.6.0
 
 Select Catalan (Central) to use any of the eight voices in Central Catalan. The language code is ca-ES and the dictionary prefix is CAT.
@@ -191,7 +197,7 @@ German uses the built-in C dictionary, as do the other languages. The supplement
 
 Emoji names are read in the selected language during ordinary reading and character navigation, including skin tones, flags, keycaps and joined emoji. This works in the shared engine, including Android. Ordinary digits and punctuation retain their existing treatment; text presentation selectors are respected. NVDA may also apply its own symbol pronunciation settings before sending text to the engine.
 
-On Android you can enable counts for repeated symbols and emoji separately. Three exclamation marks on their own are read as “three exclamation mark”. In “Hello,, world!!!” the voice keeps its usual pauses and intonation. In running text, the engine counts repetitions only where it reads the symbol by name. Explicit spelling keeps every character.
+You can enable counts for repeated symbols and emoji separately on all platforms. Three exclamation marks on their own are read as “three exclamation mark”. In “Hello,, world!!!” the voice keeps its usual pauses and intonation. In running text, the engine counts repetitions only where it reads the symbol by name. Explicit spelling keeps every character.
 
 Android requests containing only line breaks are silent, including during navigation. A punctuation mark sent as a separate request still has its name spoken. When automatic language selection splits a longer request, ReLoq keeps the surrounding text in mind when handling its parts.
 
