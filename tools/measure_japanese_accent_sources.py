@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the two spoken accent proposals on held-out NAIST spellings.
+"""Measure spoken and written accent proposals on held-out NAIST spellings.
 
 No reference release, recipe list or compatibility overrides are read.
 Each unambiguous (spelling, encoded reading) gets one vote in the score.
@@ -11,7 +11,9 @@ import hashlib
 from pathlib import Path
 
 from generate_japanese_naist import DIGEST
-from japanese_naist_accent import ending_votes, onsets, rhythm_votes, spoken_samples
+from japanese_naist_accent import (
+    ending_votes, nucleus_key, onsets, rhythm_votes, samples, spoken_samples, tail_votes,
+)
 
 
 def evaluate(samples):
@@ -23,9 +25,11 @@ def evaluate(samples):
             for key, ((word, sounds), accents) in enumerate(labels.items())
             if len(accents) == 1}
     print(len(rows), 'unambiguous spelling/reading pairs')
-    for method in ('rhythm', 'onset'):
-        predictions = (rhythm_votes(rows, samples) if method == 'rhythm'
-                       else ending_votes(rows, samples, onsets))
+    for method, predict in (
+            ('rhythm', rhythm_votes),
+            ('onset', lambda r, s: ending_votes(r, s, onsets)),
+            ('nuclei', lambda r, s: rhythm_votes(r, s, nucleus_key))):
+        predictions = predict(rows, samples)
         exact = flat = 0
         for key, prediction in predictions.items():
             word, value = rows[key]
@@ -34,6 +38,22 @@ def evaluate(samples):
             flat += expected == 0
         print(f'{method}: {len(predictions)} predictions, {exact} exact, '
               f'{flat} exact if always unaccented')
+
+
+def evaluate_tails(path):
+    # The written model has no phonetic input beyond the mora count.
+    votes = list(samples(path))
+    labels = defaultdict(set)
+    for word, length, accent in votes:
+        labels[word, length].add(accent)
+    rows = {key: (word, bytes([next(iter(values))]) + bytes(length))
+            for key, ((word, length), values) in enumerate(labels.items()) if len(values) == 1}
+    predictions = tail_votes(rows, votes)
+    exact = sum(rows[i][1][0] == value for i, value in predictions.items())
+    flat = sum(rows[i][1][0] == 0 for i in predictions)
+    print(f'{len(rows)} unambiguous spelling/length pairs')
+    print(f'tails: {len(predictions)} predictions, {exact} exact, '
+          f'{flat} exact if always unaccented')
 
 
 def main():
@@ -46,6 +66,7 @@ def main():
     # every supported length with at least one mora beyond the onset.
     lengths = {n: ('', bytes(n+1)) for n in range(3, 16)}
     evaluate(list(spoken_samples(path, lengths)))
+    evaluate_tails(path)
 
 
 if __name__ == '__main__':

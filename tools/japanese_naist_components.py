@@ -42,6 +42,63 @@ def aligned_nouns(path, surfaces):
                     yield part, reading
 
 
+def name_interiors(path, wanted):
+    """Align a kanji in longer proper names between two known edges.
+
+    Both anchors must occur as complete NAIST nouns. Require one unique
+    segmentation and never cut a digraph, closure or long vowel.
+    """
+    nouns = defaultdict(set)
+    names = []
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.reader(stream):
+            word, kana = row[0], row[12]
+            if (row[4] != '名詞' or not re.fullmatch('[一-鿿]{1,6}', word)
+                    or not re.fullmatch('[ァ-ヶー]{1,15}', kana)):
+                continue
+            nouns[word].add(kana)
+            if len(word) >= 3 and row[5] == '固有名詞':
+                names.append((word, kana))
+    for word, kana in names:
+        for i in range(1, len(word)-1):
+            char = word[i]
+            if char not in wanted:
+                continue
+            cuts = set()
+            for left in nouns.get(word[:i], ()):
+                if not kana.startswith(left):
+                    continue
+                for right in nouns.get(word[i+1:], ()):
+                    if len(left) + len(right) >= len(kana) or not kana.endswith(right):
+                        continue
+                    part = kana[len(left):-len(right)]
+                    if part[0] not in 'ァィゥェォッャュョンー' and right[0] not in 'ァィゥェォッャュョンー':
+                        cuts.add((left, part, right))
+            if len(cuts) == 1:
+                yield char, next(iter(cuts))[1]
+
+
+def interior_parts(path, *, selected=None, surfaces=None):
+    """Use only previously unmatched spellings in this last migration pass."""
+    from generate_japanese_naist import Part, UNSPECIFIED, encode
+    if selected is not None:
+        surfaces = {chr(int(k[1:5], 16)) for k in selected if k.startswith('l')}
+    if not surfaces:
+        return {}
+    readings = defaultdict(set)
+    for char, kana in name_interiors(path, surfaces):
+        readings[char].add(kana)
+    requested = {}
+    for char, variants in sorted(readings.items()):
+        for i, kana in enumerate(sorted(variants), 1):
+            key = f'l{ord(char):04X}.{i}'
+            if selected is None or key in selected:
+                requested[key] = char, kana
+    codes = encode(kana for _, kana in requested.values())
+    return {key: Part(char, codes[kana], UNSPECIFIED, '*')
+            for key, (char, kana) in requested.items() if codes[kana]}
+
+
 def notation():
     """Calendar spellings, conventional ateji and written components."""
     for kanji, kana in zip('一 二 三 四 五 六 七 八 九 十 二十'.split(),

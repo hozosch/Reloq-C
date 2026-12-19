@@ -34,6 +34,28 @@ jobs:
         with:
           name: inventory252
           path: inventory252.json
+  japanese-tables:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e
+          path: release-source
+          persist-credentials: false
+      - name: Fetch and verify the NAIST source
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o naist.csv
+          echo 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e  naist.csv' | sha256sum -c -
+      - name: Compare ordered records and empty lookups with sanitizers
+        run: python3 -B tests/test_japanese_native_words.py --reference-source release-source --naist naist.csv --sanitize
+      - name: Rebuild without the historical word banks
+        run: python3 -B tests/test_japanese_native_rebuild.py naist.csv
+      - name: Check that the migration reproduces all selected recipes and fields
+        run: python3 -B tools/migrate_japanese_words.py --reference-source release-source --naist naist.csv --check
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

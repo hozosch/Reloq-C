@@ -5,7 +5,7 @@ The separate migration tool checks the correspondence to historical
 spellings and updates the residual index when the selection changes.
 """
 from japanese_naist_variants import variant_parts
-from japanese_naist_components import component_parts
+from japanese_naist_components import component_parts, interior_parts
 import argparse
 import csv
 from collections import defaultdict
@@ -489,6 +489,7 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(supplemental_parts(selected=selected, surfaces=surfaces))
     parts.update(variant_parts(path, selected=selected, surfaces=surfaces))
     parts.update(component_parts(path, selected=selected, surfaces=surfaces))
+    parts.update(interior_parts(path, selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -567,7 +568,7 @@ def selected_rows(path, *, raw=False):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
     pattern = (r'(?:[cgrv](?:[0-9A-F]{4}){1,10}\.[1-9][0-9]*|z(?:[0-9A-F]{4}){1,10}|'
-               r'[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
+               r'l[0-9A-F]{4}\.[1-9][0-9]*|[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
                r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
                r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
                r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'

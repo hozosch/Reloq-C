@@ -152,12 +152,27 @@ def rhythm(word, sounds):
     return script(word), len(word), pattern
 
 
-def rhythm_votes(rows, samples):
-    keys = {seq: (rhythm(w, v[1:]), fold(w)) for seq, (w, v) in rows.items() if len(v) > 3}
-    wanted = {k for k, _ in keys.values()}
+def nucleus_key(word, sounds):
+    """Match the two final vowel nuclei, preserving long vowels and codas."""
+    tail = []
+    nuclei = 0
+    for mora in reversed(sounds):
+        if mora in (253, 254) or 240 <= mora <= 244:
+            tail.append(mora)
+        else:
+            tail.append(mora % 8)
+            nuclei += 1
+            if nuclei == 2:
+                return script(word), len(sounds), tuple(reversed(tail))
+    return None
+
+
+def rhythm_votes(rows, samples, features=rhythm):
+    keys = {seq: (features(w, v[1:]), fold(w)) for seq, (w, v) in rows.items() if len(v) > 3}
+    wanted = {k for k, _ in keys.values() if k is not None}
     votes = defaultdict(dict)
     for word, sounds, accent in samples:
-        key = rhythm(word, sounds)
+        key = features(word, sounds)
         if key in wanted and votes[key].setdefault(word, accent) != accent:
             votes[key][word] = None
     estimates = majority(votes)
@@ -166,6 +181,40 @@ def rhythm_votes(rows, samples):
 
 def rhythm_predictions(path, rows):
     return rhythm_votes(rows, spoken_samples(path, rows))
+
+
+def nucleus_predictions(path, rows):
+    return rhythm_votes(rows, spoken_samples(path, rows), nucleus_key)
+
+
+def tail_votes(rows, samples):
+    """Generalize a Japanese compound ending across different mora counts.
+
+    Preserve flat accents. Project an accent in the final three positions
+    back from the right edge. Other accents count against agreement.
+    """
+    votes = defaultdict(dict)
+    keys = {seq: (w[-1], fold(w)) for seq, (w, v) in rows.items()
+            if len(w) >= 2 and script(w) == 'kanji' and len(v) > 3}
+    wanted = {k for k, _ in keys.values()}
+    for word, n, accent in samples:
+        if len(word) < 2 or word[-1] not in wanted or n < 3 or script(word) != 'kanji':
+            continue
+        position = min(n - accent + 1, 4) if accent else 0
+        by_word = votes[word[-1]]
+        if by_word.setdefault(word, position) != position:
+            by_word[word] = None
+    estimates = majority(votes)
+    result = {}
+    for seq, key in keys.items():
+        position = estimates.get(key, 4)
+        if position < 4:
+            result[seq] = len(rows[seq][1]) - position if position else 0
+    return result
+
+
+def tail_predictions(path, rows):
+    return tail_votes(rows, samples(path))
 
 
 def majority(votes):
@@ -217,4 +266,5 @@ def prefix_predictions(path, rows):
 # Try alternatives in order. Never let a later proposal replace an
 # existing exact match. All callers share the same recipe markers.
 ESTIMATORS = {'@': predictions, '@m': ending_predictions, '@p': prefix_predictions,
-              '@r': rhythm_predictions, '@s': onset_predictions}
+              '@r': rhythm_predictions, '@s': onset_predictions,
+              '@t': tail_predictions, '@n': nucleus_predictions}

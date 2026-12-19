@@ -70,6 +70,25 @@ def check_boundaries():
         raise AssertionError(f'Unexpected boundary accepted in {seq}')
 
 
+def check_name_alignment():
+    from japanese_naist_components import name_interiors
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'names.csv'
+        def write(entries):
+            with path.open('a', encoding='utf8', newline='') as stream:
+                writer = csv.writer(stream)
+                for word, kana in entries:
+                    writer.writerow([word, '', '', '', '名詞', '固有名詞'] + [''] * 6 + [kana])
+        write([('小', 'ショ'), ('山', 'ヤマ'), ('小川山', 'ショカワヤマ')])
+        assert list(name_interiors(path, {'川'})) == [('川', 'カワ')]
+        assert not list(name_interiors(path, {'小'}))
+        # Splitting ショ inside the digraph is not a second legal cut.
+        write([('小', 'シ')])
+        assert list(name_interiors(path, {'川'})) == [('川', 'カワ')]
+        write([('小', 'ショカ')])
+        assert not list(name_interiors(path, {'川'}))
+
+
 def check_estimator():
     # A spelling and all its homographs must not vote on their own accent.
     target = '日本語'
@@ -85,6 +104,18 @@ def check_estimator():
     assert not rhythm_votes(rows, votes[:-1] + [(target, ending, 2), votes[0]])
     assert not rhythm_votes(rows, votes + [(peers[0], ending, 1)])
     assert not rhythm_votes(rows, votes[:-1] + [(peers[-1], bytes([9, 3, 254, 1]), 2)])
+    from japanese_naist_accent import nucleus_key, tail_votes
+    assert rhythm_votes(rows, votes, nucleus_key) == {('a',): 2}
+    assert nucleus_key(target, bytes([3, 10, 9])) == nucleus_key(target, bytes([2, 2, 1]))
+    assert nucleus_key(target, bytes([3, 254, 1])) != nucleus_key(target, bytes([3, 253, 1]))
+    assert nucleus_key(target, bytes([3, 243, 254])) is None
+    assert not rhythm_votes(rows, votes[:-1] + [(target, ending, 2)], nucleus_key)
+    final = [(w, 5, 3) for w in peers]
+    assert tail_votes(rows, final) == {('a',): 2}
+    assert tail_votes(rows, [(w, 3, 0) for w in peers]) == {('a',): 0}
+    assert not tail_votes(rows, [(w, 5, 1) for w in peers])
+    assert not tail_votes(rows, final[:-1] + [(target, 4, 2)])
+    assert not tail_votes(rows, final + [(peers[0], 5, 1)])
     starts = [(w, bytes([4, 3, 9, 8]), 2) for w in peers]
     assert ending_votes(rows, starts, onsets) == {('a',): 2}
     assert not ending_votes(rows, starts[:-1] + [(peers[-1], ending, 2)], onsets)
@@ -117,6 +148,7 @@ def check_estimator():
 
 def check(reference, naist, sanitize):
     check_boundaries()
+    check_name_alignment()
     check_estimator()
     groups, words = original(reference)
     assert len(REVISED) == len(KATAKANA) and set(REVISED) == KATAKANA.keys()
@@ -137,7 +169,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 132086
+    assert len(sources) == 132105
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -190,10 +222,10 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert source_pos == 107623 and complete == 27863
+    assert source_pos == 107634 and complete == 28152
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135621
-    assert used == readings and retained == 20476
+    assert len(words) == 128587 and total == 136733 and matches == 135640
+    assert used == readings and retained == 19161
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())
