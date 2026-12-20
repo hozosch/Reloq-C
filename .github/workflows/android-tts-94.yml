@@ -1,0 +1,81 @@
+name: Android TTS service and recovery
+on:
+  push:
+    branches: [codex/android-tts-94-20261220]
+    paths: ['android/**', '.github/workflows/android-tts-94.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-native
+          run-id: 50533276954
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Test the service, backpressure, routing and native transport
+        run: |
+          lib=previous/libreloq_eci.so
+          python3 -B android/test_translations.py --library "$lib"
+          python3 -B android/test_direct_boot.py --java-home "$JAVA_HOME" --library "$lib"
+          python3 -B android/test_native_transport.py --java-home "$JAVA_HOME" --library "$lib"
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: arm64
+            abi: arm64-v8a
+          - tag: x86_64
+            abi: x86_64
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'ndk;30.0.16248370' 'platforms;android-35' 'build-tools;35.0.1'
+      - name: Verify settings and select the development version
+        run: |
+          python3 -B android/test_settings.py --settings-only --java-home "$JAVA_HOME" --android-jar "$ANDROID_HOME/platforms/android-35/android.jar"
+          sed -i 's/versionName="2.6.2"/versionName="2.6.3-dev94"/' android/AndroidManifest.xml
+          python3 -B android/test_versioning.py
+      - name: Resolve the latest community dictionary revision
+        env:
+          RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          PYTHONPATH=addon python3 -B -c "from build_synth import refresh_community_dictionaries; refresh_community_dictionaries()"
+          python3 -c "import json;print(json.load(open('data/community/manifest.json'))['commit'])"
+      - name: Build and verify in-place replacement of 2.6.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="reloq-c-android-${{ matrix.tag }}-2.6.2.apk"
+          gh release download v2.6.2 --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir baseline
+          RELOQ_BUILD_EPOCH=$(date +%s) python3 -B android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi "${{ matrix.abi }}" --verified-dictionaries --replace-from "baseline/$apk" --jobs 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-tts-94-${{ matrix.tag }}
+          path: dist/reloq-c-android-${{ matrix.tag }}-2.6.3-dev94.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
