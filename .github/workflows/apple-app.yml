@@ -89,7 +89,7 @@ jobs:
         id: sdk
         run: echo "xcode=$(xcodebuild -version | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Restore only an exact build of the shared native core
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         id: core
         with:
           path: |
@@ -108,7 +108,7 @@ jobs:
           lipo -info build/apple/macos/libreloq.a build/apple/ios-sim/libreloq.a build/apple/ios/libreloq.a
       - name: Save native libraries for Swift-only changes
         if: steps.core.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: |
             build/apple/ReLoq.xcframework
