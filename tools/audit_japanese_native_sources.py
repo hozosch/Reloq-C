@@ -76,10 +76,11 @@ def records(index=None):
     yield from walk(b'', 0, len(pages[0])-1)
 
 
-def profiles():
-    traits = {int(name.split('_')[-1]): data for name, data in arrays(POOL, r'jp_traits_\d+')}
+def profiles(path=None):
+    source = POOL if path is None else path
+    traits = {int(name.split('_')[-1]): data for name, data in arrays(source, r'jp_traits_\d+')}
     entries = {}
-    for name, data in arrays(POOL, r'jp_naist_\d+'):
+    for name, data in arrays(source, r'jp_naist_\d+'):
         n = int(name.split('_')[-1])
         table = traits[n]
         if len(data) % (n+1) or len(table) % 4:

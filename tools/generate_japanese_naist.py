@@ -4,7 +4,7 @@ Normal generation only needs the public source files and selected sequences.
 The separate migration tool checks the correspondence to historical
 spellings and updates the residual index when the selection changes.
 """
-from japanese_naist_variants import variant_parts
+from japanese_naist_variants import paired_parts, variant_parts
 from japanese_naist_components import component_parts, interior_parts
 import argparse
 import csv
@@ -460,7 +460,14 @@ def written_parts(selected=None, surfaces=None):
     return parts
 
 
-def boundary(first, previous):
+# Rendaku changes the initial consonant only. The encoder has separate
+# rows for palatalized sounds, chi, tsu and fu. The same voiced mora
+# represents ji/di and zu/du in this interface.
+VOICED_ONSETS = {0: 20, 1: 21, 2: 22, 3: 23, 4: 24,
+                 5: 23, 6: 22, 9: 25, 10: 26, 11: 25}
+
+
+def boundary(first, previous, surface=''):
     """Possible alternations of the first mora across a component boundary."""
     if not first or previous is None:
         return
@@ -471,6 +478,9 @@ def boundary(first, previous):
     if previous in (253, 254) and onset in (9, 10, 11):
         # ha/hi/fu/he/ho and h-glides after a closure or syllabic n.
         yield 'p', bytes([(8 if onset == 10 else 7)*8+vowel]) + first[1:]
+    if (previous != 253 and onset in VOICED_ONSETS
+            and re.fullmatch('[一-鿿々豈-﫿]+', surface)):
+        yield 'v', bytes([VOICED_ONSETS[onset] * 8 + vowel]) + first[1:]
 
 
 def split_key(key):
@@ -490,6 +500,7 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(variant_parts(path, selected=selected, surfaces=surfaces))
     parts.update(component_parts(path, selected=selected, surfaces=surfaces))
     parts.update(interior_parts(path, selected=selected, surfaces=surfaces))
+    parts.update(paired_parts(path, selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -533,10 +544,10 @@ def compose(keys, parts):
             if not re.fullmatch('[一-鿿]', part.surface) or not surface.endswith(part.surface):
                 raise ValueError(f'Invalid iteration mark in {keys}')
             part = part._replace(surface='々')
-        if ':' in token and rule not in ('l', 'p'):
+        if ':' in token and rule not in ('l', 'p', 'v'):
             raise ValueError(f'Invalid operation in {keys}')
         if rule:
-            options = dict(boundary(part.morae, morae[-1] if morae else None))
+            options = dict(boundary(part.morae, morae[-1] if morae else None, part.surface))
             if rule not in options:
                 raise ValueError(f'Invalid boundary operation in {keys}')
             part = part._replace(morae=options[rule])
@@ -555,7 +566,7 @@ def compose(keys, parts):
 
 
 def selected_rows(path, *, raw=False):
-    from japanese_naist_accent import ESTIMATORS
+    from japanese_naist_accent import ESTIMATORS, verb_defaults
     recipes = []
     alternatives = {}
     for line in ROWS.read_text(encoding='ascii').splitlines():
@@ -568,7 +579,7 @@ def selected_rows(path, *, raw=False):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
     pattern = (r'(?:[cgrv](?:[0-9A-F]{4}){1,10}\.[1-9][0-9]*|z(?:[0-9A-F]{4}){1,10}|'
-               r'l[0-9A-F]{4}\.[1-9][0-9]*|[ef][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
+               r'l[0-9A-F]{4}\.[1-9][0-9]*|[efp][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
                r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
                r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
                r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
@@ -580,6 +591,7 @@ def selected_rows(path, *, raw=False):
         raise ValueError('Missing or invalid NAIST source record')
     rows = {seq: compose(seq, parts) for seq in recipes}
     if not raw:
+        verb_defaults(path, rows)
         estimates = {}
         for marker, predict in ESTIMATORS.items():
             subset = {seq: rows[seq] for seq, kind in alternatives.items() if kind == marker}

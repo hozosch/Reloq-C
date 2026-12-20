@@ -9,6 +9,34 @@ import re
 from zlib import crc32
 
 
+def verb_defaults(path, rows):
+    """Apply ReLoq's final-mora default to selected Japanese verb forms.
+
+    This is a planner convention for conditional bases and godan e-row
+    imperatives. It does not describe the pitch of a complete sentence.
+    Keep the raw NAIST analyses available to the independent source audit.
+    """
+    from generate_japanese_naist import split_key
+    heads = defaultdict(list)
+    for seq in rows:
+        key = split_key(seq[-1])[0]
+        if re.fullmatch('[1-9][0-9]*r?v?', key):
+            heads[int(re.match('[0-9]+', key)[0])].append(seq)
+    with path.open(encoding='utf-8', newline='') as stream:
+        for i, row in enumerate(csv.reader(stream), 1):
+            if i not in heads or row[4] != '動詞':
+                continue
+            group, form = row[8:10]
+            conditional = form == '仮定形' and group.startswith(('一段', '五段'))
+            imperative = form == '命令ｅ' and group.startswith('五段')
+            if not (conditional or imperative):
+                continue
+            for seq in heads[i]:
+                word, value = rows[seq]
+                if word.endswith(row[0]) and len(value) > 1:
+                    rows[seq] = word, bytes([len(value) - 1]) + value[1:]
+
+
 def fold(word):
     return crc32(word.encode('utf8')) % 5
 
@@ -167,6 +195,17 @@ def nucleus_key(word, sounds):
     return None
 
 
+def written_rhythm(word, sounds):
+    """Group a written ending by its pattern of dependent morae."""
+    # A long vowel, closure and syllabic nasal all extend a syllable.
+    pattern = bytes(m in (253, 254) or 240 <= m <= 244 for m in sounds)
+    return script(word), word[-1], pattern
+
+
+def initial_mora(word, sounds):
+    return script(word), len(sounds), sounds[0]
+
+
 def rhythm_votes(rows, samples, features=rhythm):
     keys = {seq: (features(w, v[1:]), fold(w)) for seq, (w, v) in rows.items() if len(v) > 3}
     wanted = {k for k, _ in keys.values() if k is not None}
@@ -185,6 +224,14 @@ def rhythm_predictions(path, rows):
 
 def nucleus_predictions(path, rows):
     return rhythm_votes(rows, spoken_samples(path, rows), nucleus_key)
+
+
+def written_rhythm_predictions(path, rows):
+    return rhythm_votes(rows, spoken_samples(path, rows), written_rhythm)
+
+
+def initial_predictions(path, rows):
+    return rhythm_votes(rows, spoken_samples(path, rows), initial_mora)
 
 
 def tail_votes(rows, samples):
@@ -267,4 +314,5 @@ def prefix_predictions(path, rows):
 # existing exact match. All callers share the same recipe markers.
 ESTIMATORS = {'@': predictions, '@m': ending_predictions, '@p': prefix_predictions,
               '@r': rhythm_predictions, '@s': onset_predictions,
-              '@t': tail_predictions, '@n': nucleus_predictions}
+              '@t': tail_predictions, '@n': nucleus_predictions,
+              '@h': written_rhythm_predictions, '@i': initial_predictions}

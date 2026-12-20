@@ -15,7 +15,7 @@ from japanese_native_index import pack
 from generate_japanese_native import COMPAT, fingerprint
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
-    aligned_parts, supplemental_parts, variant_parts, component_parts, interior_parts, allowed, annotate,
+    aligned_parts, supplemental_parts, variant_parts, paired_parts, component_parts, interior_parts, allowed, annotate,
     character_parts, compose, inferred_parts,
     join_accent, naist_parts, pool, save, written_parts, boundary, additional_parts,
 )
@@ -120,7 +120,7 @@ def original(source):
     return groups, words
 
 
-def find_reading(word, value, lexicon, *, joins=False, iteration=False):
+def find_reading(word, value, lexicon, *, joins=False, iteration=False, rendaku=False):
     """Match both the written form and the sounds, consuming both completely.
 
     At each pair of boundaries only the accent can affect the next join.
@@ -147,7 +147,8 @@ def find_reading(word, value, lexicon, *, joins=False, iteration=False):
                     if not target.startswith(part.morae, offset):
                         if not joins or not offset:
                             continue
-                        rule = next((name for name, sounds in boundary(part.morae, target[offset-1])
+                        surface = piece if rendaku else ''
+                        rule = next((name for name, sounds in boundary(part.morae, target[offset-1], surface)
                                      if target.startswith(sounds, offset)), None)
                         if not rule:
                             continue
@@ -237,7 +238,7 @@ def migrate(source, csv, check):
                 remaining.append((word, value))
     # Restrict character-based decompositions to otherwise unmatched words.
     anchored = {}
-    late = (additional_parts, aligned_parts, supplemental_parts, variant_parts, component_parts, interior_parts)
+    late = (additional_parts, aligned_parts, supplemental_parts, variant_parts, component_parts, interior_parts, paired_parts)
     for build in (character_parts, inferred_parts, written_parts, *late):
         missing = {word[i:j] for word, _ in remaining for i in range(len(word))
                    for j in range(i+1, len(word)+1)}
@@ -245,7 +246,7 @@ def migrate(source, csv, check):
             inferred = build(csv, surfaces=missing)
             anchored = {k: v for k, v in inferred.items() if k.startswith('m')}
             extra = {k: v for k, v in inferred.items() if k not in anchored}
-        elif build in (aligned_parts, variant_parts, component_parts, interior_parts):
+        elif build in (aligned_parts, variant_parts, component_parts, interior_parts, paired_parts):
             extra = build(csv, surfaces=missing)
         else:
             extra = build(surfaces=missing)
@@ -259,7 +260,7 @@ def migrate(source, csv, check):
         for word, value in remaining:
             recipe = find_reading(word, value, lexicon,
                                   joins=build is written_parts or build in late,
-                                  iteration=build in late)
+                                  iteration=build in late, rendaku=build is paired_parts)
             if recipe:
                 links[word, value] = recipe
             else:
@@ -280,7 +281,8 @@ def migrate(source, csv, check):
         selected[recipe] = spelling, source_value
     # Select an independently estimated accent only if it preserves a
     # candidate and cannot displace another exact match for this recipe.
-    from japanese_naist_accent import ESTIMATORS
+    from japanese_naist_accent import ESTIMATORS, verb_defaults
+    verb_defaults(csv, selected)
     accents = defaultdict(set)
     for (_, value), seq in links.items():
         accents[seq].add(value[0])

@@ -95,28 +95,32 @@ def compare_audio(previous, candidate, sample):
           f'{len(LONG)} extended inputs rendered on the candidate', flush=True)
 
 
-def field_changes(prior_index):
+def field_changes(prior_index, prior_pool=None):
     """Include changed override masks even when the recipe text stayed the same."""
-    from audit_japanese_native_sources import records
+    from audit_japanese_native_sources import profiles, records
+    old_traits = profiles(prior_pool) if prior_pool is not None else None
+    new_traits = profiles() if prior_pool is not None else None
 
-    def sources(link):
+    def sources(link, traits):
         if link is None:
             return None
         _, _, accent, mask = link
         # A reordered pool changes numeric IDs even for unchanged entries.
-        return accent is None, mask
+        # A proposal can change even if both versions override it. Compare
+        # the resolved profile instead of the numeric pool position.
+        return accent, mask, traits[link[:2]] if traits is not None else None
 
     changed = set()
     for (old, a), (word, b) in zip(records(prior_index), records(), strict=True):
         if old != word:
             raise ValueError(f'Incompatible spelling order at {old!r} and {word!r}')
-        if sources(a) != sources(b):
+        if sources(a, old_traits) != sources(b, new_traits):
             changed.add(word)
     return changed
 
 
 def compare_new_readings(previous, candidate, selected, prior_recipes, long_support,
-                         jobs=1, prior_index=None):
+                         jobs=1, prior_index=None, prior_pool=None):
     """Check audio and offsets for changed sequences and sources of fields."""
     from japanese_naist_accent import ESTIMATORS
     existing = set(prior_recipes.read_text(encoding='ascii').splitlines())
@@ -128,9 +132,9 @@ def compare_new_readings(previous, candidate, selected, prior_recipes, long_supp
                 seq = seq[:-1]
             words.add(selected[seq][0])
     if prior_index is not None:
-        changed = field_changes(prior_index)
+        changed = field_changes(prior_index, prior_pool)
         print(f'{len(words)} recipe changes by spelling, {len(changed)} spellings with '
-              'changed field sources', flush=True)
+              'changed fields or profiles', flush=True)
         words.update(changed)
     if not long_support:
         words.difference_update(LONG)
@@ -168,6 +172,8 @@ def main():
                         help='Also compare indexed audio for new source sequences and pitch sources')
     parser.add_argument('--previous-index', type=Path,
                         help='Also include changes to field sources from a prior japanese_words.inc')
+    parser.add_argument('--previous-pool', type=Path,
+                        help='Compare actual proposals in a prior reloq_japanese_naist.inc as well')
     parser.add_argument('--previous-has-long-support', action='store_true',
                         help='Include long keys in the extra check only with a corrected prior decoder')
     parser.add_argument('--before-extensions', action='store_true',
@@ -180,6 +186,8 @@ def main():
         parser.error('--jobs must be positive')
     if args.previous.samefile(args.candidate):
         parser.error('Supply two different libraries')
+    if args.previous_pool and not args.previous_index:
+        parser.error('--previous-pool requires --previous-index')
     if args.previous_index and not args.previous_recipes:
         parser.error('--previous-index requires --previous-recipes')
     if args.previous_has_long_support and not args.previous_recipes:
@@ -191,7 +199,7 @@ def main():
     if args.previous_recipes:
         compare_new_readings(args.previous, args.candidate, selected,
                              args.previous_recipes, args.previous_has_long_support, args.jobs,
-                             args.previous_index)
+                             args.previous_index, args.previous_pool)
     surfaces = sorted({word for word, _ in selected.values()})
     controls = CONTROLS
     if args.before_extensions:

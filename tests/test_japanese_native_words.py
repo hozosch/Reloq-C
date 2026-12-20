@@ -90,7 +90,20 @@ def check_boundaries():
              '3q': Part('一', bytes([253]), 0, '*'), '4': Part('杯', bytes([72]), 0, '*')}
     assert compose(('1', 'd1'), parts)[0] == '人々'
     assert compose(('3q', '4:p'), parts)[1][1:] == bytes([253, 56])
-    for seq in [('d1',), ('1', 'd2'), ('3q', '4'), ('1', '4:p'), ('1:',)]:
+    parts['5'] = Part('チ', bytes([41]), 0, '*')
+    assert compose(('1', '4:v'), parts)[1][1:] == bytes([8, 200])
+    from generate_japanese_naist import boundary, encode
+    from migrate_japanese_words import find_reading
+    plain = 'カ キョ サ シ チ ツ テ ハ ヒャ フ'.split()
+    voiced = 'ガ ギョ ザ ジ ジ ズ デ バ ビャ ブ'.split()
+    codes = encode(plain + voiced)
+    for left, right in zip(plain, voiced):
+        assert dict(boundary(codes[left], 0, '字'))['v'] == codes[right]
+    lexicon = {'人': [(parts['1'], '1')], '杯': [(parts['4'], '4')]}
+    reading = bytes([0, 8, 200])
+    assert not find_reading('人杯', reading, lexicon, joins=True)
+    assert find_reading('人杯', reading, lexicon, joins=True, rendaku=True) == ('1', '4:v')
+    for seq in [('4:v',), ('1', '5:v'), ('3q', '4:v'), ('d1',), ('1', 'd2'), ('3q', '4'), ('1', '4:p'), ('1:',)]:
         try:
             compose(seq, parts)
         except ValueError:
@@ -107,6 +120,15 @@ def check_name_alignment():
                 writer = csv.writer(stream)
                 for word, kana in entries:
                     writer.writerow([word, '', '', '', '名詞', '固有名詞'] + [''] * 6 + [kana])
+        from japanese_naist_variants import name_components
+        write([('森田', 'モリタ'), ('森田', 'モリタ'), ('森多', 'モリタ')])
+        assert ('森', 'モリ') not in set(name_components(path, neighbors=2))
+        write([('森野', 'モリノ')])
+        assert ('森', 'モリ') in set(name_components(path, neighbors=2))
+        assert ('森', 'モリ') in set(name_components(path))
+        write([('高野', 'タカノ'), ('高田', 'タカタ')])
+        assert ('高', 'タカ') in set(name_components(path, neighbors=2))
+        assert ('高', 'タカ') not in set(name_components(path))
         write([('小', 'ショ'), ('山', 'ヤマ'), ('小川山', 'ショカワヤマ')])
         assert list(name_interiors(path, {'川'})) == [('川', 'カワ')]
         assert not list(name_interiors(path, {'小'}))
@@ -115,6 +137,29 @@ def check_name_alignment():
         assert list(name_interiors(path, {'川'})) == [('川', 'カワ')]
         write([('小', 'ショカ')])
         assert not list(name_interiors(path, {'川'}))
+
+
+def check_verb_defaults():
+    from japanese_naist_accent import verb_defaults
+    data = [('書け', '動詞', '五段・カ行イ音便', '仮定形'),
+            ('見れ', '動詞', '一段', '仮定形'),
+            ('出せ', '動詞', '五段・サ行', '命令ｅ'),
+            ('書き', '動詞', '五段・カ行イ音便', '連用形'),
+            ('高けれ', '形容詞', '形容詞・アウオ段', '仮定形')]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'verbs.csv'
+        with path.open('w', encoding='utf8', newline='') as stream:
+            writer = csv.writer(stream)
+            for word, pos, group, form in data:
+                writer.writerow([word, '', '', '', pos, '', '', '', group, form])
+        rows = {(str(i),): (w, bytes([1, 2, 3]))
+                for i, (w, *_) in enumerate(data, 1)}
+        rows['k', '2'] = '夢見れ', bytes([255, 4, 5, 6, 7])
+        rows['1s',] = '書', bytes([0, 2])
+        rows['k', '1'] = '書物', bytes([0, 2, 3])
+        verb_defaults(path, rows)
+        assert [v[0] for _, v in rows.values()] == [2, 2, 2, 1, 1, 4, 0, 0]
+        assert rows['k', '2'][1][1:] == bytes([4, 5, 6, 7])
 
 
 def check_estimator():
@@ -132,7 +177,16 @@ def check_estimator():
     assert not rhythm_votes(rows, votes[:-1] + [(target, ending, 2), votes[0]])
     assert not rhythm_votes(rows, votes + [(peers[0], ending, 1)])
     assert not rhythm_votes(rows, votes[:-1] + [(peers[-1], bytes([9, 3, 254, 1]), 2)])
-    from japanese_naist_accent import nucleus_key, tail_votes
+    from japanese_naist_accent import initial_mora, nucleus_key, tail_votes, written_rhythm
+    assert rhythm_votes(rows, votes, written_rhythm) == {('a',): 2}
+    assert not rhythm_votes(rows, votes[:-1] + [(target, ending, 2)], written_rhythm)
+    assert not rhythm_votes(rows, [(w[:-1]+'字', s, a) for w, s, a in votes], written_rhythm)
+    assert written_rhythm(target, bytes([7, 240])) == written_rhythm(target, bytes([9, 254]))
+    assert written_rhythm(target, bytes([7, 240])) != written_rhythm(target, bytes([9, 248]))
+    onset_votes = [(w, bytes([4, 6, 7, 8]), 2) for w in peers]
+    assert rhythm_votes(rows, onset_votes, initial_mora) == {('a',): 2}
+    assert not rhythm_votes(rows, votes, initial_mora)
+    assert not rhythm_votes(rows, onset_votes[:-1] + [onset_votes[0]], initial_mora)
     assert rhythm_votes(rows, votes, nucleus_key) == {('a',): 2}
     assert nucleus_key(target, bytes([3, 10, 9])) == nucleus_key(target, bytes([2, 2, 1]))
     assert nucleus_key(target, bytes([3, 254, 1])) != nucleus_key(target, bytes([3, 253, 1]))
@@ -178,6 +232,7 @@ def check(reference, naist, sanitize):
     check_boundaries()
     check_name_alignment()
     check_estimator()
+    check_verb_defaults()
     groups, words = original(reference)
     assert len(REVISED) == len(KATAKANA) and set(REVISED) == KATAKANA.keys()
     for word, hex_morae in KATAKANA.items():
@@ -197,7 +252,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 132105
+    assert len(sources) == 132130
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -253,11 +308,11 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags) == (47386, 100449)
-    assert source_pos == 108981 and complete == 31327
+    assert (first_flags, second_flags) == (47388, 100473)
+    assert source_pos == 108998 and complete == 34120
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135640
-    assert used == readings and retained == 19161
+    assert len(words) == 128587 and total == 136733 and matches == 135665
+    assert used == readings and retained == 15876
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

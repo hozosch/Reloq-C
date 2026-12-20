@@ -12,7 +12,8 @@ from pathlib import Path
 
 from generate_japanese_naist import DIGEST
 from japanese_naist_accent import (
-    ending_votes, nucleus_key, onsets, rhythm_votes, samples, spoken_samples, tail_votes,
+    ending_votes, initial_mora, nucleus_key, onsets, rhythm_votes, samples,
+    spoken_samples, tail_votes, written_rhythm,
 )
 
 
@@ -28,7 +29,9 @@ def evaluate(samples):
     for method, predict in (
             ('rhythm', rhythm_votes),
             ('onset', lambda r, s: ending_votes(r, s, onsets)),
-            ('nuclei', lambda r, s: rhythm_votes(r, s, nucleus_key))):
+            ('nuclei', lambda r, s: rhythm_votes(r, s, nucleus_key)),
+            ('written rhythm', lambda r, s: rhythm_votes(r, s, written_rhythm)),
+            ('initial mora', lambda r, s: rhythm_votes(r, s, initial_mora))):
         predictions = predict(rows, samples)
         exact = flat = 0
         for key, prediction in predictions.items():

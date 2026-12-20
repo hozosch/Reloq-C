@@ -99,7 +99,7 @@ def forms(chars):
                         yield char, contracted[:-1]
 
 
-def name_components(path):
+def name_components(path, *, neighbors=3):
     # Infer a shared onset or ending from proper names that
     # differ immediately after or before their common written character.
     groups = defaultdict(list)
@@ -123,15 +123,25 @@ def name_components(path):
                     continue
                 evidence[part].add((neighbor, following))
         for kana, pairs in sorted(evidence.items()):
-            if len({c for c, _ in pairs}) >= 3 and len({k for _, k in pairs}) >= 2:
+            if len({c for c, _ in pairs}) >= neighbors and len({k for _, k in pairs}) >= 2:
                 yield char, kana
 
 
-def variant_parts(path, *, selected=None, surfaces=None):
+def paired_parts(path, *, selected=None, surfaces=None):
+    """Last resort for names with two distinct written and spoken edges.
+
+    Keep a separate key space so the stronger three-neighbor proposals and
+    their indices do not change. Both readings must diverge at the cut.
+    """
+    return variant_parts(path, selected=selected, surfaces=surfaces, paired=True)
+
+
+def variant_parts(path, *, selected=None, surfaces=None, paired=False):
     """Stable character-local recipe IDs, independent of the requested subset."""
     from generate_japanese_naist import Part, UNSPECIFIED, VOICE, encode
+    prefixes = ('p',) if paired else ('e', 'f')
     if selected is not None:
-        chars = {chr(int(k[1:5], 16)) for k in selected if k.startswith(('e', 'f'))}
+        chars = {chr(int(k[1:5], 16)) for k in selected if k.startswith(prefixes)}
     elif surfaces is not None:
         chars = {s for s in surfaces if re.fullmatch('[一-鿿豈-﫿]', s)}
     else:
@@ -139,11 +149,12 @@ def variant_parts(path, *, selected=None, surfaces=None):
     if not chars:
         return {}
     candidates = defaultdict(set)
-    for char, kana in forms(chars):
-        candidates['e', char].add(kana)
-    for char, kana in name_components(path):
+    if not paired:
+        for char, kana in forms(chars):
+            candidates['e', char].add(kana)
+    for char, kana in name_components(path, neighbors=2 if paired else 3):
         if char in chars:
-            candidates['f', char].add(kana)
+            candidates['p' if paired else 'f', char].add(kana)
     requested = {}
     for (prefix, char), readings in sorted(candidates.items()):
         for i, kana in enumerate(sorted(readings), 1):
