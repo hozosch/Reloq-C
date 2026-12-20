@@ -139,8 +139,8 @@ def check_name_alignment():
         assert not list(name_interiors(path, {'川'}))
 
 
-def check_verb_defaults():
-    from japanese_naist_accent import verb_defaults
+def check_form_defaults():
+    from japanese_naist_accent import form_defaults
     data = [('書け', '動詞', '五段・カ行イ音便', '仮定形'),
             ('見れ', '動詞', '一段', '仮定形'),
             ('出せ', '動詞', '五段・サ行', '命令ｅ'),
@@ -157,9 +157,33 @@ def check_verb_defaults():
         rows['k', '2'] = '夢見れ', bytes([255, 4, 5, 6, 7])
         rows['1s',] = '書', bytes([0, 2])
         rows['k', '1'] = '書物', bytes([0, 2, 3])
-        verb_defaults(path, rows)
+        form_defaults(path, rows)
         assert [v[0] for _, v in rows.values()] == [2, 2, 2, 1, 1, 4, 0, 0]
         assert rows['k', '2'][1][1:] == bytes([4, 5, 6, 7])
+
+
+def check_missing_accents():
+    from japanese_naist_accent import form_default
+    def propose(ending, pos, group, form, *, stem=False, compound=True, accent=255):
+        row = [ending, '', '', '', pos, '', '', '', group, form]
+        word = ('前' if compound else '') + (ending[:-1] if stem else ending)
+        return form_default(row, stem, compound, word, bytes([accent, 4, 5, 6]))
+
+    for group, form in [('一段', '未然形'), ('五段・ラ行', '体言接続特殊２')]:
+        assert propose('見', '動詞', group, form) == 3
+        assert propose('見', '動詞', group, form, accent=0) is None
+        assert propose('見', '動詞', group, form, accent=1) is None
+    assert propose('書く', '動詞', '五段・カ行イ音便', '基本形', stem=True) == 3
+    assert propose('書く', '動詞', '五段・カ行イ音便', '基本形') is None
+    assert propose('書き', '動詞', '五段・カ行イ音便', '連用形') == 0
+    assert propose('書き', '動詞', '五段・カ行イ音便', '連用形', compound=False) is None
+    assert propose('高い', '形容詞', '形容詞・アウオ段', '基本形', stem=True) == 3
+    assert propose('高', '形容詞', '形容詞・アウオ段', 'ガル接続') == 3
+    assert propose('さ', '副詞', '*', '*') == 0
+    assert propose('さ', '副詞', '*', '*', compound=False) is None
+    assert propose('さ', '副詞', '*', '*', accent=2) is None
+    assert propose('さ', '名詞', '*', '*') is None
+    assert propose('あさ', '副詞', '*', '*') is None
 
 
 def check_estimator():
@@ -232,7 +256,8 @@ def check(reference, naist, sanitize):
     check_boundaries()
     check_name_alignment()
     check_estimator()
-    check_verb_defaults()
+    check_form_defaults()
+    check_missing_accents()
     groups, words = original(reference)
     assert len(REVISED) == len(KATAKANA) and set(REVISED) == KATAKANA.keys()
     for word, hex_morae in KATAKANA.items():
@@ -309,10 +334,10 @@ def check(reference, naist, sanitize):
         expected.append(0)
     assert masks == set(range(8))
     assert (first_flags, second_flags) == (47388, 100473)
-    assert source_pos == 108998 and complete == 34120
+    assert source_pos == 108998 and complete == 34912
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 135665
-    assert used == readings and retained == 15876
+    assert used == readings and retained == 14303
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

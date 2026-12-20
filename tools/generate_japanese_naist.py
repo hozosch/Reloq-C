@@ -566,7 +566,7 @@ def compose(keys, parts):
 
 
 def selected_rows(path, *, raw=False):
-    from japanese_naist_accent import ESTIMATORS, verb_defaults
+    from japanese_naist_accent import ESTIMATORS, form_defaults
     recipes = []
     alternatives = {}
     for line in ROWS.read_text(encoding='ascii').splitlines():
@@ -591,7 +591,7 @@ def selected_rows(path, *, raw=False):
         raise ValueError('Missing or invalid NAIST source record')
     rows = {seq: compose(seq, parts) for seq in recipes}
     if not raw:
-        verb_defaults(path, rows)
+        form_defaults(path, rows)
         estimates = {}
         for marker, predict in ESTIMATORS.items():
             subset = {seq: rows[seq] for seq, kind in alternatives.items() if kind == marker}

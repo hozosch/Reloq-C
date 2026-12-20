@@ -281,8 +281,8 @@ def migrate(source, csv, check):
         selected[recipe] = spelling, source_value
     # Select an independently estimated accent only if it preserves a
     # candidate and cannot displace another exact match for this recipe.
-    from japanese_naist_accent import ESTIMATORS, verb_defaults
-    verb_defaults(csv, selected)
+    from japanese_naist_accent import ESTIMATORS, form_defaults
+    form_defaults(csv, selected)
     accents = defaultdict(set)
     for (_, value), seq in links.items():
         accents[seq].add(value[0])

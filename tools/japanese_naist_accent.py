@@ -9,32 +9,52 @@ import re
 from zlib import crc32
 
 
-def verb_defaults(path, rows):
-    """Apply ReLoq's final-mora default to selected Japanese verb forms.
+def form_default(row, stem, compound, word, value):
+    """Propose an accent for a selected form using the final NAIST row."""
+    from generate_japanese_naist import UNSPECIFIED
+    ending = row[0][:-1] if stem else row[0]
+    if not ending or not word.endswith(ending) or len(value) < 2:
+        return None
+    pos, group, form = row[4], row[8], row[9]
+    godan = group.startswith('五段')
+    verb = pos == '動詞' and (godan or group.startswith('一段'))
+    if verb and not stem and (form == '仮定形' or (godan and form == '命令ｅ')):
+        # ReLoq's final-mora convention for these grammatical forms.
+        return len(value) - 1
+    if value[0] != UNSPECIFIED:
+        return None
+    # Missing accents can arise when a compound has no join tag or when
+    # dropping the last kana would leave a stem's accent outside the word.
+    if verb:
+        if stem or form in ('未然形', '体言接続特殊２'):
+            return len(value) - 1
+        if compound and godan and form == '連用形':
+            return 0
+    if pos == '形容詞' and (stem or form == 'ガル接続'):
+        return len(value) - 1
+    if compound and ending == 'さ' and pos == '副詞':
+        return 0
+    return None
 
-    This is a planner convention for conditional bases and godan e-row
-    imperatives. It does not describe the pitch of a complete sentence.
+
+def form_defaults(path, rows):
+    """Apply planner defaults before trying statistical accent proposals.
+
     Keep the raw NAIST analyses available to the independent source audit.
     """
     from generate_japanese_naist import split_key
     heads = defaultdict(list)
     for seq in rows:
         key = split_key(seq[-1])[0]
-        if re.fullmatch('[1-9][0-9]*r?v?', key):
-            heads[int(re.match('[0-9]+', key)[0])].append(seq)
+        if re.fullmatch('[1-9][0-9]*r?s?v?', key):
+            heads[int(re.match('[0-9]+', key)[0])].append((seq, 's' in key))
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
-            if i not in heads or row[4] != '動詞':
-                continue
-            group, form = row[8:10]
-            conditional = form == '仮定形' and group.startswith(('一段', '五段'))
-            imperative = form == '命令ｅ' and group.startswith('五段')
-            if not (conditional or imperative):
-                continue
-            for seq in heads[i]:
+            for seq, stem in heads.get(i, ()):
                 word, value = rows[seq]
-                if word.endswith(row[0]) and len(value) > 1:
-                    rows[seq] = word, bytes([len(value) - 1]) + value[1:]
+                accent = form_default(row, stem, len(seq) > 1, word, value)
+                if accent is not None:
+                    rows[seq] = word, bytes([accent]) + value[1:]
 
 
 def fold(word):
