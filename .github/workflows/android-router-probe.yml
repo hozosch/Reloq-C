@@ -1,0 +1,37 @@
+name: Android 16 external TTS client
+on:
+  push:
+    branches: [codex/android-tts-94-20261220]
+    paths: ['probes/tts94/**', '.github/workflows/android-router-probe.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Set up Android 16
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.1' 'emulator' 'system-images;android-36;google_apis;x86_64'
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-tts-94-x86_64
+          run-id: 50622675003
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Test speech from a second application and remove settings from recents
+        run: bash probes/tts94/check.sh candidate/reloq-c-android-x86_64-2.6.3-dev94.apk

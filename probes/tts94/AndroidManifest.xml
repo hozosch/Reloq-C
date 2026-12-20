@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.reloq.probe">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+    <application android:label="External speech test" android:debuggable="true">
+        <activity android:name=".Client" android:exported="true"/>
+    </application>
+</manifest>
