@@ -114,3 +114,9 @@ and 35,191 explicit first and second flags. Generating every field of a
 slot does not establish independent selection of the word. The
 [broader review](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81)
 also includes the Latin key list, shared engine and other language data.
+
+## Follow-up
+
+The [verb, compound and name updates](JAPANESE-NAIST-VERB-ACCENTS.md)
+build on this baseline. They also extend the comparison to profile changes
+that keep the same override mask.
