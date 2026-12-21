@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from _reloq_eci_direct import DirectEciEngine, EciIndex, EciText, REPEAT_COUNTS
+from _reloq_eci_direct import DirectEciEngine, EciIndex, EciText, READ_EMOJI, REPEAT_COUNTS
 from _reloq_languages import LANGUAGES
 from test_eci_german_clock_native import render
 
@@ -42,6 +42,18 @@ def check(engine, dialect):
             [EciIndex(9), name, EciIndex(10)], 0)
         engine.set_parameter(REPEAT_COUNTS, 1)
         assert engine._phonemes_for_probe(',,') == engine._phonemes_for_probe(name)
+        checks += 3
+    if dialect == 0x10000:
+        assert engine.get_parameter(READ_EMOJI) == 1
+        ordinary = sound('©', 3)
+        engine.set_parameter(READ_EMOJI, 0)
+        for emoji in ('😀', '😀😀', '👩🏽‍💻', '🇺🇸', '1️⃣', '©️'):
+            assert sound([emoji, EciIndex(7)], 3) == (b'', [(7, 0)]), emoji
+            checks += 1
+        assert sound('Hello😀world', 0) == sound('Hello world', 0)
+        assert ordinary[0] and sound('©', 3) == ordinary
+        engine.set_parameter(READ_EMOJI, 1)
+        assert sound('😀', 0)[0]
         checks += 3
     return checks
 

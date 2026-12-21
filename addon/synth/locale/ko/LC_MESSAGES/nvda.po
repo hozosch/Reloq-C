@@ -546,3 +546,36 @@ msgstr "자동"
 
 msgid "Read individual digits from this many digits"
 msgstr "최소 자릿수"
+
+msgid "Read emoji"
+msgstr "이모지 읽기"
+
+msgid "Period (ms)"
+msgstr "마침표 (ms)"
+
+msgid "Colon (ms)"
+msgstr "콜론 (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "느낌표 (ms)"
+
+msgid "Question mark (ms)"
+msgstr "물음표 (ms)"
+
+msgid "Comma (ms)"
+msgstr "쉼표 (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "세미콜론 (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "여는 괄호 (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "닫는 괄호 (ms)"
+
+msgid "Dash (ms)"
+msgstr "대시 (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "기타 일시 정지 (ms)"

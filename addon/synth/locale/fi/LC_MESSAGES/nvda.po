@@ -546,3 +546,36 @@ msgstr "Automaattinen"
 
 msgid "Read individual digits from this many digits"
 msgstr "Numeroita vähintään"
+
+msgid "Read emoji"
+msgstr "Lue emojit"
+
+msgid "Period (ms)"
+msgstr "Piste (ms)"
+
+msgid "Colon (ms)"
+msgstr "Kaksoispiste (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "Huutomerkki (ms)"
+
+msgid "Question mark (ms)"
+msgstr "Kysymysmerkki (ms)"
+
+msgid "Comma (ms)"
+msgstr "Pilkku (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "Puolipiste (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "Alkusulje (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "Loppusulje (ms)"
+
+msgid "Dash (ms)"
+msgstr "Ajatusviiva (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "Muut tauot (ms)"

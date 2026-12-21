@@ -546,3 +546,36 @@ msgstr "خودکار"
 
 msgid "Read individual digits from this many digits"
 msgstr "حداقل تعداد رقم‌ها"
+
+msgid "Read emoji"
+msgstr "خواندن شکلک‌ها"
+
+msgid "Period (ms)"
+msgstr "نقطه (ms)"
+
+msgid "Colon (ms)"
+msgstr "دونقطه (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "علامت تعجب (ms)"
+
+msgid "Question mark (ms)"
+msgstr "علامت سؤال (ms)"
+
+msgid "Comma (ms)"
+msgstr "ویرگول (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "نقطه‌ویرگول (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "پرانتز باز (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "پرانتز بسته (ms)"
+
+msgid "Dash (ms)"
+msgstr "خط تیره (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "مکث‌های دیگر (ms)"

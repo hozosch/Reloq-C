@@ -9,7 +9,7 @@ import java.util.Map;
 final class BootPreferences {
     private static final String DEVICE_FILE="speech-before-unlock";
     private static final String[] BOOLS={"androidVoice","androidRate","androidPitch",
-        "rateBoost","speedWpmMode","abbreviations","prediction","originalQuestions","reducedPitchDeclination","mellowMode","originalAcousticClock","eqEnabled","tags","ignoreSSML","wordSegmentation","camelCase","volumeGain","smartSymbols","smartEmoji"};
+        "rateBoost","speedWpmMode","abbreviations","prediction","originalQuestions","reducedPitchDeclination","mellowMode","originalAcousticClock","eqEnabled","tags","ignoreSSML","wordSegmentation","camelCase","volumeGain","smartSymbols","readEmoji","smartEmoji"};
     private static final String[] INTS={"language","autoBase","profile","numberMode","numberDigitThreshold","volumeGainDb","manualWpm","manualSpeed","rate","pauses","eqPreset","eqLow","eqMid","eqHigh","acousticClockMask","pitchDeclination"};
     private static final String[] VOICE={"pitch","pitchHertz","gender","head","inflection","roughness","breathiness","volume"};
     private static final String[] VOICE_BOOLS={"pitchHertzMode"};
@@ -31,6 +31,10 @@ final class BootPreferences {
         SharedPreferences.Editor edit=destination.edit().clear();
         for(String key:BOOLS)if(values.get(key) instanceof Boolean)edit.putBoolean(key,(Boolean)values.get(key));
         for(String key:INTS)if(values.get(key) instanceof Integer)edit.putInt(key,(Integer)values.get(key));
+        for(int i=0;i<10;++i) {
+            String key="pauseMs."+i;
+            if(values.get(key) instanceof Integer)edit.putInt(key,(Integer)values.get(key));
+        }
         for(int i=0;i<5;++i){String prefix="eqFilter."+i+".";
             if(values.get(prefix+"enabled") instanceof Boolean)edit.putBoolean(prefix+"enabled",(Boolean)values.get(prefix+"enabled"));
             for(String field:new String[]{"frequency","gain","width"})

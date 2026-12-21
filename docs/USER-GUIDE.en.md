@@ -171,7 +171,11 @@ These controls are in NVDA's Speech settings:
 - **Roughness and breathiness:** additional voice-source characteristics.
 - **Sample rate:** 8, 11.025, 16, 22.05, 32, 44.1 or 48 kHz; the default is 11.025 kHz. Higher rates extend the frequency range and use more CPU. If speech stutters, compare with 11.025 or 22.05 kHz to help identify the cause.
 
-**Shorten pauses** offers **Never**, **Only at text end** and **Always**. It changes automatically generated pauses. Explicitly requested pauses retain their duration.
+**Shorten pauses** offers **Never**, **Only at text end**, **Always** and **Custom**. The speech engine still decides where to pause. For example, the decimal point in 3.14 adds no pause. NVDA's delay before a character description and explicit ECI pauses retain their requested duration.
+
+Select **Custom** to set individual durations from 0 to 5000 milliseconds. In NVDA and Linda, then open the **ReLoq C** settings category. Period, colon, exclamation mark and question mark each default to 800 ms. Comma, semicolon, opening and closing parentheses and dash each default to 300 ms. **Other pauses** defaults to 0 ms and includes the end of text without punctuation. Setting a duration to zero preserves the release of the final sound.
+
+**Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
 

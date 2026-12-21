@@ -14,7 +14,9 @@ public final class VoiceSettingsActivity extends Activity {
     private LinearLayout content;
     private TextView tempoHelp;
     private Spinner profiles,rates,pauses,models,numberModes,numberThreshold,volumeGain;
-    private CheckBox androidRate,androidPitch,boost,tags,ignoreSSML,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji;
+    private CheckBox androidRate,androidPitch,boost,tags,ignoreSSML,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji,readEmoji;
+    private LinearLayout pauseFields;
+    private EditText[] pauseInputs;
     private RadioButton speedEciMode,speedWpmMode,pitchEciMode,pitchHertzMode;
     private RadioGroup speedModes,pitchModes;
     private Numeric speed,pitch,inflection,pitchDeclination,volume,head,roughness,breathiness;
@@ -233,6 +235,7 @@ public final class VoiceSettingsActivity extends Activity {
             "32 kHz","44.1 kHz","48 kHz"},settings.rate);
         mellowMode=check(R.string.mellow_mode,settings.mellowMode);
         pauses=select(R.string.pause_mode,getResources().getStringArray(R.array.pause_modes),settings.pauses);
+        addPauseFields(settings);
         numberModes=select(R.string.number_mode,getResources().getStringArray(R.array.number_modes),
             preferences.getInt("numberMode",NumberReading.AUTO));
         String[] thresholds=new String[20];for(int i=0;i<thresholds.length;++i)thresholds[i]=Integer.toString(i+1);
@@ -256,10 +259,58 @@ public final class VoiceSettingsActivity extends Activity {
         wordSegmentation=check(R.string.word_segmentation,settings.wordSegmentation);
         camelCase=check(R.string.camel_case,settings.camelCase);
         smartSymbols=check(R.string.smart_symbols,settings.smartSymbols);
+        readEmoji=check(R.string.read_emoji,settings.readEmoji);
         smartEmoji=check(R.string.smart_emoji,settings.smartEmoji);
+        smartEmoji.setEnabled(settings.readEmoji);
+        readEmoji.setOnCheckedChangeListener((button,checked)->{smartEmoji.setEnabled(checked);changed();});
         tags=check(R.string.eci_tags,settings.tags);
         ignoreSSML=check(R.string.ignore_ssml,settings.ignoreSSML);
         initializing=false;
+    }
+    private void addPauseFields(VoiceSettings settings) {
+        pauseFields=new LinearLayout(this);
+        pauseFields.setOrientation(LinearLayout.VERTICAL);
+        content.addView(pauseFields);
+        String[] labels=getResources().getStringArray(R.array.pause_labels);
+        pauseInputs=new EditText[settings.pauseMs.length];
+        for(int i=0;i<pauseInputs.length;++i) {
+            EditText input=pauseInputs[i]=new EditText(this);
+            input.setId(View.generateViewId());
+            input.setInputType(InputType.TYPE_CLASS_NUMBER);
+            input.setSingleLine(true);
+            TextView label=new TextView(this);
+            label.setText(labels[i]);label.setLabelFor(input.getId());
+            pauseFields.addView(label);pauseFields.addView(input);
+            input.setText(Integer.toString(settings.pauseMs[i]));
+            input.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+                public void onTextChanged(CharSequence s,int start,int before,int count) {}
+                public void afterTextChanged(Editable s) {
+                    boolean valid=pauseValue(s.toString())>=0;
+                    input.setError(valid?null:getString(R.string.pause_error));
+                    if(valid)changed();
+                }
+            });
+            final int index=i;
+            input.setOnFocusChangeListener((v,focused)->{
+                if(!focused && pauseValue(input.getText().toString())<0)
+                    input.setText(Integer.toString(Preferences.read(preferences,loadedProfile).pauseMs[index]));
+            });
+        }
+        pauseFields.setVisibility(settings.pauses==3?View.VISIBLE:View.GONE);
+        pauses.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(AdapterView<?> parent) {}
+            public void onItemSelected(AdapterView<?> parent,View view,int position,long id) {
+                pauseFields.setVisibility(position==3?View.VISIBLE:View.GONE);
+                changed();
+            }
+        });
+    }
+    private static int pauseValue(String text) {
+        try {
+            int ms=Integer.parseInt(text);
+            return ms>=0 && ms<=5000?ms:-1;
+        } catch(NumberFormatException e) {return -1;}
     }
     private void loadVoice(VoiceSettings s) {
         boolean previous=initializing;initializing=true;
@@ -290,6 +341,11 @@ public final class VoiceSettingsActivity extends Activity {
         s.wordSegmentation=wordSegmentation==null?preferences.getBoolean("wordSegmentation",false):wordSegmentation.isChecked();
         s.camelCase=camelCase==null?preferences.getBoolean("camelCase",false):camelCase.isChecked();
         s.smartSymbols=smartSymbols==null?preferences.getBoolean("smartSymbols",false):smartSymbols.isChecked();
+        if(readEmoji!=null)s.readEmoji=readEmoji.isChecked();
+        if(pauseInputs!=null)for(int i=0;i<pauseInputs.length;++i) {
+            int value=pauseValue(pauseInputs[i].getText().toString());
+            if(value>=0)s.pauseMs[i]=value;
+        }
         s.smartEmoji=smartEmoji==null?preferences.getBoolean("smartEmoji",false):smartEmoji.isChecked();
         if(originalAcousticClock!=null) {
             int bit=1<<clockUiLanguage;

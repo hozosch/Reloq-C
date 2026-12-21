@@ -156,6 +156,18 @@ for rate in [ReLoqCatalog.sampleRate(hertz: 11025), ReLoqCatalog.sampleRate(hert
     }
 }
 
+check(ReLoqVoiceMath.mobilePitch(65, factor: 1.2) == 78, "mobile feedback pitch")
+check(ReLoqVoiceMath.mobilePitch(65, factor: 1) == 65, "normal pitch")
+check(ReLoqVoiceMath.mobilePitch(93, factor: 1.2) == 100, "mobile pitch limit")
+var customTiming = ReLoqSettings()
+customTiming.pauseMode = 3
+customTiming.readEmoji = false
+customTiming.pauseMilliseconds = [-1, 2, 10, 40, 100, 400, 900, 1200, 4500, 5001]
+customTiming.clamp()
+let restoredTiming = try JSONDecoder().decode(ReLoqSettings.self, from: JSONEncoder().encode(customTiming))
+check(restoredTiming == customTiming && restoredTiming.pauseMode == 3 &&
+      restoredTiming.pauseMilliseconds.first == 0 && restoredTiming.pauseMilliseconds.last == 5000 &&
+      !restoredTiming.readEmoji, "custom timing and emoji survive settings export")
 // Rate and pitch mapping shared with Android.
 check(ReLoqVoiceMath.targetSpeed(1) == ReLoqVoiceMath.normalSpeed, "normal rate maps to native 55")
 let double = ReLoqVoiceMath.targetSpeed(2)

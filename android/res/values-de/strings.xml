@@ -29,6 +29,7 @@
         <item>Nie</item>
         <item>Am Ende</item>
         <item>Immer</item>
+        <item>Benutzerdefiniert</item>
     </string-array>
     <string-array name="number_modes">
         <item>Wert</item>
@@ -156,4 +157,18 @@
     <string name="settings_file_error">Die Einstellungsdatei konnte nicht gelesen oder geschrieben werden.</string>
     <string name="release_notes">Änderungsverlauf</string>
     <string name="no_release_notes">Für diese Version sind keine Versionshinweise verfügbar.</string>
+    <string name="read_emoji">Emojis vorlesen</string>
+    <string name="pause_error">0 bis 5000 ms eingeben</string>
+    <string-array name="pause_labels">
+        <item>Punkt (ms)</item>
+        <item>Doppelpunkt (ms)</item>
+        <item>Ausrufezeichen (ms)</item>
+        <item>Fragezeichen (ms)</item>
+        <item>Komma (ms)</item>
+        <item>Semikolon (ms)</item>
+        <item>Öffnende Klammer (ms)</item>
+        <item>Schließende Klammer (ms)</item>
+        <item>Gedankenstrich (ms)</item>
+        <item>Sonstige Pausen (ms)</item>
+    </string-array>
 </resources>

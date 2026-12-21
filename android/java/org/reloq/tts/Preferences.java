@@ -33,7 +33,10 @@ final class Preferences {
             s.eqFilters[i][0]=p.getBoolean(prefix+"enabled",false)?1:0;
             s.eqFilters[i][1]=p.getInt(prefix+"frequency",s.eqFilters[i][1]);
             s.eqFilters[i][2]=p.getInt(prefix+"gain",0);s.eqFilters[i][3]=p.getInt(prefix+"width",100);}
-        s.tags=p.getBoolean("tags",false);s.ignoreSSML=p.getBoolean("ignoreSSML",false);s.rate=p.getInt("rate",1);s.pauses=p.getInt("pauses",0);
+        s.tags=p.getBoolean("tags",false);s.ignoreSSML=p.getBoolean("ignoreSSML",false);s.rate=p.getInt("rate",1);s.pauses=VoiceSettings.bounded(p.getInt("pauses",0),0,3);
+        s.readEmoji=p.getBoolean("readEmoji",true);
+        for(int i=0;i<s.pauseMs.length;++i)
+            s.pauseMs[i]=VoiceSettings.bounded(p.getInt("pauseMs."+i,s.pauseMs[i]),0,5000);
         s.manualPitch=p.getInt(key+"pitch",s.manualPitch);
         s.pitchHertz=p.getInt(key+"pitchHertz",s.pitchHertz);
         s.pitchHertzMode=p.getBoolean(key+"pitchHertzMode",false);
@@ -45,6 +48,8 @@ final class Preferences {
     static void save(SharedPreferences p,int profile,VoiceSettings s) {
         String key="voice."+profile+".";
         SharedPreferences.Editor editor=p.edit();
+        editor.putBoolean("readEmoji",s.readEmoji);
+        for(int i=0;i<s.pauseMs.length;++i)editor.putInt("pauseMs."+i,VoiceSettings.bounded(s.pauseMs[i],0,5000));
         for(int i=0;i<s.eqFilters.length;++i){String prefix="eqFilter."+i+".";int[] f=s.eqFilters[i];
             editor.putBoolean(prefix+"enabled",f[0]!=0).putInt(prefix+"frequency",f[1])
                 .putInt(prefix+"gain",f[2]).putInt(prefix+"width",f[3]);}

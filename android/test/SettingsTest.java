@@ -54,7 +54,7 @@ public final class SettingsTest {
             s.gender=1;s.head=22;s.inflection=65;s.roughness=12;s.breathiness=60;
             s.volume=80;s.rate=6;s.pauses=2;s.tags=true;
             int[] expected={1,22,43,65,12,60,80,87,6,2,1,0,0,0,0,0,12,12,12,
-                0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100,0,0,5};
+                0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100,0,0,5,1,800,800,800,800,300,300,300,300,300,0};
             require(Arrays.equals(s.controls(20,20),expected));
             require(Arrays.equals(s.controls(400,400),expected));
             Map<String,Object> values=new HashMap<>();SharedPreferences p=memory(values);
@@ -123,6 +123,15 @@ public final class SettingsTest {
         require(equalized[16]==9&&equalized[17]==14&&equalized[18]==16);
         restored.eqEnabled=false;equalized=restored.controls(100,100);
         require(equalized[16]==12&&equalized[17]==12&&equalized[18]==12&&equalized[19]==0&&equalized[35]==0);
+        require(VoiceSettings.androidPitch(65,120)==78 && VoiceSettings.androidPitch(65,100)==65);
+        for(int n=1;n<250;++n)require(VoiceSettings.androidPitch(65,n)<=VoiceSettings.androidPitch(65,n+1));
+        VoiceSettings pauseTest=new VoiceSettings(0);
+        require(pauseTest.readEmoji && pauseTest.controls(100,100)[46]==1);
+        pauseTest.pauses=3;pauseTest.readEmoji=false;pauseTest.pauseMs[0]=5000;pauseTest.pauseMs[4]=0;
+        Map<String,Object> pausing=new HashMap<>();
+        Preferences.save(memory(pausing),0,pauseTest);
+        int[] controls=Preferences.read(memory(pausing),0).controls(100,120);
+        require(controls[2]==78 && controls[9]==3 && controls[46]==0 && controls[47]==5000 && controls[51]==0);
         double f0=VoiceSettings.pitchHz(65),f2=VoiceSettings.pitchHz(VoiceSettings.androidPitch(65,200));
         require(Math.abs(f2/f0-2)<.04);
         require(VoiceSettings.androidPitch(65,1000)==100&&VoiceSettings.androidPitch(65,1)==0);

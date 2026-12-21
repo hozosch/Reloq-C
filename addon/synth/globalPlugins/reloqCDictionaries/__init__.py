@@ -231,6 +231,11 @@ class EloquenceSettingsPanel(SettingsPanel):
         self.wpm_mode.Bind(wx.EVT_CHECKBOX, self.on_wpm_changed)
         self.wpm_value.Bind(wx.EVT_SPINCTRL, self.on_wpm_changed)
         self.wpm_value.Bind(wx.EVT_TEXT, self.on_wpm_changed)
+        # Keep numeric entries in this panel, outside the settings ring.
+        # The standard voice panel owns the mode selector.
+        self.pause_fields = []
+        self.pause_content = content
+        self._refresh_pause_fields(self.synth)
         content.Add(wx.StaticText(self, label=_("Equalizer")), 0, wx.ALL, 10)
         self.eq_mode = wx.CheckBox(self, label=_("Enable &equalizer"))
         self.eq_mode.SetValue(self.synth._eqEnabled if self.synth else False)
@@ -400,12 +405,33 @@ class EloquenceSettingsPanel(SettingsPanel):
                 wx.CallAfter(report, error, None, temporary, None)
         threading.Thread(target=work, name='ReLoq package update', daemon=True).start()
 
+    def _refresh_pause_fields(self, synth):
+        values = synth.custom_pauses() if hasattr(synth, "custom_pauses") else []
+        visible = bool(values and synth.pauseMode == "3")
+        if not self.pause_fields:
+            for name, value in values:
+                label = wx.StaticText(self, label=name)
+                self.pause_content.Add(label, 0, wx.LEFT | wx.RIGHT, 10)
+                field = wx.SpinCtrl(self, min=0, max=5000, initial=value)
+                field.SetName(name)
+                self.pause_content.Add(field, 0, wx.ALL, 10)
+                self.pause_fields.append((label, field))
+        for i, (label, field) in enumerate(self.pause_fields):
+            if values and (synth is not getattr(self, "_pause_synth", None) or
+                           values != self._pause_snapshot):
+                field.SetValue(values[i][1])
+            label.Show(visible)
+            field.Show(visible)
+        self._pause_synth, self._pause_snapshot = synth, values
+
     def enable_controls(self, enabled):
         for control in (*self.edits, self.files, self.update, self.community, self.repository, self.segmentation, self.camel_case):
             control.Enable(enabled)
         self._update_dictionary_controls(enabled)
         self.pitch_hz_mode.Enable(enabled)
         self.pitch_hz_value.Enable(enabled and self.pitch_hz_mode.GetValue())
+        for _, field in self.pause_fields:
+            field.Enable(enabled)
         self.wpm_mode.Enable(enabled)
         self.wpm_value.Enable(enabled and self.wpm_mode.GetValue())
         self.eq_mode.Enable(enabled)
@@ -769,6 +795,9 @@ class EloquenceSettingsPanel(SettingsPanel):
         if self.current_synth():
             completed = self.begin()
             try:
+                if getattr(self, "pause_fields", None) and self.synth.pauseMode == "3":
+                    self.synth.configure_pauses([field.GetValue() for _, field in self.pause_fields])
+                    self._pause_snapshot = self.synth.custom_pauses()
                 if self.pitch_dirty:
                     self.synth.configure_pitch_hertz(self.pitch_hz_mode.GetValue(), self.pitch_hz_value.GetValue())
                 if self.wpm_dirty:
@@ -826,6 +855,7 @@ class EloquenceSettingsPanel(SettingsPanel):
         self._updating_controls = True
         try:
             self._refresh_settings(synth)
+            self._refresh_pause_fields(synth if self.current_synth() else None)
         finally:
             self._updating_controls = False
         self.enable_controls(not self.pending and self.current_synth())

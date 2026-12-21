@@ -27,6 +27,7 @@
         <item>短くしない</item>
         <item>末尾のみ</item>
         <item>常に</item>
+        <item>カスタム</item>
     </string-array>
     <string-array name="number_modes">
         <item>数値</item>
@@ -156,4 +157,18 @@
     <string name="volume_gain_off">オフ</string>
     <string name="release_notes">リリースノート</string>
     <string name="no_release_notes">リリースノートはありません。</string>
+    <string name="read_emoji">絵文字を読む</string>
+    <string name="pause_error">0–5000 ms</string>
+    <string-array name="pause_labels">
+        <item>句点 (ms)</item>
+        <item>コロン (ms)</item>
+        <item>感嘆符 (ms)</item>
+        <item>疑問符 (ms)</item>
+        <item>読点 (ms)</item>
+        <item>セミコロン (ms)</item>
+        <item>左丸かっこ (ms)</item>
+        <item>右丸かっこ (ms)</item>
+        <item>ダッシュ (ms)</item>
+        <item>その他の間隔 (ms)</item>
+    </string-array>
 </resources>

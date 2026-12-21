@@ -546,3 +546,36 @@ msgstr "Αυτόματα"
 
 msgid "Read individual digits from this many digits"
 msgstr "Ελάχιστα ψηφία"
+
+msgid "Read emoji"
+msgstr "Ανάγνωση emoji"
+
+msgid "Period (ms)"
+msgstr "Τελεία (ms)"
+
+msgid "Colon (ms)"
+msgstr "Άνω και κάτω τελεία (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "Θαυμαστικό (ms)"
+
+msgid "Question mark (ms)"
+msgstr "Ερωτηματικό (?) (ms)"
+
+msgid "Comma (ms)"
+msgstr "Κόμμα (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "Ερωτηματικό (;) (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "Αριστερή παρένθεση (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "Δεξιά παρένθεση (ms)"
+
+msgid "Dash (ms)"
+msgstr "Παύλα (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "Άλλες παύσεις (ms)"

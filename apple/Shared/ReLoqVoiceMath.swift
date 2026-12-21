@@ -50,6 +50,18 @@ enum ReLoqVoiceMath {
         35.11023877 + 4.889761232 * pow(2, 0.06306456 * Double(value))
     }
 
+    /// Mobile feedback uses the native capital-letter interval at +20%.
+    /// Preserve the unmodified baseline, lower pitches and the octave.
+    static func mobilePitch(_ base: Int, factor: Double) -> Int {
+        guard factor > 1, factor < 2 else { return scaledPitch(base, factor: factor) }
+        let raised = min(100, base + 13)
+        if factor <= 1.2 {
+            return base + Int((Double(raised - base) * (factor - 1) / 0.2).rounded())
+        }
+        let octave = scaledPitch(base, factor: 2)
+        return raised + Int((Double(octave - raised) * (factor - 1.2) / 0.8).rounded())
+    }
+
     /// Native pitch (0...100) whose fundamental is `factor` times that of `base`.
     static func scaledPitch(_ base: Int, factor: Double) -> Int {
         guard factor.isFinite, factor > 0 else { return base }

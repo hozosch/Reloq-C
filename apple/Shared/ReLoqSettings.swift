@@ -119,8 +119,11 @@ struct ReLoqSettings: Codable, Equatable {
     var sampleRateHertz = 22050
     /// Reduce periodic presence from 16 kHz.
     var mellowMode = false
-    /// 0 never shorten pauses, 1 only at the end, 2 always.
+    /// 0 never shorten pauses, 1 only at the end, 2 always, 3 custom.
     var pauseMode = 0
+    static let defaultPauses = [800, 800, 800, 800, 300, 300, 300, 300, 300, 0]
+    var pauseMilliseconds = Self.defaultPauses
+    var readEmoji = true
     var numberMode = 0
     var digitThreshold = 5
     /// Locales that use the original 5 ms Eloquence acoustic clock.
@@ -174,6 +177,8 @@ struct ReLoqSettings: Codable, Equatable {
         read(.sampleRateHertz, &sampleRateHertz)
         read(.mellowMode, &mellowMode)
         read(.pauseMode, &pauseMode)
+        read(.pauseMilliseconds, &pauseMilliseconds)
+        read(.readEmoji, &readEmoji)
         read(.numberMode, &numberMode)
         read(.digitThreshold, &digitThreshold)
         read(.originalClockLocales, &originalClockLocales)
@@ -201,7 +206,11 @@ struct ReLoqSettings: Codable, Equatable {
         volumeGainDb = min(max(volumeGainDb / 3 * 3, 0), 12)
         pitchDeclination = min(max(pitchDeclination, 0), 100)
         sampleRateHertz = ReLoqCatalog.sampleRate(hertz: sampleRateHertz).hertz
-        pauseMode = min(max(pauseMode, 0), 2)
+        pauseMode = min(max(pauseMode, 0), 3)
+        if pauseMilliseconds.count != Self.defaultPauses.count {
+            pauseMilliseconds = Self.defaultPauses
+        }
+        pauseMilliseconds = pauseMilliseconds.map { min(max($0, 0), 5000) }
         numberMode = min(max(numberMode, 0), 2)
         digitThreshold = min(max(digitThreshold, 1), 20)
         customLow = min(max(customLow, -12), 12)

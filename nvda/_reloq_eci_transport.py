@@ -16,16 +16,16 @@ import time
 from typing import Callable, Protocol, Sequence
 
 if __package__:
-    from ._reloq_eci_direct import EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, SAMPLE_RATE, SAMPLE_RATES, PAUSE_MODE
+    from ._reloq_eci_direct import EciBreak, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, SAMPLE_RATE, SAMPLE_RATES, PAUSE_MODE
 else:  # Standalone development tests run from this directory.
-    from _reloq_eci_direct import EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, SAMPLE_RATE, SAMPLE_RATES, PAUSE_MODE
+    from _reloq_eci_direct import EciBreak, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, SAMPLE_RATE, SAMPLE_RATES, PAUSE_MODE
 
 
 _log = logging.getLogger(__name__)
 
 
 class _EciEngine(Protocol):
-    def speak(self, parts: Sequence[str | EciIndex | EciPitch | EciLanguage],
+    def speak(self, parts: Sequence[str | EciBreak | EciIndex | EciPitch | EciLanguage],
               on_pcm: Callable[[bytes], None],
               on_index: Callable[[int], None]) -> bool: ...
     def cancel(self) -> None: ...
@@ -320,10 +320,10 @@ class EciTextTransport:
     def _log_error(error: Exception) -> None:
         _log.error("direct ECI transport failed", exc_info=error)
 
-    def submit(self, parts: Sequence[str | EciIndex | EciPitch | EciLanguage], *,
+    def submit(self, parts: Sequence[str | EciBreak | EciIndex | EciPitch | EciLanguage], *,
                finish_sequence: bool = True, preserve_final_pause: bool = False) -> int:
         snapshot = tuple(parts)
-        if not all(isinstance(item, (str, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord)) for item in snapshot):
+        if not all(isinstance(item, (str, EciBreak, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord)) for item in snapshot):
             raise TypeError("expected text, index, prosody or language parts")
         with self._condition:
             if self._closed:

@@ -210,7 +210,11 @@ final class ReLoqSSMLReader: NSObject, XMLParserDelegate {
         case "x-low": return 0.7
         case "low": return 0.85
         case "medium", "default": return 1
+        #if os(iOS)
+        case "high": return 1.2
+        #else
         case "high": return 1.15
+        #endif
         case "x-high": return 1.3
         default:
             // Absolute hertz and semitone values have no stable mapping to

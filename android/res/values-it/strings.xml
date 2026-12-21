@@ -27,6 +27,7 @@
         <item>Mai</item>
         <item>Alla fine</item>
         <item>Sempre</item>
+        <item>Personalizzato</item>
     </string-array>
     <string-array name="number_modes">
         <item>Valore</item>
@@ -156,4 +157,18 @@
     <string name="volume_gain_off">Disattivato</string>
     <string name="release_notes">Note di rilascio</string>
     <string name="no_release_notes">Nessuna nota di rilascio disponibile.</string>
+    <string name="read_emoji">Leggi emoji</string>
+    <string name="pause_error">0–5000 ms</string>
+    <string-array name="pause_labels">
+        <item>Punto (ms)</item>
+        <item>Due punti (ms)</item>
+        <item>Punto esclamativo (ms)</item>
+        <item>Punto interrogativo (ms)</item>
+        <item>Virgola (ms)</item>
+        <item>Punto e virgola (ms)</item>
+        <item>Parentesi aperta (ms)</item>
+        <item>Parentesi chiusa (ms)</item>
+        <item>Trattino lungo (ms)</item>
+        <item>Altre pause (ms)</item>
+    </string-array>
 </resources>

@@ -2,9 +2,58 @@
 import argparse
 from pathlib import Path
 
-from _reloq_eci_direct import EciIndex, EciLanguage, EciText, PAUSE_MODE, SAMPLE_RATE
+from _reloq_eci_direct import (DirectEciEngine, EciBreak, EciIndex, EciLanguage, EciText,
+    PAUSE_MODE, PAUSE_PERIOD, PAUSE_COUNT, PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
 from _reloq_languages import GERMAN, LanguageEngine
 from test_eci_german_clock_native import render
+
+
+def check_custom_pauses(lib):
+    # Compare delivered PCM, including pauses shorter than a control frame.
+    checks = 0
+    for language in (GERMAN.id, 0x10000):
+        e = DirectEciEngine(lib, native_voice=True, encoding="utf8", dialect=language)
+        try:
+            e.set_parameter(PAUSE_MODE, 3)
+            e.set_parameter(SAMPLE_RATE, 3)
+            e.set_parameter(PROCESS_TAGS, 1)
+            for i in range(PAUSE_COUNT):
+                e.set_parameter(PAUSE_PERIOD + i, 0)
+            if language == GERMAN.id:
+                text = 'eins, zwei. drei! vier? fünf: sechs; sieben (acht) neun — zehn'
+                base = render(e, [text])[0]
+                for i, ms in enumerate((5000, 1, 21, 33, 99, 123, 487, 600, 801, 1500)):
+                    e.set_parameter(PAUSE_PERIOD + i, ms)
+                    timed = render(e, [text, EciIndex(9)])
+                    assert len(timed[0]) == len(base) + ms * 32, (i, ms)
+                    assert timed[1] == [(9, len(timed[0]))]
+                    e.set_parameter(PAUSE_PERIOD + i, 0)
+                    checks += 1
+                # Punctuation with no native pause must never generate one.
+                for text, i in [('3,14 Euro', 4), ('Herr Dr. Müller', 0),
+                                ('Das ist z. B. ein Test', 0), ('Haus`p500 neu', 9)]:
+                    plain = render(e, [text])
+                    e.set_parameter(PAUSE_PERIOD + i, 700)
+                    expected = 700 * 32 if i == 9 else 0  # one implicit text end
+                    assert len(render(e, [text])[0]) == len(plain[0]) + expected, text
+                    e.set_parameter(PAUSE_PERIOD + i, 0)
+                    checks += 1
+            else:
+                # The NPA is a group of digits even at the start of the line.
+                # Neither parenthesis should be treated as a phrase break.
+                for i in (6, 7, 8, 9):
+                    e.set_parameter(PAUSE_PERIOD + i, 250 + i)
+                for mode in range(4):
+                    e.set_parameter(PAUSE_MODE, mode)
+                    for prefix in ('', 'Please call '):
+                        for npa in ('555', '212'):
+                            a = render(e, [prefix + f'({npa}) 555-5555'])
+                            b = render(e, [prefix + f'{npa}-555-5555'])
+                            assert a[0] and a == b, (mode, prefix, npa)
+                            checks += 1
+        finally:
+            e.close()
+    return checks
 
 
 def main():
@@ -12,13 +61,22 @@ def main():
     parser.add_argument('--library', type=Path, required=True)
     args = parser.parse_args()
     engine = LanguageEngine(args.library.resolve(), language=GERMAN.id)
-    checks = 0
+    checks = check_custom_pauses(args.library.resolve())
     try:
         parts = [EciText('Erster Satz.'), EciIndex(1), EciLanguage(0x10000, '1'),
                  EciText(' Second sentence.'), EciIndex(2), EciLanguage(GERMAN.id, '1'),
                  EciText(' Dritter Satz.'), EciIndex(3)]
         for rate in (0, 1, 3, 6):
             engine.set_parameter(SAMPLE_RATE, rate)
+            # NVDA can send only a break when the symbol has no description.
+            silence = bytes(SAMPLE_RATES[rate] * 2)
+            for mode in range(4):
+                engine.set_parameter(PAUSE_MODE, mode)
+                pause = [EciBreak(1000), EciIndex(9)]
+                assert render(engine, pause) == (silence, [(9, len(silence))])
+                name = [EciText('Anton')]
+                assert render(engine, pause + name)[0] == silence + render(engine, name)[0]
+                checks += 2
             values = []
             for mode in (0, 1, 2):
                 engine.set_parameter(PAUSE_MODE, mode)

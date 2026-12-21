@@ -27,6 +27,7 @@
         <item>Ποτέ</item>
         <item>Στο τέλος</item>
         <item>Πάντα</item>
+        <item>Προσαρμογή</item>
     </string-array>
     <string-array name="number_modes">
         <item>Τιμή</item>
@@ -156,4 +157,18 @@
     <string name="volume_gain_off">Ανενεργό</string>
     <string name="release_notes">Σημειώσεις έκδοσης</string>
     <string name="no_release_notes">Δεν υπάρχουν διαθέσιμες σημειώσεις έκδοσης.</string>
+    <string name="read_emoji">Ανάγνωση emoji</string>
+    <string name="pause_error">0–5000 ms</string>
+    <string-array name="pause_labels">
+        <item>Τελεία (ms)</item>
+        <item>Άνω και κάτω τελεία (ms)</item>
+        <item>Θαυμαστικό (ms)</item>
+        <item>Ερωτηματικό (?) (ms)</item>
+        <item>Κόμμα (ms)</item>
+        <item>Ερωτηματικό (;) (ms)</item>
+        <item>Αριστερή παρένθεση (ms)</item>
+        <item>Δεξιά παρένθεση (ms)</item>
+        <item>Παύλα (ms)</item>
+        <item>Άλλες παύσεις (ms)</item>
+    </string-array>
 </resources>

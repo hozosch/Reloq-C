@@ -546,3 +546,36 @@ msgstr "Automatica"
 
 msgid "Read individual digits from this many digits"
 msgstr "Da quante cifre"
+
+msgid "Read emoji"
+msgstr "Leggi emoji"
+
+msgid "Period (ms)"
+msgstr "Punto (ms)"
+
+msgid "Colon (ms)"
+msgstr "Due punti (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "Punto esclamativo (ms)"
+
+msgid "Question mark (ms)"
+msgstr "Punto interrogativo (ms)"
+
+msgid "Comma (ms)"
+msgstr "Virgola (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "Punto e virgola (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "Parentesi aperta (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "Parentesi chiusa (ms)"
+
+msgid "Dash (ms)"
+msgstr "Trattino lungo (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "Altre pause (ms)"

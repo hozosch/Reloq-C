@@ -171,7 +171,11 @@ Die folgenden Optionen befinden sich in den Sprachausgaben-Einstellungen:
 - **Rauigkeit und Behauchtheit:** zusätzliche Eigenschaften der Stimmquelle.
 - **Abtastrate:** 8, 11,025, 16, 22,05, 32, 44,1 oder 48 kHz. Voreingestellt sind 11,025 kHz. Höhere Raten erweitern die Klangbandbreite und benötigen mehr Rechenleistung. Bei Aussetzern hilft zum Eingrenzen ein Vergleich mit 11,025 oder 22,05 kHz.
 
-**Pausen verkürzen** hat drei Werte: **Nie**, **Nur am Textende** und **Immer**. Die Kürzung betrifft automatisch erzeugte Pausen. Ausdrücklich angegebene Pausen behalten ihre Dauer.
+**Pausen verkürzen** bietet **Nie**, **Nur am Textende**, **Immer** und **Benutzerdefiniert**. Der Sprachkern entscheidet weiterhin, wo er eine Pause macht. So entsteht beispielsweise beim Komma in „3,14“ keine zusätzliche Pause. Die von NVDA angeforderte Wartezeit vor einer Zeichenbeschreibung und ausdrückliche ECI-Pausen bleiben erhalten.
+
+Wähle für eigene Zeiten **Benutzerdefiniert**. In NVDA und Linda öffnest du anschließend die Kategorie **ReLoq C** in den Einstellungen. Für jedes Zeichen kannst du 0 bis 5000 Millisekunden eingeben. Punkt, Doppelpunkt, Ausrufezeichen und Fragezeichen starten bei je 800 ms. Komma, Semikolon, öffnende und schließende runde Klammer sowie Gedankenstrich starten bei je 300 ms. **Sonstige Pausen** stehen anfangs auf 0 ms. Dazu gehört das Textende ohne Satzzeichen. Bei 0 ms bleibt der Ausklang des letzten Lauts erhalten.
+
+**Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 

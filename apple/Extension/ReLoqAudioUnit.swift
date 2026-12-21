@@ -139,7 +139,7 @@ public final class ReLoqAudioUnit: AVSpeechSynthesisProviderAudioUnit {
                     supportedLanguages: [language.locale])
                 voice.gender = preset.gender == 0 ? .male : .female
                 voice.age = preset.name.hasPrefix("Grand") ? 70 : (preset.name == "Bobby" ? 10 : 35)
-                voice.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.6.2"
+                voice.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.7.0"
                 voices.append(voice)
             }
         }
