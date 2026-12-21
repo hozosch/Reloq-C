@@ -17,6 +17,7 @@ public final class VoiceSettingsActivity extends Activity {
     private CheckBox androidRate,androidPitch,boost,tags,ignoreSSML,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji,readEmoji;
     private LinearLayout pauseFields;
     private EditText[] pauseInputs;
+    private int[] pauseDefaults;
     private RadioButton speedEciMode,speedWpmMode,pitchEciMode,pitchHertzMode;
     private RadioGroup speedModes,pitchModes;
     private Numeric speed,pitch,inflection,pitchDeclination,volume,head,roughness,breathiness;
@@ -271,7 +272,11 @@ public final class VoiceSettingsActivity extends Activity {
         pauseFields=new LinearLayout(this);
         pauseFields.setOrientation(LinearLayout.VERTICAL);
         content.addView(pauseFields);
+        TextView hint=new TextView(this);
+        hint.setText(R.string.pause_timing);
+        pauseFields.addView(hint);
         String[] labels=getResources().getStringArray(R.array.pause_labels);
+        pauseDefaults=VoiceSettings.pauseDefaults(Catalog.LANGUAGES[clockUiLanguage].id);
         pauseInputs=new EditText[settings.pauseMs.length];
         for(int i=0;i<pauseInputs.length;++i) {
             EditText input=pauseInputs[i]=new EditText(this);
@@ -281,21 +286,20 @@ public final class VoiceSettingsActivity extends Activity {
             TextView label=new TextView(this);
             label.setText(labels[i]);label.setLabelFor(input.getId());
             pauseFields.addView(label);pauseFields.addView(input);
-            input.setHint(R.string.pause_automatic);
-            input.setText(pauseText(settings.pauseMs[i]));
+            input.setText(Integer.toString(settings.pauseValue(i,pauseDefaults)));
             input.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
                 public void onTextChanged(CharSequence s,int start,int before,int count) {}
                 public void afterTextChanged(Editable s) {
                     boolean valid=pauseValue(s.toString())>=0;
-                    input.setError(valid?null:getString(R.string.pause_error));
+                    input.setError(valid || s.length()==0?null:getString(R.string.pause_error));
                     if(valid)changed();
                 }
             });
             final int index=i;
             input.setOnFocusChangeListener((v,focused)->{
                 if(!focused && pauseValue(input.getText().toString())<0)
-                    input.setText(pauseText(Preferences.read(preferences,loadedProfile).pauseMs[index]));
+                    input.setText(Integer.toString(Preferences.read(preferences,loadedProfile).pauseValue(index,pauseDefaults)));
             });
         }
         pauseFields.setVisibility(settings.pauses==3?View.VISIBLE:View.GONE);
@@ -307,11 +311,7 @@ public final class VoiceSettingsActivity extends Activity {
             }
         });
     }
-    private static String pauseText(int ms) {
-        return ms==VoiceSettings.NATIVE_PAUSE?"":Integer.toString(ms);
-    }
     private static int pauseValue(String text) {
-        if(text.isEmpty())return VoiceSettings.NATIVE_PAUSE;
         try {
             int ms=Integer.parseInt(text);
             return ms>=0 && ms<=5000?ms:-1;
@@ -349,7 +349,7 @@ public final class VoiceSettingsActivity extends Activity {
         if(readEmoji!=null)s.readEmoji=readEmoji.isChecked();
         if(pauseInputs!=null)for(int i=0;i<pauseInputs.length;++i) {
             int value=pauseValue(pauseInputs[i].getText().toString());
-            if(value>=0)s.pauseMs[i]=value;
+            if(value>=0)s.setPauseValue(i,value,pauseDefaults);
         }
         s.smartEmoji=smartEmoji==null?preferences.getBoolean("smartEmoji",false):smartEmoji.isChecked();
         if(originalAcousticClock!=null) {

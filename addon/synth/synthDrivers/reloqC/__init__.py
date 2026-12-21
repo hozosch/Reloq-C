@@ -331,6 +331,21 @@ CUSTOM_PAUSES = (
     ("_pauseOther", _("Other pauses (ms)"), -1),
 )
 
+
+def pause_defaults(language):
+    # Nominal speech-rule durations at ECI speed 50. Unedited fields keep
+    # actual "Never" timing, including shorter pauses in running text.
+    if language == 0x60000:
+        return (500, 500, 500, 500, 300, 250, 25, 25, 300, 500)
+    if language == 0x80000:
+        return (700, 300, 300, 700, 300, 300, 300, 300, 300, 300)
+    if language == 0xa0000:
+        return (600, 600, 600, 600, 110, 250, 110, 110, 110, 600)
+    if language == 0x120000:
+        return (400, 400, 400, 400, 150, 400, 150, 150, 150, 400)
+    return (400, 400, 400, 400, 150, 250, 150, 150, 150, 400)
+
+
 class SynthDriver(BaseSynthDriver):
     name = "reloqC"
     # Translators: Name in NVDA's synthesizer selection dialog.
@@ -368,7 +383,7 @@ class SynthDriver(BaseSynthDriver):
         DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
         *(NumericDriverSetting(key, label, defaultVal=value, minVal=-1, maxVal=5000)
           for key, label, value in CUSTOM_PAUSES),
-        BooleanDriverSetting("_nativePauseDefaults", _("Automatic"), defaultVal=True),
+        BooleanDriverSetting("_nativePauseDefaults", _("Never"), defaultVal=True),
         DriverSetting("sampleRate", _("&Sample rate"), defaultVal="1"),
         BooleanDriverSetting("mellowMode", _("&Mellow mode (16 kHz and above)"), defaultVal=False),
         NumericDriverSetting("_acousticClockMask", _("Per-language acoustic timing"),
@@ -1547,7 +1562,12 @@ class SynthDriver(BaseSynthDriver):
         return self._pauseMode
 
     def custom_pauses(self):
-        return [(label, getattr(self, key)) for key, label, _ in CUSTOM_PAUSES]
+        defaults = pause_defaults(self._selectedLanguage)
+        fields = []
+        for i, (key, label, _) in enumerate(CUSTOM_PAUSES):
+            value = getattr(self, key)
+            fields.append((label, value if value >= 0 else defaults[i]))
+        return fields
 
     def _effective_pause_mode(self, mode):
         # Without overrides even the NVDA playback/idle policy stays native.
@@ -1556,7 +1576,7 @@ class SynthDriver(BaseSynthDriver):
     def _sync_custom_pauses(self):
         with self._submit_lock:
             old_mode = self._effective_pause_mode(self._pauseMode)
-            values = tuple(value for _, value in self.custom_pauses())
+            values = tuple(getattr(self, key) for key, _, _ in CUSTOM_PAUSES)
             for i, (old, value) in enumerate(zip(self._applied_pauses, values)):
                 if old != value:
                     self._transport.set_parameter(PAUSE_PERIOD + i, PAUSE_NATIVE if value == -1 else value)
@@ -1566,13 +1586,16 @@ class SynthDriver(BaseSynthDriver):
                 self._transport.set_parameter(PAUSE_MODE, mode)
 
     def configure_pauses(self, values):
-        if len(values) != len(CUSTOM_PAUSES) or any(type(v) is not int or not -1 <= v <= 5000 for v in values):
-            raise ValueError("custom pauses must be automatic (-1) or 0..5000 ms")
+        if len(values) != len(CUSTOM_PAUSES) or any(type(v) is not int or not 0 <= v <= 5000 for v in values):
+            raise ValueError("custom pauses must be 0..5000 ms")
         with self._submit_lock:
             if self._terminating:
                 return
-            for (key, _, _), value in zip(CUSTOM_PAUSES, values):
-                setattr(self, key, value)
+            defaults = pause_defaults(self._selectedLanguage)
+            for i, ((key, _, _), value) in enumerate(zip(CUSTOM_PAUSES, values)):
+                # Preserve earlier explicit overrides on an unrelated Apply.
+                if value != getattr(self, key):
+                    setattr(self, key, -1 if value == defaults[i] else value)
             self._sync_custom_pauses()
 
     def _set_pauseMode(self, mode):

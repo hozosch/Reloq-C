@@ -54,7 +54,7 @@ def main():
     module('gui.settingsDialogs',SettingsPanel=SettingsPanel,
            NVDASettingsDialog=type('NVDASettingsDialog',(),{'categoryClasses':[]}))
     module('ui',message=lambda message:None)
-    wx=module('wx',Dialog=Widget,StaticText=Widget,CheckBox=Widget,SpinCtrl=Widget,Choice=Widget,ComboBox=Widget,CB_DROPDOWN=1,
+    wx=module('wx',Dialog=Widget,StaticText=Widget,CheckBox=Widget,SpinCtrl=Widget,Choice=Widget,TextCtrl=Widget,
               ListBox=Widget,BoxSizer=Widget,Button=Widget,CallAfter=lambda fn,*a:fn(*a))
     for name in ('ALL','LEFT','RIGHT','BOTTOM','EXPAND','HORIZONTAL','EVT_CHECKBOX',
                  'EVT_SPINCTRL','EVT_TEXT','EVT_BUTTON','EVT_WINDOW_DESTROY','EVT_CHOICE','EVT_LISTBOX'):
@@ -68,7 +68,7 @@ def main():
     voice=types.SimpleNamespace(pauseModeList=Widget())
     class Synth:
         pauseMode='0'
-        pauses=[-1]*10
+        pauses=[400, 400, 400, 400, 150, 250, 150, 150, 150, 400]
         def _voice_settings_panels(self):return [voice]
         def custom_pauses(self):return [(str(i),v) for i,v in enumerate(self.pauses)]
         def configure_pauses(self,values):self.pauses=list(values)
@@ -132,9 +132,10 @@ def main():
     assert all(not field.visible for label,field in panel.pause_fields)
     panel.pause_mode.SetSelection(3);panel.on_pause_mode_changed(Widget())
     assert voice.pauseModeList.GetSelection()==3 and synth.pauseMode=='3'
-    assert all(field.visible and panel._pause_value(field)==-1 for label,field in panel.pause_fields)
+    assert all(field.visible for _,field in panel.pause_fields)
+    assert [panel._pause_value(field) for _,field in panel.pause_fields]==synth.pauses
     comma=panel.pause_fields[4][1]
-    for invalid in ("-1","5001","1.5","x"):
+    for invalid in ("","-1","5001","1.5","x",translate("Automatic")):
         comma.SetValue(invalid)
         try:panel._pause_value(comma)
         except ValueError:pass
@@ -142,9 +143,9 @@ def main():
     comma.SetValue('0');panel.onPanelActivated()
     assert comma.GetValue()=='0'
     panel.onSave()
-    assert synth.pauses==[-1]*4+[0]+[-1]*5
-    comma.SetValue('');panel.onSave()
-    assert synth.pauses==[-1]*10 and comma.GetValue()==translate('Automatic')
+    assert synth.pauses==[400]*4+[0,250,150,150,150,400]
+    comma.SetValue('150');panel.onSave()
+    assert synth.pauses==[400]*4+[150,250,150,150,150,400] and comma.GetValue()=='150'
     panel.wpm_mode.SetValue(True);panel.on_wpm_changed(Widget())
     assert panel.wpm_value.enabled and panel.wpm_dirty
     panel.wpm_value.SetValue(50);panel.on_wpm_changed(Widget())

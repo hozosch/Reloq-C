@@ -158,7 +158,7 @@
     <string name="release_notes">Julkaisutiedot</string>
     <string name="no_release_notes">Julkaisutietoja ei ole saatavilla.</string>
     <string name="read_emoji">Lue emojit</string>
-    <string name="pause_automatic">Automaattinen</string>
+    <string name="pause_timing">Anna 0–5000 ms ECI-nopeudella 50. Tauot mukautuvat puhenopeuteen.</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>Piste (ms)</item>

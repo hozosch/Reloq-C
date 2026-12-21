@@ -175,9 +175,9 @@ These controls are in NVDA's Speech settings:
 
 In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten duration fields. The mode is also available in voice settings.
 
-All fields start at **Automatic**. This produces the same speech as **Never**. The engine chooses each pause length according to the voice, speech rate and surrounding text. To set a fixed duration, replace **Automatic** with a number from 0 to 5000 milliseconds. Clear a field to restore automatic timing. Choose **Apply** or **OK** to save.
+The fields initially show the **Never** base durations for the selected language. For English, the period, colon, exclamation mark, question mark and other pauses start at 400 ms, the semicolon at 250 ms, and the comma, opening and closing parentheses and dash at 150 ms. **Other pauses** includes the end of text without punctuation. Unchanged fields keep the original timing for each sentence. Entering the base value again restores this behavior.
 
-For example, enter 200 for **Comma** to get 200 ms of silence at a comma pause even when reading faster. The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Period, colon, exclamation mark, question mark, comma, semicolon, opening and closing parentheses and dash each have a separate field. **Other pauses** includes the end of text without punctuation.
+Enter a whole number from 0 to 5000 milliseconds and choose **Apply** or **OK**. Values refer to the default Eloquence speed of **ECI 50**. Pauses shorten as speech speeds up and lengthen as it slows down. For example, 200 in the **Comma** field gives 200 ms at ECI 50 and 82 ms at NVDA rate 50 with rate boost off (ECI 95). The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Changing the pause mode keeps your entries.
 
 **Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 

@@ -2301,7 +2301,7 @@ static int cjk_has_latin_words(const unsigned char *a,size_t n)
     return 0;
 }
 extern int reloq61_generate_with_pauses(const struct reloq61_request *,struct reloq61_result *,
-    int,void (*)(void *,int64_t,int64_t,int64_t,size_t),void *);
+    int,void (*)(void *,int64_t,int64_t,int64_t,size_t,int32_t),void *);
 struct rule_playback;
 struct rule_plan {
     struct rule_span *spans;size_t count,capacity;
@@ -2529,18 +2529,30 @@ static int follows_with_break(const struct rule_plan *s)
     }
     return 0;
 }
-static void take_pause(void *context,int64_t from,int64_t to,int64_t after,size_t source)
+static void take_pause(void *context,int64_t from,int64_t to,int64_t after,size_t source,
+                       int32_t factor)
 {
     struct rule_plan *s=context;
     int ms=s->pause_ms?pause_duration(s,source):-1;
-    if(to-from<=3 || (s->pause_ms && (ms<0 || ms==RELOQ_ECI_PAUSE_NATIVE)))return;
+    if(to<=from)return;
+    if(s->pause_ms) {
+        if(ms<0 || ms==RELOQ_ECI_PAUSE_NATIVE || factor<=0)return;
+        /* The native silence rule has just chosen this boundary. Use its
+         * per-word fixed-point percentage (100.0000% at ECI speed 50),
+         * including inline speed changes and WPM. Keep its ms rounding.
+         * The product of 5000 and a slow voice factor needs 64 bits. */
+        ms=(int)(((int64_t)ms*factor+500000)/1000000);
+    } else if(to-from<=3)return;
     if(s->cut_count==s->cut_capacity) {
         size_t cap=s->cut_capacity?s->cut_capacity*2:8;
         if(cap<s->cut_capacity||cap>SIZE_MAX/sizeof *s->cuts){s->memory=1;return;}
         void *p=realloc(s->cuts,cap*sizeof *s->cuts);if(!p){s->memory=1;return;}
         s->cuts=p;s->cut_capacity=cap;
     }
-    s->cuts[s->cut_count++]=(struct quiet_cut){from+3,to,after,ms,ms>=0&&!follows_with_break(s)};
+    /* At maximum speed a real comma can have just three ticks. Retain
+     * the release and still schedule the override at its last tick. */
+    int64_t start=to-from>3?from+3:to-1;
+    s->cuts[s->cut_count++]=(struct quiet_cut){start,to,after,ms,ms>=0&&!follows_with_break(s)};
 }
 /* Map original UTF-8 offsets to a complete SPR boundary. Inserting an
  * index inside a phoneme group would change the token stream. */
@@ -2676,7 +2688,7 @@ invalid:
 struct rule_delivery {
     reloq_session_pcm_sink sink;void *context;double gain;
     int16_t pending[1024];size_t used,limit,next_limit;
-    size_t trailing_zeros;
+    size_t trailing_zeros,edge_limit;
     int after_pause;
 };
 static int rule_send(struct rule_delivery *d)
@@ -2725,8 +2737,8 @@ static int custom_pcm(void *context,const int16_t *pcm,size_t count)
 {
     struct rule_delivery *d=context;
     /* A long silent or muted passage isn't release or onset padding.
-     * Limit both ends to five 20 ms blocks, storing only a sample count. */
-    const size_t limit=5*d->next_limit;
+     * Bound both ends in speech time, storing only a sample count. */
+    const size_t limit=d->edge_limit;
     if(d->after_pause) {
         /* The first nonzero sample can be several frames after a cut. */
         size_t i=0;
@@ -2980,12 +2992,16 @@ static int render_until(struct rule_plan *s,int64_t limit)
         if(p->next_cut<s->cut_count && tick>=s->cuts[p->next_cut].from) {
             struct quiet_cut *cut=s->cuts+p->next_cut;
             if(s->pause_ms) {
-                /* Leave the native consonant release intact. Substitute the
-                 * quiet body once, without rescaling by speed or the control
-                 * clock, and keep subsequent indices on the playback queue. */
+                /* Use the duration scheduled by the native pause callback.
+                 * Only the very slow WPM extension below the rule system's
+                 * minimum is applied by the renderer. */
                 if(cut->milliseconds>=0) {
-                    size_t hz=(size_t)reloq_session_sample_rate(s->session);
-                    size_t left=(hz*(size_t)cut->milliseconds+500)/1000;
+                    int slow=s->cjk_volume?f->slow_wpm:p->slow_wpm;
+                    int64_t ms=cut->milliseconds;
+                    if(slow>=21 && slow<=39)ms=(ms*20+(slow-20)/2)/(slow-20);
+                    else if(slow>0 && slow<5)ms=(ms*5+slow/2)/slow;
+                    int64_t hz=reloq_session_sample_rate(s->session);
+                    size_t left=(size_t)((hz*ms+500)/1000);
                     p->delivery.trailing_zeros=0;
                     p->delivery.after_pause=cut->trim_onset;
                     cut->milliseconds=-1;
@@ -3280,9 +3296,14 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         free(a);free(map);a=new_a;map=new_map;n+=shift;tags=1;
     }
     int has_wpm=0,has_very_slow_wpm=0,has_glide=pitch_glide_ms!=0;
+    int minimum_wpm=178;
     if(tags)for(size_t i=0;i<n;) {
         struct reloq_inline_tag t=reloq_inline_tag_read(a+i,n-i,1);
-        if(t.kind==RELOQ_TAG_WPM){has_wpm=1;if(t.value<5)has_very_slow_wpm=1;}
+        if(t.kind==RELOQ_TAG_WPM){
+            has_wpm=1;
+            if(t.value<5)has_very_slow_wpm=1;
+            if(t.value>0 && t.value<minimum_wpm)minimum_wpm=t.value;
+        }
         if(t.kind==RELOQ_TAG_F0_GLIDE&&t.value)has_glide=1;
         i+=t.length?t.length:1;
     }
@@ -3529,6 +3550,8 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
             (150.0+settings->pitch)/200.0:1,
         .base_pitch=reloq_voice_pitch_f0_scale(q.voice[2]),.last_pitch_tick=INT64_MIN,
         .delivery={.sink=sink,.context=context,.gain=1,
+            /* 100 ms of edge padding at the original 178 WPM. */
+            .edge_limit=(size_t)reloq_session_sample_rate(session)*178/(10*minimum_wpm),
             .limit=(size_t)reloq_session_sample_rate(session)/100,
             .next_limit=(size_t)reloq_session_sample_rate(session)/50},
         .index_sink=index_sink,.context=context};

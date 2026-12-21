@@ -66,11 +66,19 @@ public final class NativeTransportTest {
         if(!automatic.equals(render(0x40000,system,"Eins, zwei. Drei!")))
             throw new AssertionError("All automatic pauses must match Never");
         system.pauses=3;
-        system.pauseMs[4]=0;
-        int original=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
-        system.pauseMs[4]=5000;
-        int extended=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
-        if(extended-original!=160000)throw new AssertionError("Custom comma duration");
+        // System 100% uses ECI 55. The native duration clock at that
+        // speed is 92%, while 50 is the reference for millisecond fields.
+        for(int[] example:new int[][]{{55,4600},{50,5000},{95,2050}}) {
+            system.androidRate=example[0]==55;
+            system.speedWpmMode=false;
+            system.manualSpeed=example[0];
+            system.pauseMs[4]=0;
+            int original=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
+            system.pauseMs[4]=5000;
+            int extended=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
+            if(extended-original!=example[1]*32)throw new AssertionError("Custom comma duration");
+        }
+        system.androidRate=true;
         if(!render(0x10000,system,"(555) 555-5555").equals(render(0x10000,system,"555-555-5555")))
             throw new AssertionError("Leading area code");
     }

@@ -1121,12 +1121,13 @@ int module_config(const char *configFile)
             };
             int i = 0;
             while (i < 10 && strcasecmp(key + 5, names[i])) ++i;
+            /* Continue to read configuration files written by 2.7.0-dev2. */
             if (i < 10 && !strcasecmp(value, "auto"))
                 config.pauseMs[i] = RELOQ_ECI_PAUSE_NATIVE;
             else if (i < 10 && parse_number(value, 0, 5000, &number) == 0)
                 config.pauseMs[i] = number;
             else
-                warn("ignoring %s, expected a known pause and auto or 0 to 5000 ms", key);
+                warn("ignoring %s, expected a known pause and 0 to 5000 ms", key);
         } else if (!strcasecmp(key, "ReadEmoji")) {
             config_flag(key, value, &config.readEmoji);
         } else if (!strcasecmp(key, "AbbreviationDictionary")) {

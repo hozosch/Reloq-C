@@ -158,7 +158,7 @@
     <string name="release_notes">リリースノート</string>
     <string name="no_release_notes">リリースノートはありません。</string>
     <string name="read_emoji">絵文字を読む</string>
-    <string name="pause_automatic">自動</string>
+    <string name="pause_timing">ECI 速度 50 での長さを 0～5000 ミリ秒で入力します。間の長さは読み上げ速度に応じて変わります。</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>句点 (ms)</item>

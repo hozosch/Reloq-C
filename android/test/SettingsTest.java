@@ -145,6 +145,18 @@ public final class SettingsTest {
         for(int ms:Preferences.read(memory(dev1),0).pauseMs)require(ms==VoiceSettings.NATIVE_PAUSE);
         dev1.put("pauseMs.4",75);
         require(Preferences.read(memory(dev1),0).pauseMs[4]==75);
+        int[] times=VoiceSettings.pauseDefaults(0x40000);
+        require(Arrays.equals(times,new int[]{400,400,400,400,150,250,150,150,150,400}));
+        for(int i=0;i<10;++i) {
+            require(pauseTest.pauseValue(i,times)==times[i]);
+            pauseTest.setPauseValue(i,times[i],times);
+            require(pauseTest.pauseMs[i]==VoiceSettings.NATIVE_PAUSE);
+        }
+        pauseTest.setPauseValue(4,200,times);
+        require(pauseTest.pauseValue(4,times)==200);
+        pauseTest.setPauseValue(4,150,times);
+        require(pauseTest.pauseMs[4]==VoiceSettings.NATIVE_PAUSE);
+        require(VoiceSettings.pauseDefaults(0x80000)[0]==700 && VoiceSettings.pauseDefaults(0xa0000)[4]==110);
         pauseTest.pauses=3;pauseTest.readEmoji=false;pauseTest.pauseMs[0]=5000;pauseTest.pauseMs[4]=0;
         Map<String,Object> pausing=new HashMap<>();
         Preferences.save(memory(pausing),0,pauseTest);

@@ -11,6 +11,23 @@ final class VoiceSettings {
     // ECI order, from RELOQ_ECI_PAUSE_PERIOD through RELOQ_ECI_PAUSE_OTHER.
     static final int NATIVE_PAUSE=0xffff;
     final int[] pauseMs=new int[10];
+    // Durations from the native rules at speed 50. Leave untouched
+    // positions on the original engine path when saving other settings.
+    static int[] pauseDefaults(int dialect) {
+        switch(dialect) {
+        case 0x60000: return new int[]{500,500,500,500,300,250,25,25,300,500};
+        case 0x80000: return new int[]{700,300,300,700,300,300,300,300,300,300};
+        case 0xa0000: return new int[]{600,600,600,600,110,250,110,110,110,600};
+        case 0x120000: return new int[]{400,400,400,400,150,400,150,150,150,400};
+        default: return new int[]{400,400,400,400,150,250,150,150,150,400};
+        }
+    }
+    int pauseValue(int index,int[] defaults) {
+        return pauseMs[index]==NATIVE_PAUSE?defaults[index]:pauseMs[index];
+    }
+    void setPauseValue(int index,int value,int[] defaults) {
+        if(value!=pauseMs[index])pauseMs[index]=value==defaults[index]?NATIVE_PAUSE:value;
+    }
     static int pauseDuration(int ms) {
         return ms>=0 && ms<=5000 ? ms : NATIVE_PAUSE;
     }

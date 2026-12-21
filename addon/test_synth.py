@@ -939,12 +939,19 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 driver.readEmoji = False
                 until(lambda: worker.parameters[-1] == (0x103b, 0))
                 driver.readEmoji = True
-                assert [v for _, v in driver.custom_pauses()] == [-1] * 10
+                defaults = list(driver_module.pause_defaults(driver._selectedLanguage))
+                assert list(driver_module.pause_defaults(0x40000)) == [400]*4+[150,250,150,150,150,400]
+                assert driver_module.pause_defaults(0x80000)[0] == 700
+                assert driver_module.pause_defaults(0xa0000)[4] == 110
+                assert driver_module.pause_defaults(0x60000)[6] == 25
+                assert driver_module.pause_defaults(0x120000)[5] == 400
+                assert [v for _, v in driver.custom_pauses()] == defaults
+                driver.configure_pauses(defaults)
                 driver.pauseMode = "3"
                 until(lambda: worker.parameters[-1] == (0x100c, 0))
-                driver.configure_pauses([-1]*4 + [200] + [-1]*5)
+                driver.configure_pauses(defaults[:4] + [200] + defaults[5:])
                 until(lambda: worker.parameters[-1] == (0x100c, 3))
-                driver.configure_pauses([-1]*10)
+                driver.configure_pauses(defaults)
                 until(lambda: worker.parameters[-1] == (0x100c, 0))
                 assert (0x1044, 0xffff) in worker.parameters
                 driver.pauseMode = "0"

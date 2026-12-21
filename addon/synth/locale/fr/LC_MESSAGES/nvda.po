@@ -579,3 +579,6 @@ msgstr "Tiret (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "Autres pauses (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Saisissez de 0 à 5000 ms à la vitesse ECI 50. Les pauses suivent le débit de parole."

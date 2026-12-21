@@ -139,7 +139,8 @@
     "PAUSE_OPENPAREN",
     "PAUSE_CLOSEPAREN",
     "PAUSE_DASH",
-    "PAUSE_OTHER"
+    "PAUSE_OTHER",
+    "PAUSE_TIMING"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -281,7 +282,8 @@
     "Opening parenthesis (ms)",
     "Closing parenthesis (ms)",
     "Dash (ms)",
-    "Other pauses (ms)"
+    "Other pauses (ms)",
+    "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -423,7 +425,8 @@
     "Öffnende Klammer (ms)",
     "Schließende Klammer (ms)",
     "Gedankenstrich (ms)",
-    "Sonstige Pausen (ms)"
+    "Sonstige Pausen (ms)",
+    "Gib 0 bis 5000 ms für ECI-Tempo 50 ein. Die Pausen passen sich dem Sprechtempo an."
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -565,7 +568,8 @@
     "Abrir paréntesis (ms)",
     "Cerrar paréntesis (ms)",
     "Raya (ms)",
-    "Otras pausas (ms)"
+    "Otras pausas (ms)",
+    "Introduce de 0 a 5000 ms a velocidad ECI 50. Las pausas se adaptan a la velocidad del habla."
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -707,7 +711,8 @@
     "Parenthèse ouvrante (ms)",
     "Parenthèse fermante (ms)",
     "Tiret (ms)",
-    "Autres pauses (ms)"
+    "Autres pauses (ms)",
+    "Saisissez de 0 à 5000 ms à la vitesse ECI 50. Les pauses suivent le débit de parole."
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -849,7 +854,8 @@
     "Parentesi aperta (ms)",
     "Parentesi chiusa (ms)",
     "Trattino lungo (ms)",
-    "Altre pause (ms)"
+    "Altre pause (ms)",
+    "Inserisci da 0 a 5000 ms alla velocità ECI 50. Le pause si adattano alla velocità della voce."
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -991,7 +997,8 @@
     "Abrir parênteses (ms)",
     "Fechar parênteses (ms)",
     "Travessão (ms)",
-    "Outras pausas (ms)"
+    "Outras pausas (ms)",
+    "Digite de 0 a 5000 ms na velocidade ECI 50. As pausas acompanham a velocidade da fala."
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -1133,7 +1140,8 @@
     "Alkusulje (ms)",
     "Loppusulje (ms)",
     "Ajatusviiva (ms)",
-    "Muut tauot (ms)"
+    "Muut tauot (ms)",
+    "Anna 0–5000 ms ECI-nopeudella 50. Tauot mukautuvat puhenopeuteen."
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1275,7 +1283,8 @@
     "Αριστερή παρένθεση (ms)",
     "Δεξιά παρένθεση (ms)",
     "Παύλα (ms)",
-    "Άλλες παύσεις (ms)"
+    "Άλλες παύσεις (ms)",
+    "Ορίστε από 0 έως 5000 ms για ταχύτητα ECI 50. Οι παύσεις προσαρμόζονται στην ταχύτητα ομιλίας."
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1417,7 +1426,8 @@
     "左丸かっこ (ms)",
     "右丸かっこ (ms)",
     "ダッシュ (ms)",
-    "その他の間隔 (ms)"
+    "その他の間隔 (ms)",
+    "ECI 速度 50 での長さを 0～5000 ミリ秒で入力します。間の長さは読み上げ速度に応じて変わります。"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1559,7 +1569,8 @@
     "여는 괄호 (ms)",
     "닫는 괄호 (ms)",
     "대시 (ms)",
-    "기타 일시 정지 (ms)"
+    "기타 일시 정지 (ms)",
+    "ECI 속도 50을 기준으로 0~5000ms를 입력하세요. 쉼 길이는 읽기 속도에 따라 달라집니다."
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1701,7 +1712,8 @@
     "左圆括号 (ms)",
     "右圆括号 (ms)",
     "破折号 (ms)",
-    "其他停顿 (ms)"
+    "其他停顿 (ms)",
+    "请输入 ECI 语速为 50 时的停顿时长（0 至 5000 毫秒）。停顿时长会随语速调整。"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1843,6 +1855,7 @@
     "左圓括號 (ms)",
     "右圓括號 (ms)",
     "破折號 (ms)",
-    "其他停頓 (ms)"
+    "其他停頓 (ms)",
+    "請輸入 ECI 語速為 50 時的停頓時間（0 至 5000 毫秒）。停頓時間會隨語速調整。"
   ]
 }

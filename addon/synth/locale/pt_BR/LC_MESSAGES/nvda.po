@@ -579,3 +579,6 @@ msgstr "Travessão (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "Outras pausas (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Digite de 0 a 5000 ms na velocidade ECI 50. As pausas acompanham a velocidade da fala."

@@ -158,7 +158,7 @@
     <string name="release_notes">릴리스 노트</string>
     <string name="no_release_notes">릴리스 노트를 사용할 수 없습니다.</string>
     <string name="read_emoji">이모지 읽기</string>
-    <string name="pause_automatic">자동</string>
+    <string name="pause_timing">ECI 속도 50을 기준으로 0~5000ms를 입력하세요. 쉼 길이는 읽기 속도에 따라 달라집니다.</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>마침표 (ms)</item>

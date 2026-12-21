@@ -579,3 +579,6 @@ msgstr "破折號 (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "其他停頓 (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "請輸入 ECI 語速為 50 時的停頓時間（0 至 5000 毫秒）。停頓時間會隨語速調整。"

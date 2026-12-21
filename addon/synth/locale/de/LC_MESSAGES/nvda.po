@@ -715,3 +715,6 @@ msgstr "Gedankenstrich (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "Sonstige Pausen (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Gib 0 bis 5000 ms für ECI-Tempo 50 ein. Die Pausen passen sich dem Sprechtempo an."

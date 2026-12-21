@@ -174,6 +174,13 @@ check(customTiming.pauseMilliseconds == Array(repeating: 0xffff, count: 10), "de
 let oldPauses = Data(#"{"pauseMilliseconds":[800,800,800,800,300,300,300,300,300,0]}"#.utf8)
 let migratedPauses = try JSONDecoder().decode(ReLoqSettings.self, from: oldPauses)
 check(migratedPauses.pauseMilliseconds == ReLoqSettings.defaultPauses, "migrate dev1 pause defaults")
+check((0..<10).map { customTiming.pauseValue($0, dialect: 0x40000) } ==
+      [400, 400, 400, 400, 150, 250, 150, 150, 150, 400], "initial German pause times")
+customTiming.setPauseValue(200, index: 4, dialect: 0x40000)
+check(customTiming.pauseValue(4, dialect: 0x40000) == 200, "changed comma time")
+customTiming.setPauseValue(150, index: 4, dialect: 0x40000)
+check(customTiming.pauseValue(4, dialect: 0xa0000) == 110 &&
+      customTiming.pauseMilliseconds == ReLoqSettings.defaultPauses, "restore original timing")
 customTiming.pauseMode = 3
 customTiming.readEmoji = false
 customTiming.pauseMilliseconds = [-1, ReLoqSettings.nativePause, 10, 40, 100, 400, 900, 1200, 4500, 5001]

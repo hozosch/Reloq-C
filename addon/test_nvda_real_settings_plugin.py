@@ -187,11 +187,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                       'custom duration controls have incorrect visibility')
             check(panel.pause_mode.GetName() and len(panel.pause_fields)==10, 'missing pause controls')
             choose_pause(3)
-            durations=[0,1,33,5000,120,350,400,410,80,-1]
-            for (_,field),value in zip(panel.pause_fields,durations):
-                check(field.GetName() and field.GetValue() and panel._pause_value(field)==-1,
-                      'pause label or automatic default missing')
-                field.SetValue(str(value) if value >= 0 else "")
+            defaults=[v for _,v in synth.custom_pauses()]
+            check(defaults==[400,400,400,400,150,250,150,150,150,400], 'wrong initial pause times')
+            durations=[0,1,33,5000,120,350,400,410,80,440]
+            for (_,field),value,default in zip(panel.pause_fields,durations,defaults):
+                check(field.GetName() and field.GetValue()==str(default) and panel._pause_value(field)==default,
+                      'pause label or numeric default missing')
+                field.SetValue(str(value))
             choose_pause(2)
             choose_pause(3)
             check([panel._pause_value(field) for _,field in panel.pause_fields]==durations,

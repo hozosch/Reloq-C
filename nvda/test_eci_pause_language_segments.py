@@ -4,7 +4,7 @@ from itertools import groupby
 from pathlib import Path
 
 from _reloq_eci_direct import (DirectEciEngine, EciBreak, EciIndex, EciLanguage, EciText,
-    NATIVE_SPEED, PAUSE_MODE, PAUSE_NATIVE, PAUSE_PERIOD, PAUSE_COUNT, PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
+    NATIVE_SPEED, NATIVE_WPM, PAUSE_MODE, PAUSE_NATIVE, PAUSE_PERIOD, PAUSE_COUNT, PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
 from _reloq_languages import GERMAN, LanguageEngine
 from test_eci_german_clock_native import render
 
@@ -16,7 +16,7 @@ def check_silent_intervals(lib):
     words = ['Eins,', ' zwei.', ' Drei!', ' Vier?', ' Fünf:', ' sechs;', ' sieben (',
              'acht)', ' neun —', ' zehn']
     order = (4, 0, 2, 3, 1, 5, 6, 7, 8, 9)
-    values = [211 + 31 * i for i in range(PAUSE_COUNT)]
+    values = [700 + 31 * i for i in range(PAUSE_COUNT)]
     marked = [item for i, word in enumerate(words) for item in (word, EciIndex(i + 1))]
     checks = 0
     try:
@@ -42,7 +42,9 @@ def check_silent_intervals(lib):
         e.set_parameter(PAUSE_MODE, 3)
         for i, ms in enumerate(values):
             e.set_parameter(PAUSE_PERIOD + i, ms)
-        for speed in (55, 95, 160):
+        # Percentages from the native per-word duration clock. The
+        # default speed is ECI 50, whereas NVDA's midpoint sends ECI 95.
+        for speed, percent in ((50, 100), (55, 92), (95, 41), (160, 11)):
             e.set_parameter(NATIVE_SPEED, speed)
             for rate, hz in SAMPLE_RATES.items():
                 e.set_parameter(SAMPLE_RATE, rate)
@@ -50,12 +52,33 @@ def check_silent_intervals(lib):
                 assert render(e, marked)[0] == pcm, (speed, hz, 'index changed silence')
                 runs = (sum(1 for _ in samples) for sound, samples in
                         groupby(memoryview(pcm).cast('h'), bool) if not sound)
-                actual = [n for n in runs if n > hz // 5]
-                expected = [(values[i] * hz + 500) // 1000 for i in order]
+                actual = [n for n in runs if n > hz * 5 * percent // 1000]
+                scaled = [(values[i] * percent + 50) // 100 for i in order]
+                expected = [(ms * hz + 500) // 1000 for ms in scaled]
                 assert actual == expected, (speed, hz, actual, expected)
                 checks += len(order)
         e.set_parameter(PROCESS_TAGS, 1)
         e.set_parameter(SAMPLE_RATE, 3)
+        for i in range(PAUSE_COUNT):
+            e.set_parameter(PAUSE_PERIOD + i, PAUSE_NATIVE)
+        # One field must follow the actual rate at each punctuation event.
+        # Test very short original pauses at maximum speed and WPM changes.
+        for speed, wpm, text, expected in (
+                (50, 0, 'Eins, zwei.', 1000),
+                (95, 0, 'Eins, zwei.', 410),
+                (250, 0, 'Eins, zwei.', 20),
+                (95, 178, 'Eins, zwei.', 1000),
+                (95, 356, 'Eins, zwei.', 500),
+                (95, 0, '`vs50 Eins, zwei. `vs95 Drei, vier.', 1410),
+                (95, 0, '`vwpm178 Eins, zwei. `vwpm356 Drei, vier.', 1500)):
+            e.set_parameter(NATIVE_SPEED, speed)
+            e.set_parameter(NATIVE_WPM, wpm)
+            e.set_parameter(PAUSE_PERIOD + 4, 0)
+            baseline = render(e, [text])[0]
+            e.set_parameter(PAUSE_PERIOD + 4, 1000)
+            timed = render(e, [text])[0]
+            assert len(timed) - len(baseline) == 32 * expected, (speed, wpm, text)
+            checks += 1
         e.set_parameter(NATIVE_SPEED, 55)
         for ms in (0, 1, 5000):
             e.set_parameter(PAUSE_PERIOD + 4, ms)
@@ -76,6 +99,7 @@ def check_custom_pauses(lib):
         try:
             e.set_parameter(PAUSE_MODE, 3)
             e.set_parameter(SAMPLE_RATE, 3)
+            e.set_parameter(NATIVE_SPEED, 50)
             e.set_parameter(PROCESS_TAGS, 1)
             # Provider indices take space in the internal word counter.
             # Public marks must never move a pause to the next punctuation

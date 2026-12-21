@@ -705,3 +705,39 @@ msgstr ""
 
 msgid "Read individual digits from this many digits"
 msgstr ""
+
+msgid "Read emoji"
+msgstr ""
+
+msgid "Period (ms)"
+msgstr ""
+
+msgid "Colon (ms)"
+msgstr ""
+
+msgid "Exclamation mark (ms)"
+msgstr ""
+
+msgid "Question mark (ms)"
+msgstr ""
+
+msgid "Comma (ms)"
+msgstr ""
+
+msgid "Semicolon (ms)"
+msgstr ""
+
+msgid "Opening parenthesis (ms)"
+msgstr ""
+
+msgid "Closing parenthesis (ms)"
+msgstr ""
+
+msgid "Dash (ms)"
+msgstr ""
+
+msgid "Other pauses (ms)"
+msgstr ""
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr ""

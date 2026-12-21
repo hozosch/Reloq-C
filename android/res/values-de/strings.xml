@@ -158,7 +158,7 @@
     <string name="release_notes">Änderungsverlauf</string>
     <string name="no_release_notes">Für diese Version sind keine Versionshinweise verfügbar.</string>
     <string name="read_emoji">Emojis vorlesen</string>
-    <string name="pause_automatic">Automatisch</string>
+    <string name="pause_timing">Gib 0 bis 5000 ms für ECI-Tempo 50 ein. Die Pausen passen sich dem Sprechtempo an.</string>
     <string name="pause_error">0 bis 5000 ms eingeben</string>
     <string-array name="pause_labels">
         <item>Punkt (ms)</item>

@@ -240,13 +240,16 @@ class EloquenceSettingsPanel(SettingsPanel):
         self.pause_mode.SetName(pause_label.GetLabelText())
         self.pause_mode.Bind(wx.EVT_CHOICE, self.on_pause_mode_changed)
         content.Add(self.pause_mode, 0, wx.ALL, 10)
+        self.pause_help = wx.StaticText(self, label=_(
+            "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."))
+        content.Add(self.pause_help, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.pause_fields = []
         self._pause_restore = self._pause_synth = self._pause_snapshot = None
         for key, name, default in CUSTOM_PAUSES:
             label = wx.StaticText(self, label=name)
             content.Add(label, 0, wx.LEFT | wx.RIGHT, 10)
-            field = wx.ComboBox(self, choices=[_("Automatic")], style=wx.CB_DROPDOWN)
-            field.SetName(name)
+            field = wx.TextCtrl(self)
+            field.SetName(name if self.pause_fields else f"{name}. {self.pause_help.GetLabelText()}")
             content.Add(field, 0, wx.ALL, 10)
             self.pause_fields.append((label, field))
         self._refresh_pause_fields(self.synth)
@@ -425,11 +428,12 @@ class EloquenceSettingsPanel(SettingsPanel):
         self.pause_mode.SetSelection(int(synth.pauseMode) if synth else 0)
         values = synth.custom_pauses() if synth else None
         visible = self.pause_mode.GetSelection() == 3
+        self.pause_help.Show(visible)
         for i, (label, field) in enumerate(self.pause_fields):
             # Preserve edits when toggling modes or returning from Speech.
             if values and (synth is not self._pause_synth or values != self._pause_snapshot):
                 value = values[i][1]
-                field.SetValue(_("Automatic") if value < 0 else str(value))
+                field.SetValue(str(value))
             label.Show(visible)
             field.Show(visible)
         self._pause_synth, self._pause_snapshot = synth, values
@@ -437,8 +441,6 @@ class EloquenceSettingsPanel(SettingsPanel):
     @staticmethod
     def _pause_value(field):
         text = field.GetValue().strip()
-        if not text or text == _("Automatic"):
-            return -1
         if text.isdecimal() and len(text) <= 4 and int(text) <= 5000:
             return int(text)
         raise ValueError(text)
@@ -824,7 +826,7 @@ class EloquenceSettingsPanel(SettingsPanel):
                 try:
                     self._pause_value(field)
                 except ValueError:
-                    gui.messageBox(f"{label.GetLabelText()}\n{_('Automatic')} / 0–5000",
+                    gui.messageBox(f"{label.GetLabelText()}\n0–5000 ms",
                                    self.title, parent=self)
                     field.SetFocus()
                     field.SelectAll()

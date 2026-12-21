@@ -8,6 +8,13 @@ import SwiftUI
 
 struct OutputSettingsView: View {
     @ObservedObject var store: SettingsStore
+    @AppStorage("testLanguage") private var languageID = ReLoqCatalog.defaultLanguage.id
+
+    private func pauseValue(_ index: Int) -> Binding<Int> {
+        let language = ReLoqCatalog.languages.first { $0.id == languageID } ?? ReLoqCatalog.defaultLanguage
+        return Binding(get: { store.settings.pauseValue(index, dialect: language.dialect) },
+                       set: { store.settings.setPauseValue($0, index: index, dialect: language.dialect) })
+    }
 
     private func originalClock(_ language: ReLoqLanguage) -> Binding<Bool> {
         Binding(get: { store.settings.originalClockLocales.contains(language.locale) },
@@ -37,12 +44,14 @@ struct OutputSettingsView: View {
                     Text("Custom").tag(3)
                 }
                 if store.settings.pauseMode == 3 {
+                    Text("Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate.")
+                        .font(.footnote)
                     let labels = ["Period", "Colon", "Exclamation mark", "Question mark",
                                   "Comma", "Semicolon", "Opening parenthesis", "Closing parenthesis",
                                   "Dash", "Other pauses"]
                     ForEach(labels.indices, id: \.self) { i in
-                        IntegerField(title: labels[i] + " (ms)", value: $store.settings.pauseMilliseconds[i],
-                                     range: 0...5000, automaticValue: ReLoqSettings.nativePause)
+                        IntegerField(title: labels[i] + " (ms)", value: pauseValue(i),
+                                     range: 0...5000)
                     }
                 }
             } header: {

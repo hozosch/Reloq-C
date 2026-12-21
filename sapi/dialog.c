@@ -432,23 +432,33 @@ static void show_equalizer(HWND parent,struct dialog *d)
     INT_PTR result=DialogBoxIndirectParamW(sapi_module,&templ.dialog,parent,equalizer_proc,(LPARAM)d);
     if(result==-1)SetDlgItemTextW(parent,STATUS,T(ERROR));
 }
+/* Nominal durations at ECI speed 50. A field at its initial setting
+ * leaves native context-dependent timing intact. */
+static DWORD pause_default(int dialect,int index)
+{
+    if(dialect==0x60000){static const DWORD times[10]={500,500,500,500,300,250,25,25,300,500};return times[index];}
+    if(dialect==0x80000){static const DWORD times[10]={700,300,300,700,300,300,300,300,300,300};return times[index];}
+    if(dialect==0xa0000){static const DWORD times[10]={600,600,600,600,110,250,110,110,110,600};return times[index];}
+    if(dialect==0x120000){static const DWORD times[10]={400,400,400,400,150,400,150,150,150,400};return times[index];}
+    {static const DWORD times[10]={400,400,400,400,150,250,150,150,150,400};return times[index];}
+}
 static INT_PTR CALLBACK pause_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
 {
     struct dialog *d=(struct dialog *)GetWindowLongPtrW(w,DWLP_USER);
     if(message==WM_INITDIALOG){
         d=(struct dialog *)lp;SetWindowLongPtrW(w,DWLP_USER,(LONG_PTR)d);
         SetWindowTextW(w,T(PAUSE_DIALOG));
-        RECT frame={0,0,370,355};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
+        RECT frame={0,0,370,407};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
         SetWindowPos(w,NULL,0,0,frame.right-frame.left,frame.bottom-frame.top,SWP_NOMOVE|SWP_NOZORDER);
+        control(w,L"STATIC",T(PAUSE_TIMING),0,-1,12,10,346,48);
         for(int i=0;i<10;++i){
-            number(w,PAUSE_FIRST+i,d->ui->text[UI_PAUSE_PERIOD+i],12+29*i);
+            number(w,PAUSE_FIRST+i,d->ui->text[UI_PAUSE_PERIOD+i],64+29*i);
             SendDlgItemMessageW(w,PAUSE_FIRST+i+200,UDM_SETRANGE32,0,5000);
-            SendDlgItemMessageW(w,PAUSE_FIRST+i,EM_SETCUEBANNER,TRUE,(LPARAM)T(NUMBER_AUTO));
-            if(d->s.pause_ms[i]==RELOQ_ECI_PAUSE_NATIVE)SetDlgItemTextW(w,PAUSE_FIRST+i,L"");
-            else SetDlgItemInt(w,PAUSE_FIRST+i,d->s.pause_ms[i],FALSE);
+            DWORD value=d->s.pause_ms[i];
+            SetDlgItemInt(w,PAUSE_FIRST+i,value==RELOQ_ECI_PAUSE_NATIVE?pause_default(d->dialect,i):value,FALSE);
         }
-        control(w,L"BUTTON",T(DICT_OK),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,96,307,115,28);
-        control(w,L"BUTTON",T(DICT_CANCEL),WS_TABSTOP|BS_PUSHBUTTON,IDCANCEL,222,307,124,28);
+        control(w,L"BUTTON",T(DICT_OK),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,96,359,115,28);
+        control(w,L"BUTTON",T(DICT_CANCEL),WS_TABSTOP|BS_PUSHBUTTON,IDCANCEL,222,359,124,28);
         SetFocus(GetDlgItem(w,PAUSE_FIRST));return FALSE;
     }
     if(message==WM_CLOSE || (message==WM_COMMAND && LOWORD(wp)==IDCANCEL)){
@@ -458,15 +468,13 @@ static INT_PTR CALLBACK pause_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         DWORD values[10];
         for(int i=0;i<10;++i){
             BOOL valid=FALSE;
-            if(!GetWindowTextLengthW(GetDlgItem(w,PAUSE_FIRST+i))){
-                values[i]=RELOQ_ECI_PAUSE_NATIVE;continue;
-            }
             values[i]=GetDlgItemInt(w,PAUSE_FIRST+i,&valid,FALSE);
             if(!valid||values[i]>5000){
                 SetFocus(GetDlgItem(w,PAUSE_FIRST+i));MessageBeep(MB_ICONWARNING);return TRUE;
             }
         }
-        for(int i=0;i<10;++i)d->s.pause_ms[i]=values[i];
+        for(int i=0;i<10;++i)if(d->s.pause_ms[i]!=values[i])
+            d->s.pause_ms[i]=values[i]==pause_default(d->dialect,i)?RELOQ_ECI_PAUSE_NATIVE:values[i];
         EndDialog(w,IDOK);return TRUE;
     }
     return FALSE;

@@ -579,3 +579,6 @@ msgstr "Παύλα (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "Άλλες παύσεις (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Ορίστε από 0 έως 5000 ms για ταχύτητα ECI 50. Οι παύσεις προσαρμόζονται στην ταχύτητα ομιλίας."

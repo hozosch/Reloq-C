@@ -79,7 +79,7 @@ static _Thread_local struct reloq61_glide_options glide_options={85,45,45};
 struct reloq61_glide_options reloq61_glide_options_current(void) {return glide_options;}
 struct reloq61_glide_options reloq61_glide_options_scope(struct reloq61_glide_options next)
 {struct reloq61_glide_options previous=glide_options;glide_options=next;return previous;}
-typedef void (*pause_sink)(void *,int64_t,int64_t,int64_t,size_t);
+typedef void (*pause_sink)(void *,int64_t,int64_t,int64_t,size_t,int32_t);
 static _Thread_local struct {int policy;pause_sink sink;void *context;} pause_request;
 /* The host selects a policy on its serialized provider worker. Explicit
    pause annotations already have their own token and bypass this default
@@ -529,13 +529,22 @@ static size_t pause_source(struct capture *c)
     }
     return source;
 }
+/* f4 in the current acoustic word is the same duration percentage used
+ * by the native pause rule. All modules place it at DG_BASE + 464. Read
+ * it here, before the next word (or speed tag) changes the clock. */
+static int32_t pause_factor(delta_state *d)
+{
+    int32_t factor;
+    memcpy(&factor,(char *)d+DG_BASE+464,sizeof factor);
+    return reloq61_cjk_duration_factor(d,factor);
+}
 void reloq61_note_pause(void *state,int32_t begin,int32_t end,int32_t after)
 {
     delta_state *d=state;DeltaLang *dl=EVV_AT(DeltaLang *,d->dlang);
     struct capture *c=dl->reloq_context;
     if(!dl->reloq_frame||!c||!c->pause||end<=begin)return;
     int64_t a=c->clock_base+begin/10000,b=c->clock_base+end/10000,z=c->clock_base+after/10000;
-    c->pause(c->pause_context,a,b,z,pause_source(c));
+    c->pause(c->pause_context,a,b,z,pause_source(c),pause_factor(d));
 }
 static int32_t STDCALL message(void *h,int32_t kind,int32_t value,void *context)
 {
@@ -767,9 +776,9 @@ static int bank_take_frame(void*context,const int32_t values[62],int32_t volume)
  struct reloq61_bank_span*p=bank_span(context);if(!p)return 1;for(unsigned k=0;k<62;++k)p->curve[k]=(struct reloq61_curve){0,values[k],values[0],values[k]};p->from=0;p->to=values[0];p->volume=volume;p->step=values[0];return 0;
 }
 extern int reloq61_generate_with_pauses(const struct reloq61_request *,struct reloq61_result *,int,pause_sink,void*);
-static void bank_pause(void*context,int64_t from,int64_t to,int64_t after,size_t source)
+static void bank_pause(void*context,int64_t from,int64_t to,int64_t after,size_t source,int32_t factor)
 {
- (void)source;
+ (void)source;(void)factor; /* The host word supplies the final clock. */
  (void)after;struct reloq61_english_bank*p=context;if(to>from){p->pause_from=from;p->pause_to=to;}
 }
 /* Lexical analysis supplies the host graph first. Acoustic work is deferred
@@ -922,7 +931,7 @@ int reloq61_english_bank_emit(void*state,const struct reloq61_english_bank*p,int
 
  if(!p->trim_pause){
   c->english_sentence_pending=1;
-  if(p->pause_to>p->pause_from&&c->pause)c->pause(c->pause_context,c->clock_base+from+p->pause_from,c->clock_base+from+p->pause_to,c->clock_base+from+p->pause_to,pause_source(c));
+  if(p->pause_to>p->pause_from&&c->pause)c->pause(c->pause_context,c->clock_base+from+p->pause_from,c->clock_base+from+p->pause_to,c->clock_base+from+p->pause_to,pause_source(c),pause_factor(d));
  }
  return 0;
 }

@@ -579,3 +579,6 @@ msgstr "Trattino lungo (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "Altre pause (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Inserisci da 0 a 5000 ms alla velocità ECI 50. Le pause si adattano alla velocità della voce."

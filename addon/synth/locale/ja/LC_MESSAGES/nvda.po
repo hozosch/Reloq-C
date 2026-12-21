@@ -579,3 +579,6 @@ msgstr "ダッシュ (ms)"
 
 msgid "Other pauses (ms)"
 msgstr "その他の間隔 (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "ECI 速度 50 での長さを 0～5000 ミリ秒で入力します。間の長さは読み上げ速度に応じて変わります。"

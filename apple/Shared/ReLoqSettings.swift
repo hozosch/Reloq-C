@@ -125,6 +125,29 @@ struct ReLoqSettings: Codable, Equatable {
     static let defaultPauses = Array(repeating: nativePause, count: 10)
     var nativePauseDefaults = true
     var pauseMilliseconds = Self.defaultPauses
+
+    /// Nominal pause rule times at ECI speed 50, in ECI parameter order.
+    static func pauseDefaults(for dialect: Int32) -> [Int] {
+        switch dialect {
+        case 0x60000: return [500, 500, 500, 500, 300, 250, 25, 25, 300, 500]
+        case 0x80000: return [700, 300, 300, 700, 300, 300, 300, 300, 300, 300]
+        case 0xa0000: return [600, 600, 600, 600, 110, 250, 110, 110, 110, 600]
+        case 0x120000: return [400, 400, 400, 400, 150, 400, 150, 150, 150, 400]
+        default: return [400, 400, 400, 400, 150, 250, 150, 150, 150, 400]
+        }
+    }
+
+    func pauseValue(_ index: Int, dialect: Int32) -> Int {
+        let value = pauseMilliseconds[index]
+        return value == Self.nativePause ? Self.pauseDefaults(for: dialect)[index] : value
+    }
+
+    mutating func setPauseValue(_ value: Int, index: Int, dialect: Int32) {
+        if pauseMilliseconds[index] != value {
+            pauseMilliseconds[index] = value == Self.pauseDefaults(for: dialect)[index] ? Self.nativePause : value
+        }
+    }
+
     var readEmoji = true
     var numberMode = 0
     var digitThreshold = 5

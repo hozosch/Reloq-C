@@ -4,7 +4,7 @@ import argparse
 import array
 import json
 from _reloq_eci_direct import (DirectEciEngine, EciIndex, EciProsody, SAMPLE_RATE, PAUSE_MODE, SAMPLE_RATES,
-                              NATIVE_SPEED, GENDER, HEAD_SIZE, BREATHINESS, PROCESS_TAGS, PAUSE_PERIOD)
+                              NATIVE_SPEED, GENDER, HEAD_SIZE, BREATHINESS, PROCESS_TAGS, PAUSE_PERIOD, PAUSE_NATIVE)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,12 +57,21 @@ def main():
                         # A single final stop has no internal pauses. Both
                         # shortening presets retain exactly the same release.
                         assert final == always, (rate, head, 'single final stop')
+                        # The custom input is specified at ECI speed 50.
+                        engine.set_parameter(NATIVE_SPEED, 50)
+                        engine.set_parameter(PAUSE_PERIOD, PAUSE_NATIVE)
+                        engine.set_parameter(PAUSE_MODE, 1)
+                        reference = bytearray()
+                        assert engine.speak([first, EciIndex(7)], reference.extend, lambda n: None)
                         engine.set_parameter(PAUSE_MODE, 3)
                         engine.set_parameter(PAUSE_PERIOD, 37)
                         custom = bytearray()
                         assert engine.speak([first, EciIndex(7)], custom.extend, lambda n: None)
                         extra = (37 * SAMPLE_RATES[rate] + 500) // 1000
-                        assert custom == final.tobytes() + bytes(2 * extra), (rate, head, 'custom release')
+                        while reference.endswith(b'\0\0'):
+                            del reference[-2:]
+                        assert custom == reference + bytes(2 * extra), (rate, head, 'custom release')
+                        engine.set_parameter(NATIVE_SPEED, args.speed)
                         custom_cases += 1
                     assert 0 < len(always) <= len(final) < len(original)
                     records.append({'text': first + more, 'rate': rate, 'gender': gender,

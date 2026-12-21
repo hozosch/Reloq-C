@@ -69,22 +69,18 @@ struct IntegerField: View {
     let title: String
     @Binding var value: Int
     let range: ClosedRange<Int>
-    var automaticValue: Int? = nil
     @State private var text = ""
     @FocusState private var focused: Bool
 
-    private var displayValue: String { value == automaticValue ? "" : String(value) }
-
-    private var parsedValue: Int? {
-        if text.isEmpty { return automaticValue }
-        guard let number = Int(text), range.contains(number) else { return nil }
-        return number
+    private var valid: Bool {
+        guard let number = Int(text) else { return false }
+        return range.contains(number)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             LabeledContent(title) {
-                TextField(title, text: $text, prompt: automaticValue == nil ? nil : Text("Automatic"))
+                TextField(title, text: $text)
                     .multilineTextAlignment(.trailing)
                     .focused($focused)
                     #if os(iOS)
@@ -92,22 +88,20 @@ struct IntegerField: View {
                     #endif
                     .onSubmit(commit)
                     .accessibilityLabel(title)
-                    .accessibilityHint(automaticValue == nil
-                        ? Text("\(range.lowerBound) to \(range.upperBound)")
-                        : Text("Clear to use the original pause, or enter 0 to 5000 milliseconds."))
+                    .accessibilityHint("\(range.lowerBound) to \(range.upperBound)")
             }
-            if parsedValue == nil {
+            if !valid {
                 Text("Enter a number from \(range.lowerBound) to \(range.upperBound).")
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
         }
-        .onAppear { text = displayValue }
-        .onChange(of: value) { _ in
-            if !focused { text = displayValue }
+        .onAppear { text = "\(value)" }
+        .onChange(of: value) { newValue in
+            if !focused { text = "\(newValue)" }
         }
         .onChange(of: text) { _ in
-            if let number = parsedValue, number != value { value = number }
+            if valid, let number = Int(text), number != value { value = number }
         }
         .onChange(of: focused) { isFocused in
             if !isFocused { commit() }
@@ -115,6 +109,6 @@ struct IntegerField: View {
     }
 
     private func commit() {
-        if parsedValue == nil { text = displayValue }
+        if !valid { text = "\(value)" }
     }
 }
