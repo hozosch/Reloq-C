@@ -247,12 +247,14 @@ class EloquenceSettingsPanel(SettingsPanel):
         content.Add(self.pause_help, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.pause_fields = []
         self._pause_restore = self._pause_synth = self._pause_snapshot = None
-        self._pause_reset_pending = False
+        self._pause_preview = False
         for key, name, default in CUSTOM_PAUSES:
             label = wx.StaticText(self, label=name)
             content.Add(label, 0, wx.LEFT | wx.RIGHT, 10)
             field = SelectOnFocusSpinCtrl(self, min=0, max=5000, style=wx.SP_ARROW_KEYS)
             field.SetName(name if self.pause_fields else f"{name}. {self.pause_help.GetLabelText()}")
+            field.Bind(wx.EVT_SPINCTRL, self.on_pause_duration)
+            field.Bind(wx.EVT_TEXT, self.on_pause_duration)
             content.Add(field, 0, wx.ALL, 10)
             self.pause_fields.append((label, field))
         self.pause_reset = wx.Button(self, label=_("Reset pause durations to defaults"))
@@ -431,29 +433,49 @@ class EloquenceSettingsPanel(SettingsPanel):
     def _refresh_pause_fields(self, synth):
         if synth is not self._pause_synth:
             self._pause_restore = None
+            self._pause_preview = False
         self.pause_mode.SetSelection(int(synth.pauseMode) if synth else 0)
         values = synth.custom_pauses() if synth else None
         visible = self.pause_mode.GetSelection() == 3
         self.pause_help.Show(visible)
         self.pause_reset.Show(visible)
-        # Keep pending values when switching modes or returning to this panel.
-        if synth is not self._pause_synth or values != self._pause_snapshot:
-            self._pause_reset_pending = False
-            if values:
+        # Programmatic updates must not preview a partially refreshed form.
+        if values and (synth is not self._pause_synth or values != self._pause_snapshot):
+            updating = self._updating_controls
+            self._updating_controls = True
+            try:
                 for (_, field), (_, value) in zip(self.pause_fields, values):
                     field.SetValue(value)
+            finally:
+                self._updating_controls = updating
         for label, field in self.pause_fields:
             label.Show(visible)
             field.Show(visible)
         self._pause_synth, self._pause_snapshot = synth, values
 
-    def on_reset_pauses(self, event):
-        if self.pending or not self.current_synth():
+    def on_pause_duration(self, event):
+        event.Skip()
+        if (self._updating_controls or self.closing or self.pending or
+                not self.current_synth() or self.synth.pauseMode != "3"):
             return
-        # Stage a reset like an ordinary edit. Cancel must keep the profile.
-        for (label, field), value in zip(self.pause_fields, self.synth.default_pauses()):
-            field.SetValue(value)
-        self._pause_reset_pending = True
+        try:
+            values = [self._pause_value(field) for _, field in self.pause_fields]
+        except ValueError:
+            # Empty or incomplete input must not turn a pause into zero.
+            return
+        if values == [value for _, value in self.synth.custom_pauses()]:
+            return  # the spin control can send both a text and a spin event
+        self.synth.configure_pauses(values, preview=True)
+        self._pause_preview = True
+        self._pause_snapshot = self.synth.custom_pauses()
+
+    def on_reset_pauses(self, event):
+        if self.pending or self.closing or not self.current_synth():
+            return
+        self.synth.configure_pauses(self.synth.default_pauses(), reset=True, preview=True)
+        self._pause_preview = True
+        self._pause_snapshot = None
+        self._refresh_pause_fields(self.synth)
         ui.message(_("Pause durations reset. Choose Apply or OK to save."))
 
     @staticmethod
@@ -858,10 +880,9 @@ class EloquenceSettingsPanel(SettingsPanel):
             completed = self.begin()
             try:
                 if getattr(self, "pause_fields", None) and (
-                        self.synth.pauseMode == "3" or self._pause_reset_pending):
-                    # Also honor Reset followed by choosing a different mode.
-                    self.synth.configure_pauses([field.GetValue() for _, field in self.pause_fields],
-                                                reset=self._pause_reset_pending)
+                        self.synth.pauseMode == "3" or self._pause_preview):
+                    self.synth.configure_pauses([field.GetValue() for _, field in self.pause_fields])
+                    self._pause_preview = False
                     self._pause_snapshot = None
                     self._refresh_pause_fields(self.synth)
                 if self.pitch_dirty:
@@ -896,6 +917,9 @@ class EloquenceSettingsPanel(SettingsPanel):
     def _restore_preview(self):
         synth = self.synth if self.current_synth() else None
         if synth:
+            if self._pause_preview:
+                synth.discard_pause_preview()
+                self._pause_preview = False
             if self._pause_restore is not None:
                 synth.pauseMode = self._pause_restore
                 self._pause_restore = None

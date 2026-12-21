@@ -951,8 +951,22 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 driver.configure_pauses(defaults)
                 driver.pauseMode = "3"
                 until(lambda: worker.parameters[-1] == (0x100c, 0))
-                driver.configure_pauses(defaults[:4] + [200] + defaults[5:])
+                custom = defaults[:4] + [200] + defaults[5:]
+                driver.configure_pauses(custom, preview=True)
                 until(lambda: worker.parameters[-1] == (0x100c, 3))
+                assert (0x1044, 200) in worker.parameters and driver.custom_pauses()[4][1] == 200
+                assert driver._pauseComma == -1, "preview changed the profile"
+                driver.discard_pause_preview()
+                until(lambda: worker.parameters[-1] == (0x100c, 0))
+                assert driver.custom_pauses()[4][1] == defaults[4]
+                driver.configure_pauses(custom)
+                until(lambda: worker.parameters[-1] == (0x100c, 3))
+                driver.configure_pauses(defaults, reset=True, preview=True)
+                until(lambda: worker.parameters[-1] == (0x100c, 0))
+                assert driver._pauseComma == 200 and driver._applied_pauses == (-1,) * 10
+                driver.discard_pause_preview()
+                until(lambda: worker.parameters[-1] == (0x100c, 3))
+                assert driver.custom_pauses()[4][1] == 200
                 driver.configure_pauses(defaults)
                 until(lambda: worker.parameters[-1] == (0x100c, 0))
                 # A legacy profile can contain an explicit value equal to

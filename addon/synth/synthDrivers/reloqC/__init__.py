@@ -1579,7 +1579,7 @@ class SynthDriver(BaseSynthDriver):
         defaults = self.default_pauses()
         fields = []
         for i, (key, label, _) in enumerate(CUSTOM_PAUSES):
-            value = getattr(self, key)
+            value = self._applied_pauses[i]
             fields.append((label, value if value >= 0 else defaults[i]))
         return fields
 
@@ -1587,10 +1587,13 @@ class SynthDriver(BaseSynthDriver):
         # Without overrides even the NVDA playback/idle policy stays native.
         return 0 if mode == "3" and all(v < 0 for v in self._applied_pauses) else int(mode)
 
-    def _sync_custom_pauses(self):
+    def _sync_custom_pauses(self, values=None):
         with self._submit_lock:
+            if self._terminating:
+                return
             old_mode = self._effective_pause_mode(self._pauseMode)
-            values = tuple(getattr(self, key) for key, _, _ in CUSTOM_PAUSES)
+            if values is None:
+                values = tuple(getattr(self, key) for key, _, _ in CUSTOM_PAUSES)
             for i, (old, value) in enumerate(zip(self._applied_pauses, values)):
                 if old != value:
                     self._transport.set_parameter(PAUSE_PERIOD + i, PAUSE_NATIVE if value == -1 else value)
@@ -1599,19 +1602,28 @@ class SynthDriver(BaseSynthDriver):
             if old_mode != mode:
                 self._transport.set_parameter(PAUSE_MODE, mode)
 
-    def configure_pauses(self, values, *, reset=False):
+    def configure_pauses(self, values, *, reset=False, preview=False):
         if len(values) != len(CUSTOM_PAUSES) or any(type(v) is not int or not 0 <= v <= 5000 for v in values):
             raise ValueError("custom pauses must be 0..5000 ms")
         with self._submit_lock:
             if self._terminating:
                 return
             defaults = self.default_pauses()
+            raw = []
             for i, ((key, _, _), value) in enumerate(zip(CUSTOM_PAUSES, values)):
-                # Reset also clears older overrides equal to a nominal default.
-                # Preserve those explicit values on an unrelated Apply.
-                if reset or value != getattr(self, key):
-                    setattr(self, key, -1 if value == defaults[i] else value)
-            self._sync_custom_pauses()
+                # An imported override can equal the displayed default.
+                # Leave it alone until the field is edited or reset.
+                if value == defaults[i] and (reset or value != self._applied_pauses[i]):
+                    value = -1
+                raw.append(value)
+                # Other NVDA panels can save the synth during a preview.
+                # Keep the profile attributes intact until Apply or OK.
+                if not preview:
+                    setattr(self, key, value)
+            self._sync_custom_pauses(tuple(raw))
+
+    def discard_pause_preview(self):
+        self._sync_custom_pauses()
 
     def _set_pauseMode(self, mode):
         mode = str(mode)

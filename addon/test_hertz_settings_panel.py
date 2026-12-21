@@ -80,10 +80,14 @@ def main():
         pauseMode='0'
         pauses=defaults.copy()
         def default_pauses(self):return defaults
-        def custom_pauses(self):return [(str(i),v) for i,v in enumerate(self.pauses)]
-        def configure_pauses(self,values,*,reset=False):
-            self.pauses=list(values)
-            self.reset=reset
+        live=defaults.copy()
+        changes=0
+        def custom_pauses(self):return [(str(i),v) for i,v in enumerate(self.live)]
+        def configure_pauses(self,values,*,reset=False,preview=False):
+            self.live=list(values)
+            if preview:self.changes+=1
+            else:self.pauses=list(values)
+        def discard_pause_preview(self):self.live=self.pauses.copy()
         name='reloqC';communityDictionaries=False;_pitchInHertz=False;_pitchHertz=150
         _rateInWpm=False;_rateWpm=150
         _eqEnabled=False;_eqPreset=0;_eqCustomLow=0;_eqCustomMid=0;_eqCustomHigh=0
@@ -152,10 +156,15 @@ def main():
     comma=panel.pause_fields[4][1]
     for invalid in ("","-1","5001","1.5","x",translate("Automatic")):
         comma.SetValue(invalid)
+        panel.on_pause_duration(Widget())
+        assert synth.live==defaults and synth.changes==0
         try:panel._pause_value(comma)
         except ValueError:pass
         else:raise AssertionError(invalid)
-    comma.SetValue('0');panel.onPanelActivated()
+    comma.SetValue('0');panel.on_pause_duration(Widget())
+    panel.on_pause_duration(Widget())  # second event for the same change
+    assert synth.live[4]==0 and synth.pauses[4]==150 and synth.changes==1
+    panel.onPanelActivated()
     assert comma.GetValue()==0
     panel.onSave()
     assert synth.pauses==[400]*4+[0,250,150,150,150,400]
@@ -163,7 +172,7 @@ def main():
     panel.on_reset_pauses(Widget())
     assert panel.pause_reset.label==translate("Reset pause durations to defaults")
     assert announcements[-1]==translate("Pause durations reset. Choose Apply or OK to save.")
-    assert synth.pauses[4]==0 and synth.pauseMode=="3"
+    assert synth.pauses[4]==0 and synth.live==defaults and synth.pauseMode=="3"
     assert [field.GetValue() for _,field in panel.pause_fields]==defaults
     panel.pause_mode.SetSelection(0);panel.on_pause_mode_changed(Widget())
     assert not panel.pause_reset.visible
@@ -171,15 +180,17 @@ def main():
     panel.onPanelActivated()
     assert comma.GetValue()==150
     panel.onSave()
-    assert synth.reset and synth.pauses==defaults and synth.pauseMode=="3"
+    assert synth.pauses==synth.live==defaults and synth.pauseMode=="3"
     comma.SetValue(321);panel.onSave()
     panel.on_reset_pauses(Widget())
     panel.pause_mode.SetSelection(1);panel.on_pause_mode_changed(Widget())
     panel.onSave()
-    assert synth.reset and synth.pauses==defaults and synth.pauseMode=="1"
+    assert synth.pauses==synth.live==defaults and synth.pauseMode=="1"
     panel.pause_mode.SetSelection(3);panel.on_pause_mode_changed(Widget())
-    comma.SetValue(111);panel.onSave()
-    assert not synth.reset and synth.pauses[4]==111
+    comma.SetValue(111);panel.on_pause_duration(Widget())
+    assert synth.live[4]==111 and synth.pauses==defaults
+    panel.onSave()
+    assert synth.pauses[4]==111
     panel.wpm_mode.SetValue(True);panel.on_wpm_changed(Widget())
     assert panel.wpm_value.enabled and panel.wpm_dirty
     panel.wpm_value.SetValue(50);panel.on_wpm_changed(Widget())
@@ -194,17 +205,19 @@ def main():
     assert synth._pitchHertz==220 and not synth._rateInWpm
     panel.pause_mode.SetSelection(1);panel.on_pause_mode_changed(Widget())
     panel.onDiscard()
-    assert synth.pauseMode=='3' and synth.pauses[4]==111
+    assert synth.pauseMode=='3' and synth.pauses[4]==synth.live[4]==111
     assert (synth._pitchInHertz,synth._pitchHertz)==(True,151)
     assert (synth._rateInWpm,synth._rateWpm)==(True,50)
     assert not panel.pitch_dirty and not panel.wpm_dirty
     panel=plugin.EloquenceSettingsPanel();panel.makeSettings(Widget())
+    panel.pause_fields[4][1].SetValue(987);panel.on_pause_duration(Widget())
+    assert synth.live[4]==987 and synth.pauses[4]==111
     panel.pitch_hz_mode.SetValue(False);panel.on_pitch_changed(Widget())
     panel.wpm_value.SetValue(90);panel.on_wpm_changed(Widget())
     assert not synth._pitchInHertz and synth._rateWpm==90
     panel.pause_mode.SetSelection(1);panel.on_pause_mode_changed(Widget())
     panel.onDiscard()
-    assert synth.pauseMode=='3'
+    assert synth.pauseMode=='3' and synth.live[4]==111
     assert (synth._pitchInHertz,synth._pitchHertz)==(True,151)
     assert (synth._rateInWpm,synth._rateWpm)==(True,50)
     panel=plugin.EloquenceSettingsPanel();panel.makeSettings(Widget())

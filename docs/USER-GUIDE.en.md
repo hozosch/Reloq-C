@@ -173,7 +173,7 @@ These controls are in NVDA's Speech settings:
 
 **Shorten pauses** offers **Never**, **Only at text end**, **Always** and **Custom**. The speech engine still decides where to pause. For example, the decimal point in 3.14 adds no pause. NVDA's delay before a character description and explicit ECI pauses retain their requested duration.
 
-In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten spin boxes. Type a value or use the Up and Down arrows to change it by one millisecond at a time. After the last field, **Reset pause durations to defaults** restores all ten values for the selected language. The mode stays set to **Custom**. Choose **Apply** or **OK** to save. **Cancel** discards unsaved changes.
+In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten spin boxes. Type a value or use the Up and Down arrows to change it by one millisecond at a time. After the last field, **Reset pause durations to defaults** restores all ten values for the selected language. Edits and resets take effect on the next utterance. The mode stays set to **Custom**. Choose **Apply** or **OK** to save. **Cancel** discards unsaved changes.
 
 The fields initially show the **Never** base durations for the selected language. For English, the period, colon, exclamation mark, question mark and other pauses start at 400 ms, the semicolon at 250 ms, and the comma, opening and closing parentheses and dash at 150 ms. **Other pauses** includes the end of text without punctuation. Unchanged fields keep the original timing for each sentence. Entering the base value again restores this behavior.
 

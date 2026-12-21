@@ -1,2 +1,2 @@
 """Package and updater version; bump this once for each SAPI release."""
-VERSION = '2.7.0-dev4'
+VERSION = '2.7.0-dev5'

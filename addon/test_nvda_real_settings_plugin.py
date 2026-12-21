@@ -200,6 +200,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 check(field.GetName() and field.GetValue()==default and panel._pause_value(field)==default,
                       'pause label or numeric default missing')
                 field.SetValue(value)
+                event(field,wx.wxEVT_SPINCTRL)
+            check([v for _,v in synth.custom_pauses()]==durations and synth._pauseComma==-1,
+                  'live pause edits missing or written to the profile too early')
+            comma=panel.pause_fields[4][1]
+            comma.SetValue(121)
+            event(comma,wx.wxEVT_TEXT)
+            check(synth._applied_pauses[4]==121 and section.get('_pauseComma')==-1,
+                  'direct entry did not preview the pause')
+            comma.SetValue(120)
+            event(comma,wx.wxEVT_SPINCTRL)
+            check(synth._applied_pauses[4]==120, 'arrow change did not preview the pause')
             choose_pause(2)
             choose_pause(3)
             check([panel._pause_value(field) for _,field in panel.pause_fields]==durations,
@@ -214,7 +225,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             panel.onPanelActivated()
             check([field.GetValue() for _,field in panel.pause_fields]==defaults and synth.pauseMode=='3',
                   'reset did not restore all ten fields or changed mode')
-            check([v for _,v in synth.custom_pauses()]==durations, 'reset was committed before Apply')
+            check(synth._applied_pauses==(-1,)*10 and synth._pauseComma==120 and section.get('_pauseComma')==120,
+                  'reset did not preview native timing or changed saved values early')
             panel.onSave()
             wx.Yield()
             synth.loadSettings()
@@ -375,7 +387,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             synth.configure_equalizer_filters(modified)
             check((synth._pitchHertz,synth._rateWpm,synth._eqPreset)==(220,90,4), 'custom preview failed')
             panel.pause_fields[4][1].SetValue(1111)
+            event(panel.pause_fields[4][1],wx.wxEVT_TEXT)
+            check(synth._applied_pauses[4]==1111 and synth._pauseComma==120, 'preview after Apply')
             event(panel.pause_reset,wx.wxEVT_BUTTON)
+            check(synth._applied_pauses==(-1,)*10, 'reset preview after Apply')
             panel.pause_mode.SetSelection(1)
             event(panel.pause_mode,wx.wxEVT_CHOICE)
             panel.onDiscard()
