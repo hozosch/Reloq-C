@@ -17,6 +17,23 @@ def check_custom_pauses(lib):
             e.set_parameter(PAUSE_MODE, 3)
             e.set_parameter(SAMPLE_RATE, 3)
             e.set_parameter(PROCESS_TAGS, 1)
+            # Provider indices take space in the internal word counter.
+            # Public marks must never move a pause to the next punctuation
+            # class, even with an explicit period immediately before EOF.
+            for i in range(PAUSE_COUNT):
+                e.set_parameter(PAUSE_PERIOD + i, 20 + i * 20)
+            for text in ('Haus, Baum.', 'Eins zwei drei vier fünf sechs, sieben acht neun!',
+                         'Eins, zwei. Drei! Vier? Fünf: sechs; sieben (acht) neun — zehn.'):
+                plain = render(e, [text])[0]
+                words = text.split(' ')
+                marked = []
+                for i, word in enumerate(words):
+                    marked.extend([(' ' if i else '') + word, EciIndex(i + 1)])
+                audio, positions = render(e, marked)
+                assert plain == audio, (language, text)
+                assert [i for i, _ in positions] == list(range(1, len(words) + 1))
+                assert render(e, [text, EciIndex(9)])[0] == plain
+                checks += 3
             for i in range(PAUSE_COUNT):
                 e.set_parameter(PAUSE_PERIOD + i, 0)
             if language == GERMAN.id:

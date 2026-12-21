@@ -191,6 +191,7 @@ struct capture {
     struct SynthThread *thread;
     int64_t clock_base;
     size_t next_mark,consumed,setup_pending,source_length;
+    size_t pause_mark,pause_control,pause_indices;
     int acoustic_marks,source_has_spr;
     int metadata,source_started,pause_policy;
     pause_sink pause;void *pause_context;
@@ -508,13 +509,33 @@ void reloq61_shorten_default_pause(void *state,void *token)
 {
     reloq61_shorten_phrase_pause(state,token,11);
 }
+/* Each et_insertIndex occupies a character in the provider's input
+ * counter. Native word callbacks include those private characters, while
+ * the punctuation source is the original text. Undo only the insertions
+ * that precede this pause. Keep public index delivery on its own clock. */
+static size_t pause_source(struct capture *c)
+{
+    if(!c->metadata || c->pause_policy!=3)return c->consumed;
+    const struct reloq61_request *q=c->q;
+    size_t source=c->consumed-c->pause_indices;
+    while(source) {
+        while(c->pause_mark<q->mark_count&&!acoustic_mark(c,c->pause_mark))++c->pause_mark;
+        size_t mark=c->pause_mark<q->mark_count?q->marks[c->pause_mark].offset:SIZE_MAX;
+        size_t control=c->pause_control<q->control_count?q->controls[c->pause_control].offset:SIZE_MAX;
+        if(mark>=source && control>=source)break;
+        if(mark<=control)++c->pause_mark;else ++c->pause_control;
+        ++c->pause_indices;
+        --source;
+    }
+    return source;
+}
 void reloq61_note_pause(void *state,int32_t begin,int32_t end,int32_t after)
 {
     delta_state *d=state;DeltaLang *dl=EVV_AT(DeltaLang *,d->dlang);
     struct capture *c=dl->reloq_context;
     if(!dl->reloq_frame||!c||!c->pause||end<=begin)return;
     int64_t a=c->clock_base+begin/10000,b=c->clock_base+end/10000,z=c->clock_base+after/10000;
-    c->pause(c->pause_context,a,b,z,c->consumed);
+    c->pause(c->pause_context,a,b,z,pause_source(c));
 }
 static int32_t STDCALL message(void *h,int32_t kind,int32_t value,void *context)
 {
@@ -901,7 +922,7 @@ int reloq61_english_bank_emit(void*state,const struct reloq61_english_bank*p,int
 
  if(!p->trim_pause){
   c->english_sentence_pending=1;
-  if(p->pause_to>p->pause_from&&c->pause)c->pause(c->pause_context,c->clock_base+from+p->pause_from,c->clock_base+from+p->pause_to,c->clock_base+from+p->pause_to,c->consumed);
+  if(p->pause_to>p->pause_from&&c->pause)c->pause(c->pause_context,c->clock_base+from+p->pause_from,c->clock_base+from+p->pause_to,c->clock_base+from+p->pause_to,pause_source(c));
  }
  return 0;
 }

@@ -32,34 +32,18 @@ public final class ReLoqService extends TextToSpeechService {
     private volatile PcmQueue active;
     private volatile Catalog.Language selected = Catalog.LANGUAGES[3];
 
-    private void sendAudio(SynthesisCallback callback,PcmQueue queue,byte[] block) {
+    private static void sendAudio(SynthesisCallback callback,PcmQueue queue,byte[] block) {
         for(int offset=0;offset<block.length;) {
             int count=Math.min(callback.getMaxBufferSize(),block.length-offset);
-            if(queue.isCancelled())return;
-            int result;
-            try {result=count<=0 ? TextToSpeech.ERROR : callback.audioAvailable(block,offset,count);}
-            catch(RuntimeException failure) {
-                TtsTrace.note(this,TtsTrace.Event.CALLBACK_EXCEPTION);
-                throw failure;
-            }
-            if(result!=TextToSpeech.SUCCESS) {
-                queue.cancel();
-                TtsTrace.note(this,TtsTrace.Event.AUDIO_REJECTED);
-                return;
+            if(count<=0 || queue.isCancelled() ||
+                callback.audioAvailable(block,offset,count)!=TextToSpeech.SUCCESS) {
+                queue.cancel();return;
             }
             offset+=count;
         }
     }
 
-    @Override public void onCreate(){
-        super.onCreate();
-        TtsTrace.note(this,TtsTrace.Event.SERVICE_CREATED);
-        startDictionariesIfUnlocked();
-    }
-    @Override public void onTaskRemoved(android.content.Intent intent) {
-        TtsTrace.note(this,TtsTrace.Event.TASK_REMOVED);
-        super.onTaskRemoved(intent);
-    }
+    @Override public void onCreate(){super.onCreate();startDictionariesIfUnlocked();}
 
     /** Never touch credential-protected files before the first unlock. */
     private boolean startDictionariesIfUnlocked() {
@@ -88,10 +72,7 @@ public final class ReLoqService extends TextToSpeechService {
     }
     @Override protected int onIsLanguageAvailable(String lang, String country, String variant) {
         Catalog.Language item=Catalog.find(lang,country);
-        if (item==null) {
-            TtsTrace.note(this,TtsTrace.Event.UNSUPPORTED_LOCALE);
-            return TextToSpeech.LANG_NOT_SUPPORTED;
-        }
+        if (item==null) return TextToSpeech.LANG_NOT_SUPPORTED;
         return country!=null && (country.equalsIgnoreCase(item.locale.getCountry()) ||
             country.equalsIgnoreCase(item.locale.getISO3Country()))
             ? TextToSpeech.LANG_COUNTRY_AVAILABLE : TextToSpeech.LANG_AVAILABLE;
@@ -120,10 +101,7 @@ public final class ReLoqService extends TextToSpeechService {
     @Override public int onLoadVoice(String name) {
         Catalog.Language item=Catalog.forVoice(name);
         if(item==null) {
-            if(!AutoLanguage.isVoice(name)) {
-                TtsTrace.note(this,TtsTrace.Event.UNKNOWN_VOICE);
-                return TextToSpeech.ERROR;
-            }
+            if(!AutoLanguage.isVoice(name)) return TextToSpeech.ERROR;
             selected=Catalog.LANGUAGES[0];
             return TextToSpeech.SUCCESS;
         }
@@ -175,21 +153,18 @@ public final class ReLoqService extends TextToSpeechService {
         PcmQueue queue=new PcmQueue(16);
         active=queue;
         try {
-            TtsTrace.note(this,TtsTrace.Event.REQUEST);
             synthesize(request,callback,queue);
         } catch(RuntimeException failure) {
             // A failed consumer must release a producer waiting on a full
             // queue before another request can use the single engine worker.
             queue.cancel();
-            TtsTrace.note(this,TtsTrace.Event.REQUEST_EXCEPTION);
             try {callback.error(TextToSpeech.ERROR_SERVICE);}
-            catch(RuntimeException unavailable) {TtsTrace.note(this,TtsTrace.Event.CALLBACK_EXCEPTION);}
+            catch(RuntimeException unavailable) { /* The client disconnected. */ }
         } finally {
             if(queue.isCancelled())stopNative(queue);
-            active=null;
-            try {
-                if(callback.done()!=TextToSpeech.SUCCESS)TtsTrace.note(this,TtsTrace.Event.DONE_REJECTED);
-            } catch(RuntimeException unavailable) {TtsTrace.note(this,TtsTrace.Event.CALLBACK_EXCEPTION);}
+            if(active==queue)active=null;
+            try {callback.done();}
+            catch(RuntimeException unavailable) { /* The client disconnected. */ }
         }
     }
 
@@ -220,9 +195,7 @@ public final class ReLoqService extends TextToSpeechService {
             if((language==null||language.isEmpty()||"und".equalsIgnoreCase(language))
                     &&(voice==null||voice.isEmpty())) {
                 item=selected;
-                TtsTrace.note(this,TtsTrace.Event.PREVIOUS_LANGUAGE);
             } else {
-                TtsTrace.note(this,TtsTrace.Event.INVALID_REQUEST);
                 callback.error(TextToSpeech.ERROR_INVALID_REQUEST);
                 return;
             }
@@ -255,8 +228,7 @@ public final class ReLoqService extends TextToSpeechService {
         boolean submitted=false;
         try {
             if(callback.start(Catalog.RATES[rate],AudioFormat.ENCODING_PCM_16BIT,1)!=TextToSpeech.SUCCESS)
-                { queue.cancel(); TtsTrace.note(this,TtsTrace.Event.START_REJECTED); return; }
-            TtsTrace.note(this,TtsTrace.Event.STARTED);
+                { queue.cancel(); return; }
             worker.execute(() -> {
                 boolean success=false;
                 DictionaryStore.Lease dictionaries=null;
@@ -266,7 +238,6 @@ public final class ReLoqService extends TextToSpeechService {
                     }
                     if(!queue.isCancelled()) {
                         if(startup!=null)startup.get();
-                        TtsTrace.note(this,TtsTrace.Event.DICTIONARIES_READY);
                         if(queue.isCancelled())return;
                         if(unlocked)dictionaries=DictionaryStore.acquire(this);
                         else if(preferences.getBoolean("dictionaryRequired",false)&&
@@ -332,23 +303,11 @@ public final class ReLoqService extends TextToSpeechService {
             submitted=true;
             VolumeGain limiter=settings.volumeGainDb>0?new VolumeGain(settings.volumeGainDb,Catalog.RATES[rate]):null;
             byte[] block;
-            boolean delivered=false;
             while((block=queue.read())!=null) {
-                byte[] audio=limiter==null?block:limiter.process(block);
-                sendAudio(callback,queue,audio);
-                if(audio.length>0&&!queue.isCancelled())delivered=true;
+                sendAudio(callback,queue,limiter==null?block:limiter.process(block));
             }
-            if(limiter!=null&&!queue.isCancelled()) {
-                byte[] audio=limiter.finish();
-                sendAudio(callback,queue,audio);
-                if(audio.length>0&&!queue.isCancelled())delivered=true;
-            }
-            if(queue.hasFailed() && !queue.isCancelled()) {
-                TtsTrace.note(this,TtsTrace.Event.SYNTHESIS_ERROR);
-                callback.error(TextToSpeech.ERROR_SYNTHESIS);
-            } else if(!queue.isCancelled()) {
-                TtsTrace.note(this,delivered?TtsTrace.Event.AUDIO_ACCEPTED:TtsTrace.Event.EMPTY);
-            }
+            if(limiter!=null&&!queue.isCancelled())sendAudio(callback,queue,limiter.finish());
+            if(queue.hasFailed() && !queue.isCancelled()) callback.error(TextToSpeech.ERROR_SYNTHESIS);
         } catch(InterruptedException error) {
             Thread.currentThread().interrupt(); queue.cancel();
         } catch(RejectedExecutionException error) {
@@ -363,10 +322,9 @@ public final class ReLoqService extends TextToSpeechService {
     @Override protected void onStop() {
         PcmQueue queue=active;
         if(queue!=null) queue.cancel();
-        if(queue!=null) {stopNative(queue);TtsTrace.note(this,TtsTrace.Event.STOP);}
+        if(queue!=null) stopNative(queue);
     }
     @Override public void onDestroy() {
-        TtsTrace.note(this,TtsTrace.Event.SERVICE_DESTROYED);
         onStop();
         final long detached;
         synchronized(contextGuard) { destroyed=true; detached=context; context=0; }

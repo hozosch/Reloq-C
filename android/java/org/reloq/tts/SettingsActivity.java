@@ -115,11 +115,6 @@ public final class SettingsActivity extends Activity {
         DictionaryStore.queueSyncBoot(this);
         ScrollView page=page();content=(LinearLayout)page.getChildAt(0);setContentView(page);
         TextView intro=new TextView(this);intro.setText(R.string.engine_help);content.addView(intro);
-        TtsTrace.note(this,TtsTrace.Event.SETTINGS_OPENED);
-        Button diagnostics=new Button(this);
-        diagnostics.setText(TtsTraceDialog.title());
-        diagnostics.setOnClickListener(v -> TtsTraceDialog.show(this));
-        content.addView(diagnostics);
         heading(R.string.voice_settings);
         androidVoice=check(R.string.android_voice,preferences.getBoolean("androidVoice",true));
         Catalog.Language system=Catalog.find(java.util.Locale.getDefault().getLanguage(),java.util.Locale.getDefault().getCountry());
@@ -273,5 +268,5 @@ public final class SettingsActivity extends Activity {
             .putBoolean("androidVoice",androidVoice.isChecked()).apply();
         BootPreferences.refresh(this);
     }
-    @Override public void onDestroy(){TtsTrace.note(this,TtsTrace.Event.SETTINGS_CLOSED);if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
+    @Override public void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }

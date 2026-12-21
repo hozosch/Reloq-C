@@ -21,15 +21,15 @@ final class UpdateScheduler { static void schedule(android.content.Context conte
 "android/content/SharedPreferences.java": """package android.content;
 import java.util.Map;
 public interface SharedPreferences {
- Map<String,?> getAll(); long getLong(String k,long d); int getInt(String k,int d); boolean getBoolean(String k,boolean d); String getString(String k,String d); Editor edit();
- interface Editor { Editor clear(); Editor remove(String k); Editor putLong(String k,long v); Editor putInt(String k,int v); Editor putBoolean(String k,boolean v); Editor putString(String k,String v); void apply(); boolean commit(); }
+ Map<String,?> getAll(); int getInt(String k,int d); boolean getBoolean(String k,boolean d); String getString(String k,String d); Editor edit();
+ interface Editor { Editor clear(); Editor remove(String k); Editor putInt(String k,int v); Editor putBoolean(String k,boolean v); Editor putString(String k,String v); void apply(); boolean commit(); }
 }""",
 "android/content/Context.java": """package android.content;
 import java.io.File; import java.nio.file.Files; import java.util.*; import android.os.UserManager;
 public class Context {
  public static final int MODE_PRIVATE=0; public static final String USER_SERVICE="user";
  public static boolean locked; private final boolean device;
- public static final Memory ce=new Memory(),de=new Memory(),deDictionaries=new Memory(),diagnostics=new Memory();
+ public static final Memory ce=new Memory(),de=new Memory(),deDictionaries=new Memory();
  private static File ceFiles,deFiles;
  static {try{File root=Files.createTempDirectory("reloq-boot-test").toFile();
   ceFiles=new File(root,"ce");deFiles=new File(root,"de");ceFiles.mkdirs();deFiles.mkdirs();}
@@ -39,20 +39,17 @@ public class Context {
  public Context createDeviceProtectedStorageContext(){return new Context(true);}
  public SharedPreferences getSharedPreferences(String n,int m){
   if(!device&&locked)throw new AssertionError("credential preferences accessed before unlock");
-  if(n.equals("tts-diagnostic-94"))return diagnostics;
   return device?(n.equals("speech-dictionaries")?deDictionaries:de):ce;
  }
  public File getFilesDir(){if(!device&&locked)throw new AssertionError("credential files before unlock");return device?deFiles:ceFiles;}
  public Context getApplicationContext(){return this;}
  public static class Memory implements SharedPreferences {
   public final Map<String,Object> data=new HashMap<>(); public Map<String,?> getAll(){return new HashMap<>(data);}
-  public long getLong(String k,long d){return (Long)data.getOrDefault(k,d);}
   public int getInt(String k,int d){return (Integer)data.getOrDefault(k,d);}
   public boolean getBoolean(String k,boolean d){return (Boolean)data.getOrDefault(k,d);}
   public String getString(String k,String d){return (String)data.getOrDefault(k,d);}
   public Editor edit(){return new Editor(){Map<String,Object> v=new HashMap<>(); boolean clear;
    public Editor clear(){clear=true;return this;} public Editor putInt(String k,int x){v.put(k,x);return this;}
-   public Editor putLong(String k,long x){v.put(k,x);return this;}
    public Editor putBoolean(String k,boolean x){v.put(k,x);return this;}
    public Editor putString(String k,String x){v.put(k,x);return this;} public Editor remove(String k){v.put(k,null);return this;}
    public void apply(){if(clear)data.clear();for(Map.Entry<String,Object> e:v.entrySet())if(e.getValue()==null)data.remove(e.getKey());else data.put(e.getKey(),e.getValue());}
@@ -82,7 +79,7 @@ public class Context {
  public int audioAvailable(byte[] b,int o,int n){bytes+=n;return 0;} public void error(int e){++errors;} public int done(){++done;return 0;} }""",
 "android/speech/tts/TextToSpeechService.java": """package android.speech.tts; import java.util.List;
 public abstract class TextToSpeechService extends android.content.Context {
- public void onCreate(){} public void onDestroy(){} public void onTaskRemoved(android.content.Intent i){} protected abstract String[] onGetLanguage();
+ public void onCreate(){} public void onDestroy(){} protected abstract String[] onGetLanguage();
  protected abstract int onIsLanguageAvailable(String a,String b,String c); protected abstract int onLoadLanguage(String a,String b,String c);
  public abstract List<Voice> onGetVoices(); public abstract int onIsValidVoiceName(String n); public abstract int onLoadVoice(String n);
  public abstract String onGetDefaultVoiceNameFor(String a,String b,String c); protected abstract void onSynthesizeText(SynthesisRequest r,SynthesisCallback c);
@@ -314,7 +311,6 @@ public class DirectBootTest {
    }
   }
   finally {filtered.onDestroy();}
-  check(Context.diagnostics.data.isEmpty());
   Context.locked=false;
   Context.ce.data.clear();
   Context.ce.data.put("androidVoice",true);
@@ -322,7 +318,6 @@ public class DirectBootTest {
   SynthesisRequest.text="PRIVATE TEST TEXT";
   SynthesisRequest.voiceName=null;
   ReLoqService router=new ReLoqService();router.onCreate();
-  TtsTrace.begin(router);
   try {
    check(Catalog.find("en_US","").id==0x10000);
    check(Catalog.find("eng-GBR",null).id==0x10001);
@@ -365,22 +360,11 @@ public class DirectBootTest {
    };
    router.onSynthesizeText(new SynthesisRequest(),failedStart);
    check(failedStart.done==1&&failedStart.bytes==0);
-   router.onTaskRemoved(new Intent("removed"));speak(router);
-   String report=TtsTrace.stop(router);
-   check(report.contains("REQUEST_EXCEPTION=1")&&report.contains("INVALID_REQUEST=1")&&
-         report.contains("AUDIO_ACCEPTED=4")&&report.contains("TASK_REMOVED=1"));
-   check(!report.contains("PRIVATE")&&!report.contains("private")&&!report.contains("eng_USA"));
-   speak(router);check(report.equals(TtsTrace.stop(router)));
-   TtsTrace.begin(router);
-   long start=TtsTrace.startTime(router);
-   for(int i=0;i<80;i++)TtsTrace.record(Context.diagnostics,TtsTrace.Event.REQUEST,start+i);
-   TtsTrace.record(Context.diagnostics,TtsTrace.Event.REQUEST,start+300000);
-   check(TtsTrace.stop(router).contains("REQUEST=80")&&Context.diagnostics.data.size()<40);
-   TtsTrace.clear(router);check(Context.diagnostics.data.isEmpty());
+   speak(router);
   } finally {router.onDestroy();}
   ReLoqService rebound=new ReLoqService();rebound.onCreate();
   try {speak(rebound);} finally {rebound.onDestroy();}
-  System.out.println("Direct Boot service: locked PCM and active dictionaries, no credential access, unlock, migration, replacement, routing, callback failures, restart and diagnostics passed");
+  System.out.println("Direct Boot service: locked PCM and active dictionaries, no credential access, unlock, migration, replacement, routing, callback failures and restart passed");
  } }"""
 }
 
@@ -430,7 +414,7 @@ def main():
             target=build/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content)
         folder=ROOT/"android/java/org/reloq/tts"
         sources=[folder/(name+".java") for name in ("Catalog","VoiceSettings","AutoLanguage","NumberReading","Preferences","BootPreferences",
-            "DictionaryData","SpeechDictionary","BootDictionaries","UpgradeReceiver","PcmQueue","VolumeGain","TtsTrace","ReLoqService")]
+            "DictionaryData","SpeechDictionary","BootDictionaries","UpgradeReceiver","PcmQueue","VolumeGain","ReLoqService")]
         sources+=list(build.rglob("*.java"))
         subprocess.run([str(java_tool(args.java_home,"javac")),"-encoding","UTF-8","-d",str(build),*map(str,sources)],check=True)
         try:
