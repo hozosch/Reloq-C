@@ -177,6 +177,36 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             synth._camelCase = False
             synth._camelDictionaryPriority = True
             panel=EloquenceSettingsPanel(frame)
+            voice_panel=VoiceSettingsPanel(frame)
+            def choose_pause(mode):
+                panel.pause_mode.SetSelection(mode)
+                event(panel.pause_mode,wx.wxEVT_CHOICE)
+                check(synth.pauseMode==str(mode) and voice_panel.pauseModeList.GetSelection()==mode,
+                      'voice and ReLoq pause selectors differ')
+                check(all(field.IsShown()==(mode==3) for _,field in panel.pause_fields),
+                      'custom duration controls have incorrect visibility')
+            check(panel.pause_mode.GetName() and len(panel.pause_fields)==10, 'missing pause controls')
+            choose_pause(3)
+            durations=[0,1,33,5000,120,350,400,410,80,-1]
+            for (_,field),value in zip(panel.pause_fields,durations):
+                check(field.GetName() and field.GetValue() and panel._pause_value(field)==-1,
+                      'pause label or automatic default missing')
+                field.SetValue(str(value) if value >= 0 else "")
+            choose_pause(2)
+            choose_pause(3)
+            check([panel._pause_value(field) for _,field in panel.pause_fields]==durations,
+                  'switching pause modes discarded pending durations')
+            panel.onSave()
+            check([value for _,value in synth.custom_pauses()]==durations and synth.pauseMode=='3',
+                  'custom durations were not applied')
+            voice_panel.pauseModeList.SetSelection(1)
+            event(voice_panel.pauseModeList,wx.wxEVT_CHOICE)
+            panel.onPanelActivated()
+            check(panel.pause_mode.GetSelection()==1 and not panel.pause_fields[0][1].IsShown(),
+                  'the ReLoq panel missed a voice selector change')
+            choose_pause(3)
+            voice_panel.Destroy()
+            wx.Yield()
             check(not panel.camel_dictionary_priority.IsShown() and
                   panel.camel_dictionary_priority.GetValue(), 'CamelCase priority default or visibility')
             children = list(panel.GetChildren())
@@ -326,7 +356,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             modified=list(synth.equalizer_filters());modified[0]=(True,900,2,100)
             synth.configure_equalizer_filters(modified)
             check((synth._pitchHertz,synth._rateWpm,synth._eqPreset)==(220,90,4), 'custom preview failed')
+            panel.pause_fields[4][1].SetValue("1111")
+            panel.pause_mode.SetSelection(1)
+            event(panel.pause_mode,wx.wxEVT_CHOICE)
             panel.onDiscard()
+            check(synth.pauseMode=='3' and synth.custom_pauses()[4][1]==120, 'Cancel changed saved pauses')
             check((synth._pitchHertz,synth._rateWpm,synth._eqPreset)==(151,50,1), 'Cancel did not restore Apply values')
             check(synth.equalizer_filters()[0]==(True,777,6,50), 'Cancel did not restore saved filters')
             synth.configure_pitch_hertz(False,111)
@@ -334,6 +368,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             synth.configure_equalizer(False,0,0,0,0)
             synth.configure_equalizer_filters([(False,125,0,100)]*5)
             synth.loadSettings()
+            check(synth.pauseMode=='3' and [v for _,v in synth.custom_pauses()]==durations,
+                  'pause settings did not survive a profile reload')
             check((synth._pitchInHertz,synth._pitchHertz,synth._rateInWpm,synth._rateWpm,
                    synth._eqEnabled,synth._eqPreset)==(True,151,True,50,True,1), 'saved settings did not reload')
             check(synth.equalizer_filters()[0]==(True,777,6,50), 'saved filter did not reload')

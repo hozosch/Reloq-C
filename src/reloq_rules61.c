@@ -2287,7 +2287,7 @@ struct rule_span {
     int64_t tick,pitch_tick;size_t pitch_source;
     struct reloq_german_voice_model model;
 };
-struct quiet_cut { int64_t from,to,after; int milliseconds; };
+struct quiet_cut { int64_t from,to,after; int milliseconds,trim_onset; };
 struct rule_control { int64_t tick;size_t ordinal;int parameter,value,projected; };
 struct cjk_pitch_marker { int code,pitch,native_pitch,volume,glide_ms; };
 static int cjk_has_latin_words(const unsigned char *a,size_t n)
@@ -2515,18 +2515,32 @@ static int pause_duration(struct rule_plan *s,size_t source)
     return s->pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD];
 }
 
+/* A requested break adjacent to punctuation belongs to the caller. Its
+ * first silent frames are not part of the punctuation pause. */
+static int follows_with_break(const struct rule_plan *s)
+{
+    for(size_t i=s->pause_cursor;i<s->pause_length;) {
+        unsigned char c=s->pause_text[i];
+        if(c==' '||c=='\t'){++i;continue;}
+        struct reloq_inline_tag t=reloq_inline_tag_read(s->pause_text+i,s->pause_length-i,1);
+        if(!t.length)break;
+        if(t.kind==RELOQ_TAG_PAUSE && t.value>0)return 1;
+        i+=t.length;
+    }
+    return 0;
+}
 static void take_pause(void *context,int64_t from,int64_t to,int64_t after,size_t source)
 {
     struct rule_plan *s=context;
     int ms=s->pause_ms?pause_duration(s,source):-1;
-    if(to-from<=3 || (s->pause_ms && ms<0))return;
+    if(to-from<=3 || (s->pause_ms && (ms<0 || ms==RELOQ_ECI_PAUSE_NATIVE)))return;
     if(s->cut_count==s->cut_capacity) {
         size_t cap=s->cut_capacity?s->cut_capacity*2:8;
         if(cap<s->cut_capacity||cap>SIZE_MAX/sizeof *s->cuts){s->memory=1;return;}
         void *p=realloc(s->cuts,cap*sizeof *s->cuts);if(!p){s->memory=1;return;}
         s->cuts=p;s->cut_capacity=cap;
     }
-    s->cuts[s->cut_count++]=(struct quiet_cut){from+3,to,after,ms};
+    s->cuts[s->cut_count++]=(struct quiet_cut){from+3,to,after,ms,ms>=0&&!follows_with_break(s)};
 }
 /* Map original UTF-8 offsets to a complete SPR boundary. Inserting an
  * index inside a phoneme group would change the token stream. */
@@ -2662,8 +2676,10 @@ invalid:
 struct rule_delivery {
     reloq_session_pcm_sink sink;void *context;double gain;
     int16_t pending[1024];size_t used,limit,next_limit;
+    size_t trailing_zeros;
+    int after_pause;
 };
-static int rule_flush(struct rule_delivery *d)
+static int rule_send(struct rule_delivery *d)
 {
     if(!d->used)return 0;
     int status=d->sink(d->context,d->pending,d->used);
@@ -2679,9 +2695,56 @@ static int rule_pcm(void *context,const int16_t *pcm,size_t count)
             d->pending[d->used+i]=(int16_t)(x>32767?32767:x< -32768?-32768:x);
         }
         d->used+=n;
-        if(d->used==d->limit&&rule_flush(d))return -1;
+        if(d->used==d->limit&&rule_send(d))return -1;
         pcm+=n;count-=n;
     }
+    return 0;
+}
+static int rule_zeros(struct rule_delivery *d,size_t count)
+{
+    while(count) {
+        size_t n=d->limit-d->used;if(n>count)n=count;
+        memset(d->pending+d->used,0,n*sizeof d->pending[0]);
+        d->used+=n;
+        if(d->used==d->limit && rule_send(d))return -1;
+        count-=n;
+    }
+    return 0;
+}
+static int rule_flush(struct rule_delivery *d)
+{
+    if(rule_zeros(d,d->trailing_zeros))return -1;
+    d->trailing_zeros=0;
+    return rule_send(d);
+}
+/* A release (especially /s/) can already have decayed to digital zero
+ * before the provider reports the pause. Retain only the length of that
+ * zero run. Replay it unchanged at every other boundary, including indices.
+ * Test the native samples before volume scaling, never gate quiet speech. */
+static int custom_pcm(void *context,const int16_t *pcm,size_t count)
+{
+    struct rule_delivery *d=context;
+    /* A long silent or muted passage isn't release or onset padding.
+     * Limit both ends to five 20 ms blocks, storing only a sample count. */
+    const size_t limit=5*d->next_limit;
+    if(d->after_pause) {
+        /* The first nonzero sample can be several frames after a cut. */
+        size_t i=0;
+        while(i<count && !pcm[i])++i;
+        if(d->trailing_zeros+i<=limit) {
+            if(i==count){d->trailing_zeros+=count;return 0;}
+            d->trailing_zeros=0;
+            pcm+=i;count-=i;
+        }
+        d->after_pause=0;
+    }
+    size_t end=count;
+    while(end && !pcm[end-1])--end;
+    if(end || d->trailing_zeros>=limit) {
+        if(rule_zeros(d,d->trailing_zeros)||rule_pcm(d,pcm,end))return -1;
+        d->trailing_zeros=0;
+    }
+    d->trailing_zeros+=count-end;
     return 0;
 }
 /* Compact windows can be rendered as soon as their native word rules
@@ -2921,14 +2984,15 @@ static int render_until(struct rule_plan *s,int64_t limit)
                  * quiet body once, without rescaling by speed or the control
                  * clock, and keep subsequent indices on the playback queue. */
                 if(cut->milliseconds>=0) {
-                    const int16_t zero[512]={0};
                     size_t hz=(size_t)reloq_session_sample_rate(s->session);
                     size_t left=(hz*(size_t)cut->milliseconds+500)/1000;
+                    p->delivery.trailing_zeros=0;
+                    p->delivery.after_pause=cut->trim_onset;
                     cut->milliseconds=-1;
                     while(left) {
                         size_t n=left>512?512:left;
                         if(reloq_session_cancelled(s->session)){p->result=RELOQ_DE_UTTERANCE_CANCELLED;return 1;}
-                        if(rule_pcm(&p->delivery,zero,n)){p->result=RELOQ_DE_UTTERANCE_SINK;return 1;}
+                        if(rule_zeros(&p->delivery,n)){p->result=RELOQ_DE_UTTERANCE_SINK;return 1;}
                         left-=n;
                     }
                 }
@@ -3095,7 +3159,8 @@ static int render_until(struct rule_plan *s,int64_t limit)
             frame.noise.duration_ms=(float)milliseconds;
         }
         size_t completed=0;
-        int status=reloq_session_render_frames(s->session,&frame,1,rule_pcm,&p->delivery,&completed);
+        int status=reloq_session_render_frames(s->session,&frame,1,
+            s->pause_ms?custom_pcm:rule_pcm,&p->delivery,&completed);
         if(status) {
             p->result=status==RELOQ_SESSION_CANCELLED?RELOQ_DE_UTTERANCE_CANCELLED:RELOQ_DE_UTTERANCE_SINK;
             return 1;

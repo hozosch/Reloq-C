@@ -6,6 +6,7 @@
 #include "sapi_ddk.h"
 #endif
 #include <stddef.h>
+#include "../include/reloq_eci.h"
 struct sapi_language {int dialect;WORD lcid;const WCHAR *name,*locale,*sample;};
 #define SAPI_EQ_FILTER_COUNT 5
 struct sapi_eq_filter {DWORD enabled,frequency,gain,width;};
@@ -27,11 +28,13 @@ struct sapi_settings {
     DWORD repeat_counts; /* bit 0 for symbols, bit 1 for emoji */
     DWORD number_mode,digit_threshold;
     DWORD read_emoji,pause_ms[10];
+    DWORD pause_format;
 };
 #ifndef RELOQ_SAPI_TEST_HOST
 _Static_assert(offsetof(struct sapi_settings,number_mode)==2280,"Preserve the 2.6.1 settings prefix");
 _Static_assert(offsetof(struct sapi_settings,read_emoji)==2288,"Preserve the 2.6.2 settings prefix");
-_Static_assert(sizeof(struct sapi_settings)==2332,"SAPI settings must be compatible across x86/x64");
+_Static_assert(offsetof(struct sapi_settings,pause_format)==2332,"Preserve the dev1 pause settings");
+_Static_assert(sizeof(struct sapi_settings)==2336,"SAPI settings must be compatible across x86/x64");
 #endif
 static inline void sapi_equalizer_gains(const struct sapi_settings *s,int result[3])
 {

@@ -33,7 +33,7 @@ from speech.extensions import filter_speechSequence
 from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, LanguageInfo,
                                 synthDoneSpeaking, synthIndexReached)
 
-from ._reloq_eci_direct import (DirectEciEngine, EciBreak, READ_EMOJI, PAUSE_PERIOD, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
+from ._reloq_eci_direct import (DirectEciEngine, EciBreak, READ_EMOJI, PAUSE_NATIVE, PAUSE_PERIOD, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
                                 DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
@@ -317,18 +317,20 @@ def _parts(speech_sequence, *, base_pitch=50, base_pitch_hz=0, base_rate=50, bas
     return parts
 
 
+PAUSE_MODES = (_("Never"), _("Only at text end"), _("Always"), _("Custom"))
 CUSTOM_PAUSES = (
-    ("_pausePeriod", _("Period (ms)"), 800),
-    ("_pauseColon", _("Colon (ms)"), 800),
-    ("_pauseExclamation", _("Exclamation mark (ms)"), 800),
-    ("_pauseQuestion", _("Question mark (ms)"), 800),
-    ("_pauseComma", _("Comma (ms)"), 300),
-    ("_pauseSemicolon", _("Semicolon (ms)"), 300),
-    ("_pauseOpenParen", _("Opening parenthesis (ms)"), 300),
-    ("_pauseCloseParen", _("Closing parenthesis (ms)"), 300),
-    ("_pauseDash", _("Dash (ms)"), 300),
-    ("_pauseOther", _("Other pauses (ms)"), 0),
+    ("_pausePeriod", _("Period (ms)"), -1),
+    ("_pauseColon", _("Colon (ms)"), -1),
+    ("_pauseExclamation", _("Exclamation mark (ms)"), -1),
+    ("_pauseQuestion", _("Question mark (ms)"), -1),
+    ("_pauseComma", _("Comma (ms)"), -1),
+    ("_pauseSemicolon", _("Semicolon (ms)"), -1),
+    ("_pauseOpenParen", _("Opening parenthesis (ms)"), -1),
+    ("_pauseCloseParen", _("Closing parenthesis (ms)"), -1),
+    ("_pauseDash", _("Dash (ms)"), -1),
+    ("_pauseOther", _("Other pauses (ms)"), -1),
 )
+
 class SynthDriver(BaseSynthDriver):
     name = "reloqC"
     # Translators: Name in NVDA's synthesizer selection dialog.
@@ -364,8 +366,9 @@ class SynthDriver(BaseSynthDriver):
         NumericDriverSetting("digitThreshold", _("Read individual digits from this many digits"), False,
                              defaultVal=5, minVal=1, maxVal=20, minStep=1, normalStep=1, largeStep=5),
         DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
-        *(NumericDriverSetting(key, label, defaultVal=value, minVal=0, maxVal=5000)
+        *(NumericDriverSetting(key, label, defaultVal=value, minVal=-1, maxVal=5000)
           for key, label, value in CUSTOM_PAUSES),
+        BooleanDriverSetting("_nativePauseDefaults", _("Automatic"), defaultVal=True),
         DriverSetting("sampleRate", _("&Sample rate"), defaultVal="1"),
         BooleanDriverSetting("mellowMode", _("&Mellow mode (16 kHz and above)"), defaultVal=False),
         NumericDriverSetting("_acousticClockMask", _("Per-language acoustic timing"),
@@ -449,6 +452,7 @@ class SynthDriver(BaseSynthDriver):
         self._smartSymbols = False
         self._smartEmoji = False
         self._readEmoji = True
+        self._nativePauseDefaults = True
         self._applied_pauses = tuple(value for _, _, value in CUSTOM_PAUSES)
         for key, _, value in CUSTOM_PAUSES:
             setattr(self, key, value)
@@ -1172,6 +1176,13 @@ class SynthDriver(BaseSynthDriver):
             if not section.isSet("pitchDeclination") and section.isSet("reducedPitchDeclination"):
                 previous = section.__getitem__("reducedPitchDeclination", checkValidity=False)
                 section["pitchDeclination"] = 4 if self._dictionary_config_boolean(previous, section) else 100
+            # dev1 saved the entire factory vector even if none of its
+            # fields had been edited. Preserve any individually edited set.
+            if not section.isSet("_nativePauseDefaults") and all(
+                    section.isSet(key) and str(section[key]) == str(old)
+                    for (key, _, _), old in zip(CUSTOM_PAUSES, (800,)*4 + (300,)*5 + (0,))):
+                for key, _, default in CUSTOM_PAUSES:
+                    section[key] = default
             # The dev6 checkbox was global. Preserve an explicitly enabled
             # 5-ms choice; its default false gets the new language defaults.
             if not section.isSet("_acousticClockMask") and section.isSet("originalAcousticClock"):
@@ -1374,7 +1385,7 @@ class SynthDriver(BaseSynthDriver):
         # NVDA's settings ring saves only the visible boolean. Persist the
         # language map too unless a Voice dialog is previewing changes; that
         # dialog owns its Apply/Cancel transaction.
-        if not self._clock_settings_panels():
+        if not self._voice_settings_panels():
             try:
                 config.conf[self._configSection][self.name]["_acousticClockMask"] = choices
             except (KeyError, AttributeError):
@@ -1393,7 +1404,7 @@ class SynthDriver(BaseSynthDriver):
             self._acoustic_clocks = choices
         self._refresh_clock_checkbox()
 
-    def _clock_settings_panels(self):
+    def _voice_settings_panels(self):
         try:
             import wx
             from gui.settingsDialogs import VoiceSettingsPanel
@@ -1428,7 +1439,7 @@ class SynthDriver(BaseSynthDriver):
             if self._terminating:
                 return
             try:
-                for window in self._clock_settings_panels():
+                for window in self._voice_settings_panels():
                     checkbox = getattr(window, "originalAcousticClockCheckbox", None)
                     if checkbox and not checkbox.IsBeingDeleted():
                         checkbox.SetValue(self.originalAcousticClock)
@@ -1524,8 +1535,8 @@ class SynthDriver(BaseSynthDriver):
             self._digitThreshold = length
 
     def _get_availablePausemodes(self):
-        return OrderedDict((value, StringParameterInfo(value, label)) for value, label in (
-            ("0", _("Never")), ("1", _("Only at text end")), ("2", _("Always")), ("3", _("Custom"))))
+        return OrderedDict((str(i), StringParameterInfo(str(i), label))
+                           for i, label in enumerate(PAUSE_MODES))
 
     # NVDA uses setting.id.capitalize(), which lowercases the internal M.
     # Keep the old spelling as an alias for external callers.
@@ -1538,17 +1549,25 @@ class SynthDriver(BaseSynthDriver):
     def custom_pauses(self):
         return [(label, getattr(self, key)) for key, label, _ in CUSTOM_PAUSES]
 
+    def _effective_pause_mode(self, mode):
+        # Without overrides even the NVDA playback/idle policy stays native.
+        return 0 if mode == "3" and all(v < 0 for v in self._applied_pauses) else int(mode)
+
     def _sync_custom_pauses(self):
         with self._submit_lock:
+            old_mode = self._effective_pause_mode(self._pauseMode)
             values = tuple(value for _, value in self.custom_pauses())
             for i, (old, value) in enumerate(zip(self._applied_pauses, values)):
                 if old != value:
-                    self._transport.set_parameter(PAUSE_PERIOD + i, value)
+                    self._transport.set_parameter(PAUSE_PERIOD + i, PAUSE_NATIVE if value == -1 else value)
             self._applied_pauses = values
+            mode = self._effective_pause_mode(self._pauseMode)
+            if old_mode != mode:
+                self._transport.set_parameter(PAUSE_MODE, mode)
 
     def configure_pauses(self, values):
-        if len(values) != len(CUSTOM_PAUSES) or any(type(v) is not int or not 0 <= v <= 5000 for v in values):
-            raise ValueError("custom pauses must be in 0..5000 ms")
+        if len(values) != len(CUSTOM_PAUSES) or any(type(v) is not int or not -1 <= v <= 5000 for v in values):
+            raise ValueError("custom pauses must be automatic (-1) or 0..5000 ms")
         with self._submit_lock:
             if self._terminating:
                 return
@@ -1563,7 +1582,7 @@ class SynthDriver(BaseSynthDriver):
         with self._submit_lock:
             if self._terminating or self._pauseMode == mode:
                 return
-            self._transport.set_parameter(PAUSE_MODE, int(mode))
+            self._transport.set_parameter(PAUSE_MODE, self._effective_pause_mode(mode))
             self._pauseMode = mode
 
     def _get_language(self):
@@ -1601,7 +1620,7 @@ class SynthDriver(BaseSynthDriver):
                 (NATIVE_PITCH, self._pitch), (NATIVE_INFLECTION, self._inflection),
                 (NATIVE_VOLUME, self._volume), (HEAD_SIZE, self._headSize),
                 (ROUGHNESS, self._roughness), (BREATHINESS, self._breathiness),
-                (PROCESS_TAGS, int(self._voiceTags)), (PAUSE_MODE, int(self._pauseMode)),
+                (PROCESS_TAGS, int(self._voiceTags)), (PAUSE_MODE, self._effective_pause_mode(self._pauseMode)),
                 (NUMBER_READING, int(self._numberMode)), (DIGIT_THRESHOLD, self._digitThreshold),
                 (DICTIONARY, int(not self._abbreviationDictionary)),
                 (PHRASE_PREDICTION, int(self._phrasePrediction)),

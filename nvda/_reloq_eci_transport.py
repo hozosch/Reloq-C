@@ -796,7 +796,9 @@ class EciTextTransport:
                 _, index = startup_indices.popleft()
                 self._add_marker(job.generation, "index", index)
             self._wait_playback(batch)
-            if self._pause_mode in (1, 2):
+            # Custom silence is already in the PCM. Draining the device
+            # between queued chunks would add a second, variable pause.
+            if self._pause_mode in (1, 2, 3):
                 # An index-only or otherwise silent job has no audio of its
                 # own. Preserve the previous job's outstanding drain.
                 if batch.last_serial:
@@ -827,7 +829,7 @@ class EciTextTransport:
             self._wait_playback(batch, errors=False)
             if batch.error is not None:
                 self._discard_queued_audio(job.generation)
-            if self._pause_mode in (1, 2) and batch.last_serial:
+            if self._pause_mode in (1, 2, 3) and batch.last_serial:
                 self._request_idle(job.generation, batch.last_serial)
             if job.finish_sequence and self._complete_on_error:
                 self._add_marker(job.generation, "done", job.number)

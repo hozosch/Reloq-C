@@ -158,6 +158,7 @@
     <string name="release_notes">发行说明</string>
     <string name="no_release_notes">没有可用的发行说明。</string>
     <string name="read_emoji">朗读表情符号</string>
+    <string name="pause_automatic">自动判断</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>句号 (ms)</item>

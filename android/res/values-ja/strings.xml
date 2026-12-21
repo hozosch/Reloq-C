@@ -158,6 +158,7 @@
     <string name="release_notes">リリースノート</string>
     <string name="no_release_notes">リリースノートはありません。</string>
     <string name="read_emoji">絵文字を読む</string>
+    <string name="pause_automatic">自動</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>句点 (ms)</item>

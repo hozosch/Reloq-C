@@ -61,6 +61,11 @@ public final class NativeTransportTest {
         if(!render(0x40000,system,"Hallo😀😀Welt").equals(render(0x40000,system,"Hallo Welt")))
             throw new AssertionError("Disabled emoji should preserve word boundaries");
         system.pauses=3;system.rate=2; // 16 kHz, mono 16-bit PCM
+        String automatic=render(0x40000,system,"Eins, zwei. Drei!");
+        system.pauses=0;
+        if(!automatic.equals(render(0x40000,system,"Eins, zwei. Drei!")))
+            throw new AssertionError("All automatic pauses must match Never");
+        system.pauses=3;
         system.pauseMs[4]=0;
         int original=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
         system.pauseMs[4]=5000;

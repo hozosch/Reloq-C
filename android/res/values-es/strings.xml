@@ -158,6 +158,7 @@
     <string name="release_notes">Notas de la versión</string>
     <string name="no_release_notes">No hay notas de la versión disponibles.</string>
     <string name="read_emoji">Leer emojis</string>
+    <string name="pause_automatic">Automático</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>Punto (ms)</item>

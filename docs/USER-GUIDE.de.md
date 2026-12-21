@@ -173,7 +173,11 @@ Die folgenden Optionen befinden sich in den Sprachausgaben-Einstellungen:
 
 **Pausen verkürzen** bietet **Nie**, **Nur am Textende**, **Immer** und **Benutzerdefiniert**. Der Sprachkern entscheidet weiterhin, wo er eine Pause macht. So entsteht beispielsweise beim Komma in „3,14“ keine zusätzliche Pause. Die von NVDA angeforderte Wartezeit vor einer Zeichenbeschreibung und ausdrückliche ECI-Pausen bleiben erhalten.
 
-Wähle für eigene Zeiten **Benutzerdefiniert**. In NVDA und Linda öffnest du anschließend die Kategorie **ReLoq C** in den Einstellungen. Für jedes Zeichen kannst du 0 bis 5000 Millisekunden eingeben. Punkt, Doppelpunkt, Ausrufezeichen und Fragezeichen starten bei je 800 ms. Komma, Semikolon, öffnende und schließende runde Klammer sowie Gedankenstrich starten bei je 300 ms. **Sonstige Pausen** stehen anfangs auf 0 ms. Dazu gehört das Textende ohne Satzzeichen. Bei 0 ms bleibt der Ausklang des letzten Lauts erhalten.
+In NVDA und Linda öffnest du die Einstellungen und wählst in der Kategorie **ReLoq C** unter **Pausen verkürzen** den Eintrag **Benutzerdefiniert**. Mit Tab erreichst du die zehn Zeitfelder. Du kannst den Modus auch weiterhin in den Stimmeneinstellungen ändern.
+
+Alle Felder stehen anfangs auf **Automatisch**. Das entspricht **Nie**. Der Sprachkern berechnet die Dauer für jede Pause passend zu Stimme, Tempo und Text. Für eine feste Dauer ersetzt du **Automatisch** durch eine Zahl von 0 bis 5000 Millisekunden. Leere das Feld, um zur automatischen Dauer zurückzukehren. Mit **Übernehmen** oder **OK** speicherst du deine Eingaben.
+
+Beispielsweise legt 200 im Feld **Komma** die Stille an einer Kommapause auf 200 ms fest, auch wenn du schneller liest. Stille direkt am Rand der Pause zählt mit. 0 ms lässt den letzten Laut vollständig ausklingen. Punkt, Doppelpunkt, Ausrufezeichen, Fragezeichen, Komma, Semikolon, öffnende und schließende runde Klammer sowie Gedankenstrich sind einzeln einstellbar. Zu **Sonstige Pausen** zählt auch das Textende ohne Satzzeichen.
 
 **Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
 

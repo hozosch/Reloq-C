@@ -42,7 +42,7 @@ struct OutputSettingsView: View {
                                   "Dash", "Other pauses"]
                     ForEach(labels.indices, id: \.self) { i in
                         IntegerField(title: labels[i] + " (ms)", value: $store.settings.pauseMilliseconds[i],
-                                     range: 0...5000)
+                                     range: 0...5000, automaticValue: ReLoqSettings.nativePause)
                     }
                 }
             } header: {

@@ -159,6 +159,7 @@
     <string name="release_notes">Release notes</string>
     <string name="no_release_notes">No release notes are available.</string>
     <string name="read_emoji">Read emoji</string>
+    <string name="pause_automatic">Automatic</string>
     <string name="pause_error">Enter 0 to 5000 ms</string>
     <string-array name="pause_labels">
         <item>Period (ms)</item>

@@ -22,7 +22,8 @@ void sapi_settings_default(struct sapi_settings *s)
  s->speed_value=60;s->volume_value=100;s->speed_wpm=180;s->eq_low=s->eq_mid=s->eq_high=12;
  s->original_acoustic_clock=2;s->pitch_declination=100;s->digit_threshold=5;
  s->read_emoji=1;
- for(int i=0;i<9;++i)s->pause_ms[i]=i<4?800:300;
+ s->pause_format=1;
+ for(int i=0;i<10;++i)s->pause_ms[i]=RELOQ_ECI_PAUSE_NATIVE;
  for(int i=0;i<SAPI_EQ_FILTER_COUNT;++i){s->eq_filters[i].frequency=frequencies[i];
      s->eq_filters[i].gain=12;s->eq_filters[i].width=100;}}
 int sapi_module_path(WCHAR *path,size_t capacity,const WCHAR *name)
@@ -54,7 +55,7 @@ static int valid(const struct sapi_settings *s)
 {
     for(int i=0;i<SAPI_EQ_FILTER_COUNT;++i){const struct sapi_eq_filter *f=s->eq_filters+i;
         if(f->enabled>1||f->frequency<1||f->frequency>24000||f->gain>24||f->width<10||f->width>400)return 0;}
-    for(int i=0;i<10;++i)if(s->pause_ms[i]>5000)return 0;
+    for(int i=0;i<10;++i)if(s->pause_ms[i]>5000&&s->pause_ms[i]!=RELOQ_ECI_PAUSE_NATIVE)return 0;
     return s->schema==1&&s->profile<8&&s->pitch<=100&&s->inflection<=100&&s->head<=100&&
         s->roughness<=100&&s->breathiness<=100&&s->gender<=1&&s->rate<7&&s->pauses<4&&s->read_emoji<2&&
         s->tags<2&&s->abbreviations<2&&s->prediction<2&&s->dictionaries<2&&s->boost<2&&s->original_questions<2&&s->mellow_mode<2&&s->original_acoustic_clock<3&&
@@ -89,8 +90,12 @@ static HRESULT read_binary(const WCHAR *key,const WCHAR *name,struct sapi_settin
         size!=offsetof(struct sapi_settings,repeat_counts)&&
         size!=offsetof(struct sapi_settings,number_mode)&&
         size!=offsetof(struct sapi_settings,read_emoji)&&
+        size!=offsetof(struct sapi_settings,pause_format)&&
         size!=offsetof(struct sapi_settings,pitch_declination))||!valid(&input))
         return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+    static const DWORD dev1[]={800,800,800,800,300,300,300,300,300,0};
+    if(size==offsetof(struct sapi_settings,pause_format)&&!memcmp(input.pause_ms,dev1,sizeof dev1))
+        for(int i=0;i<10;++i)input.pause_ms[i]=RELOQ_ECI_PAUSE_NATIVE;
     *out=input;return S_OK;
 }
 static HRESULT write_value(const WCHAR *key,const WCHAR *name,DWORD type,const void *data,DWORD bytes)

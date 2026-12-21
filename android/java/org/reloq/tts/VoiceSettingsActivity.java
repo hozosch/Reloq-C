@@ -281,7 +281,8 @@ public final class VoiceSettingsActivity extends Activity {
             TextView label=new TextView(this);
             label.setText(labels[i]);label.setLabelFor(input.getId());
             pauseFields.addView(label);pauseFields.addView(input);
-            input.setText(Integer.toString(settings.pauseMs[i]));
+            input.setHint(R.string.pause_automatic);
+            input.setText(pauseText(settings.pauseMs[i]));
             input.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
                 public void onTextChanged(CharSequence s,int start,int before,int count) {}
@@ -294,7 +295,7 @@ public final class VoiceSettingsActivity extends Activity {
             final int index=i;
             input.setOnFocusChangeListener((v,focused)->{
                 if(!focused && pauseValue(input.getText().toString())<0)
-                    input.setText(Integer.toString(Preferences.read(preferences,loadedProfile).pauseMs[index]));
+                    input.setText(pauseText(Preferences.read(preferences,loadedProfile).pauseMs[index]));
             });
         }
         pauseFields.setVisibility(settings.pauses==3?View.VISIBLE:View.GONE);
@@ -306,7 +307,11 @@ public final class VoiceSettingsActivity extends Activity {
             }
         });
     }
+    private static String pauseText(int ms) {
+        return ms==VoiceSettings.NATIVE_PAUSE?"":Integer.toString(ms);
+    }
     private static int pauseValue(String text) {
+        if(text.isEmpty())return VoiceSettings.NATIVE_PAUSE;
         try {
             int ms=Integer.parseInt(text);
             return ms>=0 && ms<=5000?ms:-1;

@@ -170,9 +170,13 @@ for base in 0...100 {
 check(ReLoqVoiceMath.mobilePitch(65, factor: 1) == 65, "normal pitch")
 check(ReLoqVoiceMath.mobilePitch(93, factor: 1.2) == 100, "mobile pitch limit")
 var customTiming = ReLoqSettings()
+check(customTiming.pauseMilliseconds == Array(repeating: 0xffff, count: 10), "default to native pauses")
+let oldPauses = Data(#"{"pauseMilliseconds":[800,800,800,800,300,300,300,300,300,0]}"#.utf8)
+let migratedPauses = try JSONDecoder().decode(ReLoqSettings.self, from: oldPauses)
+check(migratedPauses.pauseMilliseconds == ReLoqSettings.defaultPauses, "migrate dev1 pause defaults")
 customTiming.pauseMode = 3
 customTiming.readEmoji = false
-customTiming.pauseMilliseconds = [-1, 2, 10, 40, 100, 400, 900, 1200, 4500, 5001]
+customTiming.pauseMilliseconds = [-1, ReLoqSettings.nativePause, 10, 40, 100, 400, 900, 1200, 4500, 5001]
 customTiming.clamp()
 let restoredTiming = try JSONDecoder().decode(ReLoqSettings.self, from: JSONEncoder().encode(customTiming))
 check(restoredTiming == customTiming && restoredTiming.pauseMode == 3 &&

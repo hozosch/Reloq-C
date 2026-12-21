@@ -358,7 +358,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert PitchCommand in driver.supportedCommands
                 assert CharacterModeCommand in driver.supportedCommands
                 assert [setting.id for setting in driver.supportedSettings] == [
-                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "smartSymbols", "readEmoji", "smartEmoji", "_dictionaryCommunity", "numberMode", "digitThreshold", "pauseMode", *[k for k, _, _ in driver_module.CUSTOM_PAUSES], "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
+                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "smartSymbols", "readEmoji", "smartEmoji", "_dictionaryCommunity", "numberMode", "digitThreshold", "pauseMode", *[k for k, _, _ in driver_module.CUSTOM_PAUSES], "_nativePauseDefaults", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
                 assert driver.supportedSettings[0].availableInSettingsRing
                 decline_setting = next(item for item in driver.supportedSettings if item.id == "pitchDeclination")
                 assert decline_setting.availableInSettingsRing
@@ -939,6 +939,15 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 driver.readEmoji = False
                 until(lambda: worker.parameters[-1] == (0x103b, 0))
                 driver.readEmoji = True
+                assert [v for _, v in driver.custom_pauses()] == [-1] * 10
+                driver.pauseMode = "3"
+                until(lambda: worker.parameters[-1] == (0x100c, 0))
+                driver.configure_pauses([-1]*4 + [200] + [-1]*5)
+                until(lambda: worker.parameters[-1] == (0x100c, 3))
+                driver.configure_pauses([-1]*10)
+                until(lambda: worker.parameters[-1] == (0x100c, 0))
+                assert (0x1044, 0xffff) in worker.parameters
+                driver.pauseMode = "0"
                 driver.configure_pauses([0, 1, 2, 3, 4, 5, 6, 7, 8, 5000])
                 until(lambda: (0x1049, 5000) in worker.parameters)
                 for mode in ("1", "2", "3", "0"):
@@ -1231,7 +1240,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                     try:
                         fresh.initSettings()
                         section=config_api.conf["speech"][fresh.name]
-                        with mock.patch.object(fresh, "_clock_settings_panels", return_value=[object()]):
+                        with mock.patch.object(fresh, "_voice_settings_panels", return_value=[object()]):
                             fresh.originalAcousticClock=True
                             assert section["_acousticClockMask"]==driver_module.ACOUSTIC_CLOCK_DEFAULT
                             fresh.loadSettings()

@@ -40,6 +40,7 @@ PHRASE_PREDICTION = 11
 PROCESS_TAGS = 0x100b
 PAUSE_MODE = 0x100c
 READ_EMOJI = 0x103b
+PAUSE_NATIVE = 0xffff
 PAUSE_PERIOD = 0x1040
 PAUSE_COUNT = 10
 HEAD_SIZE = 0x100d
@@ -344,6 +345,7 @@ class DirectEciEngine:
                      (0, 6) if parameter == SAMPLE_RATE else
                      (0, 3) if parameter in (HIGH_RATE_PROFILE, REPEAT_COUNTS) else
                      (0, 1) if parameter == READ_EMOJI else
+                     (PAUSE_NATIVE, PAUSE_NATIVE) if custom_pause and value == PAUSE_NATIVE else
                      (0, 5000) if custom_pause else
                      (0, 3) if parameter == PAUSE_MODE else (0, 100))
         if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
@@ -667,7 +669,7 @@ class DirectEciEngine:
             self._dll.eciDelete(handle)
 
 
-__all__ = ["EciBreak", "READ_EMOJI", "PAUSE_PERIOD", "PAUSE_COUNT", "EciText", "DirectEciEngine", "EciIndex", "EciPitch", "EciPitchHz", "EciProsody", "EciLanguage", "EciSynthesisError", "PITCH_HZ",
+__all__ = ["EciBreak", "READ_EMOJI", "PAUSE_NATIVE", "PAUSE_PERIOD", "PAUSE_COUNT", "EciText", "DirectEciEngine", "EciIndex", "EciPitch", "EciPitchHz", "EciProsody", "EciLanguage", "EciSynthesisError", "PITCH_HZ",
            "GERMAN_DIALECT", "NATIVE_VOICE_MODE", "GENERIC_RATE",
            "GENERIC_PITCH", "GENERIC_VOLUME", "NATIVE_SPEED", "NATIVE_WPM", "NATIVE_PITCH",
            "NATIVE_INFLECTION", "NATIVE_VOLUME", "DICTIONARY", "PHRASE_PREDICTION", "ORIGINAL_QUESTIONS", "MELLOW_MODE", "ORIGINAL_ACOUSTIC_CLOCK", "PITCH_SMOOTHING", "PITCH_DECLINATION", "REPEAT_COUNTS", "NUMBER_READING", "DIGIT_THRESHOLD", "EQ_LOW", "EQ_MID", "EQ_HIGH", "EQ_FILTER_BASE", "EQ_FILTER_COUNT", "EQ_FILTER_STRIDE", "PROCESS_TAGS", "PAUSE_MODE", "HEAD_SIZE", "ROUGHNESS", "BREATHINESS", "GENDER", "HIGH_RATE_PROFILE", "GERMAN_GLIDE_OPENING", "GERMAN_GLIDE_BACKNESS", "GERMAN_GLIDE_SOFTNESS", "SAMPLE_RATE", "SAMPLE_RATES"]

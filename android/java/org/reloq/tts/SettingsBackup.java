@@ -9,7 +9,7 @@ final class SettingsBackup {
         "androidVoice","androidRate","androidPitch","rateBoost","speedWpmMode",
         "abbreviations","prediction","originalQuestions","reducedPitchDeclination",
         "mellowMode","originalAcousticClock","eqEnabled","tags","ignoreSSML","wordSegmentation",
-        "camelCase","volumeGain","smartSymbols","readEmoji","smartEmoji","automaticUpdates"));
+        "camelCase","volumeGain","smartSymbols","readEmoji","nativePauseDefaults","smartEmoji","automaticUpdates"));
     private static final Set<String> INTS=new HashSet<>(Arrays.asList(
         "language","autoBase","profile","numberMode","numberDigitThreshold","volumeGainDb",
         "manualWpm","manualSpeed","rate","pauses","eqPreset","eqLow","eqMid","eqHigh",

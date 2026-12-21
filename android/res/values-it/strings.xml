@@ -158,6 +158,7 @@
     <string name="release_notes">Note di rilascio</string>
     <string name="no_release_notes">Nessuna nota di rilascio disponibile.</string>
     <string name="read_emoji">Leggi emoji</string>
+    <string name="pause_automatic">Automatico</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>Punto (ms)</item>

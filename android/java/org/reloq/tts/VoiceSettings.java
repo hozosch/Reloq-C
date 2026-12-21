@@ -9,7 +9,11 @@ final class VoiceSettings {
     boolean wordSegmentation=false,camelCase=false;
     boolean smartSymbols=false,smartEmoji=false,readEmoji=true;
     // ECI order, from RELOQ_ECI_PAUSE_PERIOD through RELOQ_ECI_PAUSE_OTHER.
-    final int[] pauseMs={800,800,800,800,300,300,300,300,300,0};
+    static final int NATIVE_PAUSE=0xffff;
+    final int[] pauseMs=new int[10];
+    static int pauseDuration(int ms) {
+        return ms>=0 && ms<=5000 ? ms : NATIVE_PAUSE;
+    }
     int acousticClockMask=defaultClockMask();
     boolean pitchHertzMode=false,speedWpmMode=true;
     boolean eqEnabled=false;
@@ -21,6 +25,7 @@ final class VoiceSettings {
     int rate=1,pauses=0;
 
     VoiceSettings(int profile) {
+        java.util.Arrays.fill(pauseMs,NATIVE_PAUSE);
         int[] p=Catalog.PARAMETERS[Catalog.profile(null,profile)];
         gender=p[0];head=p[1];pitch=p[2];manualPitch=p[2];inflection=p[3];
         roughness=p[4];breathiness=p[5];volume=p[6];
@@ -107,7 +112,7 @@ final class VoiceSettings {
         result[extras+5]=(dialect>>16)==6 && numberMode==2 ? 0 : bounded(numberMode,0,2);
         result[extras+6]=bounded(digitThreshold,1,20);
         result[extras+7]=readEmoji?1:0;
-        for(int i=0;i<pauseMs.length;++i)result[extras+8+i]=bounded(pauseMs[i],0,5000);
+        for(int i=0;i<pauseMs.length;++i)result[extras+8+i]=pauseDuration(pauseMs[i]);
         return result;
     }
 }

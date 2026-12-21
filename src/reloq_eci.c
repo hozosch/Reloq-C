@@ -564,12 +564,18 @@ static int synthesize_generic(struct reloq_eci_engine *e,
     unlock_session(&e->session_lock);
     int frame_volume=e->process_tags||(e->native_volume_active&&reloq_session_float_volume(e->text_session));
     struct pcm_bridge bridge={.engine=e,.session=e->text_session,.marks=marks,.mark_count=mark_count,.inline_volume=frame_volume};
+    /* All automatic is the exact normal path, including rule planning. */
+    const int *overrides=NULL;
+    if(e->pause_mode==3) {
+        for(size_t i=0;i<sizeof e->pause_ms/sizeof e->pause_ms[0];++i)
+            if(e->pause_ms[i]!=RELOQ_ECI_PAUSE_NATIVE){overrides=e->pause_ms;break;}
+    }
     struct reloq_german_generic_settings settings={e->generic_rate,e->generic_pitch,
         (e->native_volume_active||e->process_tags)?100:e->generic_volume,e->native_speed_active?(e->native_speed?e->native_speed:-1):0,
         e->native_pitch_active?((e->real_voice_flags[0]&(1u<<2))?
             RELOQ_PITCH_HZ_OFFSET+e->real_voice_values[0][2]:e->native_pitch)+1:0,
         e->native_inflection_active?e->native_inflection+1:0,
-        e->pause_mode,e->head_size+1,e->roughness,e->breathiness,e->gender};
+        e->pause_mode==3&&!overrides?0:e->pause_mode,e->head_size+1,e->roughness,e->breathiness,e->gender};
     if(e->process_tags)leading_models(phrase,length,&settings,e->language==RELOQ_ECI_GERMAN);
     if(settings.gender!=e->gender || settings.head_size_plus_one!=e->head_size+1) {
         int head=settings.head_size_plus_one-1,gender=settings.gender;
@@ -592,7 +598,7 @@ static int synthesize_generic(struct reloq_eci_engine *e,
         frame_volume?(e->native_volume_active?e->native_volume:e->generic_volume):100,
         e->native_wpm,e->original_acoustic_clock==1||(e->original_acoustic_clock==2&&
             (e->language==0x20000||e->language==0x120000||e->language==0x130000||e->language==0x140000)),e->pitch_glide_ms,&e->pitch_glide_ms,
-        e->pause_mode==3?e->pause_ms:NULL,original_length,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
+        overrides,original_length,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
         send_pcm,send_generic_index,&bridge);
     reloq61_pitch_declination_scope(previous_declination);
     reloq_wordseg_scope(wordseg);
@@ -692,9 +698,9 @@ static struct reloq_repeat_options reading_options(const struct reloq_eci_engine
 
 static void reading_defaults(struct reloq_eci_engine *e)
 {
-    static const int pauses[]={800,800,800,800,300,300,300,300,300,0};
     e->read_emoji=1;
-    memcpy(e->pause_ms,pauses,sizeof pauses);
+    for(size_t i=0;i<sizeof e->pause_ms/sizeof e->pause_ms[0];++i)
+        e->pause_ms[i]=RELOQ_ECI_PAUSE_NATIVE;
 }
 
 static struct reloq_session *make_session(int rate_code)
@@ -1563,7 +1569,7 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     int old = eciGetParam(handle, parameter);
     if (old < 0) return eci_refuse(e,-1);
     if(parameter>=RELOQ_ECI_PAUSE_PERIOD && parameter<=RELOQ_ECI_PAUSE_OTHER) {
-        if(value<0 || value>5000)return eci_refuse(e,-1);
+        if((value<0 || value>5000) && value!=RELOQ_ECI_PAUSE_NATIVE)return eci_refuse(e,-1);
         e->pause_ms[parameter-RELOQ_ECI_PAUSE_PERIOD]=value;
         eci_error(e,RELOQ_ECI_OK);return old;
     }

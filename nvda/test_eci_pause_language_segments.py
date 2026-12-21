@@ -1,11 +1,71 @@
 """Final-only pause shortening must span language changes in one utterance."""
 import argparse
+from itertools import groupby
 from pathlib import Path
 
 from _reloq_eci_direct import (DirectEciEngine, EciBreak, EciIndex, EciLanguage, EciText,
-    PAUSE_MODE, PAUSE_PERIOD, PAUSE_COUNT, PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
+    NATIVE_SPEED, PAUSE_MODE, PAUSE_NATIVE, PAUSE_PERIOD, PAUSE_COUNT, PROCESS_TAGS, SAMPLE_RATE, SAMPLE_RATES)
 from _reloq_languages import GERMAN, LanguageEngine
 from test_eci_german_clock_native import render
+
+
+def check_silent_intervals(lib):
+    # Measure whole silent runs in the output, not merely the increase in
+    # stream length. At slow rates the /s/ in Eins already ends in zeros.
+    e = DirectEciEngine(lib, native_voice=True, encoding="utf8", dialect=GERMAN.id)
+    words = ['Eins,', ' zwei.', ' Drei!', ' Vier?', ' Fünf:', ' sechs;', ' sieben (',
+             'acht)', ' neun —', ' zehn']
+    order = (4, 0, 2, 3, 1, 5, 6, 7, 8, 9)
+    values = [211 + 31 * i for i in range(PAUSE_COUNT)]
+    marked = [item for i, word in enumerate(words) for item in (word, EciIndex(i + 1))]
+    checks = 0
+    try:
+        for i in range(PAUSE_COUNT):
+            assert e.get_parameter(PAUSE_PERIOD + i) == PAUSE_NATIVE
+        # Compare PCM and index positions, including mixed profiles and
+        # restoring a single field from a fixed zero back to automatic.
+        for speed in (55, 95, 160):
+            e.set_parameter(NATIVE_SPEED, speed)
+            for rate in SAMPLE_RATES:
+                e.set_parameter(SAMPLE_RATE, rate)
+                e.set_parameter(PAUSE_MODE, 0)
+                native = render(e, marked)
+                no_comma = render(e, ['Ein Satz. Noch einer?', EciIndex(1)])
+                e.set_parameter(PAUSE_MODE, 3)
+                assert render(e, marked) == native
+                e.set_parameter(PAUSE_PERIOD + 4, 0)
+                assert render(e, marked)[0] != native[0]
+                assert render(e, ['Ein Satz. Noch einer?', EciIndex(1)]) == no_comma
+                e.set_parameter(PAUSE_PERIOD + 4, PAUSE_NATIVE)
+                assert render(e, marked) == native
+                checks += 4
+        e.set_parameter(PAUSE_MODE, 3)
+        for i, ms in enumerate(values):
+            e.set_parameter(PAUSE_PERIOD + i, ms)
+        for speed in (55, 95, 160):
+            e.set_parameter(NATIVE_SPEED, speed)
+            for rate, hz in SAMPLE_RATES.items():
+                e.set_parameter(SAMPLE_RATE, rate)
+                pcm = render(e, [''.join(words)])[0]
+                assert render(e, marked)[0] == pcm, (speed, hz, 'index changed silence')
+                runs = (sum(1 for _ in samples) for sound, samples in
+                        groupby(memoryview(pcm).cast('h'), bool) if not sound)
+                actual = [n for n in runs if n > hz // 5]
+                expected = [(values[i] * hz + 500) // 1000 for i in order]
+                assert actual == expected, (speed, hz, actual, expected)
+                checks += len(order)
+        e.set_parameter(PROCESS_TAGS, 1)
+        e.set_parameter(SAMPLE_RATE, 3)
+        e.set_parameter(NATIVE_SPEED, 55)
+        for ms in (0, 1, 5000):
+            e.set_parameter(PAUSE_PERIOD + 4, ms)
+            plain = render(e, ['Eins, zwei'])[0]
+            explicit = render(e, ['Eins, `p500 zwei'])[0]
+            assert len(explicit) >= len(plain) + 450 * 32, 'lost explicit pause after comma'
+            checks += 1
+    finally:
+        e.close()
+    return checks
 
 
 def check_custom_pauses(lib):
@@ -79,6 +139,7 @@ def main():
     args = parser.parse_args()
     engine = LanguageEngine(args.library.resolve(), language=GERMAN.id)
     checks = check_custom_pauses(args.library.resolve())
+    checks += check_silent_intervals(args.library.resolve())
     try:
         parts = [EciText('Erster Satz.'), EciIndex(1), EciLanguage(0x10000, '1'),
                  EciText(' Second sentence.'), EciIndex(2), EciLanguage(GERMAN.id, '1'),

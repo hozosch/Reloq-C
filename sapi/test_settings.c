@@ -130,7 +130,11 @@ int main(void)
     assert(sapi_settings_write(0x40000,&s)==S_OK);
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.number_mode==1&&s.digit_threshold==20);
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,read_emoji)));
-    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.read_emoji==1&&s.pause_ms[0]==800&&s.pause_ms[4]==300);
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.read_emoji==1&&s.pause_ms[0]==RELOQ_ECI_PAUSE_NATIVE&&s.pause_ms[4]==RELOQ_ECI_PAUSE_NATIVE);
+    for(int i=0;i<10;++i)s.pause_ms[i]=i<4?800:i<9?300:0;
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,pause_format)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK);
+    for(int i=0;i<10;++i)assert(s.pause_ms[i]==RELOQ_ECI_PAUSE_NATIVE);
     s.pauses=3;s.pause_ms[0]=5000;s.pause_ms[4]=0;s.read_emoji=0;
     assert(sapi_settings_write(0x40000,&s)==S_OK);
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.pauses==3&&s.pause_ms[0]==5000&&!s.pause_ms[4]&&!s.read_emoji);

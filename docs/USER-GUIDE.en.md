@@ -173,7 +173,11 @@ These controls are in NVDA's Speech settings:
 
 **Shorten pauses** offers **Never**, **Only at text end**, **Always** and **Custom**. The speech engine still decides where to pause. For example, the decimal point in 3.14 adds no pause. NVDA's delay before a character description and explicit ECI pauses retain their requested duration.
 
-Select **Custom** to set individual durations from 0 to 5000 milliseconds. In NVDA and Linda, then open the **ReLoq C** settings category. Period, colon, exclamation mark and question mark each default to 800 ms. Comma, semicolon, opening and closing parentheses and dash each default to 300 ms. **Other pauses** defaults to 0 ms and includes the end of text without punctuation. Setting a duration to zero preserves the release of the final sound.
+In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten duration fields. The mode is also available in voice settings.
+
+All fields start at **Automatic**. This produces the same speech as **Never**. The engine chooses each pause length according to the voice, speech rate and surrounding text. To set a fixed duration, replace **Automatic** with a number from 0 to 5000 milliseconds. Clear a field to restore automatic timing. Choose **Apply** or **OK** to save.
+
+For example, enter 200 for **Comma** to get 200 ms of silence at a comma pause even when reading faster. The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Period, colon, exclamation mark, question mark, comma, semicolon, opening and closing parentheses and dash each have a separate field. **Other pauses** includes the end of text without punctuation.
 
 **Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 

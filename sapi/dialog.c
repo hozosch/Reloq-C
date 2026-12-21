@@ -443,7 +443,9 @@ static INT_PTR CALLBACK pause_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         for(int i=0;i<10;++i){
             number(w,PAUSE_FIRST+i,d->ui->text[UI_PAUSE_PERIOD+i],12+29*i);
             SendDlgItemMessageW(w,PAUSE_FIRST+i+200,UDM_SETRANGE32,0,5000);
-            SetDlgItemInt(w,PAUSE_FIRST+i,d->s.pause_ms[i],FALSE);
+            SendDlgItemMessageW(w,PAUSE_FIRST+i,EM_SETCUEBANNER,TRUE,(LPARAM)T(NUMBER_AUTO));
+            if(d->s.pause_ms[i]==RELOQ_ECI_PAUSE_NATIVE)SetDlgItemTextW(w,PAUSE_FIRST+i,L"");
+            else SetDlgItemInt(w,PAUSE_FIRST+i,d->s.pause_ms[i],FALSE);
         }
         control(w,L"BUTTON",T(DICT_OK),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,96,307,115,28);
         control(w,L"BUTTON",T(DICT_CANCEL),WS_TABSTOP|BS_PUSHBUTTON,IDCANCEL,222,307,124,28);
@@ -456,6 +458,9 @@ static INT_PTR CALLBACK pause_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         DWORD values[10];
         for(int i=0;i<10;++i){
             BOOL valid=FALSE;
+            if(!GetWindowTextLengthW(GetDlgItem(w,PAUSE_FIRST+i))){
+                values[i]=RELOQ_ECI_PAUSE_NATIVE;continue;
+            }
             values[i]=GetDlgItemInt(w,PAUSE_FIRST+i,&valid,FALSE);
             if(!valid||values[i]>5000){
                 SetFocus(GetDlgItem(w,PAUSE_FIRST+i));MessageBeep(MB_ICONWARNING);return TRUE;

@@ -121,7 +121,9 @@ struct ReLoqSettings: Codable, Equatable {
     var mellowMode = false
     /// 0 never shorten pauses, 1 only at the end, 2 always, 3 custom.
     var pauseMode = 0
-    static let defaultPauses = [800, 800, 800, 800, 300, 300, 300, 300, 300, 0]
+    static let nativePause = 0xffff
+    static let defaultPauses = Array(repeating: nativePause, count: 10)
+    var nativePauseDefaults = true
     var pauseMilliseconds = Self.defaultPauses
     var readEmoji = true
     var numberMode = 0
@@ -178,6 +180,10 @@ struct ReLoqSettings: Codable, Equatable {
         read(.mellowMode, &mellowMode)
         read(.pauseMode, &pauseMode)
         read(.pauseMilliseconds, &pauseMilliseconds)
+        if !c.contains(.nativePauseDefaults) &&
+            pauseMilliseconds == [800, 800, 800, 800, 300, 300, 300, 300, 300, 0] {
+            pauseMilliseconds = Self.defaultPauses
+        }
         read(.readEmoji, &readEmoji)
         read(.numberMode, &numberMode)
         read(.digitThreshold, &digitThreshold)
@@ -210,7 +216,9 @@ struct ReLoqSettings: Codable, Equatable {
         if pauseMilliseconds.count != Self.defaultPauses.count {
             pauseMilliseconds = Self.defaultPauses
         }
-        pauseMilliseconds = pauseMilliseconds.map { min(max($0, 0), 5000) }
+        pauseMilliseconds = pauseMilliseconds.map {
+            $0 == Self.nativePause ? $0 : min(max($0, 0), 5000)
+        }
         numberMode = min(max(numberMode, 0), 2)
         digitThreshold = min(max(digitThreshold, 1), 20)
         customLow = min(max(customLow, -12), 12)

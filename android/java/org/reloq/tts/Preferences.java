@@ -36,7 +36,11 @@ final class Preferences {
         s.tags=p.getBoolean("tags",false);s.ignoreSSML=p.getBoolean("ignoreSSML",false);s.rate=p.getInt("rate",1);s.pauses=VoiceSettings.bounded(p.getInt("pauses",0),0,3);
         s.readEmoji=p.getBoolean("readEmoji",true);
         for(int i=0;i<s.pauseMs.length;++i)
-            s.pauseMs[i]=VoiceSettings.bounded(p.getInt("pauseMs."+i,s.pauseMs[i]),0,5000);
+            s.pauseMs[i]=VoiceSettings.pauseDuration(p.getInt("pauseMs."+i,VoiceSettings.NATIVE_PAUSE));
+        // dev1 saved this whole array even when only pitch had changed.
+        if(!p.getBoolean("nativePauseDefaults",false) &&
+                java.util.Arrays.equals(s.pauseMs,new int[]{800,800,800,800,300,300,300,300,300,0}))
+            java.util.Arrays.fill(s.pauseMs,VoiceSettings.NATIVE_PAUSE);
         s.manualPitch=p.getInt(key+"pitch",s.manualPitch);
         s.pitchHertz=p.getInt(key+"pitchHertz",s.pitchHertz);
         s.pitchHertzMode=p.getBoolean(key+"pitchHertzMode",false);
@@ -48,8 +52,8 @@ final class Preferences {
     static void save(SharedPreferences p,int profile,VoiceSettings s) {
         String key="voice."+profile+".";
         SharedPreferences.Editor editor=p.edit();
-        editor.putBoolean("readEmoji",s.readEmoji);
-        for(int i=0;i<s.pauseMs.length;++i)editor.putInt("pauseMs."+i,VoiceSettings.bounded(s.pauseMs[i],0,5000));
+        editor.putBoolean("readEmoji",s.readEmoji).putBoolean("nativePauseDefaults",true);
+        for(int i=0;i<s.pauseMs.length;++i)editor.putInt("pauseMs."+i,VoiceSettings.pauseDuration(s.pauseMs[i]));
         for(int i=0;i<s.eqFilters.length;++i){String prefix="eqFilter."+i+".";int[] f=s.eqFilters[i];
             editor.putBoolean(prefix+"enabled",f[0]!=0).putInt(prefix+"frequency",f[1])
                 .putInt(prefix+"gain",f[2]).putInt(prefix+"width",f[3]);}

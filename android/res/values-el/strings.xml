@@ -158,6 +158,7 @@
     <string name="release_notes">Σημειώσεις έκδοσης</string>
     <string name="no_release_notes">Δεν υπάρχουν διαθέσιμες σημειώσεις έκδοσης.</string>
     <string name="read_emoji">Ανάγνωση emoji</string>
+    <string name="pause_automatic">Αυτόματα</string>
     <string name="pause_error">0–5000 ms</string>
     <string-array name="pause_labels">
         <item>Τελεία (ms)</item>
