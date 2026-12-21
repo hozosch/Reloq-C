@@ -582,3 +582,9 @@ msgstr "Muut tauot (ms)"
 
 msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
 msgstr "Anna 0–5000 ms ECI-nopeudella 50. Tauot mukautuvat puhenopeuteen."
+
+msgid "Reset pause durations to defaults"
+msgstr "Palauta taukojen oletuskestot"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "Taukojen kestot palautettu. Tallenna valitsemalla Käytä tai OK."

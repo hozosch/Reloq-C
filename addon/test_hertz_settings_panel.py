@@ -28,6 +28,15 @@ class Widget:
     def Skip(self):pass
 
 
+class Spin(Widget):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.bounds = kwargs["min"], kwargs["max"]
+        self.style = kwargs.get("style",0)
+    def GetTextValue(self):return str(self.value)
+    def GetValue(self):return int(self.value)
+
+
 def module(name,**values):
     result=types.ModuleType(name);vars(result).update(values);sys.modules[name]=result;return result
 
@@ -53,8 +62,9 @@ def main():
         def _sendLayoutUpdatedEvent(self):pass
     module('gui.settingsDialogs',SettingsPanel=SettingsPanel,
            NVDASettingsDialog=type('NVDASettingsDialog',(),{'categoryClasses':[]}))
-    module('ui',message=lambda message:None)
-    wx=module('wx',Dialog=Widget,StaticText=Widget,CheckBox=Widget,SpinCtrl=Widget,Choice=Widget,TextCtrl=Widget,
+    announcements=[]
+    module('ui',message=announcements.append)
+    wx=module('wx',Dialog=Widget,StaticText=Widget,CheckBox=Widget,SpinCtrl=Spin,Choice=Widget,SP_ARROW_KEYS=4,
               ListBox=Widget,BoxSizer=Widget,Button=Widget,CallAfter=lambda fn,*a:fn(*a))
     for name in ('ALL','LEFT','RIGHT','BOTTOM','EXPAND','HORIZONTAL','EVT_CHECKBOX',
                  'EVT_SPINCTRL','EVT_TEXT','EVT_BUTTON','EVT_WINDOW_DESTROY','EVT_CHOICE','EVT_LISTBOX'):
@@ -65,13 +75,15 @@ def main():
         CUSTOM_PAUSES=[('key'+str(i),'Pause '+str(i),-1) for i in range(10)],
         EQ_PRESETS=((0,0,0),(4,0,-1),(-1,0,4),(0,-1,-4)))
     module('synthDrivers.reloqC._reloq_dictionary_manager',DictionarySource=object)
-    voice=types.SimpleNamespace(pauseModeList=Widget())
+    defaults=[400,400,400,400,150,250,150,150,150,400]
     class Synth:
         pauseMode='0'
-        pauses=[400, 400, 400, 400, 150, 250, 150, 150, 150, 400]
-        def _voice_settings_panels(self):return [voice]
+        pauses=defaults.copy()
+        def default_pauses(self):return defaults
         def custom_pauses(self):return [(str(i),v) for i,v in enumerate(self.pauses)]
-        def configure_pauses(self,values):self.pauses=list(values)
+        def configure_pauses(self,values,*,reset=False):
+            self.pauses=list(values)
+            self.reset=reset
         name='reloqC';communityDictionaries=False;_pitchInHertz=False;_pitchHertz=150
         _rateInWpm=False;_rateWpm=150
         _eqEnabled=False;_eqPreset=0;_eqCustomLow=0;_eqCustomMid=0;_eqCustomHigh=0
@@ -130,8 +142,11 @@ def main():
     assert not panel.pitch_dirty
     assert panel.pause_mode.name and len(panel.pause_fields)==10
     assert all(not field.visible for label,field in panel.pause_fields)
+    assert not panel.pause_reset.visible
     panel.pause_mode.SetSelection(3);panel.on_pause_mode_changed(Widget())
-    assert voice.pauseModeList.GetSelection()==3 and synth.pauseMode=='3'
+    assert synth.pauseMode=='3' and panel.pause_reset.visible
+    assert all(isinstance(field,Spin) and field.bounds==(0,5000) and field.style & wx.SP_ARROW_KEYS
+               for _,field in panel.pause_fields)
     assert all(field.visible for _,field in panel.pause_fields)
     assert [panel._pause_value(field) for _,field in panel.pause_fields]==synth.pauses
     comma=panel.pause_fields[4][1]
@@ -141,11 +156,30 @@ def main():
         except ValueError:pass
         else:raise AssertionError(invalid)
     comma.SetValue('0');panel.onPanelActivated()
-    assert comma.GetValue()=='0'
+    assert comma.GetValue()==0
     panel.onSave()
     assert synth.pauses==[400]*4+[0,250,150,150,150,400]
-    comma.SetValue('150');panel.onSave()
-    assert synth.pauses==[400]*4+[150,250,150,150,150,400] and comma.GetValue()=='150'
+    for _,field in panel.pause_fields:field.SetValue(5000)
+    panel.on_reset_pauses(Widget())
+    assert panel.pause_reset.label==translate("Reset pause durations to defaults")
+    assert announcements[-1]==translate("Pause durations reset. Choose Apply or OK to save.")
+    assert synth.pauses[4]==0 and synth.pauseMode=="3"
+    assert [field.GetValue() for _,field in panel.pause_fields]==defaults
+    panel.pause_mode.SetSelection(0);panel.on_pause_mode_changed(Widget())
+    assert not panel.pause_reset.visible
+    panel.pause_mode.SetSelection(3);panel.on_pause_mode_changed(Widget())
+    panel.onPanelActivated()
+    assert comma.GetValue()==150
+    panel.onSave()
+    assert synth.reset and synth.pauses==defaults and synth.pauseMode=="3"
+    comma.SetValue(321);panel.onSave()
+    panel.on_reset_pauses(Widget())
+    panel.pause_mode.SetSelection(1);panel.on_pause_mode_changed(Widget())
+    panel.onSave()
+    assert synth.reset and synth.pauses==defaults and synth.pauseMode=="1"
+    panel.pause_mode.SetSelection(3);panel.on_pause_mode_changed(Widget())
+    comma.SetValue(111);panel.onSave()
+    assert not synth.reset and synth.pauses[4]==111
     panel.wpm_mode.SetValue(True);panel.on_wpm_changed(Widget())
     assert panel.wpm_value.enabled and panel.wpm_dirty
     panel.wpm_value.SetValue(50);panel.on_wpm_changed(Widget())
@@ -154,12 +188,13 @@ def main():
     assert synth._rateInWpm and synth._rateWpm==50 and not panel.wpm_dirty
     # Apply becomes the new baseline; cancelling subsequent live changes
     # restores it instead of the values from when the dialog was opened.
+    panel.on_reset_pauses(Widget())
     panel.pitch_hz_value.SetValue(220);panel.on_pitch_changed(Widget())
     panel.wpm_mode.SetValue(False);panel.on_wpm_changed(Widget())
     assert synth._pitchHertz==220 and not synth._rateInWpm
     panel.pause_mode.SetSelection(1);panel.on_pause_mode_changed(Widget())
     panel.onDiscard()
-    assert synth.pauseMode=='3'
+    assert synth.pauseMode=='3' and synth.pauses[4]==111
     assert (synth._pitchInHertz,synth._pitchHertz)==(True,151)
     assert (synth._rateInWpm,synth._rateWpm)==(True,50)
     assert not panel.pitch_dirty and not panel.wpm_dirty

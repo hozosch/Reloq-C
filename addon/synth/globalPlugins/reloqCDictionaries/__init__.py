@@ -231,9 +231,11 @@ class EloquenceSettingsPanel(SettingsPanel):
         self.wpm_mode.Bind(wx.EVT_CHECKBOX, self.on_wpm_changed)
         self.wpm_value.Bind(wx.EVT_SPINCTRL, self.on_wpm_changed)
         self.wpm_value.Bind(wx.EVT_TEXT, self.on_wpm_changed)
-        # Keep the voice selector and settings ring available, but make the
-        # entire adjustment possible here in one keyboard tab sequence.
         from synthDrivers.reloqC import PAUSE_MODES, CUSTOM_PAUSES
+        try:
+            from gui.nvdaControls import SelectOnFocusSpinCtrl
+        except ImportError:
+            SelectOnFocusSpinCtrl = wx.SpinCtrl
         pause_label = wx.StaticText(self, label=_("Shorten pa&uses"))
         content.Add(pause_label, 0, wx.LEFT | wx.RIGHT, 10)
         self.pause_mode = wx.Choice(self, choices=list(PAUSE_MODES))
@@ -245,13 +247,17 @@ class EloquenceSettingsPanel(SettingsPanel):
         content.Add(self.pause_help, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.pause_fields = []
         self._pause_restore = self._pause_synth = self._pause_snapshot = None
+        self._pause_reset_pending = False
         for key, name, default in CUSTOM_PAUSES:
             label = wx.StaticText(self, label=name)
             content.Add(label, 0, wx.LEFT | wx.RIGHT, 10)
-            field = wx.TextCtrl(self)
+            field = SelectOnFocusSpinCtrl(self, min=0, max=5000, style=wx.SP_ARROW_KEYS)
             field.SetName(name if self.pause_fields else f"{name}. {self.pause_help.GetLabelText()}")
             content.Add(field, 0, wx.ALL, 10)
             self.pause_fields.append((label, field))
+        self.pause_reset = wx.Button(self, label=_("Reset pause durations to defaults"))
+        self.pause_reset.Bind(wx.EVT_BUTTON, self.on_reset_pauses)
+        content.Add(self.pause_reset, 0, wx.ALL, 10)
         self._refresh_pause_fields(self.synth)
         content.Add(wx.StaticText(self, label=_("Equalizer")), 0, wx.ALL, 10)
         self.eq_mode = wx.CheckBox(self, label=_("Enable &equalizer"))
@@ -429,18 +435,30 @@ class EloquenceSettingsPanel(SettingsPanel):
         values = synth.custom_pauses() if synth else None
         visible = self.pause_mode.GetSelection() == 3
         self.pause_help.Show(visible)
-        for i, (label, field) in enumerate(self.pause_fields):
-            # Preserve edits when toggling modes or returning from Speech.
-            if values and (synth is not self._pause_synth or values != self._pause_snapshot):
-                value = values[i][1]
-                field.SetValue(str(value))
+        self.pause_reset.Show(visible)
+        # Keep pending values when switching modes or returning to this panel.
+        if synth is not self._pause_synth or values != self._pause_snapshot:
+            self._pause_reset_pending = False
+            if values:
+                for (_, field), (_, value) in zip(self.pause_fields, values):
+                    field.SetValue(value)
+        for label, field in self.pause_fields:
             label.Show(visible)
             field.Show(visible)
         self._pause_synth, self._pause_snapshot = synth, values
 
+    def on_reset_pauses(self, event):
+        if self.pending or not self.current_synth():
+            return
+        # Stage a reset like an ordinary edit. Cancel must keep the profile.
+        for (label, field), value in zip(self.pause_fields, self.synth.default_pauses()):
+            field.SetValue(value)
+        self._pause_reset_pending = True
+        ui.message(_("Pause durations reset. Choose Apply or OK to save."))
+
     @staticmethod
     def _pause_value(field):
-        text = field.GetValue().strip()
+        text = field.GetTextValue().strip() if hasattr(field, "GetTextValue") else str(field.GetValue())
         if text.isdecimal() and len(text) <= 4 and int(text) <= 5000:
             return int(text)
         raise ValueError(text)
@@ -451,12 +469,6 @@ class EloquenceSettingsPanel(SettingsPanel):
             if self._pause_restore is None:
                 self._pause_restore = config.conf["speech"][synth.name].get("pauseMode", synth.pauseMode)
             synth.pauseMode = str(self.pause_mode.GetSelection())
-            # NVDA can keep both panels alive. SetSelection does not fire a
-            # second choice event or write the profile before Apply.
-            for panel in synth._voice_settings_panels():
-                choice = getattr(panel, "pauseModeList", None)
-                if choice:
-                    choice.SetSelection(int(synth.pauseMode))
             self._refresh_pause_fields(synth)
             self.Layout()
             self._sendLayoutUpdatedEvent()
@@ -469,6 +481,7 @@ class EloquenceSettingsPanel(SettingsPanel):
         self.pitch_hz_mode.Enable(enabled)
         self.pitch_hz_value.Enable(enabled and self.pitch_hz_mode.GetValue())
         self.pause_mode.Enable(enabled)
+        self.pause_reset.Enable(enabled)
         for _, field in self.pause_fields:
             field.Enable(enabled)
         self.wpm_mode.Enable(enabled)
@@ -829,7 +842,7 @@ class EloquenceSettingsPanel(SettingsPanel):
                     gui.messageBox(f"{label.GetLabelText()}\n0–5000 ms",
                                    self.title, parent=self)
                     field.SetFocus()
-                    field.SelectAll()
+                    field.SetSelection(0, -1)
                     return False
         from synthDrivers.reloqC._reloq_dictionary_manager import validate_sources
         try:
@@ -844,8 +857,11 @@ class EloquenceSettingsPanel(SettingsPanel):
         if self.current_synth():
             completed = self.begin()
             try:
-                if getattr(self, "pause_fields", None) and self.synth.pauseMode == "3":
-                    self.synth.configure_pauses([self._pause_value(field) for _, field in self.pause_fields])
+                if getattr(self, "pause_fields", None) and (
+                        self.synth.pauseMode == "3" or self._pause_reset_pending):
+                    # Also honor Reset followed by choosing a different mode.
+                    self.synth.configure_pauses([field.GetValue() for _, field in self.pause_fields],
+                                                reset=self._pause_reset_pending)
                     self._pause_snapshot = None
                     self._refresh_pause_fields(self.synth)
                 if self.pitch_dirty:

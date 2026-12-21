@@ -582,3 +582,9 @@ msgstr "その他の間隔 (ms)"
 
 msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
 msgstr "ECI 速度 50 での長さを 0～5000 ミリ秒で入力します。間の長さは読み上げ速度に応じて変わります。"
+
+msgid "Reset pause durations to defaults"
+msgstr "間の長さを既定値に戻す"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "間の長さを既定値に戻しました。適用または OK で保存します。"

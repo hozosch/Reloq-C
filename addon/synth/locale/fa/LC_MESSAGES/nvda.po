@@ -582,3 +582,9 @@ msgstr "مکث‌های دیگر (ms)"
 
 msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
 msgstr "برای سرعت ۵۰ در ECI، زمانی بین ۰ تا ۵۰۰۰ میلی‌ثانیه وارد کنید. مکث‌ها با سرعت گفتار تنظیم می‌شوند."
+
+msgid "Reset pause durations to defaults"
+msgstr "بازنشانی مدت مکث‌ها به مقادیر پیش‌فرض"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "مدت مکث‌ها بازنشانی شد. برای ذخیره، اِعمال یا تأیید را انتخاب کنید."

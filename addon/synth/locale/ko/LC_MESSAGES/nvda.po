@@ -582,3 +582,9 @@ msgstr "기타 일시 정지 (ms)"
 
 msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
 msgstr "ECI 속도 50을 기준으로 0~5000ms를 입력하세요. 쉼 길이는 읽기 속도에 따라 달라집니다."
+
+msgid "Reset pause durations to defaults"
+msgstr "쉼 길이를 기본값으로 복원"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "쉼 길이를 기본값으로 복원했습니다. 저장하려면 적용 또는 확인을 선택하세요."

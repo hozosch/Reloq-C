@@ -380,7 +380,6 @@ class SynthDriver(BaseSynthDriver):
         DriverSetting("numberMode", _("Number reading"), defaultVal="0"),
         NumericDriverSetting("digitThreshold", _("Read individual digits from this many digits"), False,
                              defaultVal=5, minVal=1, maxVal=20, minStep=1, normalStep=1, largeStep=5),
-        DriverSetting("pauseMode", _("Shorten pa&uses"), defaultVal="0"),
         *(NumericDriverSetting(key, label, defaultVal=value, minVal=-1, maxVal=5000)
           for key, label, value in CUSTOM_PAUSES),
         BooleanDriverSetting("_nativePauseDefaults", _("Never"), defaultVal=True),
@@ -1107,6 +1106,17 @@ class SynthDriver(BaseSynthDriver):
             self._sampleRate = value
             self._transport.set_sample_rate(int(value), self._make_player, completed)
 
+    # The ReLoq panel owns the mode and the durations. Keep the existing
+    # profile key without having NVDA generate a second selector in Speech.
+    def getConfigSpec(self):
+        spec = super().getConfigSpec()
+        spec["pauseMode"] = "string(default=0)"
+        return spec
+
+    def saveSettings(self):
+        super().saveSettings()
+        config.conf[self._configSection][self.name]["pauseMode"] = self.pauseMode
+
     def initSettings(self):
         # OpenEVV refreshes the schema before NVDA restores existing profiles.
         # This also covers NVDA releases whose base class did not do so yet.
@@ -1207,6 +1217,7 @@ class SynthDriver(BaseSynthDriver):
             # AggregatedSection supports neither pop nor deletion. Leave any
             # legacy value intact; the canonical language now takes precedence.
             super().loadSettings(onlyChanged=onlyChanged)
+            self.pauseMode = section.get("pauseMode", "0")
         finally:
             self._loading_voice_settings = was_loading
         if not was_loading:
@@ -1561,8 +1572,11 @@ class SynthDriver(BaseSynthDriver):
     def _get_pauseMode(self):
         return self._pauseMode
 
+    def default_pauses(self):
+        return pause_defaults(self._selectedLanguage)
+
     def custom_pauses(self):
-        defaults = pause_defaults(self._selectedLanguage)
+        defaults = self.default_pauses()
         fields = []
         for i, (key, label, _) in enumerate(CUSTOM_PAUSES):
             value = getattr(self, key)
@@ -1585,16 +1599,17 @@ class SynthDriver(BaseSynthDriver):
             if old_mode != mode:
                 self._transport.set_parameter(PAUSE_MODE, mode)
 
-    def configure_pauses(self, values):
+    def configure_pauses(self, values, *, reset=False):
         if len(values) != len(CUSTOM_PAUSES) or any(type(v) is not int or not 0 <= v <= 5000 for v in values):
             raise ValueError("custom pauses must be 0..5000 ms")
         with self._submit_lock:
             if self._terminating:
                 return
-            defaults = pause_defaults(self._selectedLanguage)
+            defaults = self.default_pauses()
             for i, ((key, _, _), value) in enumerate(zip(CUSTOM_PAUSES, values)):
-                # Preserve earlier explicit overrides on an unrelated Apply.
-                if value != getattr(self, key):
+                # Reset also clears older overrides equal to a nominal default.
+                # Preserve those explicit values on an unrelated Apply.
+                if reset or value != getattr(self, key):
                     setattr(self, key, -1 if value == defaults[i] else value)
             self._sync_custom_pauses()
 

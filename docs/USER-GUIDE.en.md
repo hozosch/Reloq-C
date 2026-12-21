@@ -173,11 +173,11 @@ These controls are in NVDA's Speech settings:
 
 **Shorten pauses** offers **Never**, **Only at text end**, **Always** and **Custom**. The speech engine still decides where to pause. For example, the decimal point in 3.14 adds no pause. NVDA's delay before a character description and explicit ECI pauses retain their requested duration.
 
-In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten duration fields. The mode is also available in voice settings.
+In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten spin boxes. Type a value or use the Up and Down arrows to change it by one millisecond at a time. After the last field, **Reset pause durations to defaults** restores all ten values for the selected language. The mode stays set to **Custom**. Choose **Apply** or **OK** to save. **Cancel** discards unsaved changes.
 
 The fields initially show the **Never** base durations for the selected language. For English, the period, colon, exclamation mark, question mark and other pauses start at 400 ms, the semicolon at 250 ms, and the comma, opening and closing parentheses and dash at 150 ms. **Other pauses** includes the end of text without punctuation. Unchanged fields keep the original timing for each sentence. Entering the base value again restores this behavior.
 
-Enter a whole number from 0 to 5000 milliseconds and choose **Apply** or **OK**. Values refer to the default Eloquence speed of **ECI 50**. Pauses shorten as speech speeds up and lengthen as it slows down. For example, 200 in the **Comma** field gives 200 ms at ECI 50 and 82 ms at NVDA rate 50 with rate boost off (ECI 95). The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Changing the pause mode keeps your entries.
+Valid values are whole numbers from 0 to 5000 milliseconds. Values refer to the default Eloquence speed of **ECI 50**. Pauses shorten as speech speeds up and lengthen as it slows down. For example, 200 in the **Comma** field gives 200 ms at ECI 50 and 82 ms at NVDA rate 50 with rate boost off (ECI 95). The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Changing the pause mode keeps your entries.
 
 **Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 

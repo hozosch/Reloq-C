@@ -358,7 +358,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 assert PitchCommand in driver.supportedCommands
                 assert CharacterModeCommand in driver.supportedCommands
                 assert [setting.id for setting in driver.supportedSettings] == [
-                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "smartSymbols", "readEmoji", "smartEmoji", "_dictionaryCommunity", "numberMode", "digitThreshold", "pauseMode", *[k for k, _, _ in driver_module.CUSTOM_PAUSES], "_nativePauseDefaults", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
+                    "language", "voice", "rate", "rateBoost", "originalAcousticClock", "pitch", "inflection", "pitchDeclination", "volume", "headSize", "roughness", "breathiness", "abbreviationDictionary", "phrasePrediction", "originalQuestions", "voiceTags", "ignoreSSML", "smartSymbols", "readEmoji", "smartEmoji", "_dictionaryCommunity", "numberMode", "digitThreshold", *[k for k, _, _ in driver_module.CUSTOM_PAUSES], "_nativePauseDefaults", "sampleRate", "mellowMode", "_acousticClockMask", "_pitchHertz", "_pitchInHertz", "_rateWpm", "_rateInWpm", "_eqEnabled", "_eqPreset", "_eqCustomLow", "_eqCustomMid", "_eqCustomHigh", *[f"_eqFilter{i}{field}" for i in range(1,6) for field in ("Enabled","Frequency","Gain","Width")], "_wordSegmentation", "_camelCase", "_camelDictionaryPriority"]
                 assert driver.supportedSettings[0].availableInSettingsRing
                 decline_setting = next(item for item in driver.supportedSettings if item.id == "pitchDeclination")
                 assert decline_setting.availableInSettingsRing
@@ -416,7 +416,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 exec((ROOT / "addon/testdata/reloq-0.2.54-driver.py").read_text(encoding="utf-8"), legacy_namespace)
                 legacy = legacy_namespace["SynthDriver"].__new__(legacy_namespace["SynthDriver"])
                 legacy._pauseMode = "0"
-                setting = next(s for s in driver.supportedSettings if s.id == "pauseMode")
+                setting = next(s for s in legacy.supportedSettings if s.id == "pauseMode")
                 try:
                     SettingsPanel(legacy).make(setting, legacy)
                 except AttributeError as error:
@@ -934,6 +934,8 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                     until(lambda: worker.parameters[-1] == (0x103A, length))
                 assert list(driver.availablePausemodes) == ["0", "1", "2", "3"]
                 assert list(driver.availablePauseModes) == ["0", "1", "2", "3"]
+                assert all(s.id != "pauseMode" for s in driver.supportedSettings)
+                assert driver.getConfigSpec()["pauseMode"] == "string(default=0)"
                 assert driver.pauseMode == "0"
                 assert driver.readEmoji
                 driver.readEmoji = False
@@ -953,6 +955,14 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 until(lambda: worker.parameters[-1] == (0x100c, 3))
                 driver.configure_pauses(defaults)
                 until(lambda: worker.parameters[-1] == (0x100c, 0))
+                # A legacy profile can contain an explicit value equal to
+                # the nominal time. Reset must restore native timing too.
+                driver._pauseComma = defaults[4]
+                driver._sync_custom_pauses()
+                until(lambda: worker.parameters[-1] == (0x100c, 3))
+                driver.configure_pauses(defaults, reset=True)
+                until(lambda: worker.parameters[-1] == (0x100c, 0))
+                assert driver.pauseMode == "3" and driver._applied_pauses == (-1,) * 10
                 assert (0x1044, 0xffff) in worker.parameters
                 driver.pauseMode = "0"
                 driver.configure_pauses([0, 1, 2, 3, 4, 5, 6, 7, 8, 5000])
@@ -977,6 +987,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 driver.pauseMode = "2"
                 driver.voiceTags = True
                 driver.saveSettings()
+                assert speech_config[driver.name]["pauseMode"] == "2"
                 driver.pauseMode = "0"
                 driver.voiceTags = False
                 driver.loadSettings(onlyChanged=True)
@@ -1090,6 +1101,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                         "rateBoost": False, "voiceTags": True, "pauseMode": "2"}
                     multilingual = driver_module.SynthDriver()
                     multilingual.initSettings()
+                    assert multilingual.pauseMode == "2", "existing pauseMode key was lost"
                     assert multilingual.language == english.locale
                     assert speech_config[driver.name]["engineLanguage"] == str(english.id)
                     assert speech_config[driver.name]["language"] == english.locale

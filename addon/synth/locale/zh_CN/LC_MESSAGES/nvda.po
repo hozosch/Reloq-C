@@ -582,3 +582,9 @@ msgstr "其他停顿 (ms)"
 
 msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
 msgstr "请输入 ECI 语速为 50 时的停顿时长（0 至 5000 毫秒）。停顿时长会随语速调整。"
+
+msgid "Reset pause durations to defaults"
+msgstr "将停顿时长恢复为默认值"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "停顿时长已重置。请选择“应用”或“确定”保存。"

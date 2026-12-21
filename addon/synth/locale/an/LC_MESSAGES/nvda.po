@@ -582,3 +582,9 @@ msgstr "Atras pausas (ms)"
 
 msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
 msgstr "Escribe entre 0 y 5000 ms a velocidat ECI 50. As pausas se adaptan a la velocidat de parla."
+
+msgid "Reset pause durations to defaults"
+msgstr "Restablir a duración predeterminada d'as pausas"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "Pausas restablidas. Triga Aplicar u Acceptar ta alzar os cambios."
