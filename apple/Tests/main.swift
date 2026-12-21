@@ -156,7 +156,17 @@ for rate in [ReLoqCatalog.sampleRate(hertz: 11025), ReLoqCatalog.sampleRate(hert
     }
 }
 
-check(ReLoqVoiceMath.mobilePitch(65, factor: 1.2) == 78, "mobile feedback pitch")
+check(ReLoqVoiceMath.mobilePitch(65, factor: 0.8) == 58, "lower mobile feedback")
+check(ReLoqVoiceMath.mobilePitch(65, factor: 0.95) == 60, "mobile link pitch")
+check(ReLoqVoiceMath.mobilePitch(65, factor: 1.2) == 78, "raised mobile feedback")
+for base in 0...100 {
+    var previous = 0
+    for percent in 1...250 {
+        let pitch = ReLoqVoiceMath.mobilePitch(base, factor: Double(percent) / 100)
+        check(pitch >= previous && pitch <= 100, "mobile pitch is bounded and monotone")
+        previous = pitch
+    }
+}
 check(ReLoqVoiceMath.mobilePitch(65, factor: 1) == 65, "normal pitch")
 check(ReLoqVoiceMath.mobilePitch(93, factor: 1.2) == 100, "mobile pitch limit")
 var customTiming = ReLoqSettings()

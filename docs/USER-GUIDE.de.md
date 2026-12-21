@@ -177,6 +177,8 @@ Wähle für eigene Zeiten **Benutzerdefiniert**. In NVDA und Linda öffnest du a
 
 **Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
 
+Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58, die leichte Absenkung auf 95 % bei Links ergibt ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.
+
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 
 **Tonhöhenabsenkung (%)** begrenzt die satzweite Absenkung der Grundtonhöhe für alle unterstützten Sprachen gemeinsam. Bei Chinesisch und Japanisch bleibt die ursprüngliche Sprachmelodie unabhängig von diesem Wert erhalten; nach einem Sprachwechsel gilt der gespeicherte Wert wieder. 100 ist die Standardeinstellung und lässt die ursprüngliche Absenkung unverändert. 4 begrenzt sie auf vier Prozent und entspricht der zuvor aktivierbaren deutschen Einstellung; 0 unterbindet die satzweite Absenkung. Betonungen und die eigenen Tonverläufe der Sprachen bleiben erhalten. Die Begrenzung greift nur, wenn die ursprüngliche Absenkung größer ist als der gewählte Wert. In NVDA und Linda ist der Schieber auch im Einstellungsring verfügbar. Bei Speech Dispatcher lässt sich der Wert in `reloq.conf` mit `PitchDeclination 4` setzen.

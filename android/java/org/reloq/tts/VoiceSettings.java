@@ -56,14 +56,25 @@ final class VoiceSettings {
     }
     static double pitchHz(int value) { return 35.11023877+4.889761232*Math.pow(2,.06306456*value); }
     static int androidPitch(int base,int percent) {
-        // TalkBack requests 120% for deletions and scroll positions. Anchor
-        // this feedback at Reed 65 + 13. Retain the old lower and octave
-        // mappings, interpolating on the native scale between the anchors.
-        if(percent>100 && percent<200) {
-            int raised=Math.min(100,base+13);
-            if(percent<=120)return base+Math.round((raised-base)*(percent-100)/20f);
-            return raised+Math.round((androidPitch(base,200)-raised)*(percent-120)/80f);
+        // TalkBack uses 80% for formatting, 95% for links and 120% for
+        // deletion and scroll position. Reed maps to 58, 60, 65 and 78.
+        // Interpolate on the ECI scale up to the original octave limits.
+        if(percent<=50 || percent>=200)return scaledPitch(base,percent);
+        if(percent==100)return base;
+        if(percent<100) {
+            int low=Math.max(0,base-7),link=Math.max(0,base-5);
+            if(percent<80) {
+                int half=scaledPitch(base,50);
+                return half+Math.round((low-half)*(percent-50)/30f);
+            }
+            if(percent<=95)return low+Math.round((link-low)*(percent-80)/15f);
+            return link+Math.round((base-link)*(percent-95)/5f);
         }
+        int raised=Math.min(100,base+13);
+        if(percent<=120)return base+Math.round((raised-base)*(percent-100)/20f);
+        return raised+Math.round((scaledPitch(base,200)-raised)*(percent-120)/80f);
+    }
+    private static int scaledPitch(int base,int percent) {
         double desired=pitchHz(base)*Math.max(1,percent)/100;
         if(desired<=pitchHz(0))return 0;
         return bounded((int)Math.round(Math.log((desired-35.11023877)/4.889761232)/Math.log(2)/.06306456),0,100);

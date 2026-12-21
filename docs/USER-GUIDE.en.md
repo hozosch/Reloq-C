@@ -177,6 +177,8 @@ Select **Custom** to set individual durations from 0 to 5000 milliseconds. In NV
 
 **Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 
+When Android, iOS or iPadOS controls pitch, Reed uses ECI 65 for ordinary speech. A strong reduction to 80% maps to ECI 58. A smaller reduction to 95%, as used for links, maps to ECI 60. A raised pitch of 120%, such as TalkBack's deletion feedback, maps to ECI 78. The screen reader chooses which pitch changes to request.
+
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
 
 **Pitch decline (%)** limits the phrase-wide baseline fall for supported languages together. Chinese and Japanese retain their original contours at every value; the saved value applies again when switching to another language. The default 100 retains the original decline. 4 limits the fall to four percent, matching the former optional German setting; 0 prevents the phrase-wide decline. Accents and the languages’ own tonal contours are retained. The limit only takes effect when the original decline is greater than the chosen value. The slider is also available in the NVDA and Linda settings ring. For Speech Dispatcher, set `PitchDeclination 4` in `reloq.conf`.

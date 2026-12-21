@@ -123,8 +123,18 @@ public final class SettingsTest {
         require(equalized[16]==9&&equalized[17]==14&&equalized[18]==16);
         restored.eqEnabled=false;equalized=restored.controls(100,100);
         require(equalized[16]==12&&equalized[17]==12&&equalized[18]==12&&equalized[19]==0&&equalized[35]==0);
-        require(VoiceSettings.androidPitch(65,120)==78 && VoiceSettings.androidPitch(65,100)==65);
-        for(int n=1;n<250;++n)require(VoiceSettings.androidPitch(65,n)<=VoiceSettings.androidPitch(65,n+1));
+        VoiceSettings reed=new VoiceSettings(0);
+        require(reed.controls(100,80)[2]==58 && reed.controls(100,95)[2]==60);
+        require(reed.controls(100,100)[2]==65 && reed.controls(100,120)[2]==78);
+        reed.androidPitch=false;
+        require(reed.controls(100,80)[2]==65 && reed.controls(100,95)[2]==65);
+        for(int base=0;base<=100;++base) {
+            require(VoiceSettings.androidPitch(base,80)==Math.max(0,base-7));
+            require(VoiceSettings.androidPitch(base,95)==Math.max(0,base-5));
+            require(VoiceSettings.androidPitch(base,100)==base);
+            require(VoiceSettings.androidPitch(base,120)==Math.min(100,base+13));
+            for(int n=1;n<250;++n)require(VoiceSettings.androidPitch(base,n)<=VoiceSettings.androidPitch(base,n+1));
+        }
         VoiceSettings pauseTest=new VoiceSettings(0);
         require(pauseTest.readEmoji && pauseTest.controls(100,100)[46]==1);
         pauseTest.pauses=3;pauseTest.readEmoji=false;pauseTest.pauseMs[0]=5000;pauseTest.pauseMs[4]=0;
