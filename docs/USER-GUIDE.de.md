@@ -189,7 +189,7 @@ Gültig sind ganze Zahlen von 0 bis 5000 Millisekunden. Die Werte beziehen sich 
 
 **Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
 
-Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58, die leichte Absenkung auf 95 % bei Links ergibt ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.
+Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58. Bei 95 % für Links ergibt sich unter Android ECI 59 und unter iOS und iPadOS ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 
@@ -272,8 +272,16 @@ Parameter für alle Sprachen; beim Ausschalten kehren die getrennten Werte
 zurück. Im Dialog „Equalizer“ stehen Tiefen, Mitten und Höhen sowie fünf frei einstellbare Filter zur Verfügung. Die Einstellungen folgen der gewählten Sprache oder der gemeinsamen Einstellung. Die Eloquence-Abtastrate gilt immer sprachübergreifend. SAPI oder die
 Anwendung wandelt das Signal in ihre Ausgabe-Abtastrate um. Die angeforderte
 Ausgaberate verändert weder Eloquences Syntheserate noch deren Klangprofil.
-Standardmäßig steuert die SAPI-Anwendung Geschwindigkeit und Lautstärke. Im Dialog
+Standardmäßig steuert die SAPI-Anwendung Geschwindigkeit, Tonhöhe und Lautstärke. Im Dialog
 „Anwendungswerte überschreiben“ lassen sich Geschwindigkeit, Tonhöhe und Lautstärke
 für ReLoq C unabhängig davon festlegen. Ohne Überschreibung oder Geschwindigkeitsschub
-entspricht SAPI 0 dem ECI-Wert 60, jeder Schritt zehn ECI-Einheiten. Alle Profile starten
-bei Lautstärke 100. Weitere Hinweise stehen im [SAPI-Leitfaden](../sapi/README.txt).
+entspricht die SAPI-Geschwindigkeit 0 dem ECI-Wert 60, jeder Schritt zehn ECI-Einheiten.
+Alle Profile starten bei Lautstärke 100.
+
+Bei NVDA mit dem SAPI5-Treiber entspricht Tonhöhe 50 der gespeicherten
+Grundtonhöhe. Bei Reed ist das standardmäßig ECI 65, bei Bobby ECI 93.
+Im ECI-Modus reichen die beiden Reglerhälften von ECI 0 bis zur Grundtonhöhe
+und von dort bis ECI 100. NVDA überträgt 51 verschiedene Werte. Für einen
+exakten Zwischenwert stelle die Grundtonhöhe in den ReLoq-Stimmeinstellungen
+ein und lasse den NVDA-Regler auf 50. Im Hertz-Modus entsprechen 24 SAPI-Schritte
+einer Oktave. Weitere Hinweise stehen im [SAPI-Leitfaden](../sapi/README.txt).

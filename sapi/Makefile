@@ -63,7 +63,7 @@ test: $(HOST_PCRE_OBJECTS) | $(BUILD)
 	$(BUILD)/test_format > $(BUILD)/format-results.json
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-misleading-indentation -I. test_speed.c -o $(BUILD)/test_speed
 	$(BUILD)/test_speed > $(BUILD)/speed-results.json
-	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -I. -I../include test_pitch.c ../src/reloq_voice_controls.c -lm -o $(BUILD)/test_pitch
+	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -I. test_pitch.c -lm -o $(BUILD)/test_pitch
 	$(BUILD)/test_pitch > $(BUILD)/pitch-results.txt
 	$(HOST_CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-misleading-indentation -DRELOQ_SAPI_TEST_HOST -DRELOQ_SAPI_SETTINGS_TEST -I. settings.c test_settings.c -o $(BUILD)/test_settings
 	$(BUILD)/test_settings > $(BUILD)/settings-results.json
