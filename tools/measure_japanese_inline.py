@@ -10,7 +10,7 @@ from pathlib import Path
 from audit_japanese_native_sources import records
 from compare_japanese_native import EciIndex, render, voices
 from generate_japanese_naist import ACCENT_PREFIX, JP, annotate, naist_parts, pool, selected_rows
-from generate_japanese_native import COMPAT, INDEX, rebuild
+from generate_japanese_native import COMPAT, INDEX, rebuild, source_orders
 from japanese_native_index import pack
 from migrate_japanese_words import REVISED
 
@@ -48,7 +48,8 @@ def targets(mode):
 def current_index(naist):
     tagged = annotate(naist, selected_rows(naist))
     indexes, _ = pool(tagged)
-    source = rebuild(tagged, indexes, COMPAT.read_text(encoding='ascii'))
+    orders = source_orders(naist, tagged)
+    source = rebuild(tagged, indexes, COMPAT.read_text(encoding='ascii'), orders)
     if pack(source) != (JP / INDEX).read_text(encoding='ascii'):
         raise ValueError('Working index differs from the compatibility build')
     return source

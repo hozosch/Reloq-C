@@ -12,7 +12,7 @@ from pathlib import Path
 
 from audit_issue81_payloads import arrays
 from japanese_native_index import pack
-from generate_japanese_native import COMPAT, fingerprint
+from generate_japanese_native import COMPAT, fingerprint, source_orders
 from generate_japanese_naist import (
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
     aligned_parts, anchored_parts, supplemental_parts, variant_parts, paired_parts,
@@ -176,11 +176,12 @@ def find_reading(word, value, lexicon, *, joins=False, iteration=False, rendaku=
     return min(paths[-1].items(), key=priority)[1][2]
 
 
-def compatibility(words, links, tagged):
+def compatibility(words, links, tagged, orders):
     """Export just the differences. No old graph, page or pool offsets."""
     ids = {seq: i for i, seq in enumerate(sorted(tagged), 1)}
     groups = defaultdict(list)
     alternatives = []
+    ranked = 0
     for word, choices in sorted(words.items()):
         items = []
         has_source = False
@@ -201,6 +202,15 @@ def compatibility(words, links, tagged):
                 break
             items.append(str(ids[seq]) + ('' if fields == '--------' else '/' + fields))
         else:
+            # A repeated ID, extra inline reading or different order
+            # requires the whole explicit list, including its duplicates.
+            if tuple(item.partition('/')[0] for item in items) == orders.get(word):
+                for item in items:
+                    key, sep, fields = item.partition('/')
+                    if sep:
+                        groups[fields].append(int(key))
+                ranked += 1
+                continue
             if not has_source:
                 items.insert(0, '=' + word.encode().hex())
             alternatives.append(' '.join(items))
@@ -210,7 +220,8 @@ def compatibility(words, links, tagged):
         for start in range(0, len(indices), 16):
             lines.append('@' + fields + ' ' + ' '.join(map(str, indices[start:start+16])))
     body = '\n'.join(lines + alternatives + [''])
-    return fingerprint(tagged, body) + '\n' + body
+    print(f'{ranked} complete alternative orders from NAIST costs')
+    return fingerprint(tagged, body, orders) + '\n' + body
 
 
 def migrate(source, csv, check):
@@ -376,7 +387,7 @@ def migrate(source, csv, check):
     print(dict(counts), 'sequences', len(selected), 'distinct readings', len(indexes))
     assert counts['direct'] + counts['direct_retained_accent'] == 77589
     save(ROWS, ''.join(' '.join(keys)+(' '+alternatives[keys] if keys in alternatives else '')+'\n' for keys in sorted(selected)), check)
-    save(COMPAT, compatibility(words, links, tagged), check)
+    save(COMPAT, compatibility(words, links, tagged, source_orders(csv, tagged)), check)
     save(POOL, text, check)
     save(JP / 'japanese_words.inc', pack(records), check)
 

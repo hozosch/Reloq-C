@@ -1,5 +1,6 @@
 """Reproduce the three native tables with only their declared inputs."""
 import argparse
+import csv
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_naist import JP, POOL
 from generate_japanese_extensions import OUTPUT
-from generate_japanese_native import INDEX, fingerprint, rebuild
+from generate_japanese_native import INDEX, fingerprint, rebuild, source_orders
 
 
 def check_format():
@@ -41,6 +42,47 @@ def check_format():
     except ValueError:
         return
     raise AssertionError('Accepted changed Japanese metadata')
+
+
+def check_source_order():
+    # The cheaper of two readings is the second row. The second spelling
+    # has a tie and a derived form has no direct word cost.
+    a = bytes([0, 0, 126, 2, 71, 72])
+    b = bytes([0, 0, 0, 1, 81])
+    ids = {a: b'\x00\x01', b: b'\x00\x02'}
+    rows = {('1',): ('名', a), ('2',): ('名', b)}
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'costs.csv'
+        with path.open('w', encoding='utf8', newline='') as stream:
+            csv.writer(stream).writerows([('名', 1, 1, 42), ('名', 1, 1, 7),
+                                          ('人', 1, 1, 3), ('人', 1, 1, 3)])
+        order = source_orders(path, rows)
+        assert order == {'名': ('2', '1')}
+        assert source_orders(path, {**rows, ('3',): ('人', a), ('4',): ('人', b)}) == order
+        assert not source_orders(path, {**rows, ('1', '2'): ('名', a)})
+        assert not source_orders(path, {**rows, ('2s',): ('名', a)})
+
+        for bad in (('3',), ('5',)):
+            try:
+                source_orders(path, {**rows, bad: ('名', a)})
+            except ValueError:
+                continue
+            raise AssertionError('Accepted a missing row or mismatched spelling')
+
+    def decode(body, ranks=order):
+        return rebuild(rows, ids, fingerprint(rows, body, order) + '\n' + body, ranks)['名']
+
+    assert decode('') == bytes.fromhex('170002 270001')
+    assert decode('@20------ 1\n') == bytes.fromhex('170002 26200001')
+    assert decode('1 2\n') == bytes.fromhex('270001 170002')
+    assert decode('2 1 2\n') == bytes.fromhex('170002 270001 170002')
+    for body, ranks in (('@20------ 1\n1 2\n', order), ('@20------ 1 1\n', order),
+                        ('', {'名': ('1', '2')}), ('', {})):
+        try:
+            decode(body, ranks)
+        except ValueError:
+            continue
+        raise AssertionError('Accepted malformed or conflicting reading order')
 
 
 def clean_build(csv):
@@ -75,4 +117,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('csv', type=Path)
     check_format()
+    check_source_order()
     clean_build(parser.parse_args().csv)

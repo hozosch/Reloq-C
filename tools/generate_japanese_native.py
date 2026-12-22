@@ -5,6 +5,7 @@ original-derived information in a separate, auditable file (see NOTICE).
 """
 import argparse
 from collections import defaultdict
+import csv
 import hashlib
 from pathlib import Path
 import re
@@ -17,12 +18,49 @@ COMPAT = ROOT / 'tools/japanese_native_compat.txt'
 INDEX = 'japanese_words.inc'
 
 
-def fingerprint(tagged, body):
+def source_orders(path, tagged):
+    """Rank direct analyses by their NAIST word costs.
+
+    Deciding which readings belong to a spelling is a separate step.
+    Compound and derived forms have no comparable single-row cost.
+    Never resolve a tie by the order of the input or recipe identifiers.
+    """
+    by_word = defaultdict(list)
+    for i, seq in enumerate(sorted(tagged), 1):
+        word, _ = tagged[seq]
+        by_word[word].append((str(i), seq))
+    eligible = {word: items for word, items in by_word.items()
+                if len(items) > 1 and all(len(seq) == 1 and seq[0].isdigit()
+                                          for _, seq in items)}
+    wanted = {int(seq[0]): (word, key) for word, items in eligible.items()
+              for key, seq in items}
+    costs = {}
+    if wanted:
+        with path.open(encoding='utf-8', newline='') as stream:
+            for n, row in enumerate(csv.reader(stream), 1):
+                if n in wanted:
+                    word, key = wanted[n]
+                    if row[0] != word:
+                        raise ValueError(f'Unexpected NAIST spelling at row {n}')
+                    costs[key] = int(row[3])
+    if len(costs) != len(wanted):
+        raise ValueError('Missing NAIST row for Japanese alternative order')
+    orders = {}
+    for word, items in eligible.items():
+        keys = [key for key, _ in items]
+        if len({costs[key] for key in keys}) == len(keys):
+            orders[word] = tuple(sorted(keys, key=costs.__getitem__))
+    return orders
+
+
+def fingerprint(tagged, body, orders=None):
     """Bind the one-based recipe numbers to both identities and generated data."""
     digest = hashlib.sha256()
     for seq, (word, profile) in sorted(tagged.items()):
         digest.update(f'{" ".join(seq)}\t{word}\t{profile.hex()}\n'.encode())
-    return 'jp-compat-1 ' + digest.hexdigest() + ' ' + hashlib.sha256(body.encode('ascii')).hexdigest()
+    for word, keys in sorted((orders or {}).items()):
+        digest.update(f'{word}\t{" ".join(keys)}\n'.encode())
+    return 'jp-compat-2 ' + digest.hexdigest() + ' ' + hashlib.sha256(body.encode('ascii')).hexdigest()
 
 
 def linked(profile, fields, indexes):
@@ -47,9 +85,9 @@ def linked(profile, fields, indexes):
     return bytes([header]) + extra + indexes[profile]
 
 
-def rebuild(tagged, indexes, text):
+def rebuild(tagged, indexes, text, orders=None):
     header, _, body = text.partition('\n')
-    if header != fingerprint(tagged, body):
+    if header != fingerprint(tagged, body, orders):
         raise ValueError('Japanese compatibility data and recipes disagree')
     rows = {str(i): tagged[seq] for i, seq in enumerate(sorted(tagged), 1)}
     pending = defaultdict(set)
@@ -87,24 +125,36 @@ def rebuild(tagged, indexes, text):
             raise ValueError(f'Duplicate or incomplete Japanese group for {word}')
         records[word] = record
 
+    # Grouped overrides carry individual fields only. Their physical
+    # order never decides which reading the planner will consider first.
+    overrides = {}
     for line in body.splitlines():
         items = line.split()
         if line.startswith('@') and len(items) > 1:
             for key in items[1:]:
-                add([key + '/' + items[0][1:]])
+                if key not in rows or key in overrides:
+                    raise ValueError(f'Invalid grouped Japanese recipe {key}')
+                overrides[key] = items[0][1:]
         else:
             add(items)
-    for keys in list(pending.values()):
-        if len(keys) != 1:
-            raise ValueError('Missing Japanese alternatives')
-        add(keys)
+    for word, keys in list(pending.items()):
+        if len(keys) == 1:
+            order = tuple(keys)
+        else:
+            order = (orders or {}).get(word)
+            if not order or len(order) != len(keys) or set(order) != keys:
+                raise ValueError('Missing Japanese alternatives')
+        add([key + '/' + overrides.pop(key) if key in overrides else key for key in order])
+    if overrides:
+        raise ValueError('Conflicting grouped and explicit Japanese recipes')
     return records
 
 
 def build(path, output, check):
     tagged = annotate(path, selected_rows(path))
     indexes, body = pool(tagged)
-    records = rebuild(tagged, indexes, COMPAT.read_text(encoding='ascii'))
+    orders = source_orders(path, tagged)
+    records = rebuild(tagged, indexes, COMPAT.read_text(encoding='ascii'), orders)
     index = pack(records)
     extensions = generate({c for word in records for c in word})
     if not check:

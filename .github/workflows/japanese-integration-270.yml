@@ -87,6 +87,10 @@ jobs:
           python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
           python3 -B nvda/test_eci_catalan_native.py --library "$lib"
           python3 -B nvda/test_eci_repeat_counts.py --library "$lib"
+          python3 -B nvda/test_eci_pause_language_segments.py --library "$lib"
+          python3 -B nvda/test_eci_pause_modes_native.py --library "$lib"
+          python3 -B nvda/test_eci_pause_release_native.py --library "$lib"
+          python3 -B nvda/test_eci_sayall_pause.py --library "$lib"
           python3 -B nvda/test_eci_declination_cjk.py --library "$lib" --reference previous/libreloq_eci.so
       - uses: actions/upload-artifact@v7
         if: always()
