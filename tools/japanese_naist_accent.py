@@ -159,9 +159,10 @@ def ending_votes(rows, samples, features=endings):
     return result
 
 
-def spoken_samples(path, rows):
+def spoken_samples(path, rows, *, cross_length=False):
     from generate_japanese_naist import encode
-    lengths = {len(value)-1 for _, value in rows.values() if len(value) > 3}
+    lengths = (range(3, 16) if cross_length else
+               {len(value)-1 for _, value in rows.values() if len(value) >= 3})
     if not lengths:
         return
     samples = []
@@ -215,10 +216,19 @@ def nucleus_key(word, sounds):
     return None
 
 
+def dependent(mora):
+    return mora in (253, 254) or 240 <= mora <= 244
+
+
+def initial_rhythm(word, sounds):
+    """Match the initial written character and syllable lengths."""
+    return script(word), word[0], bytes(map(dependent, sounds))
+
+
 def written_rhythm(word, sounds):
     """Group a written ending by its pattern of dependent morae."""
     # A long vowel, closure and syllabic nasal all extend a syllable.
-    pattern = bytes(m in (253, 254) or 240 <= m <= 244 for m in sounds)
+    pattern = bytes(map(dependent, sounds))
     return script(word), word[-1], pattern
 
 
@@ -227,7 +237,7 @@ def initial_mora(word, sounds):
 
 
 def rhythm_votes(rows, samples, features=rhythm):
-    keys = {seq: (features(w, v[1:]), fold(w)) for seq, (w, v) in rows.items() if len(v) > 3}
+    keys = {seq: (features(w, v[1:]), fold(w)) for seq, (w, v) in rows.items() if len(v) >= 3}
     wanted = {k for k, _ in keys.values() if k is not None}
     votes = defaultdict(dict)
     for word, sounds, accent in samples:
@@ -252,6 +262,46 @@ def written_rhythm_predictions(path, rows):
 
 def initial_predictions(path, rows):
     return rhythm_votes(rows, spoken_samples(path, rows), initial_mora)
+
+
+def initial_rhythm_predictions(path, rows):
+    return rhythm_votes(rows, spoken_samples(path, rows), initial_rhythm)
+
+
+def relative_ending_votes(rows, samples):
+    """Compare two final morae across lengths, within a single script.
+
+    Keep flat accents distinct from accents on the final three morae.
+    Earlier accents count against agreement. Never put a new accent on
+    a closure, nasal or vowel extension.
+    """
+    keys = {seq: ((script(w), v[-2:]), fold(w))
+            for seq, (w, v) in rows.items() if len(v) >= 4}
+    wanted = {k for k, _ in keys.values()}
+    votes = defaultdict(dict)
+    for word, sounds, accent in samples:
+        if len(sounds) < 3:
+            continue
+        key = script(word), sounds[-2:]
+        if key in wanted:
+            distance = min(len(sounds)-accent+1, 4) if accent else 0
+            if votes[key].setdefault(word, distance) != distance:
+                votes[key][word] = None
+    estimates = majority(votes)
+    result = {}
+    for seq, key in keys.items():
+        distance = estimates.get(key, 4)
+        value = rows[seq][1]
+        if distance == 0:
+            result[seq] = 0
+        elif distance < 4 and not dependent(value[-distance]):
+            result[seq] = len(value) - distance
+    return result
+
+
+def relative_ending_predictions(path, rows):
+    # All source lengths must participate even for a single selected row.
+    return relative_ending_votes(rows, spoken_samples(path, rows, cross_length=True))
 
 
 def tail_votes(rows, samples):
@@ -335,4 +385,5 @@ def prefix_predictions(path, rows):
 ESTIMATORS = {'@': predictions, '@m': ending_predictions, '@p': prefix_predictions,
               '@r': rhythm_predictions, '@s': onset_predictions,
               '@t': tail_predictions, '@n': nucleus_predictions,
-              '@h': written_rhythm_predictions, '@i': initial_predictions}
+              '@h': written_rhythm_predictions, '@i': initial_predictions,
+              '@b': initial_rhythm_predictions, '@e': relative_ending_predictions}

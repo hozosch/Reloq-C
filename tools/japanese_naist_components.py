@@ -250,3 +250,82 @@ def component_parts(path, *, selected=None, surfaces=None):
         if sounds and (selected is None or key in selected):
             result[key] = Part(word, sounds, UNSPECIFIED, '*')
     return result
+
+
+def anchored_characters(nouns, known, wanted):
+    """Align a single kanji between complete nouns or at either edge.
+
+    A cut is usable only if the other written components account for
+    exactly one interval in the reading. Reject splits inside a syllable.
+    Keep new evidence separate until the entire pass has finished.
+    """
+    dependent = 'ァィゥェォッャュョンー'
+    result = defaultdict(set)
+    for word, kana in nouns:
+        for i, char in enumerate(word):
+            if char not in wanted:
+                continue
+            heads = known.get(word[:i], ()) if i else ('',)
+            tails = known.get(word[i+1:], ()) if i+1 < len(word) else ('',)
+            cuts = set()
+            for left in heads:
+                if not kana.startswith(left):
+                    continue
+                for right in tails:
+                    if not kana.endswith(right) or (right and right[0] in dependent):
+                        continue
+                    begin, end = len(left), len(kana)-len(right)
+                    if begin < end and kana[begin] not in dependent:
+                        cuts.add((begin, end))
+            if len(cuts) == 1:
+                begin, end = next(iter(cuts))
+                reading = kana[begin:end]
+                if reading not in known.get(char, ()):
+                    result[char].add(reading)
+    return result
+
+
+def anchored_parts(path, *, selected=None, surfaces=None):
+    """Offer two fixed rounds of noun alignment as a last resort.
+
+    Both NAIST kana fields can supply evidence. The first round runs
+    over the entire input so a rebuild with selected IDs has the same
+    anchors as migration. No historical readings or accents are used here.
+    """
+    from generate_japanese_naist import Part, UNSPECIFIED, encode
+    from japanese_naist_variants import forms
+    if selected is not None:
+        surfaces = {chr(int(k[1:5], 16)) for k in selected if k.startswith('q')}
+    if not surfaces:
+        return {}
+    known = defaultdict(set)
+    nouns = set()
+    chars = set()
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.reader(stream):
+            word = row[0]
+            if row[4] != '名詞' or not re.fullmatch('[一-鿿]{1,6}', word):
+                continue
+            chars.update(word)
+            for kana in row[11:13]:
+                if not re.fullmatch('[ァ-ヶー]{1,15}', kana):
+                    continue
+                known[word].add(kana)
+                if len(word) > 1:
+                    nouns.add((word, kana))
+    for char, kana in forms(chars):
+        known[char].add(kana)
+    first = anchored_characters(nouns, known, chars)
+    for char, readings in first.items():
+        known[char].update(readings)
+    second = anchored_characters(nouns, known, surfaces)
+    requested = {}
+    for char in sorted(chars & surfaces):
+        readings = sorted(first.get(char, ())) + sorted(second.get(char, ()))
+        for i, kana in enumerate(readings, 1):
+            key = f'q{ord(char):04X}.{i}'
+            if selected is None or key in selected:
+                requested[key] = char, kana
+    codes = encode(kana for _, kana in requested.values())
+    return {key: Part(char, codes[kana], UNSPECIFIED, '*')
+            for key, (char, kana) in requested.items() if codes[kana]}

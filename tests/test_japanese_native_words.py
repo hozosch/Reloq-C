@@ -59,6 +59,17 @@ def check_boundaries():
     assert compound_flags('安定化', '化', 'カ', suffix, 3, fallback) == (25, 32)
     assert compound_flags('安定化', '化', 'カ', noun, 3, fallback) == fallback
     assert compound_flags('安定性', '性', 'セー', noun, 1, fallback) == (25, 32)
+    common_suffix = ['名詞', '接尾', '一般']
+    assert compound_flags('洗濯機', '機', 'キ', noun, 1, fallback) == (25, 0)
+    assert compound_flags('洗濯機', '機', 'ハタ', noun, 1, fallback) == fallback
+    assert compound_flags('植物', '物', 'ブツ', noun, 1, fallback) == fallback
+    assert compound_flags('動植物', '物', 'ブツ', noun, 1, fallback) == (25, 0)
+    assert compound_flags('忘れ物', '物', 'モノ', noun, 1, fallback) == (3, 32)
+    assert compound_flags('交通費', '費', 'ヒ', common_suffix, 1, fallback) == (25, 0)
+    assert compound_flags('交通費', '費', 'ヒ', noun, 1, fallback) == fallback
+    assert compound_flags('殺虫剤', '剤', 'ザイ', common_suffix, 1, fallback) == (0, 32)
+    assert compound_flags('美智子', '子', 'コ', noun, 2, fallback) == (32, 0)
+    assert compound_flags('美智子', '子', 'コ', noun, 1, fallback) == fallback
     counter = ['名詞', '接尾', '助数詞']
     assert compound_flags('横浜港', '港', 'コー', counter, 2, fallback) == (0, 32)
     assert list(inflections('ヘダテル')) == ['ヘダテル', 'ヘダテ', 'ヘダテレ']
@@ -139,6 +150,21 @@ def check_name_alignment():
         assert not list(name_interiors(path, {'川'}))
 
 
+def check_anchored_characters():
+    from japanese_naist_components import anchored_characters
+    known = {'小': {'ショ', 'シ'}, '山': {'ヤマ'}}
+    nouns = [('小川山', 'ショカワヤマ'), ('川田', 'カワダ')]
+    first = anchored_characters(nouns, known, {'川', '田'})
+    assert first == {'川': {'カワ'}} and '川' not in known
+    assert anchored_characters(reversed(nouns), known, {'川', '田'}) == first
+    assert anchored_characters(nouns, {**known, **first}, {'田'}) == {'田': {'ダ'}}
+    assert not anchored_characters(nouns, {**known, '小': {'ショ', 'ショカ'}}, {'川'})
+    assert not anchored_characters(nouns, {'小': {'シ'}, '山': {'ヤマ'}}, {'川'})
+    assert not anchored_characters([('高山', 'コーヤマ')], {'高': {'コ'}}, {'山'})
+    assert not anchored_characters([('高山', 'コーヤマ')], {'山': {'ーヤマ'}}, {'高'})
+    assert not anchored_characters([('高山', 'コーヤマ')], {'山': {'コーヤマ'}}, {'高'})
+
+
 def check_form_defaults():
     from japanese_naist_accent import form_defaults
     data = [('書け', '動詞', '五段・カ行イ音便', '仮定形'),
@@ -216,6 +242,23 @@ def check_estimator():
     assert nucleus_key(target, bytes([3, 254, 1])) != nucleus_key(target, bytes([3, 253, 1]))
     assert nucleus_key(target, bytes([3, 243, 254])) is None
     assert not rhythm_votes(rows, votes[:-1] + [(target, ending, 2)], nucleus_key)
+    from japanese_naist_accent import initial_rhythm, relative_ending_votes
+    short = {('a',): ('日本', bytes([255, 8, 254]))}
+    short_peers = [('日'+chr(i), bytes([8, 243]), 1) for i in range(0x4e00, 0x4e40)
+                   if fold('日'+chr(i)) != fold('日本')][:8]
+    assert rhythm_votes(short, short_peers, initial_rhythm) == {('a',): 1}
+    assert not rhythm_votes(short, short_peers[:-1], initial_rhythm)
+    assert not rhythm_votes(short, short_peers, written_rhythm)
+    assert not relative_ending_votes(short, short_peers)
+    longer = [(w, bytes([4, 5, 6, 2, 1]), 3) for w in peers]
+    assert relative_ending_votes(rows, longer) == {('a',): 2}
+    assert not relative_ending_votes(rows, longer[:-1] + [(target, ending, 2)])
+    assert not relative_ending_votes(rows, longer + [(peers[0], ending, 1)])
+    assert not relative_ending_votes(rows, [(w, s, 1) for w, s, _ in longer])
+    assert relative_ending_votes(rows, [(w, s, 0) for w, s, _ in longer]) == {('a',): 0}
+    assert not relative_ending_votes(rows, [(w, s, i % 2) for i, (w, s, _) in enumerate(longer)])
+    for mora in (240, 253, 254):
+        assert not relative_ending_votes({('a',): (target, bytes([255, 9, mora, 2, 1]))}, longer)
     final = [(w, 5, 3) for w in peers]
     assert tail_votes(rows, final) == {('a',): 2}
     assert tail_votes(rows, [(w, 3, 0) for w in peers]) == {('a',): 0}
@@ -255,6 +298,7 @@ def check_estimator():
 def check(reference, naist, sanitize):
     check_boundaries()
     check_name_alignment()
+    check_anchored_characters()
     check_estimator()
     check_form_defaults()
     check_missing_accents()
@@ -277,7 +321,7 @@ def check(reference, naist, sanitize):
     pairs = set(sources.values())
     readings = {(word, value[1:]) for word, value in pairs}
     assert set(links) == set(words)
-    assert len(sources) == 132130
+    assert len(sources) == 132167
     payload = bytearray()
     expected = bytearray()
     # Keep the actual byte path. Encoding the Unicode key back through
@@ -333,11 +377,11 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags) == (47388, 100473)
-    assert source_pos == 108998 and complete == 34912
+    assert (first_flags, second_flags) == (47686, 100704)
+    assert source_pos == 109019 and complete == 35507
     print(f'{source_pos} generated word classes')
-    assert len(words) == 128587 and total == 136733 and matches == 135665
-    assert used == readings and retained == 14303
+    assert len(words) == 128587 and total == 136733 and matches == 135702
+    assert used == readings and retained == 13246
     provider = JP.parents[1]
     dirs = [JP, provider/'include', provider/'src']
     dirs.extend(p for p in (provider/'src').rglob('*') if p.is_dir())

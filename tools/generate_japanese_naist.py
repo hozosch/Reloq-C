@@ -5,7 +5,7 @@ The separate migration tool checks the correspondence to historical
 spellings and updates the residual index when the selection changes.
 """
 from japanese_naist_variants import paired_parts, variant_parts
-from japanese_naist_components import component_parts, interior_parts
+from japanese_naist_components import anchored_parts, component_parts, interior_parts
 import argparse
 import csv
 from collections import defaultdict
@@ -501,6 +501,7 @@ def source_parts(path, *, selected=None, surfaces=None):
     parts.update(component_parts(path, selected=selected, surfaces=surfaces))
     parts.update(interior_parts(path, selected=selected, surfaces=surfaces))
     parts.update(paired_parts(path, selected=selected, surfaces=surfaces))
+    parts.update(anchored_parts(path, selected=selected, surfaces=surfaces))
     return parts
 
 
@@ -579,7 +580,7 @@ def selected_rows(path, *, raw=False):
         raise ValueError('Expected unique ordered NAIST row sequences')
     keys = {split_key(key)[0] for recipe in recipes for key in recipe}
     pattern = (r'(?:[cgrv](?:[0-9A-F]{4}){1,10}\.[1-9][0-9]*|z(?:[0-9A-F]{4}){1,10}|'
-               r'l[0-9A-F]{4}\.[1-9][0-9]*|[efp][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
+               r'[lq][0-9A-F]{4}\.[1-9][0-9]*|[efp][0-9A-F]{4}\.[1-9][0-9]*v?|y[0-9A-F]{4}\.[1-9][0-9]*|w(?:[0-9A-F]{4}){1,10}|'
                r'[ab][1-9][0-9]*\.[01]|h[1-9][0-9]*|i[1-9][0-9]*\.[1-9][0-9]*|'
                r't[0-9A-F]{4}\.[1-9][0-9]*|j[0-9]+\.[0-9]|s[0-9A-F]{4}\.[1-9][0-9]*l?|x[1-9][0-9]*|'
                r'[1-9][0-9]*r?s?[vq]?|u[0-9A-F]{4}\.[1-9][0-9]*l?[vq]?|'
@@ -739,13 +740,28 @@ def compound_flags(word, ending, reading, head, category, flags, previous=None):
     component = ending, reading
     if head[:2] == ['名詞', '一般']:
         if category == 2:
+            if component == ('子', 'コ'):
+                return 0x20, 0
             if (component == ('町', 'チョー') and previous
                     and previous[:2] == ['名詞', '一般']):
                 return 0x09, 0
             return DISTRICT_FLAGS.get(component, flags)
-        if category == 1 and component == ('性', 'セー'):
-            return 0x19, 0x20
+        if category == 1:
+            if component in (('性', 'セー'), ('品', 'ヒン')):
+                return 0x19, 0x20
+            if component in (('器', 'キ'), ('機', 'キ'), ('率', 'リツ'),
+                             ('量', 'リョー'), ('物', 'ブツ')):
+                return 0x19, 0
+            if component == ('物', 'モノ'):
+                return 0x03, 0x20
+            if component == ('線', 'セン'):
+                return 0, 0x20
     if head[:2] == ['名詞', '接尾']:
+        if category == 1 and head[2] == '一般':
+            if component == ('費', 'ヒ'):
+                return 0x19, 0
+            if component == ('剤', 'ザイ'):
+                return 0, 0x20
         if category in (1, 2) and component == ('港', 'コー') and head[2] == '助数詞':
             return 0, 0x20
         if category == 3 and component == ('化', 'カ') and head[2] == 'サ変接続':

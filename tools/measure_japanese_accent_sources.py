@@ -13,7 +13,7 @@ from pathlib import Path
 from generate_japanese_naist import DIGEST
 from japanese_naist_accent import (
     ending_votes, initial_mora, nucleus_key, onsets, rhythm_votes, samples,
-    spoken_samples, tail_votes, written_rhythm,
+    initial_rhythm, relative_ending_votes, spoken_samples, tail_votes, written_rhythm,
 )
 
 
@@ -31,7 +31,9 @@ def evaluate(samples):
             ('onset', lambda r, s: ending_votes(r, s, onsets)),
             ('nuclei', lambda r, s: rhythm_votes(r, s, nucleus_key)),
             ('written rhythm', lambda r, s: rhythm_votes(r, s, written_rhythm)),
-            ('initial mora', lambda r, s: rhythm_votes(r, s, initial_mora))):
+            ('initial mora', lambda r, s: rhythm_votes(r, s, initial_mora)),
+            ('initial rhythm', lambda r, s: rhythm_votes(r, s, initial_rhythm)),
+            ('relative ending', relative_ending_votes)):
         predictions = predict(rows, samples)
         exact = flat = 0
         for key, prediction in predictions.items():
@@ -69,6 +71,7 @@ def main():
     # every supported length with at least one mora beyond the onset.
     lengths = {n: ('', bytes(n+1)) for n in range(3, 16)}
     evaluate(list(spoken_samples(path, lengths)))
+    evaluate(list(spoken_samples(path, {2: ('', bytes(3))})))
     evaluate_tails(path)
 
 
