@@ -125,12 +125,33 @@ static HRESULT memory_hash(IStream *stream,ULONGLONG *bytes,uint64_t *hash)
     GlobalUnlock(storage);*bytes=stat.cbSize.QuadPart;*hash=value;return S_OK;
 }
 
-static HRESULT speak_hash(ISpVoice *voice,IStream *memory,const WCHAR *text,ULONGLONG *bytes,uint64_t *hash)
+static HRESULT speak_hash_flags(ISpVoice *voice,IStream *memory,const WCHAR *text,DWORD flags,ULONGLONG *bytes,uint64_t *hash)
 {
     HRESULT hr=clear_memory(memory);
-    if(SUCCEEDED(hr))hr=ISpVoice_Speak(voice,text,SPF_IS_NOT_XML,NULL);
+    if(SUCCEEDED(hr))hr=ISpVoice_Speak(voice,text,flags,NULL);
     if(SUCCEEDED(hr))hr=memory_hash(memory,bytes,hash);
     return hr;
+}
+static HRESULT speak_hash(ISpVoice *voice,IStream *memory,const WCHAR *text,ULONGLONG *bytes,uint64_t *hash)
+{return speak_hash_flags(voice,memory,text,SPF_IS_NOT_XML,bytes,hash);}
+
+/* Let Windows parse the tracking marks, including the source offsets
+ * supplied to the registered engine, before testing dictionary changes. */
+static HRESULT check_bookmarked_words(ISpVoice *voice,IStream *memory)
+{
+    const WCHAR *plain[]={L"One computer works.",L"Windows M"};
+    const WCHAR *marked[]={L"<bookmark mark=\"1\"/>One<bookmark mark=\"2\"/>computer<bookmark mark=\"3\"/>works.",
+                           L"Windows<bookmark mark=\"4\"/>M"};
+    for(size_t i=0;i<sizeof plain/sizeof *plain;++i){
+        ULONGLONG bytes=0,actual_bytes=0;uint64_t expected=0,actual=0;
+        HRESULT hr=speak_hash(voice,memory,plain[i],&bytes,&expected);
+        if(SUCCEEDED(hr))hr=speak_hash_flags(voice,memory,marked[i],SPF_IS_XML,&actual_bytes,&actual);
+        wprintf(L"SAPI bookmarked words %u: HRESULT=%08lX, plain=%llu, marked=%llu, identical=%d\n",
+            (unsigned)i,(unsigned long)hr,bytes,actual_bytes,bytes==actual_bytes&&expected==actual);
+        if(FAILED(hr))return hr;
+        if(bytes!=actual_bytes||expected!=actual)return E_FAIL;
+    }
+    return S_OK;
 }
 
 /* Exercise the registered SAPI engine, its real per-user dictionary snapshot,
@@ -168,6 +189,7 @@ static int run_personal_dictionary_case(void)
     if(SUCCEEDED(hr))hr=ISpStream_SetBaseStream(audio,memory,&SPDFID_WaveFormatEx,&format);
     if(SUCCEEDED(hr))hr=ISpVoice_SetOutput(voice,(IUnknown *)audio,FALSE);
     ULONGLONG before_bytes=0,expected_bytes=0,actual_bytes=0;uint64_t before=0,expected=0,actual=0;
+    if(SUCCEEDED(hr))hr=check_bookmarked_words(voice,memory);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"youtube",&before_bytes,&before);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"banana",&expected_bytes,&expected);
     if(SUCCEEDED(hr)&&before_bytes==expected_bytes&&before==expected)hr=E_FAIL;

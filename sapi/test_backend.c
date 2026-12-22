@@ -70,6 +70,52 @@ static uint64_t hash(const short *pcm,size_t count)
 {uint64_t h=1469598103934665603ULL;for(size_t i=0;i<count;++i){h^=(uint16_t)pcm[i];h*=1099511628211ULL;}return h;}
 static void same(const struct site *a,const struct site *b)
 {assert(a->count==b->count);assert(!memcmp(a->pcm,b->pcm,a->count*2));}
+#ifndef RELOQ_SAPI_REFERENCE_BASELINE
+static unsigned test_word_fragments(void)
+{
+    struct sapi_backend *voice=sapi_backend_new(0x40000);assert(voice);
+    struct sapi_settings s=settings();WAVEFORMATEX fmt=format(11025);
+    /* Only the audio gets a separator. Keep the host's UTF-16 offsets,
+     * even if its bookmark is the only evidence for a word boundary. */
+    static const struct {const WCHAR *left,*right,*plain;ULONG offset;int marked;} pairs[]={
+        {L"Hallo",L"Welt",L"Hallo Welt",27,1},
+        {L"Windows",L"M",L"Windows M",30,1},
+        {L"Hallo",L"Welt",L"Hallo Welt",6,0},
+        {L"Hallo ",L"Welt",L"Hallo Welt",30,1},
+        {L"Hallo",L" Welt",L"Hallo Welt",30,1},
+        {L"Comp",L"uter",L"Computer",4,1},
+        {L"Comp",L"uter",L"Computer",27,0},
+        {L"N",L"V",L"NV",24,1},
+        {L"12",L"34",L"1234",24,1},
+        {L"Hallo",L"!",L"Hallo!",25,1},
+    };
+    unsigned count=0;
+    for(size_t i=0;i<sizeof pairs/sizeof *pairs;++i){
+        SPVTEXTFRAG plain=text(pairs[i].plain,0),left=text(pairs[i].left,0);
+        SPVTEXTFRAG right=text(pairs[i].right,pairs[i].offset),mark=text(L"42",left.ulTextLen);
+        mark.State.eAction=SPVA_Bookmark;mark.pNext=&right;left.pNext=pairs[i].marked?&mark:&right;
+        struct site expected=site_new();expected.interest=0;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&plain,&expected.iface)));
+        assert(expected.count);
+        for(unsigned events=0;events<2;++events){
+            struct site actual=site_new();if(!events)actual.interest=0;
+            assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&left,&actual.iface)));
+            same(&expected,&actual);
+            if(!events)assert(!actual.event_count);
+            if(events&&i==0){
+                assert(actual.event_count==4&&actual.events[0].wParam==31);
+                assert(actual.events[2].eEventId==SPEI_TTS_BOOKMARK&&actual.events[2].wParam==42);
+                assert(actual.events[3].eEventId==SPEI_WORD_BOUNDARY);
+                assert(actual.events[3].lParam==27&&actual.events[3].wParam==4);
+                assert(actual.events[2].ullAudioStreamOffset==actual.events[3].ullAudioStreamOffset);
+            }
+            free(actual.pcm);++count;
+        }
+        free(expected.pcm);
+    }
+    sapi_backend_delete(voice);return count;
+}
+#endif
 int main(int argc,char **argv)
 {
     assert(argc==2);sapi_test_library=argv[1];struct sapi_settings s=settings();unsigned cases=0;
@@ -125,6 +171,7 @@ int main(int argc,char **argv)
     struct site fragmented=site_new();fragmented.partial=38;
     assert(SUCCEEDED(sapi_backend_speak(b,&s,0,&out,&a,&fragmented.iface)));same(&base,&fragmented);free(fragmented.pcm);++cases;
 #ifndef RELOQ_SAPI_REFERENCE_BASELINE
+    cases+=test_word_fragments();
     /* Japanese text must not gain pauses merely because a host requests
      * events or divides the same input into many SAPI text fragments. */
     {

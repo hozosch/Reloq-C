@@ -52,7 +52,7 @@ public final class NativeTransportTest {
         VoiceSettings system=new VoiceSettings(0),manual=new VoiceSettings(0);
         manual.androidPitch=false;
         String sample="Eins von zehn.";
-        for(int[] pair:new int[][]{{80,58},{95,60},{100,65},{120,78}}) {
+        for(int[] pair:new int[][]{{80,58},{95,59},{100,65},{120,78}}) {
             manual.manualPitch=pair[1];
             if(!render(0x40000,system,sample,pair[0]).equals(render(0x40000,manual,sample)))
                 throw new AssertionError("Reed pitch at "+pair[0]+"%");

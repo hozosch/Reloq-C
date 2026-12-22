@@ -189,7 +189,7 @@ Gültig sind ganze Zahlen von 0 bis 5000 Millisekunden. Die Werte beziehen sich 
 
 **Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
 
-Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58, die leichte Absenkung auf 95 % bei Links ergibt ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.
+Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58. Bei 95 % für Links ergibt sich unter Android ECI 59 und unter iOS und iPadOS ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 

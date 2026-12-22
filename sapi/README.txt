@@ -96,8 +96,9 @@ In the “Base pitch” group, “Use Hz” is followed by one value field. With
 checkbox off the field edits the ECI value from 0 to 100; with it on the same
 field edits a whole-number base pitch from 1 to 24,000 Hz. Each scale retains
 its saved value when switching.
-SAPI application pitch 50 remains neutral and uses this base; application pitch
-adjustments still work unless the pitch override is enabled. Inflection 0 makes the base easier to measure, although
+SAPI application pitch 50 remains neutral and uses this base. With either
+scale, SAPI pitch adjustments use 24 steps per octave unless the pitch
+override is enabled. Inflection 0 makes the base easier to measure, although
 tonal languages can retain linguistic contours. The synthesis rate must exceed
 twice the requested frequency. Voice filters can attenuate very high pitches;
 an insufficient rate can distort or interrupt synthesis.

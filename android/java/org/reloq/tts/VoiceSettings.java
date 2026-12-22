@@ -79,12 +79,12 @@ final class VoiceSettings {
     static double pitchHz(int value) { return 35.11023877+4.889761232*Math.pow(2,.06306456*value); }
     static int androidPitch(int base,int percent) {
         // TalkBack uses 80% for formatting, 95% for links and 120% for
-        // deletion and scroll position. Reed maps to 58, 60, 65 and 78.
+        // deletion and scroll position. Reed maps to 58, 59, 65 and 78.
         // Interpolate on the ECI scale up to the original octave limits.
         if(percent<=50 || percent>=200)return scaledPitch(base,percent);
         if(percent==100)return base;
         if(percent<100) {
-            int low=Math.max(0,base-7),link=Math.max(0,base-5);
+            int low=Math.max(0,base-7),link=Math.max(0,base-6);
             if(percent<80) {
                 int half=scaledPitch(base,50);
                 return half+Math.round((low-half)*(percent-50)/30f);

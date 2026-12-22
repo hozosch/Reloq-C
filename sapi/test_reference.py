@@ -68,8 +68,8 @@ def main():
                           (HEAD_SIZE,50),(NATIVE_VOLUME,100),(GENDER,0),(ROUGHNESS,0),
                           (BREATHINESS,0),(PAUSE_MODE,0),(PROCESS_TAGS,0),(PITCH_HZ,151)):
             engine.set_parameter(key,value)
-        for row,parts in zip(report['pitch_hz'],(['Hallo Welt.'],[EciPitchHz(302),'Hallo Welt.'],
-                                                ['Hallo ',EciPitchHz(302),'Welt.'])):
+        for row,parts in zip(report['pitch_hz'],(['Hallo Welt.'],[EciPitchHz(202),'Hallo Welt.'],
+                                                ['Hallo ',EciPitchHz(202),'Welt.'])):
             pcm=bytearray();assert engine.speak(parts,pcm.extend,lambda _:None)
             values=array.array('h',pcm);digest=1469598103934665603
             for value in values:digest=((digest^(value&0xffff))*1099511628211)&0xffffffffffffffff

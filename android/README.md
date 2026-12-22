@@ -60,7 +60,8 @@ text** starts a speech sample, and **Stop** interrupts it.
   native speed 55; 2× is approximately twice as fast. Rate boost multiplies the
   Android-controlled speed by 1.6, within the native limits.
 - With **Control pitch through Android** enabled, Reed starts at ECI 65.
-  Requests for 80%, 95% and 120% pitch select ECI 58, 60 and 78 respectively.
+  TalkBack's 95% link request selects ECI 59. Requests for 80% and 120%
+  select ECI 58 and 78 respectively.
 - Set **Shorten pauses** to **Custom** to edit ten durations from 0 to 5000 ms.
   The initial values follow **Never**. Durations scale with speech rate from
   ECI speed 50 and only apply where the engine already pauses.

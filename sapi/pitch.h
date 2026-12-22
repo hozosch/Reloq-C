@@ -3,13 +3,22 @@
 #include "reloq_voice_controls.h"
 #include <math.h>
 
-/* SAPI supplies a pitch offset in semitones. The native pitch/F0 mapping is
+/* SAPI 5.4, TTS Engine Characteristics: MiddleAdj has 24 steps per
+ * octave. Fifteen octaves already span the full 1..24000 Hz range. */
+static double sapi_pitch_factor(long adjustment)
+{
+    if(adjustment>360)adjustment=360;
+    if(adjustment< -360)adjustment=-360;
+    return exp2(adjustment/24.0);
+}
+
+/* The native pitch/F0 mapping is
  * strictly increasing, so only the two neighbours surrounding the target
  * can win the original logarithmic nearest-pitch comparison. */
 static int sapi_native_pitch(int base,long adjustment)
 {
     if(!adjustment)return base;
-    double target=reloq_voice_pitch_f0_scale(base)*pow(2.0,adjustment/10.0);
+    double target=reloq_voice_pitch_f0_scale(base)*sapi_pitch_factor(adjustment);
     if(!(target>0.0)||!isfinite(target))return 0;
     int low=0,high=100;
     while(low<high){
@@ -26,9 +35,7 @@ static int sapi_native_pitch(int base,long adjustment)
  * At the application's neutral value, adjustment is zero. */
 static int sapi_hertz_pitch(int base,long adjustment)
 {
-    if(adjustment>200)return 24000;
-    if(adjustment< -200)return 1;
-    double wanted=(double)base*pow(2.0,adjustment/10.0);
+    double wanted=(double)base*sapi_pitch_factor(adjustment);
     if(wanted<=1.0)return 1;
     if(wanted>=24000.0)return 24000;
     return (int)lround(wanted);
