@@ -169,10 +169,10 @@ jobs:
         run: |
           mac="$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app/Contents"
           ios="$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app"
-          lipo -verify_arch arm64 x86_64 "$mac/MacOS/ReLoq C"
-          lipo -verify_arch arm64 x86_64 "$mac/PlugIns/ReLoqVoices.appex/Contents/MacOS/ReLoqVoices"
-          lipo -verify_arch arm64 "$ios/ReLoq C"
-          lipo -verify_arch arm64 "$ios/PlugIns/ReLoqVoices.appex/ReLoqVoices"
+          lipo "$mac/MacOS/ReLoq C" -verify_arch arm64 x86_64
+          lipo "$mac/PlugIns/ReLoqVoices.appex/Contents/MacOS/ReLoqVoices" -verify_arch arm64 x86_64
+          lipo "$ios/ReLoq C" -verify_arch arm64
+          lipo "$ios/PlugIns/ReLoqVoices.appex/ReLoqVoices" -verify_arch arm64
       - name: Verify the macOS signature and inspect extension discovery
         run: |
           app="$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app"
