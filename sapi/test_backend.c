@@ -71,6 +71,34 @@ static uint64_t hash(const short *pcm,size_t count)
 static void same(const struct site *a,const struct site *b)
 {assert(a->count==b->count);assert(!memcmp(a->pcm,b->pcm,a->count*2));}
 #ifndef RELOQ_SAPI_REFERENCE_BASELINE
+/* Compare the application slider with setting the same ECI pitch directly.
+ * The centre must also come back after visiting either end of the range. */
+static unsigned test_profile_pitch(struct sapi_backend *voice)
+{
+    WAVEFORMATEX fmt=format(11025);
+    static const int positions[]={0,50,100,50};
+    unsigned count=0;
+    for(unsigned i=0;i<sizeof sapi_anatomy/sizeof *sapi_anatomy;++i){
+        const int *p=sapi_anatomy[i];
+        struct sapi_settings s=settings();
+        s.profile=i;s.gender=p[0];s.head=p[1];s.pitch=p[2];
+        s.inflection=p[3];s.roughness=p[4];s.breathiness=p[5];
+        for(unsigned j=0;j<sizeof positions/sizeof *positions;++j){
+            int position=positions[j];
+            SPVTEXTFRAG plain=text(L"Windows M",0),adjusted=plain;
+            adjusted.State.PitchAdj.MiddleAdj=position/2-25;
+            struct sapi_settings direct=s;
+            direct.pitch=position==50?p[2]:position;
+            struct site actual=site_new(),expected=site_new();
+            assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&adjusted,&actual.iface)));
+            assert(SUCCEEDED(sapi_backend_speak(voice,&direct,0,&fmt,&plain,&expected.iface)));
+            assert(actual.count);same(&actual,&expected);
+            free(actual.pcm);free(expected.pcm);++count;
+        }
+    }
+    return count;
+}
+
 static unsigned test_word_fragments(void)
 {
     struct sapi_backend *voice=sapi_backend_new(0x40000);assert(voice);
@@ -172,6 +200,7 @@ int main(int argc,char **argv)
     assert(SUCCEEDED(sapi_backend_speak(b,&s,0,&out,&a,&fragmented.iface)));same(&base,&fragmented);free(fragmented.pcm);++cases;
 #ifndef RELOQ_SAPI_REFERENCE_BASELINE
     cases+=test_word_fragments();
+    cases+=test_profile_pitch(b);
     /* Japanese text must not gain pauses merely because a host requests
      * events or divides the same input into many SAPI text fragments. */
     {

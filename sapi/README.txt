@@ -96,9 +96,17 @@ In the “Base pitch” group, “Use Hz” is followed by one value field. With
 checkbox off the field edits the ECI value from 0 to 100; with it on the same
 field edits a whole-number base pitch from 1 to 24,000 Hz. Each scale retains
 its saved value when switching.
-SAPI application pitch 50 remains neutral and uses this base. With either
-scale, SAPI pitch adjustments use 24 steps per octave unless the pitch
-override is enabled. Inflection 0 makes the base easier to measure, although
+
+With NVDA's SAPI5 driver, pitch 50 uses the saved base pitch. In ECI mode
+the slider runs from ECI 0 to that base and then to ECI 100. Reed defaults
+to 65 and Bobby to 93. NVDA sends 51 distinct pitch values, so some ECI
+values are skipped. To select an exact value, enter it here and leave the
+NVDA slider at 50. Other applications can send a different range of SAPI
+adjustments. ReLoq maps -25, 0 and +25 to the minimum, base and maximum.
+
+In Hz mode, SAPI adjustments use 24 steps per octave. A pitch override
+keeps either base fixed regardless of the application's request.
+Inflection 0 makes the base easier to measure, although
 tonal languages can retain linguistic contours. The synthesis rate must exceed
 twice the requested frequency. Voice filters can attenuate very high pitches;
 an insufficient rate can distort or interrupt synthesis.

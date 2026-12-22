@@ -135,6 +135,30 @@ static HRESULT speak_hash_flags(ISpVoice *voice,IStream *memory,const WCHAR *tex
 static HRESULT speak_hash(ISpVoice *voice,IStream *memory,const WCHAR *text,ULONGLONG *bytes,uint64_t *hash)
 {return speak_hash_flags(voice,memory,text,SPF_IS_NOT_XML,bytes,hash);}
 
+/* Use Windows' own SAPI XML parser. Reed should still move on the last
+ * step in either direction and stop at the two NVDA slider limits. */
+static HRESULT check_pitch_range(ISpVoice *voice,IStream *memory)
+{
+    const int steps[]={-30,-25,-24,0,24,25,30};
+    ULONGLONG bytes=0;uint64_t plain=0,previous=0;
+    HRESULT hr=speak_hash(voice,memory,L"Windows M",&bytes,&plain);
+    if(FAILED(hr))return hr;
+    for(size_t i=0;i<sizeof steps/sizeof *steps;++i){
+        WCHAR xml[96];ULONGLONG length=0;uint64_t actual=0;
+        swprintf(xml,96,L"<pitch absmiddle=\"%d\">Windows M</pitch>",steps[i]);
+        hr=speak_hash_flags(voice,memory,xml,SPF_IS_XML,&length,&actual);
+        if(FAILED(hr))return hr;
+        wprintf(L"SAPI pitch %d: %llu bytes, identical to neutral=%d\n",steps[i],length,actual==plain);
+        if(length!=bytes||(actual==plain)!=(steps[i]==0))return E_FAIL;
+        if(i){
+            int same_limit=steps[i]<=-25||steps[i-1]>=25;
+            if((actual==previous)!=same_limit)return E_FAIL;
+        }
+        previous=actual;
+    }
+    return S_OK;
+}
+
 /* Let Windows parse the tracking marks, including the source offsets
  * supplied to the registered engine, before testing dictionary changes. */
 static HRESULT check_bookmarked_words(ISpVoice *voice,IStream *memory)
@@ -190,6 +214,7 @@ static int run_personal_dictionary_case(void)
     if(SUCCEEDED(hr))hr=ISpVoice_SetOutput(voice,(IUnknown *)audio,FALSE);
     ULONGLONG before_bytes=0,expected_bytes=0,actual_bytes=0;uint64_t before=0,expected=0,actual=0;
     if(SUCCEEDED(hr))hr=check_bookmarked_words(voice,memory);
+    if(SUCCEEDED(hr))hr=check_pitch_range(voice,memory);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"youtube",&before_bytes,&before);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"banana",&expected_bytes,&expected);
     if(SUCCEEDED(hr)&&before_bytes==expected_bytes&&before==expected)hr=E_FAIL;

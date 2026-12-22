@@ -567,8 +567,9 @@ static HRESULT synthesize_prepared(struct sapi_backend *b)
             previous=f->State.eAction==SPVA_Speak?f:NULL;
             bookmark=0;
         }
-        /* SAPI already parsed XML. Absolute pitch marks preserve the native
-         * analyzer's single connected utterance across ordinary fragments. */
+        /* SAPI already parsed XML. Set the actual baseline before the first
+         * text in each utterance. An inline pitch mark at offset zero would
+         * still plan intonation around the previous baseline. */
         if(b->job.settings.pitch_hz_enabled) {
             int pitch=sapi_hertz_pitch((int)b->job.settings.pitch_hz,
                 b->job.settings.pitch_override?0:f->State.PitchAdj.MiddleAdj);
@@ -576,7 +577,12 @@ static HRESULT synthesize_prepared(struct sapi_backend *b)
         } else {
             int pitch=sapi_native_pitch((int)b->job.settings.pitch,
                 b->job.settings.pitch_override?0:f->State.PitchAdj.MiddleAdj);
-            if(pitch!=last_pitch){if(!core.pitch(b->handle,pitch))return E_FAIL;last_pitch=pitch;}
+            if(pitch!=last_pitch){
+                if(has_text){
+                    if(!core.pitch(b->handle,pitch))return E_FAIL;
+                }else if(core.set(b->handle,RELOQ_ECI_NATIVE_PITCH,pitch)==-1)return E_FAIL;
+                last_pitch=pitch;
+            }
         }
         int spoken=fragment_speak(b,f,&sentence,&has_text);
         if(spoken<0)return S_OK;if(!spoken)return E_FAIL;
