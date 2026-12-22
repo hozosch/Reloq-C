@@ -1,5 +1,13 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.7.0
+
+Unter „Pausen verkürzen“ kannst du jetzt „Benutzerdefiniert“ wählen. Die zehn Pausenlängen beginnen mit den Werten von „Nie“. Sie passen sich dem Sprechtempo an. In NVDA und Linda findest du die Einstellung in der Kategorie „ReLoq C“. Änderungen und das Zurücksetzen hörst du bei der nächsten Ansage.
+
+Mit „Emojis vorlesen“ kannst du die Ansage von Emojis abschalten. Beim Bewegen des Cursors hält ReLoq die von NVDA angeforderte Wartezeit vor der Zeichenbeschreibung ein. Bei Satzzeichen, Ziffern und Leerzeichen entfällt die zusätzliche Ansage „Leerzeichen“.
+
+Im US-Englischen liest ReLoq eingeklammerte Telefonvorwahlen auch am Zeilenanfang ziffernweise. Unter Android wurde ein Fehler behoben, durch den die Sprachausgabe verstummen konnte. Android, iOS und iPadOS verwenden eine angepasste Tonhöhenskalierung für Rückmeldungen des Screenreaders.
+
 ## Version 2.6.2
 
 Zahlenlesung bietet Wert, Ziffern und Automatisch. Bei Ziffern lässt sich die Mindestlänge von 1 bis 20 Stellen wählen. Der Vorgabewert ist 5. So bleibt 2026 eine Zahl, während 12345 als eins zwei drei vier fünf gesprochen wird. Automatisch erkennt Hinweise wie „Bestellnummer“ oder „Telefonnummer“. Beträge, Dezimalzahlen, Uhrzeiten und Datumsangaben behalten ihre normale Lesung. Auf Android bleibt die bisherige Auswahl erhalten, auf den anderen Plattformen ist Wert voreingestellt. Nur Ziffern, die den Synthesizer erreichen, lassen sich umstellen.

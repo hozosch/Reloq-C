@@ -95,7 +95,26 @@ python3 linux/package.py                       # the module archive, in dist/
 
 A library built on a recent distribution needs that distribution's C library. Release packages are built on Ubuntu 22.04 so that they also run on older systems.
 
+## Custom pauses
+
+In Linda, open **ReLoq C** in Settings and set **Shorten pauses** to **Custom**.
+Type a duration or adjust it with Up and Down. Changes take effect on the next
+utterance. Use **Apply** or **OK** to save them.
+
+For Speech Dispatcher, set `PauseMode 3` in `reloq.conf` and specify the pauses
+you want to change, for example `PauseComma 200`. The available keys are
+`PausePeriod`, `PauseColon`, `PauseExclamation`, `PauseQuestion`, `PauseComma`,
+`PauseSemicolon`, `PauseOpenParen`, `PauseCloseParen`, `PauseDash` and `PauseOther`.
+Leave entries unset for the original timing. Reload the module after editing.
+
+Both interfaces accept 0 to 5000 ms at ECI speed 50. Durations scale with the
+speech rate. ReLoq changes only pauses the engine already makes.
+
 ## Repeated symbols and emoji
+
+**Read emoji** is on by default. Disable it in Linda's synthesizer settings
+or set `ReadEmoji 0` in `reloq.conf` to skip emoji. If a client sends a spoken
+name as plain text, ReLoq will still read that text.
 
 In the Speech Dispatcher module configuration (reloq.conf), set
 `SmartSymbols 1` or `SmartEmoji 1` to count repeated symbols or emoji.

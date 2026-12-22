@@ -17,8 +17,8 @@ example, **ReLoq Reed (American English)**.
 
 ## Release packages
 
-For 2.6.2, use `reloq-c-macos-2.6.2.zip` on Mac or
-`reloq-c-ios-2.6.2-unsigned.ipa` on iPhone or iPad. The Mac app is
+For 2.7.0, use `reloq-c-macos-2.7.0.zip` on Mac or
+`reloq-c-ios-2.7.0-unsigned.ipa` on iPhone or iPad. The Mac app is
 ad-hoc signed and has not been notarized. The IPA requires signing.
 For shared settings and dictionaries, sign both targets with the
 same App Group as described under [Signing](#signing).
@@ -56,8 +56,15 @@ immediately, and the next utterance uses them.
 - **Back up and restore**: export and import all settings as JSON, or
   reset them.
 
-Output and reading has independent switches for repeated symbols and emoji.
-Both default to off. Explicit spelling keeps every character.
+Under **Output and reading**, set **Shorten pauses** to **Custom** to edit
+ten durations from 0 to 5000 ms. Values start at the language's **Never**
+defaults and scale with speech rate from ECI speed 50. Only existing pauses
+change. **Read emoji** is on by default. The separate options to summarize
+repeated symbols and emoji are off by default.
+
+On iPhone and iPad, with pitch controlled by the system, a 120% pitch
+request raises Reed from ECI 65 to 78. Requests for 95% and 80% lower Reed
+to 60 and 58. The app preserves the existing pitch scale on Mac.
 
 The system voice reads a complete settings snapshot on each request. When
 the synthesis rate changes, the provider converts the new audio to the bus

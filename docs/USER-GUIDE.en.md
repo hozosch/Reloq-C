@@ -1,5 +1,13 @@
 # ReLoq C – user guide
 
+## Version 2.7.0
+
+Choose “Custom” under “Shorten pauses” to adjust ten pause durations. They start with the “Never” values and follow the speech rate. In NVDA and Linda, find this setting in the “ReLoq C” category. Edits and resets take effect on the next utterance.
+
+Turn off “Read emoji” to skip emoji. When you move the cursor, ReLoq honors the delay before NVDA describes a character. Punctuation, digits and spaces no longer trigger an extra “space” announcement.
+
+In US English, ReLoq reads parenthesized area codes digit by digit even at the start of a line. This version fixes a problem that could silence speech on Android and adjusts pitch changes for screen reader feedback on Android, iOS and iPadOS.
+
 ## Version 2.6.2
 
 Number reading offers Value, Digits and Automatic. Digits starts at a configurable length of 1 to 20 digits, with 5 as the default. For example, 2026 remains a value and 12345 becomes one two three four five. Automatic recognizes labels such as “order number” and “phone number”. Monetary amounts, decimals, times and dates keep their usual reading. Android retains your existing selection. Other platforms default to Value. Only digits that reach the synthesizer can be processed.
