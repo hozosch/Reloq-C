@@ -97,6 +97,20 @@ def payloads(provider):
         raise ValueError('Use the unmodified v2.4.2 tree for --reference-source')
     for group, start, end in (
             ('function_words_grammar_numbers', 0, 0x62d8),
+            # Report subranges separately: removing one number table
+            # invalidates the aggregate even when the grammar survives.
+            ('function_words', 0, 0x33b0),
+            ('phrase_links', 0x33b0, 0x4120),
+            ('accent_prefix', 0x4120, 0x4228),
+            ('number_forms', 0x4228, 0x42a0),
+            ('number_readings', 0x42a0, 0x4408),
+            ('counter_dictionary', 0x4408, 0x5ab8),
+            ('counter_classes', 0x5ab8, 0x62d8),
+            ('word_classes', 0x9568, 0x9838),
+            ('phrase_data', 0x9bb8, 0x9e88),
+            ('number_characters', 0x9e88, 0x9e88+0x7b),
+            ('counter_rules', 0x9e88+0x7b, 0x9e88+0x307),
+            ('number_kanji', 0x9e88+0x307, 0xa1b8),
             ('obsolete_lexical_indexes', 0x62d8, 0x84d8),
             ('english_index', 0x84d8, 0x85c8),
             ('obsolete_variant_index', 0x85c8, 0x9568),
@@ -105,6 +119,8 @@ def payloads(provider):
             ('roman_to_kana', 0xa1b8, 0xae90),
             ('english_to_roman', 0xae90, 61254)):
         yield group, tables[start:end]
+    for name, body in arrays(jp / 'rom_tables_jajp.c', r'numread_(m_sanTCodes|SINDX)'):
+        yield name, body
     # Overlaps the English group semantically. Count the historical
     # exceptions separately in the former reader layout.
     for row in english_exceptions(tables):

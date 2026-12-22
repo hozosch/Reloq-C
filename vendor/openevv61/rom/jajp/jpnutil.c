@@ -28,6 +28,7 @@
 #include <string.h>
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
+#include "reloq_japanese_numerals.h"
 
 /* Which two-byte characters have names of their own here. */
 #define KATAKANA_LEAD 0x83
@@ -40,10 +41,6 @@ static const char DELIM_IDEO_COMMA[] = "\x81\x41";
 static const char DELIM_IDEO_STOP[]  = "\x81\x42";
 static const char DELIM_WIDE_COMMA[] = "\x81\x43";
 static const char DELIM_WIDE_STOP[]  = "\x81\x44";
-
-/* Where the number data holds the kanji numerals, and how many there are. */
-#define KANJI_NUM_AT 0x307
-#define KANJI_NUM_N  0x13
 
 /* ---- files ---------------------------------------------------------- */
 
@@ -217,21 +214,9 @@ int32_t ju_IsDBCSNum(const char *p)
         && (uint8_t)p[1] >= 0x4f && (uint8_t)p[1] <= 0x58;
 }
 
-/* The nineteen kanji that stand for numbers, which the number data holds as
-   two-byte characters in a row. */
 int32_t ju_IsKanjiNum(const char *p)
 {
-    const uint8_t *data;
-    int16_t        i;
-
-    if (p == 0 || p[0] == 0)
-        return 0;
-
-    data = dm_GetNumberDataPtr();
-    for (i = 0; i < KANJI_NUM_N; i++)
-        if (ju_DbCmp(p, (const char *)(data + KANJI_NUM_AT + i * 2)))
-            return 1;
-    return 0;
+    return p && p[0] && jp_kanji_numeral((const uint8_t *)p) >= 0;
 }
 
 /* ---- kana into letters ---------------------------------------------- */

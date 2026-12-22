@@ -16,10 +16,9 @@
  * word after a number is often a counter, and how the number joins it
  * depends on both.
  *
- * Almost nothing here is computed. The scales, the readings of each digit,
- * the counter rules and the characters a code stands for are all tables of
- * IBM's, lifted into lang/jajp by tools/rom/tables.py and reached through
- * DictMan's accessors. What this file does is walk them.
+ * ReLoq builds positional and serial pronunciations from NAIST-JDIC
+ * stems. Segmentation, the legacy phrase format and the original-derived
+ * counter joining classes and accent rules remain separate.
  *
  * The record is IBM's and rom/jajp/numread.h is the map, checked against the
  * object by `tools/rom/offsets.py numread'.
@@ -28,31 +27,24 @@
  */
 
 #include <stdint.h>
+#include <string.h>
 #include "jprom.h"
 #include "numread.h"
 #include "phrasebuf.h"
 #include "dictsearch.h"
 #include "txtanal.h"
 #include "romanizer.h"
-#include "rom_tables_jajp.h"
+#include "reloq_japanese_numbers.h"
 
 /* The owner, which is parked past the record because IBM keeps it at nought
    with the readings starting at four. */
-#define NR_OWNER_OF(nr)  (*(void **)NR_P((nr), NR_OWNER_AT))
+static void *nr_owner(const void *nr)
+{
+    void *owner;
+    memcpy(&owner, (const uint8_t *)nr + NR_OWNER_AT, sizeof owner);
+    return owner;
+}
 #define TA_AT(ta, which) (*(void **)((uint8_t *)(ta) + (which)))
-#define TA_L(ta, off)    (*(int32_t *)((uint8_t *)(ta) + (off)))
-
-/* IBM's own two tables, under IBM's own names.
- *
- * m_sanTCodes is twenty-six characters and SINDX is twenty entries, and the
- * two are indexed by the same thing: a code of the standard form. SINDX is
- * read at the code and at the code plus one, so a code of nineteen or more
- * reads past it -- which is safe only because `GenerateStdForm' never puts
- * one there. The codes it writes for an ordinary number run from nought to
- * eighteen, and the five it writes for the other kinds are read by nothing
- * that touches SINDX. */
-#define nr_sanTCodes  jajp_m_sanTCodes
-#define nr_sindx      jajp_SINDX
 
 /* One word of the phrase this is handed, and the phrase itself. Both are
    PhraseBuf's record and rom/jajp/phrasebuf.h is the map. */
@@ -60,49 +52,20 @@
 #define WW_B(ww, off) (*((const uint8_t *)(ww) + (off)))
 
 /* The romanizer, which two of the passes ask about the caller's settings. */
-#define NR_ROM_OF(nr) TA_AT(NR_OWNER_OF(nr), TA_OWNER_AT)
+#define NR_ROM_OF(nr) TA_AT(nr_owner(nr), TA_OWNER_AT)
 #define RZ_L(rz, off) (*(int32_t *)((uint8_t *)(rz) + (off)))
 #define RZ_U16(rz, off) (*(uint16_t *)((uint8_t *)(rz) + (off)))
 
 
 /* ---- the pair a reading is adjusting ------------------------------- */
 
-/* A reading holds five pairs of numbers, and the rules adjust the one whose
- * index is the count of pairs in hand less one. A reading with none yet is
- * therefore indexed at minus one, and IBM indexes it there rather than
- * refusing: two bytes in front of the reading, and two bytes into it.
- *
- * For every reading but the first that is harmless and exactly reproducible.
- * The two bytes in front of reading n are the last of reading n minus one,
- * which both engines have and hold the same, and the two bytes at the front
- * of the pair array are the reading's own count and length. So all of that
- * is done here as IBM does it.
- *
- * The first reading is the exception, and it is IBM's own defect. The two
- * bytes in front of it are the second half of the owner pointer: IBM reads
- * an address as a number, writes it back as how many codes the reading
- * holds, and `ApplySRuleToKetaYomi' then writes a hundred and thirty-one
- * codes into a field of twenty-two. The record goes and so does whatever
- * follows it -- the harness driving IBM's own object stops with its own loop
- * counter smashed. A number whose reading needs a pair before it has one
- * reaches that.
- *
- * There is nothing to reproduce in an address, so ours reads nought in front
- * of the first reading and does not write there. That is a deliberate
- * divergence and docs/status.md lists it with the others; everything else
- * about the minus-one index is IBM's, to the byte.
- */
+/* Legacy helpers for separator, decimal, fraction and counter suffixes.
+ * A valid suffix has a preceding accent group. */
 static int16_t rd_a(const void *nr, const uint8_t *rd, int16_t i)
 {
     if (i < 0 && rd == NR_READ_AT(nr, 0))
         return 0;
     return *(const int16_t *)(rd + RD_A + i * RD_PAIR_SIZE);
-}
-
-static int16_t rd_b(const void *nr, const uint8_t *rd, int16_t i)
-{
-    (void)nr;
-    return *(const int16_t *)(rd + RD_B + i * RD_PAIR_SIZE);
 }
 
 static void rd_set_a(const void *nr, uint8_t *rd, int16_t i, int16_t v)
@@ -193,21 +156,20 @@ int16_t nr_ApplySRuleToShosu(void *nr, int16_t n, int16_t at, int16_t *got,
                              const uint8_t *prev, const uint8_t *ss)
 {
     uint8_t *rd = NR_READ_AT(nr, n);
-    uint8_t  c  = nr_sanTCodes[SS_B8(prev, SS_CODES
-                                     + SS_B8(prev, SS_COUNT) - 1)];
+    uint8_t  c  = SS_B8(prev, SS_CODES + SS_B8(prev, SS_COUNT) - 1);
     int16_t  k;
 
     switch (c) {
-    case '0':
+    case 0:
         if (RZ_L(NR_ROM_OF(nr), RZ_SPELL_ENGLISH) == 0) {
-            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = 0x83;
-            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = 0xf3;
+            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = jp_number_stems[JP_REI].mora[0];
+            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = jp_number_stems[JP_REI].mora[1];
         }
         k = got[n];
         rd_set_a(nr, rd, k - 1, (int16_t)(rd_a(nr, rd, k - 1) + 2));
         break;
-    case '2':
-    case '5':
+    case 2:
+    case 5:
         RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT)) =
             (uint8_t)((RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) & 7)
                       + 0xf8);
@@ -215,9 +177,9 @@ int16_t nr_ApplySRuleToShosu(void *nr, int16_t n, int16_t at, int16_t *got,
         k = got[n];
         rd_set_a(nr, rd, k - 1, (int16_t)(rd_a(nr, rd, k - 1) + 3));
         break;
-    case '1':
-    case '8':
-    case 'a':
+    case 1:
+    case 8:
+    case JP_TEN:
         if (RZ_L(NR_ROM_OF(nr), RZ_SPELL_ENGLISH) == 0)
             RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = 0xfd;
         k = got[n];
@@ -238,285 +200,111 @@ int16_t nr_ApplySRuleToShosu(void *nr, int16_t n, int16_t at, int16_t *got,
     return (int16_t)(n + 1);
 }
 
-/* One entry of the reading table copied onto the end of a reading's codes.
- *
- * IBM asks GetNumYomiPtrAt afresh for every byte it copies, and for the
- * loop's own bound besides. The table is a base and a stride of six and
- * nothing writes it, so the pointer is taken once here; the bytes written are
- * the same either way. */
-static void nr_append(uint8_t *rd, uint8_t code)
+/* Each piece either starts an accent group or extends the last group.
+ * Its accent is relative to the complete group. Do not let a dangling
+ * unit address the preceding record through a negative group index. */
+static int nr_write_piece(uint8_t *rd, int16_t *groups,
+                          const struct jp_number_piece *word, int extend)
 {
-    const uint8_t *ym = dm_GetNumYomiPtrAt(code);
-    int8_t         k;
-
-    for (k = 0; k < (int8_t)ym[0]; k++)
-        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) + k) = ym[1 + k];
-    RD_B8(rd, RD_COUNT) = (uint8_t)(RD_B8(rd, RD_COUNT) + ym[0]);
+    int start = RD_B8(rd, RD_COUNT);
+    int slot = *groups - extend;
+    if (slot < 0 || slot >= RD_PAIR_N || start + word->length > RD_CODES_N)
+        return 0;
+    int length = extend ? RD_A_AT(rd, slot) : 0;
+    RD_A_AT(rd, slot) = (int16_t)(length + word->length);
+    RD_B_AT(rd, slot) = (int16_t)word->accent;
+    for (int i = 0; i < word->length; ++i)
+        RD_B8(rd, RD_CODES + start + i) = word->mora[i];
+    RD_B8(rd, RD_COUNT) = (uint8_t)(start + word->length);
+    *groups = (int16_t)(slot + 1);
+    return 1;
 }
 
-/* A code's own place in the reading table, which is the last entry of the
-   range SINDX gives it. */
-static int8_t nr_place(uint8_t code)
+static void nr_break_at(void *nr, int16_t *n, int16_t *at, int boundary)
 {
-    return (int8_t)(nr_sindx[code + 1] - 1);
+    RD_B8(NR_READ_AT(nr, *n), RD_LEN) = (uint8_t)(boundary - *at);
+    *at = (int16_t)boundary;
+    ++*n;
 }
 
-/* And the same for a digit that has another beside it. Two of the places
-   stand for a pair read together and are moved aside to entries of their
-   own -- which the digit left over at the end of an odd count does not do,
-   so the two readings really are different and the pairing is what makes
-   them so. */
-static int8_t nr_pair_place(uint8_t code)
-{
-    int8_t at = nr_place(code);
-
-    if (at == 0x06)
-        return 0x39;
-    if (at == 0x12)
-        return 0x3a;
-    return at;
-}
-
-/* Digit by digit, two at a time. Each pair of codes names two entries of the
-   reading table and both go on the end of the codes together; a count that is
-   odd leaves one digit over for the tail. Two readings are as many as one
-   accent phrase takes, so a third closes the one in hand and starts the
-   next. */
 int16_t nr_ApplySRuleToBouYomi(void *nr, int16_t n, int16_t at, int16_t *got,
                                const uint8_t *ss)
 {
-    int8_t count = (int8_t)SS_B8(ss, SS_COUNT);
-    int8_t i;
-
-    for (i = 0; i < count / 2; i++) {
-        uint8_t *rd;
-        int8_t   a = nr_pair_place(SS_B8(ss, SS_CODES + i * 2));
-        int8_t   b = nr_pair_place(SS_B8(ss, SS_CODES + i * 2 + 1));
-
-        /* IBM indexes SS_MORE two behind the pair it is on, which at the
-           first pair reaches back into SS_TO. The byte offset is written out
-           rather than dressed up as an index, because that is what it is. */
-        if (got[n] == 2) {
-            RD_B8(NR_READ_AT(nr, n), RD_LEN) =
-                (uint8_t)(SS_B8(ss, SS_MORE - 2 + i * 2) - at);
-            at = SS_B8(ss, SS_MORE - 2 + i * 2);
-            n++;
+    int count = SS_B8(ss, SS_COUNT);
+    const uint8_t *digits = ss + SS_CODES;
+    for (int pos = 0; pos < count; pos += 2) {
+        int paired = pos + 1 < count;
+        if (digits[pos] > 9 || (paired && digits[pos + 1] > 9)) break;
+        if (got[n] >= 2) {
+            /* The serial reader reports the previous pair's source
+             * position when another full pair follows. A final single
+             * digit has its own source position. */
+            int index = paired && pos >= 2 ? pos - 2 : pos;
+            nr_break_at(nr, &n, &at, SS_B8(ss, SS_MORE + index));
         }
-        rd = NR_READ_AT(nr, n);
-
-        rd_set_a(nr, rd, got[n],
-            (int16_t)((int8_t)dm_GetNumYomiPtrAt((uint8_t)a)[0]
-                      + (int8_t)dm_GetNumYomiPtrAt((uint8_t)b)[0]));
-        rd_set_b(nr, rd, got[n], (int16_t)(rd_a(nr, rd, got[n]) - 1));
-        got[n]++;
-
-        nr_append(rd, (uint8_t)a);
-        nr_append(rd, (uint8_t)b);
-    }
-
-    if (count % 2 != 0) {
-        uint8_t *rd;
-        int8_t   a = nr_place(SS_B8(ss, SS_CODES + count - 1));
-
-        if (got[n] == 2) {
-            RD_B8(NR_READ_AT(nr, n), RD_LEN) =
-                (uint8_t)(SS_B8(ss, SS_MORE + count - 1) - at);
-            at = SS_B8(ss, SS_MORE + count - 1);
-            n++;
-        }
-        rd = NR_READ_AT(nr, n);
-
-        rd_set_a(nr, rd, got[n],
-            (int16_t)(int8_t)dm_GetNumYomiPtrAt((uint8_t)a)[0]);
-        rd_set_b(nr, rd, got[n],
-            (int16_t)(int8_t)dm_GetNumYomiPtrAt((uint8_t)a)[5]);
-        got[n]++;
-        nr_append(rd, (uint8_t)a);
+        struct jp_number_piece word = paired
+            ? jp_serial_pair(digits[pos], digits[pos + 1])
+            : jp_place_reading(digits[pos], 0, 0);
+        if (!nr_write_piece(NR_READ_AT(nr, n), got + n, &word, 0)) break;
     }
     return n;
 }
 
-/* By place: the ordinary way a number is read.
- *
- * The codes are walked in pairs, because a digit and the scale after it are
- * often one entry of the reading table rather than two -- that is what the
- * inner loop asks GetNumMDAt, over every entry of the range SINDX gives the
- * digit's code. What comes out is a place in the reading table, and the four
- * roads below differ only in what they put in the reading's B field before
- * the reading itself goes on the end.
- *
- * The three named places are the myriad markers: ten thousand, a hundred
- * million and a million million, which is where Japanese groups digits
- * rather than every three. `ss[1 + j]' is IBM's own arithmetic, one behind
- * the pair being read, and is written out as the offset it is.
- */
+/* Cardinal numbers group in powers of 10,000. Small units belong to
+ * their multiplier. Man, oku and chou attach to the preceding word
+ * and may close the entire group before the remaining lower places. */
 int16_t nr_ApplySRuleToKetaYomi(void *nr, int16_t which, int16_t n,
                                 int16_t at, int16_t *got, const uint8_t *ss)
 {
-    int8_t count = (int8_t)SS_B8(ss, SS_COUNT);
-    int8_t scale = 0;
-    int8_t prev  = 0;
-    int16_t i;
+    int count = SS_B8(ss, SS_COUNT);
+    const uint8_t *tokens = ss + SS_CODES;
+    if (!count) return (int16_t)(n + 1);
+    int after_marker = which > 0 &&
+        SS_B8(NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + which - 1), SS_KIND) == 5;
+    int joined = after_marker;
+    int attach_ones = 0;
 
-    if (count == 0)
-        n++;
+    for (int pos = 0; pos < count; ) {
+        int start = pos;
+        int token = tokens[pos++];
+        if (token > JP_IKU) break;
+        int unit = 0;
+        if (pos < count && jp_small_unit(token, tokens[pos])) unit = tokens[pos++];
 
-    for (i = 0; i < count; ) {
-        int16_t  j = i;
-        int8_t   matched = 0;
-        int8_t   place;
-        int8_t   advance;
-        uint8_t *rd;
-        uint8_t  c;
-        int8_t   k;
-
-        if (j < count - 1)
-            for (k = (int8_t)nr_sindx[SS_B8(ss, SS_CODES + j)];
-                 k < (int8_t)(nr_sindx[SS_B8(ss, SS_CODES + j) + 1] - 1);
-                 k++)
-                if (dm_GetNumMDAt((uint16_t)(k * 2 + 1))
-                    == nr_sanTCodes[SS_B8(ss, SS_CODES + j + 1)]) {
-                    matched = 1;
-                    i = (int16_t)(i + 2);
-                    prev  = scale;
-                    scale = k;
-                    break;
-                }
-
-        if (!matched) {
-            prev  = scale;
-            scale = (int8_t)(nr_sindx[SS_B8(ss, SS_CODES + j) + 1] - 1);
-            i++;
-        }
-
-        place = (int8_t)(got[n] - 1);
-
-        if (scale == 0x26) {
-            if (SS_B8(ss, 0x01 + j) == 0x0e
-                || SS_B8(ss, 0x01 + j) == 0x0f)
-                continue;
-            rd = NR_READ_AT(nr, n);
-            rd_set_a(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place)
-                          + (int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[0]));
-            c = nr_sanTCodes[SS_B8(ss, 0x01 + j)];
-            if (c == 'x' || c == 'y' || c == 'z')
-                rd_set_b(nr, rd, place, 1);
-            else
-                rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 1));
-            nr_append(rd, (uint8_t)scale);
-            if (i > count - 1) {
-                advance = 0;
-            } else {
-                advance = 1;
-                RD_B8(rd, RD_LEN) = (uint8_t)(SS_B8(ss, SS_MORE + j) - at);
-                at = SS_B8(ss, SS_MORE + j);
+        int large = token >= JP_MAN && token <= JP_CHOU;
+        int ending = start ? tokens[start - 1] : -1;
+        if (large && ending > token && ending <= JP_CHOU) continue;
+        int join_digit = attach_ones && !unit && token > 0 && token < 10;
+        int extend = got[n] > 0 && (joined || large || join_digit);
+        uint8_t *rd = NR_READ_AT(nr, n);
+        struct jp_number_piece word = jp_place_reading(token, unit, joined);
+        if (extend) {
+            int slot = got[n] - 1;
+            int length = RD_A_AT(rd, slot);
+            if (large) {
+                word.accent = jp_group_accent(token, ending, length + word.length);
+                if (token == JP_CHOU && (ending == 1 || ending == 8 || ending == JP_TEN)
+                    && RD_B8(rd, RD_COUNT))
+                    RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = 0xfd;
+            } else if (joined) {
+                word.accent = RD_B_AT(rd, slot);
+            } else if (word.accent) {
+                word.accent += length;
             }
-            n = (int16_t)(n + advance);
-            continue;
         }
+        if (!nr_write_piece(rd, got + n, &word, extend)) break;
+        /* Lower groups may contain silent man/oku markers, so the
+         * remaining run must exceed their possible count to split. */
+        if (large && count - pos > token - JP_MAN)
+            nr_break_at(nr, &n, &at, SS_B8(ss, SS_MORE + start));
 
-        if (scale == 0x27) {
-            if (SS_B8(ss, 0x01 + j) == 0x0f)
-                continue;
-            rd = NR_READ_AT(nr, n);
-            rd_set_a(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place)
-                          + (int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[0]));
-            c = nr_sanTCodes[SS_B8(ss, 0x01 + j)];
-            if ((c >= '3' && c <= '4') || c == '9' || c == 'a' || c == 'c')
-                rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 3));
-            else if (c >= 'x' && c <= 'z')
-                rd_set_b(nr, rd, place, 1);
-            else
-                rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 2));
-            nr_append(rd, (uint8_t)scale);
-            if (i < count - 1) {
-                advance = 1;
-                RD_B8(rd, RD_LEN) = (uint8_t)(SS_B8(ss, SS_MORE + j) - at);
-                at = SS_B8(ss, SS_MORE + j);
-            } else {
-                advance = 0;
-            }
-            n = (int16_t)(n + advance);
-            continue;
-        }
-
-        if (scale == 0x28) {
-            rd = NR_READ_AT(nr, n);
-            rd_set_a(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place)
-                          + (int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[0]));
-            c = nr_sanTCodes[SS_B8(ss, 0x01 + j)];
-            if (c == '1' || c == '8' || c == 'a') {
-                RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = 0xfd;
-                rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 3));
-            } else if (c == '9' || (c >= '3' && c <= '4') || c == 'c') {
-                rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 3));
-            } else if (c >= 'x' && c <= 'z') {
-                rd_set_b(nr, rd, place, 1);
-            } else {
-                rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 2));
-            }
-            nr_append(rd, (uint8_t)scale);
-            if (i < count - 2) {
-                advance = 1;
-                RD_B8(rd, RD_LEN) = (uint8_t)(SS_B8(ss, SS_MORE + j) - at);
-                at = SS_B8(ss, SS_MORE + j);
-            } else {
-                advance = 0;
-            }
-            n = (int16_t)(n + advance);
-            continue;
-        }
-
-        /* Everything else. Three cases: a place word standing on its own
-           after a substring that was one too, a digit that follows one of
-           the four scales that take a joined reading, and the plain one. */
-        rd = NR_READ_AT(nr, n);
-        if (which > 0 && prev == 0
-            && SS_B8(NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + which - 1), SS_KIND)
-               == 5) {
-            if (scale == 0x0b)
-                scale = 0x35;
-            else if (scale == 0x0e)
-                scale = 0x36;
-            else if (scale == 0x17)
-                scale = 0x37;
-            else if (scale == 0x1a)
-                scale = 0x38;
-            rd_set_a(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place)
-                          + (int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[0]));
-            nr_append(rd, (uint8_t)scale);
-            continue;
-        }
-
-        if ((prev == 0x0f || prev == 0x13 || prev == 0x1b || prev == 0x23)
-            && (scale == 0x02 || scale == 0x06 || scale == 0x0a
-                || scale == 0x0e || scale == 0x12 || scale == 0x16
-                || scale == 0x1a || scale == 0x1e || scale == 0x22)) {
-            if (scale == 0x0a)
-                rd_set_b(nr, rd, place,
-                    (int16_t)(int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[5]);
-            else
-                rd_set_b(nr, rd, place,
-                    (int16_t)(rd_a(nr, rd, place)
-                              + (int8_t)dm_GetNumYomiPtrAt(
-                                    (uint8_t)scale)[5]));
-            rd_set_a(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place)
-                          + (int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[0]));
-            nr_append(rd, (uint8_t)scale);
-            continue;
-        }
-
-        rd_set_a(nr, rd, got[n],
-            (int16_t)(int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[0]);
-        rd_set_b(nr, rd, got[n],
-            (int16_t)(int8_t)dm_GetNumYomiPtrAt((uint8_t)scale)[5]);
-        got[n]++;
-        nr_append(rd, (uint8_t)scale);
+        /* Ten, fifty, sixty and eighty share their accent group with
+         * a following digit. San stays unaccented even in that group. */
+        attach_ones = token == JP_TEN ||
+            (unit == JP_TEN && (token == 5 || token == 6 || token == 8));
+        /* A zero immediately after a range marker does not close
+         * the shared accent group. */
+        joined = after_marker && token == 0;
     }
     return n;
 }
@@ -595,21 +383,20 @@ int16_t nr_ApplySRule(void *nr, int16_t howmany, int16_t *got)
             if (i > 0 && i < howmany - 1) {
                 const uint8_t *prev =
                     NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + i - 1);
-                uint8_t c = nr_sanTCodes[SS_B8(prev, 0x01
-                                               + SS_B8(prev, SS_COUNT))];
+                uint8_t c = SS_B8(prev, SS_CODES + SS_B8(prev, SS_COUNT) - 1);
 
                 rd = NR_READ_AT(nr, n);
                 k  = (int16_t)(got[n] - 1);
-                if (c == '3' || c == '9' || c == 'a' || c == 'c') {
+                if (c == 3 || c == 9 || c == JP_TEN || c == JP_THOUSAND) {
                     rd_set_b(nr, rd, k, (int16_t)(rd_a(nr, rd, k) - 1));
                 } else {
-                    if (c == '4') {
-                        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = 0x19;
+                    if (c == 4) {
+                        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = jp_number_stems[JP_SHICHI].mora[0];
                         RD_B8(rd, RD_COUNT)--;
                         rd_set_a(nr, rd, k, (int16_t)(rd_a(nr, rd, k) - 1));
-                    } else if (c == '7') {
-                        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = 0x19;
-                        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = 0x29;
+                    } else if (c == 7) {
+                        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = jp_number_stems[JP_SHICHI].mora[0];
+                        RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 1) = jp_number_stems[JP_SHICHI].mora[1];
                     }
                     rd_set_b(nr, rd, k, rd_a(nr, rd, k));
                 }
@@ -851,7 +638,7 @@ int16_t nr_SegmentYomiBlock(void *nr, const uint8_t *w, int16_t word)
     if (WW_B(ww, WW_KANALEN) > 9) {
         /* Too long for the word: the spine holds it, and the first byte of
            the word's own reading is which slot. */
-        const uint8_t *ta = NR_OWNER_OF(nr);
+        const uint8_t *ta = nr_owner(nr);
         int16_t        slot = WW_B(ww, WW_KANA);
 
         for (i = 0; i < WW_B(ww, WW_KANALEN); i++) {
@@ -1199,6 +986,11 @@ void nr_GenerateStdForm(void *nr, int16_t howmany)
 int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
                       int16_t howmany, int16_t *got)
 {
+    /* Remaining counter data begins with eleven four-byte inflections,
+     * then the number, onset and pitch classes with one column per token. */
+    enum { JP_COLUMNS = JP_IKU + 1, JP_NUMBER_RULE = 11 * 4,
+           JP_ONSET_RULE = JP_NUMBER_RULE + 11 * JP_COLUMNS,
+           JP_PITCH_RULE = JP_ONSET_RULE + 7 * JP_COLUMNS };
     const uint8_t *nd = dm_GetNumberDataPtr();
     const uint8_t *ww = WW_SLOT(w, word);
     void          *d;
@@ -1212,7 +1004,7 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
     if (!(dm_GetTGAt2(WW_B(ww, WW_POS), 3) & 0x10))
         return 0;
 
-    d   = TA_AT(NR_OWNER_OF(nr), TA_DICTSEARCH_AT);
+    d   = TA_AT(nr_owner(nr), TA_DICTSEARCH_AT);
     rec = (uint8_t *)d + DS_REC;
     *(int16_t *)(rec + 0) = *(const int16_t *)(ww + WW_ACCENT);
     rec[2] = WW_B(ww, WW_KANALEN);
@@ -1231,7 +1023,7 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
 
     jcc = (int16_t)dm_GetNumJCCAt(
               (uint16_t)(*(int16_t *)(rec + 0) * 4 - 3));
-    rule1 = nd[0xa7 + (jcc - 'a') * 0x13 + last];
+    rule1 = nd[JP_NUMBER_RULE + (jcc - 'a') * JP_COLUMNS + last];
 
     /* What the number's own end becomes. */
     if (SS_B8(ss, SS_KIND) != 1 && SS_B8(ss, SS_KIND) != 7) {
@@ -1246,7 +1038,7 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
                 rd_set_a(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 1));
                 rd_set_b(nr, rd, place, rd_a(nr, rd, place));
                 RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) =
-                    nd[0x7d + rule1 * 4];
+                    nd[rule1 * 4 + 2];
                 RD_B8(rd, RD_COUNT) = (uint8_t)(RD_B8(rd, RD_COUNT) - 1);
             }
             if (rule1 == 8 && howmany >= 3
@@ -1255,25 +1047,25 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
                 const uint8_t *two =
                     NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + howmany - 3);
 
-                if (nr_sanTCodes[SS_B8(two, 0x01 + SS_B8(two, SS_COUNT))]
-                        == '8'
+                if (SS_B8(two, SS_CODES + SS_B8(two, SS_COUNT) - 1)
+                        == 8
                     && RD_B8(rd, RD_COUNT) > 1)
                     RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = 0xfd;
             }
         } else if (rule1 == 1 || rule1 == 3 || rule1 == 5 || rule1 == 6
                    || rule1 == 7 || rule1 == 9 || rule1 == 10) {
-            int8_t howlong = (int8_t)nd[0x7b + rule1 * 4];
+            int8_t howlong = (int8_t)nd[rule1 * 4];
 
-            rd_set_b(nr, rd, place, (int16_t)(int8_t)nd[0x7c + rule1 * 4]);
+            rd_set_b(nr, rd, place, (int16_t)(int8_t)nd[rule1 * 4 + 1]);
             for (i = 0; i < howlong; i++)
                 RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - howlong + i) =
-                    nd[0x7b + rule1 * 4 + 2 + i];
+                    nd[rule1 * 4 + 2 + i];
         }
     }
 
     jcc = (int16_t)dm_GetNumJCCAt(
               (uint16_t)(*(int16_t *)(rec + 0) * 4 - 2));
-    rule2 = nd[0x178 + (jcc - 'a') * 0x13 + last];
+    rule2 = nd[JP_ONSET_RULE + (jcc - 'a') * JP_COLUMNS + last];
 
     /* And what the counter's own first kana becomes. Its code is a row and a
        column of eight, which is why the arms below work on the row and the
@@ -1293,7 +1085,7 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
             else if (row == 6)
                 row = 0x16;
             else if (row == 9 || row == 0x0b || row == 0x13)
-                row = 0x19;
+                row = JP_B;
             else if (row == 0x0a)
                 row = 0x1a;
             RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT)) =
@@ -1326,10 +1118,7 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
 
     jcc = (int16_t)dm_GetNumJCCAt(
               (uint16_t)(*(int16_t *)(rec + 0) * 4 - 1));
-    if (jcc < 0x68)
-        rule3 = nd[0x1fd + (jcc - 'a') * 0x13 + last];
-    else
-        rule3 = nd[0x282 + (jcc - 0x68) * 0x13 + last];
+    rule3 = nd[JP_PITCH_RULE + (jcc - 'a') * JP_COLUMNS + last];
 
     /* And where the accent falls. */
     if (rule3 == 0
@@ -1341,15 +1130,14 @@ int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
         if (c == '*') {
             rd_set_b(nr, rd, place, 0);
         } else if (c == '0') {
-            uint8_t e = nr_sanTCodes[SS_B8(ss, 0x01
-                                           + SS_B8(ss, SS_COUNT))];
+            uint8_t e = SS_B8(ss, SS_CODES + SS_B8(ss, SS_COUNT) - 1);
             int32_t back = 0;
 
-            if ((e == '3' || e == '4' || e == '9' || e == 'a' || e == 'c'
-                 || e == 'x' || e == 'y')
+            if ((e == 3 || e == 4 || e == 9 || e == JP_TEN || e == JP_THOUSAND
+                 || e == JP_SUU || e == JP_NAN)
                 && !(rule1 == 2 || rule1 == 4 || rule1 == 8))
                 back = 1;
-            else if ((e == '1' || e == '6' || e == '8' || e == 'b')
+            else if ((e == 1 || e == 6 || e == 8 || e == JP_HUNDRED)
                      && (rule1 == 1 || rule1 == 5 || rule1 == 7
                          || rule1 == 10))
                 back = 1;

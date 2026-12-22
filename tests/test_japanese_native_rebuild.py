@@ -1,4 +1,4 @@
-"""Reproduce the three native tables with only their declared inputs."""
+"""Reproduce the native and number tables with only their declared inputs."""
 import argparse
 import csv
 from pathlib import Path
@@ -92,7 +92,8 @@ def clean_build(csv):
                          'japanese_naist_variants.py', 'japanese_naist_accent.py',
                          'japanese_naist_components.py',
                          'japanese_naist_rows.txt', 'japanese_native_compat.txt',
-                         'japanese_naist_probe.c'),
+                         'generate_japanese_numbers.py', 'generate_japanese_counters.py',
+                         'japanese_counter_sources.txt', 'japanese_naist_probe.c'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseKun.txt', 'kJapaneseOn.txt',
                                 'kTraditionalVariant.txt', 'kSimplifiedVariant.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
@@ -110,7 +111,13 @@ def clean_build(csv):
         for name in (INDEX, POOL.name, OUTPUT.name):
             if (work / 'out' / name).read_bytes() != (JP / name).read_bytes():
                 raise AssertionError(f'Unexpected rebuilt table {name}')
-        print('Three Japanese tables reproduced without reference or runtime tables')
+        for component, filename in [('numbers', 'number_stems'), ('counters', 'counters')]:
+            subprocess.run([sys.executable, '-B', '-E', f'tools/generate_japanese_{component}.py',
+                            csv.resolve()], cwd=work, check=True)
+            file = JP / f'reloq_japanese_{filename}.inc'
+            if (work / file.relative_to(ROOT)).read_bytes() != file.read_bytes():
+                raise AssertionError(f'Unexpected rebuilt table {file.name}')
+        print('Five Japanese tables reproduced without reference or runtime tables')
 
 
 if __name__ == '__main__':

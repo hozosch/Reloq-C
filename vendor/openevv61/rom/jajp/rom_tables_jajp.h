@@ -29,12 +29,6 @@ extern const uint8_t *const jajp_s_aPhrVectorTable;
 extern const int32_t jajp_s_aPhrVectorTable_n;
 extern const uint8_t *const jajp_s_aAccentTable;
 extern const int32_t jajp_s_aAccentTable_n;
-extern const uint8_t *const jajp_s_aNumMDTable;
-extern const int32_t jajp_s_aNumMDTable_n;
-extern const uint8_t *const jajp_s_aNumYomiTable;
-extern const int32_t jajp_s_aNumYomiTable_n;
-extern const uint8_t *const jajp_s_aNumJMDTable;
-extern const int32_t jajp_s_aNumJMDTable_n;
 extern const uint8_t *const jajp_s_aNumJCCTable;
 extern const int32_t jajp_s_aNumJCCTable_n;
 extern const uint8_t *const jajp_s_aTGTable;
@@ -185,12 +179,6 @@ extern const int32_t jajp_s_anUserDictData_n;
 /* phrasebuf.obj */
 extern const uint8_t *const jajp_SokonTnknVerb;
 extern const int32_t jajp_SokonTnknVerb_n;
-
-/* numread.obj */
-extern const uint8_t *const jajp_m_sanTCodes;
-extern const int32_t jajp_m_sanTCodes_n;
-extern const uint8_t *const jajp_SINDX;
-extern const int32_t jajp_SINDX_n;
 
 /* PCProsCtrl.obj */
 extern const uint8_t *const jajp_s_aszCname;

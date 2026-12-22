@@ -61,9 +61,6 @@ static const char BRACKET_CLOSE[] = "\x81\x6e";
 static const char PARTICLE_WA[]   = "\x82\xcd";   /* the topic particle */
 static const char CRLF[]          = "\x0d\x0a";
 
-#define KANJI_NUM_AT    0x307
-#define KANJI_NUM_N     0x13
-
 /* How long a sentence may get. IBM's three bounds differ by one and are kept
    apart because nothing says they are the same number. */
 #define CHARS_MOST      0x3e     /* where ic_CheckContext gives up */
@@ -375,21 +372,9 @@ int16_t ic_GetUnknownKanji(void *in, int16_t at, int32_t from, int32_t to)
 
 /* ---- what a character is ---------------------------------------------- */
 
-/* Whether the character at an index is one of the nineteen kanji numerals.
- *
- * JpnUtil::IsKanjiNum answers the same question over a pointer and this one
- * over an index into the record; both are IBM's and both are here because
- * ic_GetCharType calls this one and ic_CheckContextForNum the other. */
 int32_t ic_IsKanjiNum(void *in, int32_t at)
 {
-    const uint8_t *num = dm_GetNumberDataPtr();
-    int16_t        i;
-
-    for (i = 0; i < KANJI_NUM_N; i++)
-        if (ju_DbCmp(IC_CHAR(in, at), (const char *)(num + KANJI_NUM_AT
-                                                     + i * 2)))
-            return 1;
-    return 0;
+    return ju_IsKanjiNum(IC_CHAR(in, at));
 }
 
 /* Which of the twelve kinds the character at an index is. This is the only

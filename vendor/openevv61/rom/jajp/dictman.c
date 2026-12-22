@@ -59,27 +59,6 @@ const uint8_t *dm_GetNumberDataPtr(void)
     return jajp_s_aNumberDataTable;
 }
 
-uint8_t dm_GetNumMDAt(uint16_t i)
-{
-    return jajp_s_aNumMDTable[i];
-}
-
-/* Six bytes to an entry. */
-const uint8_t *dm_GetNumYomiPtrAt(uint8_t i)
-{
-    return jajp_s_aNumYomiTable + (uint32_t)i * 6;
-}
-
-uint8_t dm_GetNumJMDAt(uint16_t i)
-{
-    return jajp_s_aNumJMDTable[i];
-}
-
-const uint8_t *dm_GetNumJMDPtr(void)
-{
-    return jajp_s_aNumJMDTable;
-}
-
 uint8_t dm_GetNumJCCAt(uint16_t i)
 {
     return jajp_s_aNumJCCTable[i];

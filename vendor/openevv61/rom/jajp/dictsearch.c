@@ -6,6 +6,7 @@
 #include <string.h>
 #include "jprom.h"
 #include "reloq_japanese_encoding.h"
+#include "reloq_japanese_numerals.h"
 #include "reloq_english_ow.inc"
 #include "reloq_japanese_mora.h"
 #include "reloq_japanese_latin.h"
@@ -1146,18 +1147,12 @@ int16_t ds_EngRulesConvert(void *d, const uint8_t *in, uint8_t *out,
 /* And the three records DictSearch keeps for a number counter. */
 #define DS_REC_AT(d, i)    DS_AT(d, DS_REC + (i) * DS_REC_SIZE)
 
-/* What a counter record holds, which SetJCC fills in from the number
+/* What a counter record holds, which the counter search fills from the
    dictionary and HandleError reads straight back out. */
 #define JC_ACCENT       0        /* int16 */
 #define JC_KANALEN      2        /* uint8 */
 #define JC_CHARS        3        /* uint8 */
 #define JC_KANA         6
-
-/* And what one of that dictionary's own records holds. */
-#define JM_KEY          0        /* two bytes, the first character */
-#define JM_CHARS        2        /* uint8 */
-#define JM_KANALEN      3        /* uint8 */
-#define JM_TEXT         4        /* the characters, then the reading */
 
 /* A placeholder for a character that is not a word at all.
  *
@@ -1358,65 +1353,49 @@ int16_t ds_CheckJrtTable(void *d, int16_t base, int16_t n)
     return allShort ? 1 : 0;
 }
 
-/* Whether the characters at `at' are the ones this number-counter record
-   spells. */
-int16_t ds_CompareJMD(void *d, uint8_t *p, int16_t at, int16_t n)
-{
-    uint8_t *in = DS_INPUT(d);
-    int16_t  i;
+/* Sorted by first character. The counter's one-based index selects
+ * its join class in the remaining grammar. The pool holds the rest
+ * of the spelling in Shift-JIS followed by the pronunciation. */
+struct jp_counter {
+    uint16_t first, offset;
+    uint8_t chars, morae;
+};
+#include "reloq_japanese_counters.inc"
 
-    for (i = 0; i < n; i++, p += 2)
-        if (ju_MakeUshort(IC_CHAR(in, at + i)) != ju_MakeUshort((char *)p))
-            return 0;
-    return 1;
-}
-
-/* Keep one counter's reading in the record array, where HandleError will read
-   it back. */
-void ds_SetJCC(void *d, const uint8_t *m, int16_t slot)
-{
-    uint8_t       *r = DS_REC_AT(d, slot);
-    const uint8_t *kana = m + JM_TEXT + m[JM_CHARS] * 2;
-    int16_t        i;
-
-    *(int16_t *)(r + JC_ACCENT) = *(const int16_t *)(m + JM_KEY);
-    r[JC_KANALEN] = m[JM_KANALEN];
-    r[JC_CHARS] = m[JM_CHARS];
-    for (i = 0; i < m[JM_KANALEN]; i++)
-        r[JC_KANA + i] = kana[i];
-}
-
-/* Every number counter that starts at `at'.
- *
- * The counters are a flat run of self-delimiting records in order of their
- * first character, so the walk stops at the first one past it. The guard of
- * 600 is IBM's own and is what keeps a corrupt record from running away. */
 int16_t ds_JoSuusiSearch(void *d, int16_t at)
 {
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *p = dm_GetNumJMDPtr();
-    int16_t        count = 0;
-    int16_t        guard = 1;
-    uint16_t       key = ju_MakeUshort(IC_CHAR(in, at));
-
-    for (;;) {
-        uint8_t *q = (uint8_t *)p + JM_TEXT;
-        uint16_t here = ju_MakeUshort((char *)q);
-
-        if (here == key) {
-            if (ds_CompareJMD(d, q, at, (int16_t)p[JM_CHARS]) == 1) {
-                ds_SetJCC(d, p, count);
-                count++;
-            }
-        } else if (key <= here) {
-            break;
-        }
-        guard++;
-        if (guard > 0x258)
-            break;
-        p = p + JM_TEXT + p[JM_CHARS] * 2 + p[JM_KANALEN];
+    uint8_t *in;
+    memcpy(&in, DS_AT(d, DS_INPUTCHAR), sizeof in);
+    if (at < 0 || at >= IC_COUNT_AT(in)) return 0;
+    const char *text = IC_CHAR(in, at);
+    int available = IC_COUNT_AT(in) - at;
+    uint16_t first = ju_MakeUshort(text);
+    size_t count = sizeof jp_counters / sizeof jp_counters[0];
+    size_t lo = 0, hi = count;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (jp_counters[mid].first < first) lo = mid + 1;
+        else hi = mid;
     }
-    return count;
+
+    int16_t found = 0;
+    for (size_t i = lo; i < count && found < DS_REC_N; ++i) {
+        const struct jp_counter *entry = &jp_counters[i];
+        if (entry->first != first) break;
+        if (entry->chars > available) continue;
+        size_t bytes = (entry->chars - 1) * 2;
+        const uint8_t *suffix = jp_counter_pool + entry->offset;
+        if (memcmp(text + 2, suffix, bytes)) continue;
+
+        uint8_t *record = DS_REC_AT(d, found);
+        int16_t key = (int16_t)(i + 1);
+        memcpy(record + JC_ACCENT, &key, sizeof key);
+        record[JC_CHARS] = entry->chars;
+        record[JC_KANALEN] = entry->morae;
+        memcpy(record + JC_KANA, suffix + bytes, entry->morae);
+        ++found;
+    }
+    return found;
 }
 
 /* What to do with a character no dictionary knew.
@@ -1555,33 +1534,8 @@ int16_t ds_HandleError(void *d, int16_t at, int16_t written, int16_t base,
 
 /* ---- numbers ----------------------------------------------------------- */
 
-/* A run of digits is not a word any dictionary holds, so it is read by rule
- * instead: this is that rule, and it is the last part of DictSearch that
- * `Do` needs.
- *
- * A Japanese number is spoken by its places rather than by its digits -- the
- * places are ten, hundred, thousand and then the four-digit steps man, oku and
- * chou -- so what the reader must work out is not which digits are there but
- * which place words go with them, and whether what is written is a number at
- * all. Four tables in the counter data say which characters are which: the
- * kanji digits, the full-width digits, the small places and the large ones.
- *
- * The codes these leave behind are not kana. They are the numbers the reading
- * rules further down take: nought to nine for the digits, ten to twelve and
- * nineteen upwards for the places, and 0x1a for the mark that says a place
- * word was left out and must be spoken anyway. */
-
-/* Where each of the four tables sits in the counter data, and how many
- * two-byte entries it has. Read off the four callers rather than guessed. */
-#define NUM_KANJI_AT    0x00     /* the kanji digits, zero to nine */
-#define NUM_KANJI_N     10
-#define NUM_FULL_AT     0x14     /* the full-width digits */
-#define NUM_FULL_N      10
-#define NUM_KETA_AT     0x28     /* ten, hundred, thousand and the rest */
-#define NUM_KETA_N      9
-#define NUM_SYMB_AT     0x3c     /* the counters that may follow a number */
-#define NUM_SYMB_N      9
-
+/* The number reader uses decimal values for digits, then Japanese
+ * scale and indefinite tokens. Separators have their own offset. */
 /* What the codes mean where they are not a digit. */
 #define NUM_MISSING     0x1a     /* a place word that was not written */
 #define NUM_SYMB_BASE   0x13     /* what a counter's index is offset by */
@@ -1589,37 +1543,42 @@ int16_t ds_HandleError(void *d, int16_t at, int16_t written, int16_t base,
                                     makes */
 #define NUM_COMMA2      0x1b
 
-/* Which two-byte character of a table this is, or minus one. */
-int16_t ds_IsMember(void *d, uint8_t *p, const uint8_t *table, int16_t n)
-{
-    int16_t i;
-
-    (void)d;
-    for (i = 0; i < n; i++)
-        if (ju_DbCmp((const char *)p, (const char *)(table + i * 2)))
-            return i;
-    return -1;
-}
-
 int16_t ds_IsZKNum(void *d, uint8_t *p)
 {
-    return ds_IsMember(d, p, dm_GetNumberDataPtr() + NUM_KANJI_AT,
-                       NUM_KANJI_N);
+    (void)d;
+    int value = jp_kanji_numeral(p);
+    return value < JP_TEN ? (int16_t)value : -1;
 }
 
 int16_t ds_IsZSNum(void *d, uint8_t *p)
 {
-    return ds_IsMember(d, p, dm_GetNumberDataPtr() + NUM_FULL_AT, NUM_FULL_N);
+    (void)d;
+    return ju_IsDBCSNum((const char *)p) ? (int16_t)(p[1] - 0x4f) : -1;
 }
 
 int16_t ds_IsZKeta(void *d, uint8_t *p)
 {
-    return ds_IsMember(d, p, dm_GetNumberDataPtr() + NUM_KETA_AT, NUM_KETA_N);
+    (void)d;
+    int value = jp_kanji_numeral(p);
+    return value >= JP_TEN ? (int16_t)(value - JP_TEN) : -1;
 }
 
 int16_t ds_IsZSymb(void *d, uint8_t *p)
 {
-    return ds_IsMember(d, p, dm_GetNumberDataPtr() + NUM_SYMB_AT, NUM_SYMB_N);
+    (void)d;
+    if (p[0] != 0x81) return -1;
+    switch (reloq_jp_sjis_pair_to_unicode(p[0], p[1])) {
+    case u'．': return 0;
+    case u'・': return 1;
+    case u'／': return 2;
+    case u'〜': return 3;
+    case u'－': return 4;
+    case u'、': return 5;
+    case u'（': return 6;
+    case u'）': return 7;
+    case u'，': return 8;
+    default: return -1;
+    }
 }
 
 /* Whether the thousands marks in a run of codes are in the wrong places.

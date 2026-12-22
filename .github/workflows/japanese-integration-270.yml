@@ -53,6 +53,8 @@ jobs:
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o naist.csv
           echo 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e  naist.csv' | sha256sum -c -
+      - name: Check Japanese numbers, counter joins and input classes with sanitizers
+        run: python3 -B tests/test_japanese_numbers.py --reference-source release-source --naist naist.csv --sanitize
       - name: Compare ordered records and empty lookups with sanitizers
         run: python3 -B tests/test_japanese_native_words.py --reference-source release-source --naist naist.csv --sanitize
       - name: Rebuild without the historical word banks
@@ -83,7 +85,10 @@ jobs:
           python3 -B tests/check_legacy_xml_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_encoding_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_kana_absent.py "$lib"
+          python3 -B tests/check_legacy_japanese_numbers_absent.py previous/libreloq_eci.so --expect-present
+          python3 -B tests/check_legacy_japanese_numbers_absent.py "$lib"
           python3 -B tests/test_japanese_incomplete_input.py --library "$lib"
+          python3 -B tests/test_japanese_numbers.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
           python3 -B nvda/test_eci_catalan_native.py --library "$lib"
           python3 -B nvda/test_eci_repeat_counts.py --library "$lib"
@@ -108,26 +113,26 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
           make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=4 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix > /tmp/compile.log
-          for test in legacy_xml legacy_japanese_encoding legacy_japanese_kana; do
+          for test in legacy_xml legacy_japanese_encoding legacy_japanese_kana legacy_japanese_numbers; do
             python3 -B "tests/check_${test}_absent.py" eci/eci.dll
           done
       - name: Build a development add-on with current community dictionaries
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sed -i 's/^version = "2.7.0"$/version = "2.7.1-dev84"/' addon/synth/manifest.ini
+          sed -i 's/^version = "2.7.0"$/version = "2.7.1-dev85"/' addon/synth/manifest.ini
           RELOQ_BUILD_EPOCH=$(date +%s) python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'addon')
           from build_synth import build, DEFAULT_OUTPUT
-          assert DEFAULT_OUTPUT.name.endswith('2.7.1-dev84.nvda-addon')
+          assert DEFAULT_OUTPUT.name.endswith('2.7.1-dev85.nvda-addon')
           build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=True)
           PY
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-nvda-270
-          path: dist/*dev84.nvda-addon
+          path: dist/*dev85.nvda-addon
           if-no-files-found: error
   windows:
     needs: nvda

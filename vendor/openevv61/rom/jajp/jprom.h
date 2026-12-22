@@ -193,10 +193,6 @@ uint8_t        dm_GetTGAt2(uint8_t row, uint8_t col);
 const uint8_t *dm_GetTGAt(uint8_t row);
 const uint8_t *dm_GetPhraseDataPtr(void);
 const uint8_t *dm_GetNumberDataPtr(void);
-uint8_t        dm_GetNumMDAt(uint16_t i);
-const uint8_t *dm_GetNumYomiPtrAt(uint8_t i);
-uint8_t        dm_GetNumJMDAt(uint16_t i);
-const uint8_t *dm_GetNumJMDPtr(void);
 uint8_t        dm_GetNumJCCAt(uint16_t i);
 
 /* ---- JpnUtil --------------------------------------------------------- */
@@ -260,7 +256,6 @@ void   *dsr_destroy(void *d, int32_t freeIt);
 int32_t ds_IsOnin(uint8_t code);
 int16_t ds_GetYoonIndex(void *d, char *s);
 void    ds_SetLongWord(void *d, int16_t n, void *e, uint8_t *word);
-int16_t ds_IsMember(void *d, uint8_t *p, const uint8_t *table, int16_t n);
 int16_t ds_IsZKNum(void *d, uint8_t *p);
 int16_t ds_IsZSNum(void *d, uint8_t *p);
 int16_t ds_IsZKeta(void *d, uint8_t *p);
@@ -314,8 +309,6 @@ void    ds_SetDummyRomanAlphabet(void *d, int16_t at, void *e);
 void    ds_ProcessRomanAlphabet(void *d, int16_t at, void *e);
 int32_t ds_NeedKatakanaAnalysis(void *d, int16_t base, int16_t n);
 int16_t ds_CheckJrtTable(void *d, int16_t base, int16_t n);
-int16_t ds_CompareJMD(void *d, uint8_t *p, int16_t at, int16_t n);
-void    ds_SetJCC(void *d, const uint8_t *m, int16_t slot);
 int16_t ds_JoSuusiSearch(void *d, int16_t at);
 int16_t ds_HandleError(void *d, int16_t at, int16_t written, int16_t base,
                        char *out);
