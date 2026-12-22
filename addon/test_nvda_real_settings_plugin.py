@@ -177,6 +177,65 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             synth._camelCase = False
             synth._camelDictionaryPriority = True
             panel=EloquenceSettingsPanel(frame)
+            voice_panel=VoiceSettingsPanel(frame)
+            check('pauseMode' not in voice_panel.sizerDict and not hasattr(voice_panel,'pauseModeList'),
+                  'pause mode duplicated in Speech')
+            check(all(item.setting.id!='pauseMode' for item in ring.settings), 'pause mode added to ring')
+            def choose_pause(mode):
+                panel.pause_mode.SetSelection(mode)
+                event(panel.pause_mode,wx.wxEVT_CHOICE)
+                check(synth.pauseMode==str(mode) and panel.pause_mode.GetSelection()==mode,
+                      'ReLoq pause selector did not change the mode')
+                check(panel.pause_reset.IsShown()==(mode==3), 'pause reset visibility')
+                check(all(field.IsShown()==(mode==3) for _,field in panel.pause_fields),
+                      'custom duration controls have incorrect visibility')
+            check(panel.pause_mode.GetName() and len(panel.pause_fields)==10, 'missing pause controls')
+            choose_pause(3)
+            defaults=[v for _,v in synth.custom_pauses()]
+            check(defaults==[400,400,400,400,150,250,150,150,150,400], 'wrong initial pause times')
+            durations=[0,1,33,5000,120,350,400,410,80,440]
+            for (_,field),value,default in zip(panel.pause_fields,durations,defaults):
+                check(isinstance(field,wx.SpinCtrl) and field.GetMin()==0 and field.GetMax()==5000 and
+                      field.GetWindowStyleFlag() & wx.SP_ARROW_KEYS, 'pause spin box range or arrow keys missing')
+                check(field.GetName() and field.GetValue()==default and panel._pause_value(field)==default,
+                      'pause label or numeric default missing')
+                field.SetValue(value)
+                event(field,wx.wxEVT_SPINCTRL)
+            check([v for _,v in synth.custom_pauses()]==durations and synth._pauseComma==-1,
+                  'live pause edits missing or written to the profile too early')
+            comma=panel.pause_fields[4][1]
+            comma.SetValue(121)
+            event(comma,wx.wxEVT_TEXT)
+            check(synth._applied_pauses[4]==121 and section.get('_pauseComma')==-1,
+                  'direct entry did not preview the pause')
+            comma.SetValue(120)
+            event(comma,wx.wxEVT_SPINCTRL)
+            check(synth._applied_pauses[4]==120, 'arrow change did not preview the pause')
+            choose_pause(2)
+            choose_pause(3)
+            check([panel._pause_value(field) for _,field in panel.pause_fields]==durations,
+                  'switching pause modes discarded pending durations')
+            panel.onSave()
+            wx.Yield()
+            check([value for _,value in synth.custom_pauses()]==durations and synth.pauseMode=='3',
+                  'custom durations were not applied')
+            check(section.get('pauseMode')=='3', 'pause mode not saved under previous profile key')
+            check(panel.pause_reset.IsEnabled(), 'pause reset still disabled after Apply')
+            event(panel.pause_reset,wx.wxEVT_BUTTON)
+            panel.onPanelActivated()
+            check([field.GetValue() for _,field in panel.pause_fields]==defaults and synth.pauseMode=='3',
+                  'reset did not restore all ten fields or changed mode')
+            check(synth._applied_pauses==(-1,)*10 and synth._pauseComma==120 and section.get('_pauseComma')==120,
+                  'reset did not preview native timing or changed saved values early')
+            panel.onSave()
+            wx.Yield()
+            synth.loadSettings()
+            check(synth.pauseMode=='3' and synth._applied_pauses==(-1,)*10, 'reset not saved as original timing')
+            for (_,field),value in zip(panel.pause_fields,durations):
+                field.SetValue(value)
+            panel.onSave()
+            voice_panel.Destroy()
+            wx.Yield()
             check(not panel.camel_dictionary_priority.IsShown() and
                   panel.camel_dictionary_priority.GetValue(), 'CamelCase priority default or visibility')
             children = list(panel.GetChildren())
@@ -312,6 +371,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             panel.eq_dirty=True
 
             panel.onSave()
+            wx.Yield()
             check(not config.conf['reloqCUpdates']['automatic'], 'automatic update setting did not save')
             stored=tuple(section.get(key) for key in ('_pitchHertz','_rateWpm','_eqEnabled'))
             check(stored==(151,50,True), f'saved values: {stored!r}; keys: {list(section)!r}')
@@ -326,7 +386,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             modified=list(synth.equalizer_filters());modified[0]=(True,900,2,100)
             synth.configure_equalizer_filters(modified)
             check((synth._pitchHertz,synth._rateWpm,synth._eqPreset)==(220,90,4), 'custom preview failed')
+            panel.pause_fields[4][1].SetValue(1111)
+            event(panel.pause_fields[4][1],wx.wxEVT_TEXT)
+            check(synth._applied_pauses[4]==1111 and synth._pauseComma==120, 'preview after Apply')
+            event(panel.pause_reset,wx.wxEVT_BUTTON)
+            check(synth._applied_pauses==(-1,)*10, 'reset preview after Apply')
+            panel.pause_mode.SetSelection(1)
+            event(panel.pause_mode,wx.wxEVT_CHOICE)
             panel.onDiscard()
+            check(synth.pauseMode=='3' and synth.custom_pauses()[4][1]==120, 'Cancel changed saved pauses')
             check((synth._pitchHertz,synth._rateWpm,synth._eqPreset)==(151,50,1), 'Cancel did not restore Apply values')
             check(synth.equalizer_filters()[0]==(True,777,6,50), 'Cancel did not restore saved filters')
             synth.configure_pitch_hertz(False,111)
@@ -334,6 +402,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             synth.configure_equalizer(False,0,0,0,0)
             synth.configure_equalizer_filters([(False,125,0,100)]*5)
             synth.loadSettings()
+            check(synth.pauseMode=='3' and [v for _,v in synth.custom_pauses()]==durations,
+                  'pause settings did not survive a profile reload')
             check((synth._pitchInHertz,synth._pitchHertz,synth._rateInWpm,synth._rateWpm,
                    synth._eqEnabled,synth._eqPreset)==(True,151,True,50,True,1), 'saved settings did not reload')
             check(synth.equalizer_filters()[0]==(True,777,6,50), 'saved filter did not reload')

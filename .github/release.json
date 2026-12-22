@@ -1,12 +1,12 @@
 {
-  "version": "2.6.2",
-  "release_version": "2.6.2",
-  "source_commit": "447fe407647e62afc746c9cf2a809ea4558047ee",
-  "run_id": 50533276954,
+  "version": "2.7.0",
+  "release_version": "2.7.0",
+  "source_commit": "81e13a47506a3e92f008caeea2754c2aeaa61218",
+  "run_id": 51056434668,
   "dictionary_snapshot": {
     "repository": "eigencrow/IBMTTSDictionaries",
     "branch": "master",
-    "commit": "a66a491b4add1c8044c8f102beccefb5c3522729",
+    "commit": "d88c60a63d3b7be751739153a6dbb30c991d70c3",
     "files": {
       "DEUmain.dic": {
         "sha": "fb8c156bbd28f1dceeed53e2527ed5e0370c6fa7",
@@ -25,8 +25,8 @@
         "size": 28549
       },
       "ENURoot.dic": {
-        "sha": "b8c1a59aecae83f18a0d33f48352babcd2e549f7",
-        "size": 2286942
+        "sha": "6fcf9006fe13a6e2bf6947f910dac8f39bf31fef",
+        "size": 2289502
       },
       "ENUabbr.dic": {
         "sha": "1adf637b06496edfd18aa5c373d25e7ec49ddf85",
@@ -38,47 +38,47 @@
       }
     }
   },
-  "build_epoch": 1797710559,
+  "build_epoch": 1797942200,
   "assets": {
-    "reloq-c-android-arm64-2.6.2.apk": {
-      "size": 18515871,
-      "sha256": "3a3b647c78120d13f3769664ca79e358c1d5fc9a8a44d0f1110d4a070d2ffa40"
+    "reloq-c-android-arm64-2.7.0.apk": {
+      "size": 18528159,
+      "sha256": "80d79cf40130599a13c4476b6aaca67425f802c7686d2a824c7af5b539aebf61"
     },
-    "reloq-c-android-x86_64-2.6.2.apk": {
-      "size": 20015004,
-      "sha256": "e0295805524b10e9f6aac92e7b64faecb77841ed143affd08d910850d13dca1f"
+    "reloq-c-android-x86_64-2.7.0.apk": {
+      "size": 20031388,
+      "sha256": "cc5fc1c20655bcb4506eb9dc01195dc63db30515c7c28b66e1e4ed6c242f97a0"
     },
-    "reloq-c-ios-2.6.2-unsigned.ipa": {
-      "size": 35141479,
-      "sha256": "18362df0c0bbf309c3a6eec3825607471a2e0a303a6fd6fcbb9ed6ed93213464"
+    "reloq-c-ios-2.7.0-unsigned.ipa": {
+      "size": 35547828,
+      "sha256": "a07cac93887b2e68569ac3de3e4ba9b31e741bf8beac6960540d6b15db4040ef"
     },
-    "reloq-c-macos-2.6.2.zip": {
-      "size": 73256190,
-      "sha256": "ccd28afdb86ab208a3f35ac8d2af670191702748b3857a56bd8f70ede1884f3b"
+    "reloq-c-macos-2.7.0.zip": {
+      "size": 74374681,
+      "sha256": "1aba5f3e7bfdb315262862f400ced831b336e670523624b4f7db01c8dde8e251"
     },
-    "reloq-c-synth-linux-arm64-2.6.2.nvda-addon": {
-      "size": 12587422,
-      "sha256": "0932a12e6c24ece2afbcbc4d60df653aea43aa543fcfc92d0a988d2781a80993"
+    "reloq-c-synth-linux-arm64-2.7.0.nvda-addon": {
+      "size": 12606028,
+      "sha256": "9fce0c3c1dcbbc93ab25d61953552a6cfed2b64d659c8e6a92e8f6abeb643e4e"
     },
-    "reloq-c-synth-linux-x64-2.6.2.nvda-addon": {
-      "size": 13905850,
-      "sha256": "a38ffec9a5324e46da0ebf13755f15249f6d4d731076224cbe1275e57ad815c9"
+    "reloq-c-synth-linux-x64-2.7.0.nvda-addon": {
+      "size": 13912998,
+      "sha256": "5acd3cc02ef7a5c99c6476e70cfe94c46cb33a4441014920ccec7b2a7af51dec"
     },
-    "reloq-c-linux-arm64-2.6.2.tar.gz": {
-      "size": 37193212,
-      "sha256": "dfb75d47322ae8942c9435b53b2d0a002e13918a1ab4da6ac2dbbde7de0ee64c"
+    "reloq-c-linux-arm64-2.7.0.tar.gz": {
+      "size": 37205330,
+      "sha256": "35842ced4d6bf64e2a0f17d1c9d591e73c11a73fff3e0594ff28704a29100180"
     },
-    "reloq-c-linux-x64-2.6.2.tar.gz": {
-      "size": 39290692,
-      "sha256": "f99bc3e754753900e37d4837928cc8e4b933871ede4aca3ffd8bef921d53df8a"
+    "reloq-c-linux-x64-2.7.0.tar.gz": {
+      "size": 39299543,
+      "sha256": "b9afac317661a8f3ee989fa5c508969cdbdadd9e5d63488b6583ed65d83c6921"
     },
-    "reloq-c-synth-x64-2.6.2.nvda-addon": {
-      "size": 14366415,
-      "sha256": "a4f479f1d51ca57e70b3e83501ee836401820f60a52902dde84e8e8c3e3b7ce9"
+    "reloq-c-synth-x64-2.7.0.nvda-addon": {
+      "size": 14376295,
+      "sha256": "e34a72731b2c880695041c68ad9654ec0f05f266f27daaace34373110f0d7549"
     },
-    "reloq-c-sapi5-2.6.2-setup.exe": {
-      "size": 20692193,
-      "sha256": "3621f8b418264e712d3db1df34f20114325b5a8a7aaef697ff3745d65cc7568f"
+    "reloq-c-sapi5-2.7.0-setup.exe": {
+      "size": 20696864,
+      "sha256": "49229ff6d1808e37a9a435497a288a81f7d86d42a8a411f5daf384f534cadb3a"
     }
   }
 }

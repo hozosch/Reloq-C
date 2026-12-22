@@ -70,6 +70,12 @@ adjustment), bounded to 0–250. SAPI 0 is ECI 60; +10 is ECI 160; values at
 at 250. Leave boost off for the reference scale. Profiles start at volume 100. Normal SAPI XML pitch, rate, volume and
 spelling fragments use the shared C engine.
 
+Set “Shorten pauses” to “Custom” and open “Custom pauses” to edit the ten
+durations. Each accepts 0 to 5000 ms at ECI speed 50 and scales with the
+speech rate. The initial values preserve the language's “Never” timing.
+Only existing pauses change. “Read emoji” is on by default. If you turn it
+off, ReLoq skips emoji that the application sends as Unicode.
+
 Choose “Application overrides” to independently use ReLoq's own speed, pitch
 or volume instead of the application's values. Choose between native ECI speed
 0–250 and 1–6000 words per minute using the radio buttons and arrow keys; Tab

@@ -65,7 +65,7 @@ def main():
                 expected = render([text], 0)[0]
                 assert render([text], 1)[0] == expected
                 assert render([text], 2)[0] == expected
-            for value in (-1, 3, True):
+            for value in (-1, 4, True):
                 try:
                     engine.set_parameter(PAUSE_MODE, value)
                 except ValueError:

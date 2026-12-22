@@ -190,7 +190,8 @@ struct reloq_eci_engine {
     int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
     int eq_low,eq_mid,eq_high;
     int eq_filters[RELOQ_EQ_FILTER_COUNT][RELOQ_ECI_EQ_FILTER_STRIDE];
-    int pause_mode;
+    int pause_mode, read_emoji;
+    int pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD+1];
     int head_size,roughness,breathiness,gender;
     int german_glide_opening,german_glide_backness,german_glide_softness;
     int language,language_dialect,text_mode,real_world_units;
@@ -540,7 +541,6 @@ static int synthesize_generic(struct reloq_eci_engine *e,
                               size_t pitch_count, unsigned int epoch,int admitted,
                               const unsigned char *guards)
 {
-    (void)original_length;
     struct preflight_cancel cancel_check = {e, epoch};
     if(e->language==RELOQ_ECI_GERMAN&&reloq61_worker_lexicon_overlay(e->rule_worker,
         e->lexicon.rows?&e->lexicon.view:NULL,e->lexicon_version))return RELOQ_ECI_MEMORY;
@@ -564,12 +564,18 @@ static int synthesize_generic(struct reloq_eci_engine *e,
     unlock_session(&e->session_lock);
     int frame_volume=e->process_tags||(e->native_volume_active&&reloq_session_float_volume(e->text_session));
     struct pcm_bridge bridge={.engine=e,.session=e->text_session,.marks=marks,.mark_count=mark_count,.inline_volume=frame_volume};
+    /* All automatic is the exact normal path, including rule planning. */
+    const int *overrides=NULL;
+    if(e->pause_mode==3) {
+        for(size_t i=0;i<sizeof e->pause_ms/sizeof e->pause_ms[0];++i)
+            if(e->pause_ms[i]!=RELOQ_ECI_PAUSE_NATIVE){overrides=e->pause_ms;break;}
+    }
     struct reloq_german_generic_settings settings={e->generic_rate,e->generic_pitch,
         (e->native_volume_active||e->process_tags)?100:e->generic_volume,e->native_speed_active?(e->native_speed?e->native_speed:-1):0,
         e->native_pitch_active?((e->real_voice_flags[0]&(1u<<2))?
             RELOQ_PITCH_HZ_OFFSET+e->real_voice_values[0][2]:e->native_pitch)+1:0,
         e->native_inflection_active?e->native_inflection+1:0,
-        e->pause_mode,e->head_size+1,e->roughness,e->breathiness,e->gender};
+        e->pause_mode==3&&!overrides?0:e->pause_mode,e->head_size+1,e->roughness,e->breathiness,e->gender};
     if(e->process_tags)leading_models(phrase,length,&settings,e->language==RELOQ_ECI_GERMAN);
     if(settings.gender!=e->gender || settings.head_size_plus_one!=e->head_size+1) {
         int head=settings.head_size_plus_one-1,gender=settings.gender;
@@ -591,7 +597,8 @@ static int synthesize_generic(struct reloq_eci_engine *e,
     int rendered=reset?RELOQ_DE_UTTERANCE_INVALID:reloq_language_rules_render(e->language,phrase,length,e->process_tags||admitted,
         frame_volume?(e->native_volume_active?e->native_volume:e->generic_volume):100,
         e->native_wpm,e->original_acoustic_clock==1||(e->original_acoustic_clock==2&&
-            (e->language==0x20000||e->language==0x120000||e->language==0x130000||e->language==0x140000)),e->pitch_glide_ms,&e->pitch_glide_ms,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
+            (e->language==0x20000||e->language==0x120000||e->language==0x130000||e->language==0x140000)),e->pitch_glide_ms,&e->pitch_glide_ms,
+        overrides,original_length,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
         send_pcm,send_generic_index,&bridge);
     reloq61_pitch_declination_scope(previous_declination);
     reloq_wordseg_scope(wordseg);
@@ -682,11 +689,19 @@ static unsigned aragonese_dictionary_letters(void *worker,int language)
 static struct reloq_repeat_options reading_options(const struct reloq_eci_engine *e,int context)
 {
     struct reloq_repeat_options opts=repeat_options(e->repeat_counts,context);
+    opts.skip_emoji=!e->read_emoji;
     opts.number_reading=e->number_reading;
     opts.digit_threshold=e->digit_threshold;
     return opts;
 }
 #include "reloq_eci_languages.inc"
+
+static void reading_defaults(struct reloq_eci_engine *e)
+{
+    e->read_emoji=1;
+    for(size_t i=0;i<sizeof e->pause_ms/sizeof e->pause_ms[0];++i)
+        e->pause_ms[i]=RELOQ_ECI_PAUSE_NATIVE;
+}
 
 static struct reloq_session *make_session(int rate_code)
 {
@@ -755,7 +770,7 @@ ECIHand ECICALL eciNewEx(int language)
     e->dictionary_disabled=eciGetDefaultParam(RELOQ_ECI_DICTIONARY);
     e->real_world_units=eciGetDefaultParam(RELOQ_ECI_REAL_WORLD_UNITS);
     e->pitch_declination=100;
-    e->number_reading=0;e->digit_threshold=5;
+    e->number_reading=0;e->digit_threshold=5;reading_defaults(e);
     e->head_size=50;
     e->german_glide_opening=85;
     e->german_glide_backness=45;
@@ -1122,7 +1137,7 @@ int ECICALL eciSynthesize(ECIHand handle)
             at+=tag.length?tag.length:1;
         }
     }
-    if(e->repeat_counts||e->number_reading)unicode_input=1;
+    if(!e->read_emoji||e->repeat_counts||e->number_reading)unicode_input=1;
     if(text_bytes && !control_count && e->process_tags && e->voice_mode==RELOQ_ECI_VOICE_GENERIC &&
        inline_language_commands(phrase,text_bytes,modes)) {
         result=synthesize_languages(e,phrase,text_bytes,modes,guards,unicode_input,
@@ -1492,6 +1507,8 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
         int eq_index=parameter-RELOQ_ECI_EQ_FILTER_BASE;
         return e->eq_filters[eq_index/RELOQ_ECI_EQ_FILTER_STRIDE][eq_index%RELOQ_ECI_EQ_FILTER_STRIDE];
     }
+    if(parameter>=RELOQ_ECI_PAUSE_PERIOD && parameter<=RELOQ_ECI_PAUSE_OTHER)
+        return e->pause_ms[parameter-RELOQ_ECI_PAUSE_PERIOD];
     switch (parameter) {
     case RELOQ_ECI_SYNTH_MODE: return e->synth_mode;
     case RELOQ_ECI_VOICE_MODE: return e->voice_mode;
@@ -1506,6 +1523,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_INPUT_TYPE: return e->input_type;
     case RELOQ_ECI_REAL_WORLD_UNITS:return e->real_world_units;
     case RELOQ_ECI_PROCESS_TAGS: return e->process_tags;
+    case RELOQ_ECI_READ_EMOJI: return e->read_emoji;
     case RELOQ_ECI_NUMBER_READING: return e->number_reading;
     case RELOQ_ECI_DIGIT_THRESHOLD: return e->digit_threshold;
     case RELOQ_ECI_REPEAT_COUNTS: return e->repeat_counts;
@@ -1550,6 +1568,11 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     if (!e || epoch_get(&e->busy)) return eci_refuse(e,-1);
     int old = eciGetParam(handle, parameter);
     if (old < 0) return eci_refuse(e,-1);
+    if(parameter>=RELOQ_ECI_PAUSE_PERIOD && parameter<=RELOQ_ECI_PAUSE_OTHER) {
+        if((value<0 || value>5000) && value!=RELOQ_ECI_PAUSE_NATIVE)return eci_refuse(e,-1);
+        e->pause_ms[parameter-RELOQ_ECI_PAUSE_PERIOD]=value;
+        eci_error(e,RELOQ_ECI_OK);return old;
+    }
     if(parameter>=RELOQ_ECI_EQ_FILTER_BASE&&parameter<RELOQ_ECI_EQ_FILTER_BASE+RELOQ_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE){
         int eq_index=parameter-RELOQ_ECI_EQ_FILTER_BASE;
         int field=eq_index%RELOQ_ECI_EQ_FILTER_STRIDE;
@@ -1714,8 +1737,11 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_REAL_WORLD_UNITS:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->real_world_units=value;break;
+    case RELOQ_ECI_READ_EMOJI:
+        if(value<0 || value>1)return eci_refuse(e,-1);
+        e->read_emoji=value;break;
     case RELOQ_ECI_PAUSE_MODE:
-        if(value<0 || value>2)return eci_refuse(e,-1);
+        if(value<0 || value>3)return eci_refuse(e,-1);
         e->pause_mode=value;break;
     case RELOQ_ECI_INPUT_TYPE:
         if (value != 0 && value != 1) return eci_refuse(e,-1);

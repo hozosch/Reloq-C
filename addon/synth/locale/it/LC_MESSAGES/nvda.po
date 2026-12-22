@@ -546,3 +546,45 @@ msgstr "Automatica"
 
 msgid "Read individual digits from this many digits"
 msgstr "Da quante cifre"
+
+msgid "Read emoji"
+msgstr "Leggi emoji"
+
+msgid "Period (ms)"
+msgstr "Punto (ms)"
+
+msgid "Colon (ms)"
+msgstr "Due punti (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "Punto esclamativo (ms)"
+
+msgid "Question mark (ms)"
+msgstr "Punto interrogativo (ms)"
+
+msgid "Comma (ms)"
+msgstr "Virgola (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "Punto e virgola (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "Parentesi aperta (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "Parentesi chiusa (ms)"
+
+msgid "Dash (ms)"
+msgstr "Trattino lungo (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "Altre pause (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Inserisci da 0 a 5000 ms alla velocità ECI 50. Le pause si adattano alla velocità della voce."
+
+msgid "Reset pause durations to defaults"
+msgstr "Ripristina la durata predefinita delle pause"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "Pause ripristinate. Scegli Applica o OK per salvare."

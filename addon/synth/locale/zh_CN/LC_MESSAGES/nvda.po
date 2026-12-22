@@ -546,3 +546,45 @@ msgstr "自动"
 
 msgid "Read individual digits from this many digits"
 msgstr "逐位朗读的最小位数"
+
+msgid "Read emoji"
+msgstr "朗读表情符号"
+
+msgid "Period (ms)"
+msgstr "句号 (ms)"
+
+msgid "Colon (ms)"
+msgstr "冒号 (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "感叹号 (ms)"
+
+msgid "Question mark (ms)"
+msgstr "问号 (ms)"
+
+msgid "Comma (ms)"
+msgstr "逗号 (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "分号 (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "左圆括号 (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "右圆括号 (ms)"
+
+msgid "Dash (ms)"
+msgstr "破折号 (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "其他停顿 (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "请输入 ECI 语速为 50 时的停顿时长（0 至 5000 毫秒）。停顿时长会随语速调整。"
+
+msgid "Reset pause durations to defaults"
+msgstr "将停顿时长恢复为默认值"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "停顿时长已重置。请选择“应用”或“确定”保存。"

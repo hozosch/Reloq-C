@@ -49,7 +49,8 @@ jobs:
     concurrency:
       group: apple-app-${{ github.ref }}
       cancel-in-progress: true
-    runs-on: macos-latest
+    # Keep the separate native test on Apple silicon and build the universal apps on Intel.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -89,7 +90,7 @@ jobs:
         id: sdk
         run: echo "xcode=$(xcodebuild -version | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Restore only an exact build of the shared native core
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         id: core
         with:
           path: |
@@ -108,7 +109,7 @@ jobs:
           lipo -info build/apple/macos/libreloq.a build/apple/ios-sim/libreloq.a build/apple/ios/libreloq.a
       - name: Save native libraries for Swift-only changes
         if: steps.core.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: |
             build/apple/ReLoq.xcframework
@@ -164,6 +165,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tee "$RUNNER_TEMP/xcode-sim.log" | grep -E '(error|BUILD)' || true
           grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/xcode-sim.log"
+      - name: Verify the app and voice extension architectures
+        run: |
+          mac="$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app/Contents"
+          ios="$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app"
+          lipo "$mac/MacOS/ReLoq C" -verify_arch arm64 x86_64
+          lipo "$mac/PlugIns/ReLoqVoices.appex/Contents/MacOS/ReLoqVoices" -verify_arch arm64 x86_64
+          lipo "$ios/ReLoq C" -verify_arch arm64
+          lipo "$ios/PlugIns/ReLoqVoices.appex/ReLoqVoices" -verify_arch arm64
       - name: Verify the macOS signature and inspect extension discovery
         run: |
           app="$RUNNER_TEMP/dd-macos/Build/Products/Release/ReLoq C.app"

@@ -8,6 +8,7 @@ int reloq_rules61_phonemes(int,const unsigned char *,size_t,int,const int[8],
     reloq61_index_sink,void *);
 /* Complete native 6.1 acoustic rules, with the ReLoq PCM renderer. */
 int reloq_language_rules_render(int language,const unsigned char *,size_t,int,int,int,int,int,int *,
+    const int *pause_ms,size_t original_length,
     const struct reloq_german_generic_settings *,
     const struct reloq_german_generic_index *,size_t,
     const struct reloq_german_generic_pitch_mark *,size_t,

@@ -8,6 +8,10 @@
 #define RELOQ_ECI_STATIC
 #endif
 
+/* Use the original voice, speed and context dependent length of a pause.
+ * A non-negative sentinel lets eciSetParam return its previous value. */
+#define RELOQ_ECI_PAUSE_NATIVE 65535
+
 /* Native ECI ABI for the built-in C speech languages. Instances use the
  * ordinary text engine by default; the old narrow German numeric comparison
  * path remains available through the explicit VOICE_MODE extension.
@@ -103,7 +107,7 @@ enum {
     /* Gain after the generic Klatt source, matching ECI 0..100. */
     RELOQ_ECI_NATIVE_VOLUME = 0x100a,
     RELOQ_ECI_PROCESS_TAGS = 0x100b,
-    /* Native pause policy: 0 never, 1 utterance end only, 2 always. */
+    /* Native pause policy: 0 never, 1 utterance end only, 2 always, 3 custom. */
     RELOQ_ECI_PAUSE_MODE = 0x100c,
     RELOQ_ECI_HEAD_SIZE = 0x100d,
     RELOQ_ECI_ROUGHNESS = 0x100e,
@@ -163,6 +167,21 @@ enum {
      * Separate from the legacy ECI number-mode parameter. */
     RELOQ_ECI_NUMBER_READING = 0x1039,
     RELOQ_ECI_DIGIT_THRESHOLD = 0x103a, /* 1..20, default 5 */
+    RELOQ_ECI_READ_EMOJI = 0x103b, /* 0 skip emoji, 1 read (default) */
+    /* Custom phrase pauses, 0..5000 ms at ECI speed 50. The current word
+     * supplies the duration factor. RELOQ_ECI_PAUSE_NATIVE (default) keeps
+     * each original pause. Explicit breaks are independent of this policy.
+     * The ten IDs are consecutive. */
+    RELOQ_ECI_PAUSE_PERIOD = 0x1040,
+    RELOQ_ECI_PAUSE_COLON,
+    RELOQ_ECI_PAUSE_EXCLAMATION,
+    RELOQ_ECI_PAUSE_QUESTION,
+    RELOQ_ECI_PAUSE_COMMA,
+    RELOQ_ECI_PAUSE_SEMICOLON,
+    RELOQ_ECI_PAUSE_OPEN_PAREN,
+    RELOQ_ECI_PAUSE_CLOSE_PAREN,
+    RELOQ_ECI_PAUSE_DASH,
+    RELOQ_ECI_PAUSE_OTHER,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

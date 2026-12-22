@@ -2287,7 +2287,7 @@ struct rule_span {
     int64_t tick,pitch_tick;size_t pitch_source;
     struct reloq_german_voice_model model;
 };
-struct quiet_cut { int64_t from,to,after; };
+struct quiet_cut { int64_t from,to,after; int milliseconds,trim_onset; };
 struct rule_control { int64_t tick;size_t ordinal;int parameter,value,projected; };
 struct cjk_pitch_marker { int code,pitch,native_pitch,volume,glide_ms; };
 static int cjk_has_latin_words(const unsigned char *a,size_t n)
@@ -2301,11 +2301,15 @@ static int cjk_has_latin_words(const unsigned char *a,size_t n)
     return 0;
 }
 extern int reloq61_generate_with_pauses(const struct reloq61_request *,struct reloq61_result *,
-    int,void (*)(void *,int64_t,int64_t,int64_t),void *);
+    int,void (*)(void *,int64_t,int64_t,int64_t,size_t,int32_t),void *);
 struct rule_playback;
 struct rule_plan {
     struct rule_span *spans;size_t count,capacity;
     struct quiet_cut *cuts;size_t cut_count,cut_capacity;
+    const int *pause_ms;
+    const unsigned char *pause_text;
+    const size_t *pause_map;
+    size_t pause_length,pause_cursor,original_length;
     int64_t ticks,*indices;size_t index_count;
     int64_t pitch_tick;
     const size_t *control_sources;size_t pitch_source;
@@ -2437,17 +2441,118 @@ static void read_controls(const struct span_controls *p,const struct rule_span *
         unsigned k=p->moving[j];controls[k]=(float)curve_value(span->curve+k,at);
     }
 }
-static void take_pause(void *context,int64_t from,int64_t to,int64_t after)
+static int us_area_code(const unsigned char *a,size_t n,size_t j)
+{
+    if(j>=n || n-j<13 || a[j]!='(' || a[j+4]!=')')return 0;
+    for(size_t i=j+1;i<j+4;++i)if(a[i]<'0'||a[i]>'9')return 0;
+    size_t k=j+5;
+    while(k<n && (a[k]==' '||a[k]=='\t'))++k;
+    if(n-k<8 || a[k+3]!='-')return 0;
+    for(size_t i=k;i<k+8;++i)if(i!=k+3 && (a[i]<'0'||a[i]>'9'))return 0;
+    return n-k==8 || a[k+8]<'0' || a[k+8]>'9';
+}
+
+/* Interpret only a boundary already reported by the native rules. The
+ * preceding word callback gives the start of the current source token.
+ * Some languages report several boundaries at the same offset, especially
+ * parentheses and continuous CJK text. Consume their marks in source order. */
+static int pause_duration(struct rule_plan *s,size_t source)
+{
+    const unsigned char *a=s->pause_text;
+    size_t n=s->pause_length;
+    size_t i=source>s->pause_cursor?source:s->pause_cursor;
+    int seen_word=0,space=0;
+    while(i<n) {
+        struct reloq_inline_tag t=reloq_inline_tag_read(a+i,n-i,1);
+        if(t.length) {
+            i+=t.length;
+            if(t.kind==RELOQ_TAG_PAUSE && t.value>0) {
+                s->pause_cursor=i;
+                return -1; /* caller-specified break */
+            }
+            if(t.kind==RELOQ_TAG_SPR)seen_word=1;
+            continue;
+        }
+        size_t begin=i;
+        uint32_t cp=a[i++];
+        if(cp>=128 && (s->cjk_volume||s->language==0x120000)) {
+            size_t end=begin;
+            if(reloq_utf8_next(a,n,&end,&cp)==1)i=end;
+        }
+        if(cp==' '||cp=='\t') {space=seen_word;continue;}
+        if((cp=='.'||cp==','||cp==':'||cp=='-') && begin && i<n &&
+           a[begin-1]>='0'&&a[begin-1]<='9'&&a[i]>='0'&&a[i]<='9')continue;
+        int kind;
+        switch(cp) {
+        case '.':case 0x3002:case 0xff0e:
+            kind=s->pause_map[begin]<s->original_length?RELOQ_ECI_PAUSE_PERIOD:RELOQ_ECI_PAUSE_OTHER;
+            break;
+        case ':':case 0xff1a:kind=RELOQ_ECI_PAUSE_COLON;break;
+        case '!':case 0xff01:kind=RELOQ_ECI_PAUSE_EXCLAMATION;break;
+        case '?':case 0xff1f:kind=RELOQ_ECI_PAUSE_QUESTION;break;
+        case ',':case 0x3001:case 0xff0c:kind=RELOQ_ECI_PAUSE_COMMA;break;
+        case ';':case 0xff1b:kind=RELOQ_ECI_PAUSE_SEMICOLON;break;
+        case '(':case 0xff08:
+            if(s->language==0x10000 && us_area_code(a,n,begin)) {
+                s->pause_cursor=begin+5;
+                /* The same group separator as in 555-555-5555. */
+                return s->pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD];
+            }
+            kind=RELOQ_ECI_PAUSE_OPEN_PAREN;break;
+        case ')':case 0xff09:kind=RELOQ_ECI_PAUSE_CLOSE_PAREN;break;
+        case '-':
+            if(begin && i<n && a[begin-1]!=' ' && a[i]!=' ' && a[i]!='-')continue;
+            /* fall through */
+        case 0x96:case 0x97:case 0x2013:case 0x2014:kind=RELOQ_ECI_PAUSE_DASH;break;
+        case '\n':case '\r':case 0x85:case 0x2026:kind=RELOQ_ECI_PAUSE_OTHER;break;
+        default:
+            if(space && !s->cjk_volume)return s->pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD];
+            seen_word=1;continue;
+        }
+        s->pause_cursor=i;
+        return s->pause_ms[kind-RELOQ_ECI_PAUSE_PERIOD];
+    }
+    return s->pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD];
+}
+
+/* A requested break adjacent to punctuation belongs to the caller. Its
+ * first silent frames are not part of the punctuation pause. */
+static int follows_with_break(const struct rule_plan *s)
+{
+    for(size_t i=s->pause_cursor;i<s->pause_length;) {
+        unsigned char c=s->pause_text[i];
+        if(c==' '||c=='\t'){++i;continue;}
+        struct reloq_inline_tag t=reloq_inline_tag_read(s->pause_text+i,s->pause_length-i,1);
+        if(!t.length)break;
+        if(t.kind==RELOQ_TAG_PAUSE && t.value>0)return 1;
+        i+=t.length;
+    }
+    return 0;
+}
+static void take_pause(void *context,int64_t from,int64_t to,int64_t after,size_t source,
+                       int32_t factor)
 {
     struct rule_plan *s=context;
-    if(to-from<=3)return;
+    int ms=s->pause_ms?pause_duration(s,source):-1;
+    if(to<=from)return;
+    if(s->pause_ms) {
+        if(ms<0 || ms==RELOQ_ECI_PAUSE_NATIVE || factor<=0)return;
+        /* The native silence rule has just chosen this boundary. Use its
+         * per-word fixed-point percentage (100.0000% at ECI speed 50),
+         * including inline speed changes and WPM. Keep its ms rounding.
+         * The product of 5000 and a slow voice factor needs 64 bits. */
+        ms=(int)(((int64_t)ms*factor+500000)/1000000);
+    } else if(to-from<=3)return;
     if(s->cut_count==s->cut_capacity) {
         size_t cap=s->cut_capacity?s->cut_capacity*2:8;
         if(cap<s->cut_capacity||cap>SIZE_MAX/sizeof *s->cuts){s->memory=1;return;}
         void *p=realloc(s->cuts,cap*sizeof *s->cuts);if(!p){s->memory=1;return;}
         s->cuts=p;s->cut_capacity=cap;
     }
-    s->cuts[s->cut_count++]=(struct quiet_cut){from+3,to,after};
+    /* At maximum speed a real comma can have just three ticks. Retain
+     * the release and still schedule the override at its last tick. */
+    int64_t start=to-from>3?from+3:to-1;
+    s->cuts[s->cut_count++]=(struct quiet_cut){start,to,after,ms,ms>=0&&!follows_with_break(s)};
 }
 /* Map original UTF-8 offsets to a complete SPR boundary. Inserting an
  * index inside a phoneme group would change the token stream. */
@@ -2583,8 +2688,10 @@ invalid:
 struct rule_delivery {
     reloq_session_pcm_sink sink;void *context;double gain;
     int16_t pending[1024];size_t used,limit,next_limit;
+    size_t trailing_zeros,edge_limit;
+    int after_pause;
 };
-static int rule_flush(struct rule_delivery *d)
+static int rule_send(struct rule_delivery *d)
 {
     if(!d->used)return 0;
     int status=d->sink(d->context,d->pending,d->used);
@@ -2600,9 +2707,56 @@ static int rule_pcm(void *context,const int16_t *pcm,size_t count)
             d->pending[d->used+i]=(int16_t)(x>32767?32767:x< -32768?-32768:x);
         }
         d->used+=n;
-        if(d->used==d->limit&&rule_flush(d))return -1;
+        if(d->used==d->limit&&rule_send(d))return -1;
         pcm+=n;count-=n;
     }
+    return 0;
+}
+static int rule_zeros(struct rule_delivery *d,size_t count)
+{
+    while(count) {
+        size_t n=d->limit-d->used;if(n>count)n=count;
+        memset(d->pending+d->used,0,n*sizeof d->pending[0]);
+        d->used+=n;
+        if(d->used==d->limit && rule_send(d))return -1;
+        count-=n;
+    }
+    return 0;
+}
+static int rule_flush(struct rule_delivery *d)
+{
+    if(rule_zeros(d,d->trailing_zeros))return -1;
+    d->trailing_zeros=0;
+    return rule_send(d);
+}
+/* A release (especially /s/) can already have decayed to digital zero
+ * before the provider reports the pause. Retain only the length of that
+ * zero run. Replay it unchanged at every other boundary, including indices.
+ * Test the native samples before volume scaling, never gate quiet speech. */
+static int custom_pcm(void *context,const int16_t *pcm,size_t count)
+{
+    struct rule_delivery *d=context;
+    /* A long silent or muted passage isn't release or onset padding.
+     * Bound both ends in speech time, storing only a sample count. */
+    const size_t limit=d->edge_limit;
+    if(d->after_pause) {
+        /* The first nonzero sample can be several frames after a cut. */
+        size_t i=0;
+        while(i<count && !pcm[i])++i;
+        if(d->trailing_zeros+i<=limit) {
+            if(i==count){d->trailing_zeros+=count;return 0;}
+            d->trailing_zeros=0;
+            pcm+=i;count-=i;
+        }
+        d->after_pause=0;
+    }
+    size_t end=count;
+    while(end && !pcm[end-1])--end;
+    if(end || d->trailing_zeros>=limit) {
+        if(rule_zeros(d,d->trailing_zeros)||rule_pcm(d,pcm,end))return -1;
+        d->trailing_zeros=0;
+    }
+    d->trailing_zeros+=count-end;
     return 0;
 }
 /* Compact windows can be rendered as soon as their native word rules
@@ -2835,8 +2989,33 @@ static int render_until(struct rule_plan *s,int64_t limit)
         if(!prepare_pitch_boundaries(s,p,tick))return 0;
         p->at+=f->step;
         while(p->next_cut<s->cut_count&&tick>=s->cuts[p->next_cut].to)++p->next_cut;
-        if(p->final&&p->next_cut<s->cut_count&&
-           s->cuts[p->next_cut].after==s->ticks&&tick>=s->cuts[p->next_cut].from)continue;
+        if(p->next_cut<s->cut_count && tick>=s->cuts[p->next_cut].from) {
+            struct quiet_cut *cut=s->cuts+p->next_cut;
+            if(s->pause_ms) {
+                /* Use the duration scheduled by the native pause callback.
+                 * Only the very slow WPM extension below the rule system's
+                 * minimum is applied by the renderer. */
+                if(cut->milliseconds>=0) {
+                    int slow=s->cjk_volume?f->slow_wpm:p->slow_wpm;
+                    int64_t ms=cut->milliseconds;
+                    if(slow>=21 && slow<=39)ms=(ms*20+(slow-20)/2)/(slow-20);
+                    else if(slow>0 && slow<5)ms=(ms*5+slow/2)/slow;
+                    int64_t hz=reloq_session_sample_rate(s->session);
+                    size_t left=(size_t)((hz*ms+500)/1000);
+                    p->delivery.trailing_zeros=0;
+                    p->delivery.after_pause=cut->trim_onset;
+                    cut->milliseconds=-1;
+                    while(left) {
+                        size_t n=left>512?512:left;
+                        if(reloq_session_cancelled(s->session)){p->result=RELOQ_DE_UTTERANCE_CANCELLED;return 1;}
+                        if(rule_zeros(&p->delivery,n)){p->result=RELOQ_DE_UTTERANCE_SINK;return 1;}
+                        left-=n;
+                    }
+                }
+                continue;
+            }
+            if(p->final && cut->after==s->ticks)continue;
+        }
         while(p->next<p->index_count && s->indices[p->next]>=0 && s->indices[p->next]<=tick) {
             size_t ordinal=p->next++;
             if(rule_flush(&p->delivery)){p->result=RELOQ_DE_UTTERANCE_SINK;return 1;}
@@ -2996,7 +3175,8 @@ static int render_until(struct rule_plan *s,int64_t limit)
             frame.noise.duration_ms=(float)milliseconds;
         }
         size_t completed=0;
-        int status=reloq_session_render_frames(s->session,&frame,1,rule_pcm,&p->delivery,&completed);
+        int status=reloq_session_render_frames(s->session,&frame,1,
+            s->pause_ms?custom_pcm:rule_pcm,&p->delivery,&completed);
         if(status) {
             p->result=status==RELOQ_SESSION_CANCELLED?RELOQ_DE_UTTERANCE_CANCELLED:RELOQ_DE_UTTERANCE_SINK;
             return 1;
@@ -3025,6 +3205,7 @@ static int rule_cancelled(void *context)
 {return reloq_session_cancelled(context);}
 
 int reloq_language_rules_render(int language,const unsigned char *text,size_t length,int tags,int native_volume,int default_wpm,int original_clock,int pitch_glide_ms,int *pitch_glide_state,
+    const int *pause_ms,size_t original_length,
     const struct reloq_german_generic_settings *settings,
     const struct reloq_german_generic_index *indices,size_t index_count,
     const struct reloq_german_generic_pitch_mark *pitches,size_t pitch_count,
@@ -3115,9 +3296,14 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         free(a);free(map);a=new_a;map=new_map;n+=shift;tags=1;
     }
     int has_wpm=0,has_very_slow_wpm=0,has_glide=pitch_glide_ms!=0;
+    int minimum_wpm=178;
     if(tags)for(size_t i=0;i<n;) {
         struct reloq_inline_tag t=reloq_inline_tag_read(a+i,n-i,1);
-        if(t.kind==RELOQ_TAG_WPM){has_wpm=1;if(t.value<5)has_very_slow_wpm=1;}
+        if(t.kind==RELOQ_TAG_WPM){
+            has_wpm=1;
+            if(t.value<5)has_very_slow_wpm=1;
+            if(t.value>0 && t.value<minimum_wpm)minimum_wpm=t.value;
+        }
         if(t.kind==RELOQ_TAG_F0_GLIDE&&t.value)has_glide=1;
         i+=t.length?t.length:1;
     }
@@ -3275,11 +3461,15 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         for(size_t i=0;i<volume_count;++i)
             while(volumes[i].offset<n&&strchr(" \t\r\n",a[volumes[i].offset]))++volumes[i].offset;
     }
+    /* The US phone grammar needs the opening parenthesis even when the
+     * area code starts the utterance. Keep the leading punctuation cleanup
+     * for ordinary parenthetical numbers, dates and list items. */
     /* Leading punctuation has no preceding spoken word to pause after. */
     for(size_t j=0;j<n;) {
         struct reloq_inline_tag t=reloq_inline_tag_read(a+j,n-j,1);
         if(t.kind==RELOQ_TAG_SPR || (t.kind==RELOQ_TAG_SPELL&&t.value))break;
         if(!t.length&&!strchr(".,!?;:\n() \t",a[j]))break;
+        if(!t.length && language==0x10000 && us_area_code(a,n,j))break;
         if(!t.length&&strchr(".,!?;:\n()",a[j]))a[j]=' ';
         j+=t.length?t.length:1;
     }
@@ -3360,6 +3550,8 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
             (150.0+settings->pitch)/200.0:1,
         .base_pitch=reloq_voice_pitch_f0_scale(q.voice[2]),.last_pitch_tick=INT64_MIN,
         .delivery={.sink=sink,.context=context,.gain=1,
+            /* 100 ms of edge padding at the original 178 WPM. */
+            .edge_limit=(size_t)reloq_session_sample_rate(session)*178/(10*minimum_wpm),
             .limit=(size_t)reloq_session_sample_rate(session)/100,
             .next_limit=(size_t)reloq_session_sample_rate(session)/50},
         .index_sink=index_sink,.context=context};
@@ -3379,8 +3571,10 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         filter=(struct reloq61_dictionary_filter){context_dictionary_skip,&dictionary_admission};
     }
     struct reloq61_dictionary_filter previous_filter=reloq61_dictionary_filter_scope(filter);
+    plan.pause_ms=pause_ms;plan.pause_text=a;plan.pause_length=n;
+    plan.pause_map=map;plan.original_length=original_length;
     int status=reloq61_generate_with_pauses(&q,&r,settings->pause_mode,
-        playback.pause_mode?take_pause:NULL,&plan);
+        (playback.pause_mode||pause_ms)?take_pause:NULL,&plan);
     reloq61_dictionary_filter_scope(previous_filter);
     if(language==0x40000)reloq61_dictionary_text_scope(previous_dictionary_scope);
     reloq61_cancel_scope(previous_cancel);
@@ -3417,5 +3611,5 @@ int reloq_english_rules_render(const unsigned char *text,size_t length,int tags,
     reloq_german_generic_index_sink index_sink,void *context)
 {
     return reloq_language_rules_render(0x10000,text,length,tags,native_volume,0,0,0,NULL,
-        settings,indices,index_count,pitches,pitch_count,session,sink,index_sink,context);
+        NULL,length,settings,indices,index_count,pitches,pitch_count,session,sink,index_sink,context);
 }

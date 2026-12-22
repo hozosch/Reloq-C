@@ -17,7 +17,7 @@ enum {LANGUAGE=100,PROFILE,GENDER,RATE,PAUSES,PITCH,INFLECTION,HEAD,ROUGH,BREATH
       OWN_PITCH_VALUE,OWN_PITCH_HZ_VALUE,PITCH_LABEL,PITCH_GROUP_CONTROL,
       EQ_DIALOG,EQ_ENABLED,EQ_PRESET,EQ_LOW,EQ_MID,EQ_HIGH,EQ_ADVANCED,
       FILTER_SELECT,FILTER_ENABLED,FILTER_FREQ,FILTER_GAIN,FILTER_WIDTH,UPDATE_SETTINGS,ORIGINAL_ACOUSTIC_CLOCK,OWN_DICTIONARIES,
-      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD};
+      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD,READ_EMOJI,PAUSE_DIALOG,PAUSE_FIRST};
 #define DICTIONARY_DONE (WM_APP+31)
 struct dictionary_task {HWND window;HMODULE module;DWORD source;BOOL automatic;const struct sapi_ui *ui;};
 static void dictionary_message(const struct sapi_ui *ui,LPARAM info,WCHAR *message,size_t length)
@@ -120,6 +120,9 @@ static void populate(HWND window,struct dialog *d)
     SendDlgItemMessageW(window,GENDER,CB_SETCURSEL,d->s.gender,0);
     SendDlgItemMessageW(window,RATE,CB_SETCURSEL,d->s.rate,0);
     SendDlgItemMessageW(window,PAUSES,CB_SETCURSEL,d->s.pauses,0);
+    ShowWindow(GetDlgItem(window,PAUSE_DIALOG),d->s.pauses==3?SW_SHOW:SW_HIDE);
+    CheckDlgButton(window,READ_EMOJI,d->s.read_emoji?BST_CHECKED:BST_UNCHECKED);
+    EnableWindow(GetDlgItem(window,SMART_EMOJI),d->s.read_emoji);
     SendDlgItemMessageW(window,NUMBER_MODE,CB_SETCURSEL,d->s.number_mode,0);
     SendDlgItemMessageW(window,DIGIT_THRESHOLD,CB_SETCURSEL,d->s.digit_threshold-1,0);
     EnableWindow(GetDlgItem(window,DIGIT_THRESHOLD),d->s.number_mode==1);
@@ -429,6 +432,62 @@ static void show_equalizer(HWND parent,struct dialog *d)
     INT_PTR result=DialogBoxIndirectParamW(sapi_module,&templ.dialog,parent,equalizer_proc,(LPARAM)d);
     if(result==-1)SetDlgItemTextW(parent,STATUS,T(ERROR));
 }
+/* Nominal durations at ECI speed 50. A field at its initial setting
+ * leaves native context-dependent timing intact. */
+static DWORD pause_default(int dialect,int index)
+{
+    if(dialect==0x60000){static const DWORD times[10]={500,500,500,500,300,250,25,25,300,500};return times[index];}
+    if(dialect==0x80000){static const DWORD times[10]={700,300,300,700,300,300,300,300,300,300};return times[index];}
+    if(dialect==0xa0000){static const DWORD times[10]={600,600,600,600,110,250,110,110,110,600};return times[index];}
+    if(dialect==0x120000){static const DWORD times[10]={400,400,400,400,150,400,150,150,150,400};return times[index];}
+    {static const DWORD times[10]={400,400,400,400,150,250,150,150,150,400};return times[index];}
+}
+static INT_PTR CALLBACK pause_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
+{
+    struct dialog *d=(struct dialog *)GetWindowLongPtrW(w,DWLP_USER);
+    if(message==WM_INITDIALOG){
+        d=(struct dialog *)lp;SetWindowLongPtrW(w,DWLP_USER,(LONG_PTR)d);
+        SetWindowTextW(w,T(PAUSE_DIALOG));
+        RECT frame={0,0,370,407};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
+        SetWindowPos(w,NULL,0,0,frame.right-frame.left,frame.bottom-frame.top,SWP_NOMOVE|SWP_NOZORDER);
+        control(w,L"STATIC",T(PAUSE_TIMING),0,-1,12,10,346,48);
+        for(int i=0;i<10;++i){
+            number(w,PAUSE_FIRST+i,d->ui->text[UI_PAUSE_PERIOD+i],64+29*i);
+            SendDlgItemMessageW(w,PAUSE_FIRST+i+200,UDM_SETRANGE32,0,5000);
+            DWORD value=d->s.pause_ms[i];
+            SetDlgItemInt(w,PAUSE_FIRST+i,value==RELOQ_ECI_PAUSE_NATIVE?pause_default(d->dialect,i):value,FALSE);
+        }
+        control(w,L"BUTTON",T(DICT_OK),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,96,359,115,28);
+        control(w,L"BUTTON",T(DICT_CANCEL),WS_TABSTOP|BS_PUSHBUTTON,IDCANCEL,222,359,124,28);
+        SetFocus(GetDlgItem(w,PAUSE_FIRST));return FALSE;
+    }
+    if(message==WM_CLOSE || (message==WM_COMMAND && LOWORD(wp)==IDCANCEL)){
+        EndDialog(w,IDCANCEL);return TRUE;
+    }
+    if(message==WM_COMMAND && LOWORD(wp)==IDOK){
+        DWORD values[10];
+        for(int i=0;i<10;++i){
+            BOOL valid=FALSE;
+            values[i]=GetDlgItemInt(w,PAUSE_FIRST+i,&valid,FALSE);
+            if(!valid||values[i]>5000){
+                SetFocus(GetDlgItem(w,PAUSE_FIRST+i));MessageBeep(MB_ICONWARNING);return TRUE;
+            }
+        }
+        for(int i=0;i<10;++i)if(d->s.pause_ms[i]!=values[i])
+            d->s.pause_ms[i]=values[i]==pause_default(d->dialect,i)?RELOQ_ECI_PAUSE_NATIVE:values[i];
+        EndDialog(w,IDOK);return TRUE;
+    }
+    return FALSE;
+}
+static void show_pauses(HWND parent,struct dialog *d)
+{
+    struct {DLGTEMPLATE dialog;WORD menu,window_class;WCHAR title[32];} templ={
+        .dialog={.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER,.cx=225,.cy=210},
+        .title=L"Pauses"};
+    INT_PTR result=DialogBoxIndirectParamW(sapi_module,&templ.dialog,parent,pause_proc,(LPARAM)d);
+    if(result==IDOK)persist(parent,d);
+    else if(result==-1)SetDlgItemTextW(parent,STATUS,T(ERROR));
+}
 static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
 {
     struct dialog *d=(struct dialog *)GetWindowLongPtrW(w,DWLP_USER);
@@ -438,7 +497,9 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         RECT frame={0,0,620,750};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
         SetWindowPos(w,NULL,0,0,frame.right-frame.left,frame.bottom-frame.top,SWP_NOMOVE|SWP_NOZORDER);
         combo(w,LANGUAGE,T(LANGUAGE),8);combo(w,PROFILE,T(PROFILE),38);
-        combo(w,GENDER,T(MODEL),68);check(w,SHARED,T(SHARED),98);
+        combo(w,GENDER,T(MODEL),68);
+        control(w,L"BUTTON",T(SHARED),WS_TABSTOP|BS_AUTOCHECKBOX,SHARED,12,98,397,23);
+        control(w,L"BUTTON",T(READ_EMOJI),WS_TABSTOP|BS_AUTOCHECKBOX,READ_EMOJI,415,98,193,23);
         base_pitch(w,d,124);number(w,INFLECTION,T(INFLECTION),180);
         number(w,HEAD,T(HEAD),207);number(w,ROUGH,T(ROUGH),234);number(w,BREATH,T(BREATH),261);
         /* The override dialog contains the application's speed, pitch and
@@ -449,10 +510,11 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         control(w,L"BUTTON",T(ORIGINAL_ACOUSTIC_CLOCK),WS_TABSTOP|BS_AUTOCHECKBOX,ORIGINAL_ACOUSTIC_CLOCK,350,234,258,24);
         label(w,T(RATE),12,290,175);
         control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,RATE,190,290,146,240);
-        check(w,MELLOW_MODE,T(MELLOW_MODE),320);
+        control(w,L"BUTTON",T(MELLOW_MODE),WS_TABSTOP|BS_AUTOCHECKBOX,MELLOW_MODE,12,316,326,23);
         label(w,T(PAUSES),12,343,148);
         control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,PAUSES,163,343,173,240);
         SendDlgItemMessageW(w,PAUSES,CB_SETDROPPEDWIDTH,330,0);
+        control(w,L"BUTTON",T(PAUSE_DIALOG),WS_TABSTOP|BS_PUSHBUTTON,PAUSE_DIALOG,350,316,258,23);
         label(w,T(NUMBER_MODE),350,290,138);
         control(w,L"COMBOBOX",L"",WS_TABSTOP|WS_VSCROLL|CBS_DROPDOWNLIST,NUMBER_MODE,490,290,118,180);
         label(w,T(DIGIT_THRESHOLD),350,343,174);
@@ -483,7 +545,7 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         for(unsigned i=0;i<8;++i)add(w,PROFILE,sapi_profile_name(i));
         add(w,GENDER,T(MALE));add(w,GENDER,T(FEMALE));
         for(unsigned i=0;i<7;++i){WCHAR text[32];swprintf(text,32,L"%d Hz",sapi_sample_rate(i));add(w,RATE,text);}
-        add(w,PAUSES,T(NEVER));add(w,PAUSES,T(FINAL));add(w,PAUSES,T(ALWAYS));
+        add(w,PAUSES,T(NEVER));add(w,PAUSES,T(FINAL));add(w,PAUSES,T(ALWAYS));add(w,PAUSES,T(EQ_CUSTOM));
         combo(w,DICT_SOURCE,T(DICT_SOURCE),517);
         add(w,DICT_SOURCE,T(DICT_COMMUNITY));add(w,DICT_SOURCE,T(DICT_ALTERNATIVE));
         control(w,L"BUTTON",T(DICT_OWN),WS_TABSTOP|BS_PUSHBUTTON,OWN_DICTIONARIES,12,547,258,24);
@@ -554,6 +616,11 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         d->loading=1;display_pitch(w,d);d->loading=0;persist(w,d);return TRUE;}
     if(id==PITCH&&notification==EN_KILLFOCUS){commit_pitch(w,d,TRUE);return TRUE;}
     if(id==PITCH&&notification==EN_CHANGE){commit_pitch(w,d,FALSE);return TRUE;}
+    if(notification==BN_CLICKED && id==PAUSE_DIALOG){show_pauses(w,d);return TRUE;}
+    if(notification==BN_CLICKED && id==READ_EMOJI){
+        d->s.read_emoji=IsDlgButtonChecked(w,id)==BST_CHECKED;
+        EnableWindow(GetDlgItem(w,SMART_EMOJI),d->s.read_emoji);persist(w,d);return TRUE;
+    }
     if(notification==CBN_SELCHANGE&&(id==NUMBER_MODE||id==DIGIT_THRESHOLD)){
         LRESULT selection=SendDlgItemMessageW(w,id,CB_GETCURSEL,0,0);
         if(selection==CB_ERR)return TRUE;
@@ -566,7 +633,10 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
     if(notification==CBN_SELCHANGE&&id>=PROFILE&&id<=PAUSES){
         DWORD value=(DWORD)SendDlgItemMessageW(w,id,CB_GETCURSEL,0,0);
         if(id==PROFILE){sapi_settings_profile(&d->s,value);populate(w,d);}
-        else if(id==GENDER)d->s.gender=value;else if(id==RATE)d->s.rate=value;else d->s.pauses=value;
+        else if(id==GENDER)d->s.gender=value;else if(id==RATE)d->s.rate=value;else {
+            d->s.pauses=value;
+            ShowWindow(GetDlgItem(w,PAUSE_DIALOG),value==3?SW_SHOW:SW_HIDE);
+        }
         persist(w,d);return TRUE;
     }
     if(notification==EN_CHANGE&&id> PITCH&&id<=BREATH){BOOL translated=FALSE;UINT value=GetDlgItemInt(w,id,&translated,FALSE);

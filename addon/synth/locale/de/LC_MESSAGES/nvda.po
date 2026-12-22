@@ -682,3 +682,45 @@ msgstr "Automatisch"
 
 msgid "Read individual digits from this many digits"
 msgstr "Einzelziffern ab dieser Anzahl von Stellen"
+
+msgid "Read emoji"
+msgstr "Emojis vorlesen"
+
+msgid "Period (ms)"
+msgstr "Punkt (ms)"
+
+msgid "Colon (ms)"
+msgstr "Doppelpunkt (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "Ausrufezeichen (ms)"
+
+msgid "Question mark (ms)"
+msgstr "Fragezeichen (ms)"
+
+msgid "Comma (ms)"
+msgstr "Komma (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "Semikolon (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "Öffnende Klammer (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "Schließende Klammer (ms)"
+
+msgid "Dash (ms)"
+msgstr "Gedankenstrich (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "Sonstige Pausen (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Gib 0 bis 5000 ms für ECI-Tempo 50 ein. Die Pausen passen sich dem Sprechtempo an."
+
+msgid "Reset pause durations to defaults"
+msgstr "Pausen auf Standard zurücksetzen"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "Pausen zurückgesetzt. Mit Übernehmen oder OK speichern."

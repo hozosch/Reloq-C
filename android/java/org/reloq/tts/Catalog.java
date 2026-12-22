@@ -47,6 +47,20 @@ final class Catalog {
     };
     static Language find(String lang, String country) {
         if (lang == null || lang.isEmpty()) return null;
+        // Some speech routers put a whole locale in the language field.
+        // Accept ISO2/ISO3 languages, with an optional script and region.
+        if (lang.indexOf('-') >= 0 || lang.indexOf('_') >= 0) {
+            String[] fields = lang.split("[-_]", -1);
+            int i = 1;
+            if (i < fields.length && fields[i].matches("[A-Za-z]{4}")) ++i;
+            if (i < fields.length) {
+                if (!fields[i].matches("[A-Za-z]{2,3}|[0-9]{3}")) return null;
+                if (country == null || country.isEmpty()) country = fields[i];
+                ++i;
+            }
+            if (i != fields.length) return null;
+            lang = fields[0];
+        }
         Language first = null;
         for (Language item : LANGUAGES) {
             if (!lang.equalsIgnoreCase(item.locale.getLanguage()) &&

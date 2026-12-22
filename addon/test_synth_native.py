@@ -170,6 +170,29 @@ def main():
                     # processor with a custom spoken replacement.
                     def raw(text):
                         return run([text], speaker=lambda seq, **kw: driver.speak(seq))
+                    # The next utterance must use the live value before any
+                    # profile save. Reset and Cancel must restore exact PCM.
+                    original = raw("Eins, zwei.")
+                    defaults = driver.default_pauses()
+                    driver.pauseMode = "3"
+                    comma = list(defaults)
+                    comma[4] = 0
+                    driver.configure_pauses(comma, preview=True)
+                    short = raw("Eins, zwei.")
+                    comma[4] = 1000
+                    driver.configure_pauses(comma, preview=True)
+                    long_pause = raw("Eins, zwei.")
+                    assert len(short) < len(original) < len(long_pause)
+                    driver.discard_pause_preview()
+                    assert raw("Eins, zwei.") == original
+                    driver.configure_pauses(comma)
+                    driver.configure_pauses(defaults, reset=True, preview=True)
+                    assert raw("Eins, zwei.") == original
+                    driver.discard_pause_preview()
+                    assert raw("Eins, zwei.") == long_pause
+                    driver.configure_pauses(defaults, reset=True)
+                    driver.pauseMode = "0"
+                    report["checks"] += 4
                     value, digits = raw("12345"), raw("1 2 3 4 5")
                     assert value != digits
                     amount = raw("12.345,67 €")

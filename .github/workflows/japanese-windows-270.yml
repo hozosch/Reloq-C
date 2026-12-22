@@ -1,0 +1,43 @@
+name: Japanese integration on Windows with the packaged NVDA DLL
+on:
+  workflow_call:
+    inputs:
+      source-run:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: japanese-nvda-270
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source-run }}
+      - name: Compare the two packaged DLLs
+        env:
+          PYTHONIOENCODING: utf-8
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.7.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'reloq-c-synth-x64-2.7.0.nvda-addon' --dir baseline
+          if ($LASTEXITCODE) {throw 'Baseline download failed'}
+          python -B -c "import zipfile,pathlib; [zipfile.ZipFile(next(pathlib.Path(f).glob('*.nvda-addon'))).extract('synthDrivers/reloqC/eci.dll',f) for f in ('baseline','candidate')]"
+          if ($LASTEXITCODE) {throw 'DLL extraction failed'}
+          $dll='candidate/synthDrivers/reloqC/eci.dll'
+          python -B tests/test_japanese_width_integration.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll --report japanese.json
+          if ($LASTEXITCODE) {throw 'Japanese comparison failed'}
+          python -B nvda/test_eci_repeat_counts.py --library $dll
+          if ($LASTEXITCODE) {throw 'Repeat counts failed'}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: japanese-comparison-windows-270
+          path: japanese.json

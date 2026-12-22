@@ -256,3 +256,24 @@ git show 77eec00fb6de708a4f5a87135cf08d11d5585dc0:.github/release.json > manifes
 python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest262.json packages262 > inventory262.json
 diff -u docs/issue81-release-262.json inventory262.json
 ```
+
+## 2.7.0
+
+The [2.7.0 manifest](https://github.com/hozosch/Reloq-C/blob/d402d1693b382d42a275b49edc0364129a01d129/.github/release.json)
+identifies build 1797942200. The [inventory](issue81-release-270.json)
+covers the ten published packages and their 17 native images. Their 14
+distinct hashes are all new since 2.6.2. The same 48 of the 65 distinct
+probes match every image. The three Windows images have the same additional
+Klatt match as before. The dictionary revision is
+`d88c60a63d3b7be751739153a6dbb30c991d70c3`.
+
+Use an unmodified 2.7.0 checkout in release-source and the ten
+[release assets](https://github.com/hozosch/Reloq-C/releases/tag/v2.7.0)
+in packages270. The script checks the manifest, package sizes and hashes,
+the probe set and the decoded x64 SAPI library against the NVDA library.
+
+```sh
+git show d402d1693b382d42a275b49edc0364129a01d129:.github/release.json > manifest270.json
+python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest270.json packages270 > inventory270.json
+diff -u docs/issue81-release-270.json inventory270.json
+```

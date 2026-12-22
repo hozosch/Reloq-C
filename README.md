@@ -4,6 +4,8 @@ ReLoq C is a speech synthesis project that preserves the familiar character of E
 
 The shared synthesis engine is written in C. NVDA, Android, Windows SAPI5 and Linux use the same core. The project is developed and tested with screen-reader users; language reliability, responsiveness and lower resource use remain active priorities.
 
+**2.7.0** adds custom pause durations and a switch for reading emoji. It fixes delayed character descriptions in NVDA, US area codes at the start of a line and missing speech on Android. It also adjusts pitch changes on Android, iOS and iPadOS. See the [release notes](docs/releases/2.7.0.md).
+
 **2.6.2** adds number reading preferences across platforms and an iOS option for saving a copy of the unsigned IPA with voice settings. See the [release notes](docs/releases/2.6.2.md).
 
 **2.6.1** updates Apple system voice settings and adds separate repeat counts for symbols and emoji to NVDA, Linda, SAPI5, Speech Dispatcher and Apple voices. See the [release notes](docs/releases/2.6.1.md).

@@ -50,6 +50,29 @@ enum ReLoqVoiceMath {
         35.11023877 + 4.889761232 * pow(2, 0.06306456 * Double(value))
     }
 
+    /// Same feedback levels as Android. At Reed's baseline of 65,
+    /// stronger lowering, links, ordinary speech and raised feedback
+    /// correspond to 58, 60, 65 and 78 on the ECI scale.
+    static func mobilePitch(_ base: Int, factor: Double) -> Int {
+        let percent = factor * 100
+        guard percent > 50, percent < 200 else { return scaledPitch(base, factor: factor) }
+        if percent == 100 { return base }
+        func interpolate(_ a: Int, _ b: Int, from: Double, to: Double) -> Int {
+            a + Int((Double(b - a) * (percent - from) / (to - from)).rounded())
+        }
+        if percent < 100 {
+            let low = max(0, base - 7), link = max(0, base - 5)
+            if percent < 80 {
+                return interpolate(scaledPitch(base, factor: 0.5), low, from: 50, to: 80)
+            }
+            if percent <= 95 { return interpolate(low, link, from: 80, to: 95) }
+            return interpolate(link, base, from: 95, to: 100)
+        }
+        let raised = min(100, base + 13)
+        if percent <= 120 { return interpolate(base, raised, from: 100, to: 120) }
+        return interpolate(raised, scaledPitch(base, factor: 2), from: 120, to: 200)
+    }
+
     /// Native pitch (0...100) whose fundamental is `factor` times that of `base`.
     static func scaledPitch(_ base: Int, factor: Double) -> Int {
         guard factor.isFinite, factor > 0 else { return base }

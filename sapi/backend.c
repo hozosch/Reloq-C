@@ -331,12 +331,15 @@ static HRESULT configure(struct sapi_backend *b,const struct job *j)
         {RELOQ_ECI_MELLOW_MODE,(int)s->mellow_mode},
         {RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK,(int)s->original_acoustic_clock},
         {RELOQ_ECI_WORD_SEGMENTATION,(int)s->word_segmentation},
+        {RELOQ_ECI_READ_EMOJI,(int)s->read_emoji},
         {RELOQ_ECI_REPEAT_COUNTS,(int)s->repeat_counts},
         {RELOQ_ECI_NUMBER_READING,(int)s->number_mode},{RELOQ_ECI_DIGIT_THRESHOLD,(int)s->digit_threshold},
         {RELOQ_ECI_CAMEL_CASE,(int)s->camel_case},
         {RELOQ_ECI_EQ_LOW,eq[0]},{RELOQ_ECI_EQ_MID,eq[1]},{RELOQ_ECI_EQ_HIGH,eq[2]}};
     for(size_t i=0;i<sizeof parameters/sizeof *parameters;++i)
         if(core.set(b->handle,parameters[i].key,parameters[i].value)==-1)return E_FAIL;
+    if(s->pauses==3)for(int i=0;i<10;++i)
+        if(core.set(b->handle,RELOQ_ECI_PAUSE_PERIOD+i,(int)s->pause_ms[i])==-1)return E_FAIL;
     for(int i=0;i<SAPI_EQ_FILTER_COUNT;++i){const struct sapi_eq_filter *f=s->eq_filters+i;
         int values[]={s->eq_enabled?(int)f->enabled:0,(int)f->frequency,(int)f->gain,(int)f->width};
         for(int j=0;j<RELOQ_ECI_EQ_FILTER_STRIDE;++j)

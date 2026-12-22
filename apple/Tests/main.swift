@@ -156,6 +156,39 @@ for rate in [ReLoqCatalog.sampleRate(hertz: 11025), ReLoqCatalog.sampleRate(hert
     }
 }
 
+check(ReLoqVoiceMath.mobilePitch(65, factor: 0.8) == 58, "lower mobile feedback")
+check(ReLoqVoiceMath.mobilePitch(65, factor: 0.95) == 60, "mobile link pitch")
+check(ReLoqVoiceMath.mobilePitch(65, factor: 1.2) == 78, "raised mobile feedback")
+for base in 0...100 {
+    var previous = 0
+    for percent in 1...250 {
+        let pitch = ReLoqVoiceMath.mobilePitch(base, factor: Double(percent) / 100)
+        check(pitch >= previous && pitch <= 100, "mobile pitch is bounded and monotone")
+        previous = pitch
+    }
+}
+check(ReLoqVoiceMath.mobilePitch(65, factor: 1) == 65, "normal pitch")
+check(ReLoqVoiceMath.mobilePitch(93, factor: 1.2) == 100, "mobile pitch limit")
+var customTiming = ReLoqSettings()
+check(customTiming.pauseMilliseconds == Array(repeating: 0xffff, count: 10), "default to native pauses")
+let oldPauses = Data(#"{"pauseMilliseconds":[800,800,800,800,300,300,300,300,300,0]}"#.utf8)
+let migratedPauses = try JSONDecoder().decode(ReLoqSettings.self, from: oldPauses)
+check(migratedPauses.pauseMilliseconds == ReLoqSettings.defaultPauses, "migrate dev1 pause defaults")
+check((0..<10).map { customTiming.pauseValue($0, dialect: 0x40000) } ==
+      [400, 400, 400, 400, 150, 250, 150, 150, 150, 400], "initial German pause times")
+customTiming.setPauseValue(200, index: 4, dialect: 0x40000)
+check(customTiming.pauseValue(4, dialect: 0x40000) == 200, "changed comma time")
+customTiming.setPauseValue(150, index: 4, dialect: 0x40000)
+check(customTiming.pauseValue(4, dialect: 0xa0000) == 110 &&
+      customTiming.pauseMilliseconds == ReLoqSettings.defaultPauses, "restore original timing")
+customTiming.pauseMode = 3
+customTiming.readEmoji = false
+customTiming.pauseMilliseconds = [-1, ReLoqSettings.nativePause, 10, 40, 100, 400, 900, 1200, 4500, 5001]
+customTiming.clamp()
+let restoredTiming = try JSONDecoder().decode(ReLoqSettings.self, from: JSONEncoder().encode(customTiming))
+check(restoredTiming == customTiming && restoredTiming.pauseMode == 3 &&
+      restoredTiming.pauseMilliseconds.first == 0 && restoredTiming.pauseMilliseconds.last == 5000 &&
+      !restoredTiming.readEmoji, "custom timing and emoji survive settings export")
 // Rate and pitch mapping shared with Android.
 check(ReLoqVoiceMath.targetSpeed(1) == ReLoqVoiceMath.normalSpeed, "normal rate maps to native 55")
 let double = ReLoqVoiceMath.targetSpeed(2)

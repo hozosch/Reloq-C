@@ -32,7 +32,7 @@ typedef struct {
     ECIHand handle;
     short *pcm;
     char *dictionary;
-    int controls[26+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE],configured;
+    int controls[37+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE],configured;
 } language_engine;
 typedef struct {
     JavaVM *vm;
@@ -128,7 +128,7 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
 {
     (void)type;
     android_engine *engine = (android_engine *)(intptr_t)pointer;
-    enum { EQ_END=19+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE, CONTROL_COUNT=EQ_END+7 };
+    enum { EQ_END=19+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE, CONTROL_COUNT=EQ_END+18 };
     if (!engine || (*env)->GetArrayLength(env, controls) != CONTROL_COUNT) return JNI_FALSE;
     engine->sink = (*env)->NewGlobalRef(env, sink);
     if (!engine->sink) return JNI_FALSE;
@@ -193,7 +193,8 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
                 RELOQ_ECI_EQ_FILTER_BASE+(int)i-19:i==EQ_END?RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK:
                 i==EQ_END+1?RELOQ_ECI_WORD_SEGMENTATION:i==EQ_END+2?RELOQ_ECI_CAMEL_CASE:
                 i==EQ_END+3?RELOQ_ECI_PITCH_DECLINATION:i==EQ_END+4?RELOQ_ECI_REPEAT_COUNTS:
-                i==EQ_END+5?RELOQ_ECI_NUMBER_READING:RELOQ_ECI_DIGIT_THRESHOLD,values[i])<0)goto done;
+                i==EQ_END+5?RELOQ_ECI_NUMBER_READING:i==EQ_END+6?RELOQ_ECI_DIGIT_THRESHOLD:
+                i==EQ_END+7?RELOQ_ECI_READ_EMOJI:RELOQ_ECI_PAUSE_PERIOD+(int)i-EQ_END-8,values[i])<0)goto done;
             slot->controls[i]=values[i];
         }
     slot->configured=1;

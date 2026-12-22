@@ -1,5 +1,13 @@
 # ReLoq C – Bedienungsanleitung
 
+## Version 2.7.0
+
+Unter „Pausen verkürzen“ kannst du jetzt „Benutzerdefiniert“ wählen. Die zehn Pausenlängen beginnen mit den Werten von „Nie“. Sie passen sich dem Sprechtempo an. In NVDA und Linda findest du die Einstellung in der Kategorie „ReLoq C“. Änderungen und das Zurücksetzen hörst du bei der nächsten Ansage.
+
+Mit „Emojis vorlesen“ kannst du die Ansage von Emojis abschalten. Beim Bewegen des Cursors hält ReLoq die von NVDA angeforderte Wartezeit vor der Zeichenbeschreibung ein. Bei Satzzeichen, Ziffern und Leerzeichen entfällt die zusätzliche Ansage „Leerzeichen“.
+
+Im US-Englischen liest ReLoq eingeklammerte Telefonvorwahlen auch am Zeilenanfang ziffernweise. Unter Android wurde ein Fehler behoben, durch den die Sprachausgabe verstummen konnte. Android, iOS und iPadOS verwenden eine angepasste Tonhöhenskalierung für Rückmeldungen des Screenreaders.
+
 ## Version 2.6.2
 
 Zahlenlesung bietet Wert, Ziffern und Automatisch. Bei Ziffern lässt sich die Mindestlänge von 1 bis 20 Stellen wählen. Der Vorgabewert ist 5. So bleibt 2026 eine Zahl, während 12345 als eins zwei drei vier fünf gesprochen wird. Automatisch erkennt Hinweise wie „Bestellnummer“ oder „Telefonnummer“. Beträge, Dezimalzahlen, Uhrzeiten und Datumsangaben behalten ihre normale Lesung. Auf Android bleibt die bisherige Auswahl erhalten, auf den anderen Plattformen ist Wert voreingestellt. Nur Ziffern, die den Synthesizer erreichen, lassen sich umstellen.
@@ -171,7 +179,17 @@ Die folgenden Optionen befinden sich in den Sprachausgaben-Einstellungen:
 - **Rauigkeit und Behauchtheit:** zusätzliche Eigenschaften der Stimmquelle.
 - **Abtastrate:** 8, 11,025, 16, 22,05, 32, 44,1 oder 48 kHz. Voreingestellt sind 11,025 kHz. Höhere Raten erweitern die Klangbandbreite und benötigen mehr Rechenleistung. Bei Aussetzern hilft zum Eingrenzen ein Vergleich mit 11,025 oder 22,05 kHz.
 
-**Pausen verkürzen** hat drei Werte: **Nie**, **Nur am Textende** und **Immer**. Die Kürzung betrifft automatisch erzeugte Pausen. Ausdrücklich angegebene Pausen behalten ihre Dauer.
+**Pausen verkürzen** bietet **Nie**, **Nur am Textende**, **Immer** und **Benutzerdefiniert**. Der Sprachkern entscheidet weiterhin, wo er eine Pause macht. So entsteht beispielsweise beim Komma in „3,14“ keine zusätzliche Pause. Die von NVDA angeforderte Wartezeit vor einer Zeichenbeschreibung und ausdrückliche ECI-Pausen bleiben erhalten.
+
+In NVDA und Linda öffnest du die Einstellungen und wählst in der Kategorie **ReLoq C** unter **Pausen verkürzen** den Eintrag **Benutzerdefiniert**. Mit Tab erreichst du die zehn Zahlenfelder. Gib einen Wert direkt ein oder ändere ihn mit Pfeil nach oben oder unten um jeweils eine Millisekunde. Nach dem letzten Feld findest du die Schaltfläche **Pausen auf Standard zurücksetzen**. Damit stellst du für alle zehn Felder die Grundwerte der gewählten Sprache wieder her. Geänderte und zurückgesetzte Werte wirken schon bei der nächsten Ansage. Der Modus bleibt **Benutzerdefiniert**. Mit **Übernehmen** oder **OK** speicherst du die Änderungen. **Abbrechen** verwirft noch nicht gespeicherte Änderungen.
+
+Beim ersten Öffnen stehen in den Feldern die Grundwerte von **Nie** für die gewählte Sprache. Für Deutsch sind das 400 ms für Punkt, Doppelpunkt, Ausrufezeichen, Fragezeichen und sonstige Pausen, 250 ms für das Semikolon und 150 ms für Komma, beide runden Klammern und Gedankenstrich. Zu **Sonstige Pausen** zählt auch das Textende ohne Satzzeichen. Unveränderte Felder behalten die ursprüngliche Dauer im jeweiligen Satz. Das gilt auch, wenn du den Grundwert wieder einträgst.
+
+Gültig sind ganze Zahlen von 0 bis 5000 Millisekunden. Die Werte beziehen sich auf Eloquences Standardtempo **ECI 50**. Die Pausen werden beim schnelleren Lesen kürzer und beim langsameren Lesen länger. 200 im Feld **Komma** ergibt bei ECI 50 eine Pause von 200 ms. Bei NVDA-Geschwindigkeit 50 ohne Beschleunigung (ECI 95) sind es 82 ms. Stille direkt am Rand der Pause zählt mit. 0 ms lässt den letzten Laut vollständig ausklingen. Deine Eingaben bleiben beim Wechsel des Pausenmodus erhalten.
+
+**Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
+
+Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58, die leichte Absenkung auf 95 % bei Links ergibt ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 

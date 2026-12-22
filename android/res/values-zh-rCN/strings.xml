@@ -27,6 +27,7 @@
         <item>从不</item>
         <item>仅末尾</item>
         <item>始终</item>
+        <item>自定义</item>
     </string-array>
     <string-array name="number_modes">
         <item>数值</item>
@@ -156,4 +157,19 @@
     <string name="volume_gain_off">关闭</string>
     <string name="release_notes">发行说明</string>
     <string name="no_release_notes">没有可用的发行说明。</string>
+    <string name="read_emoji">朗读表情符号</string>
+    <string name="pause_timing">请输入 ECI 语速为 50 时的停顿时长（0 至 5000 毫秒）。停顿时长会随语速调整。</string>
+    <string name="pause_error">0–5000 ms</string>
+    <string-array name="pause_labels">
+        <item>句号 (ms)</item>
+        <item>冒号 (ms)</item>
+        <item>感叹号 (ms)</item>
+        <item>问号 (ms)</item>
+        <item>逗号 (ms)</item>
+        <item>分号 (ms)</item>
+        <item>左圆括号 (ms)</item>
+        <item>右圆括号 (ms)</item>
+        <item>破折号 (ms)</item>
+        <item>其他停顿 (ms)</item>
+    </string-array>
 </resources>

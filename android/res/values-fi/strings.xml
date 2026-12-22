@@ -27,6 +27,7 @@
         <item>Ei koskaan</item>
         <item>Lopussa</item>
         <item>Aina</item>
+        <item>Mukautettu</item>
     </string-array>
     <string-array name="number_modes">
         <item>Arvo</item>
@@ -156,4 +157,19 @@
     <string name="volume_gain_off">Pois</string>
     <string name="release_notes">Julkaisutiedot</string>
     <string name="no_release_notes">Julkaisutietoja ei ole saatavilla.</string>
+    <string name="read_emoji">Lue emojit</string>
+    <string name="pause_timing">Anna 0–5000 ms ECI-nopeudella 50. Tauot mukautuvat puhenopeuteen.</string>
+    <string name="pause_error">0–5000 ms</string>
+    <string-array name="pause_labels">
+        <item>Piste (ms)</item>
+        <item>Kaksoispiste (ms)</item>
+        <item>Huutomerkki (ms)</item>
+        <item>Kysymysmerkki (ms)</item>
+        <item>Pilkku (ms)</item>
+        <item>Puolipiste (ms)</item>
+        <item>Alkusulje (ms)</item>
+        <item>Loppusulje (ms)</item>
+        <item>Ajatusviiva (ms)</item>
+        <item>Muut tauot (ms)</item>
+    </string-array>
 </resources>
