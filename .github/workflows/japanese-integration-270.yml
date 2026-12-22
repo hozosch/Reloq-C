@@ -83,6 +83,7 @@ jobs:
           python3 -B tests/check_legacy_xml_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_encoding_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_kana_absent.py "$lib"
+          python3 -B tests/test_japanese_incomplete_input.py --library "$lib"
           python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
           python3 -B nvda/test_eci_catalan_native.py --library "$lib"
           python3 -B nvda/test_eci_repeat_counts.py --library "$lib"

@@ -805,6 +805,15 @@ int16_t ta_TextParsing(void *ta)
     return 0;
 }
 
+/* No candidate can close the final phrase, for example a verb stem
+   without its ending. The input reader has consumed the terminator.
+   Retrying would read beyond this utterance. Keep any settled phrases
+   and let the normal end-of-input path flush outstanding annotations. */
+static int ta_UnmatchedEnd(void *ta, int16_t status)
+{
+    return status == -11 && ta_IsEndOfInput(ta);
+}
+
 /* ---- and every sentence the reader still holds ------------------------ */
 
 /* Sentences are parsed one after another until the reader says the text ended
@@ -832,6 +841,11 @@ int16_t ta_ProcessRemaining(void *ta)
         if (*(int32_t *)((uint8_t *)TA_AT(ta, TA_OWNER_AT) + RZ_STOPPED) != 0)
             return 5;
         rc = ta_TextParsing(ta);
+        if (ta_UnmatchedEnd(ta, rc)) {
+            if (ta_GetPhraseTableRoot(ta) == NULL)
+                return 1;
+            break;
+        }
         if (rc < 0) {
             *(int32_t *)((uint8_t *)ta + TA_DONE) = 0;
             return rc == -20 ? rc : -8;
@@ -924,6 +938,11 @@ int16_t ta_ProcessSentence(void *ta)
             return 3;
 
         rc = ta_TextParsing(ta);
+        if (ta_UnmatchedEnd(ta, rc)) {
+            if (ta_GetPhraseTableRoot(ta) == NULL)
+                return 1;
+            break;
+        }
         if (rc < 0) {
             *(int32_t *)((uint8_t *)ta + TA_DONE) = 0;
             return rc == -20 ? rc : -8;

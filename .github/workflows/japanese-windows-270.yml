@@ -32,6 +32,8 @@ jobs:
           python -B -c "import zipfile,pathlib; [zipfile.ZipFile(next(pathlib.Path(f).glob('*.nvda-addon'))).extract('synthDrivers/reloqC/eci.dll',f) for f in ('baseline','candidate')]"
           if ($LASTEXITCODE) {throw 'DLL extraction failed'}
           $dll='candidate/synthDrivers/reloqC/eci.dll'
+          python -B tests/test_japanese_incomplete_input.py --library $dll
+          if ($LASTEXITCODE) {throw 'Japanese incomplete input failed'}
           python -B tests/test_japanese_width_integration.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll --report japanese.json
           if ($LASTEXITCODE) {throw 'Japanese comparison failed'}
           python -B nvda/test_eci_repeat_counts.py --library $dll
