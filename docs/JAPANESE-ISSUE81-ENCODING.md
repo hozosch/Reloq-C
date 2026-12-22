@@ -1,6 +1,10 @@
 # Issue 81: Japanese encoding, release-compatible development
 
-This branch is based directly on the published ReLoq 2.4.2 source
+For the current counts, the revised compatibility format and the tests on
+the [2.7.0 development branch](JAPANESE-INTEGRATION-270.md), see the
+latest integration report. The sections below document successive stages.
+
+The first development branch was based on the published ReLoq 2.4.2 source
 (`e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e`). The earlier research branch
 remains separate. Its three-build comparison found 66/300 pre-existing
 phoneme differences and 9/39 PCM differences against 2.4.2 (including
@@ -2059,6 +2063,11 @@ reproducing the current tables.
 
 ### What the compatibility file contains
 
+The following description covers version 1. In
+[version 2](JAPANESE-INTEGRATION-270.md#order-of-alternative-analyses)
+the first digest also binds NAIST order proposals. Grouped patches can
+supply individual fields in implicitly ordered sets of alternatives.
+
 The first line of `tools/japanese_native_compat.txt` binds two SHA-256
 digests to the format version. The first covers ordered recipes, their
 spellings and encoded profiles. The second covers the remaining lines
@@ -2533,9 +2542,9 @@ comparisons and 14 sentences matched.
 ## Remaining work for issue 81
 
 See the [published package inventory](ISSUE81-RELEASE-INVENTORY.md)
-for Windows, Linux, Android and Apple. The published 2.5.0 rebuild
-excludes the scanner sources from its native provider build. Keep that
-change when integrating this 2.4.2-based branch.
+for Windows, Linux, Android and Apple. The [2.7.0 integration](JAPANESE-INTEGRATION-270.md)
+retains the removal of the XML scanner sources from the native provider
+build. The counts below refer to that integration.
 
 1. Review the compatibility choices for the compound inventory, shared
    onsets and stress separately from the source of the pronunciations.
@@ -2548,10 +2557,10 @@ change when integrating this 2.4.2-based branch.
    with their original attribution and pronunciation alternatives.
    Retain the source positions and phrase joins when evaluating context,
    user dictionaries and mixed text.
-3. Replace or establish the provenance of the 1,112 inline Japanese
-   readings, the 20,476 explicit accents on generated readings, the
-   29,110 retained word classes, 91,657 explicit first flag bytes
-   and 38,182 explicit second flag bytes. Review the inventory of
+3. Replace or establish the provenance of the 1,031 inline Japanese
+   readings, the 13,246 explicit accents on generated readings, the
+   27,714 retained word classes, 89,047 explicit first flag bytes
+   and 36,029 explicit second flag bytes. Review the inventory of
    written forms, the CP932 filter, the personal-name components,
    source and accent selection and the ordering of alternatives. Test
    changes in isolation and with particles. Review numbers,

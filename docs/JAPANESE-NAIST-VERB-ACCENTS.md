@@ -155,8 +155,10 @@ submitted as one string or as a stem and ending. After the following
 sequence of prior utterances, 扨置 produced an unexpectedly long
 3,921,214-byte audio buffer. The published 2.6.2 Linux x64 library,
 dev81 and dev83 produced byte-identical buffers and index positions.
-This behavior predates the new tables and remains unresolved. The
-following diagnostic collects lengths without playing the audio.
+This behavior predates the new tables. The
+[2.7.0 development branch](JAPANESE-INTEGRATION-270.md#final-incomplete-stems)
+addresses the replay and tests both complete verbs. The following
+diagnostic collects lengths without playing the audio.
 
 ```sh
 PYTHONPATH=nvda:tools python3 -B - <<'PY'
