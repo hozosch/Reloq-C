@@ -1,5 +1,9 @@
 # Issue 81 – Japanese numbers and counters in dev85
 
+The [dev86 report](JAPANESE-COUNTERS-86.md) covers the subsequent removal
+of the two counter blocks, additional tests and remaining compatibility
+accents. The results and commands below refer to dev85.
+
 [Development build](https://github.com/hozosch/Reloq-C/actions/runs/51101519759)
 at [607c56f](https://github.com/hozosch/Reloq-C/commit/607c56f14b096c9056da6ba34f4a11e767ea6c36)
 continues the [dev84 integration](JAPANESE-INTEGRATION-270.md). The proposed

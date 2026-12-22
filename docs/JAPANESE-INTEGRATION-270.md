@@ -1,7 +1,8 @@
 # Issue 81 – Japanese integration with ReLoq 2.7.0
 
-The [dev85 number and counter report](JAPANESE-NUMBERS-85.md) updates the
-numeric data inventory below. The rest of this report describes dev84.
+The [dev85 number reader](JAPANESE-NUMBERS-85.md) and
+[dev86 counter rules](JAPANESE-COUNTERS-86.md) update the numeric data
+inventory below. The rest of this report describes dev84.
 
 The [dev84 build](https://github.com/hozosch/Reloq-C/actions/runs/51087679268)
 combines [dev83](JAPANESE-NAIST-VERB-ACCENTS.md) with the changes through
