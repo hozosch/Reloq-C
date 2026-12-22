@@ -1,5 +1,8 @@
 # Issue 81 – Japanese integration with ReLoq 2.7.0
 
+The [dev85 number and counter report](JAPANESE-NUMBERS-85.md) updates the
+numeric data inventory below. The rest of this report describes dev84.
+
 The [dev84 build](https://github.com/hozosch/Reloq-C/actions/runs/51087679268)
 combines [dev83](JAPANESE-NAIST-VERB-ACCENTS.md) with the changes through
 [2.7.0](https://github.com/hozosch/Reloq-C/releases/tag/v2.7.0).
@@ -221,7 +224,7 @@ a match, so the field and source counts above are essential.
 ### Japanese grammar and number data
 
 The following regions of `dictman_tables` in
-[rom_tables_jajp.c](../vendor/openevv61/rom/jajp/rom_tables_jajp.c)
+[rom_tables_jajp.c at dev84](https://github.com/hozosch/Reloq-C/blob/a47d827ef7f4bf3f80627856c17c1036c3b991b8/vendor/openevv61/rom/jajp/rom_tables_jajp.c)
 still match the corresponding bytes of both Linux x64 libraries. The
 table starts are offsets in the development array. The sizes are in
 bytes.

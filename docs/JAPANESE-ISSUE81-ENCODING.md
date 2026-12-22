@@ -2,7 +2,8 @@
 
 For the current counts, the revised compatibility format and the tests on
 the [2.7.0 development branch](JAPANESE-INTEGRATION-270.md), see the
-latest integration report. The sections below document successive stages.
+latest integration report and the [dev85 number reader](JAPANESE-NUMBERS-85.md).
+The sections below document successive stages.
 
 The first development branch was based on the published ReLoq 2.4.2 source
 (`e044d54aa0b45bdbc3fc3ae6ac69f3d03171d65e`). The earlier research branch
@@ -2563,8 +2564,11 @@ build. The counts below refer to that integration.
    and 36,029 explicit second flag bytes. Review the inventory of
    written forms, the CP932 filter, the personal-name components,
    source and accent selection and the ordering of alternatives. Test
-   changes in isolation and with particles. Review numbers,
-   function words, word selection and sentence accent code.
+   changes in isolation and with particles. After the
+   [dev85 number changes](JAPANESE-NUMBERS-85.md), review number
+   segmentation, counter selection, four compatibility readings,
+   the 519 joining records and the remaining inflection and accent
+   rules. Review function words, word selection and sentence accent code.
    The research branch contains a separate lexicon and lattice prototype.
    Direct substitution has not demonstrated release-compatible speech.
 4. Review the language rules and shared voice data separately. The tree
