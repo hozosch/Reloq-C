@@ -546,3 +546,45 @@ msgstr "خودکار"
 
 msgid "Read individual digits from this many digits"
 msgstr "حداقل تعداد رقم‌ها"
+
+msgid "Read emoji"
+msgstr "خواندن شکلک‌ها"
+
+msgid "Period (ms)"
+msgstr "نقطه (ms)"
+
+msgid "Colon (ms)"
+msgstr "دونقطه (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "علامت تعجب (ms)"
+
+msgid "Question mark (ms)"
+msgstr "علامت سؤال (ms)"
+
+msgid "Comma (ms)"
+msgstr "ویرگول (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "نقطه‌ویرگول (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "پرانتز باز (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "پرانتز بسته (ms)"
+
+msgid "Dash (ms)"
+msgstr "خط تیره (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "مکث‌های دیگر (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "برای سرعت ۵۰ در ECI، زمانی بین ۰ تا ۵۰۰۰ میلی‌ثانیه وارد کنید. مکث‌ها با سرعت گفتار تنظیم می‌شوند."
+
+msgid "Reset pause durations to defaults"
+msgstr "بازنشانی مدت مکث‌ها به مقادیر پیش‌فرض"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "مدت مکث‌ها بازنشانی شد. برای ذخیره، اِعمال یا تأیید را انتخاب کنید."

@@ -1,5 +1,13 @@
 # ReLoq C – user guide
 
+## Version 2.7.0
+
+Choose “Custom” under “Shorten pauses” to adjust ten pause durations. They start with the “Never” values and follow the speech rate. In NVDA and Linda, find this setting in the “ReLoq C” category. Edits and resets take effect on the next utterance.
+
+Turn off “Read emoji” to skip emoji. When you move the cursor, ReLoq honors the delay before NVDA describes a character. Punctuation, digits and spaces no longer trigger an extra “space” announcement.
+
+In US English, ReLoq reads parenthesized area codes digit by digit even at the start of a line. This version fixes a problem that could silence speech on Android and adjusts pitch changes for screen reader feedback on Android, iOS and iPadOS.
+
 ## Version 2.6.2
 
 Number reading offers Value, Digits and Automatic. Digits starts at a configurable length of 1 to 20 digits, with 5 as the default. For example, 2026 remains a value and 12345 becomes one two three four five. Automatic recognizes labels such as “order number” and “phone number”. Monetary amounts, decimals, times and dates keep their usual reading. Android retains your existing selection. Other platforms default to Value. Only digits that reach the synthesizer can be processed.
@@ -171,7 +179,17 @@ These controls are in NVDA's Speech settings:
 - **Roughness and breathiness:** additional voice-source characteristics.
 - **Sample rate:** 8, 11.025, 16, 22.05, 32, 44.1 or 48 kHz; the default is 11.025 kHz. Higher rates extend the frequency range and use more CPU. If speech stutters, compare with 11.025 or 22.05 kHz to help identify the cause.
 
-**Shorten pauses** offers **Never**, **Only at text end** and **Always**. It changes automatically generated pauses. Explicitly requested pauses retain their duration.
+**Shorten pauses** offers **Never**, **Only at text end**, **Always** and **Custom**. The speech engine still decides where to pause. For example, the decimal point in 3.14 adds no pause. NVDA's delay before a character description and explicit ECI pauses retain their requested duration.
+
+In the NVDA or Linda settings, open **ReLoq C** and set **Shorten pauses** to **Custom**. Press Tab to reach the ten spin boxes. Type a value or use the Up and Down arrows to change it by one millisecond at a time. After the last field, **Reset pause durations to defaults** restores all ten values for the selected language. Edits and resets take effect on the next utterance. The mode stays set to **Custom**. Choose **Apply** or **OK** to save. **Cancel** discards unsaved changes.
+
+The fields initially show the **Never** base durations for the selected language. For English, the period, colon, exclamation mark, question mark and other pauses start at 400 ms, the semicolon at 250 ms, and the comma, opening and closing parentheses and dash at 150 ms. **Other pauses** includes the end of text without punctuation. Unchanged fields keep the original timing for each sentence. Entering the base value again restores this behavior.
+
+Valid values are whole numbers from 0 to 5000 milliseconds. Values refer to the default Eloquence speed of **ECI 50**. Pauses shorten as speech speeds up and lengthen as it slows down. For example, 200 in the **Comma** field gives 200 ms at ECI 50 and 82 ms at NVDA rate 50 with rate boost off (ECI 95). The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Changing the pause mode keeps your entries.
+
+**Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
+
+When Android, iOS or iPadOS controls pitch, Reed uses ECI 65 for ordinary speech. A strong reduction to 80% maps to ECI 58. A smaller reduction to 95%, as used for links, maps to ECI 60. A raised pitch of 120%, such as TalkBack's deletion feedback, maps to ECI 78. The screen reader chooses which pitch changes to request.
 
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
 

@@ -27,6 +27,7 @@
         <item>Nunca</item>
         <item>Al final</item>
         <item>Siempre</item>
+        <item>Personalizado</item>
     </string-array>
     <string-array name="number_modes">
         <item>Valor</item>
@@ -156,4 +157,19 @@
     <string name="volume_gain_off">Desactivado</string>
     <string name="release_notes">Notas de la versión</string>
     <string name="no_release_notes">No hay notas de la versión disponibles.</string>
+    <string name="read_emoji">Leer emojis</string>
+    <string name="pause_timing">Introduce de 0 a 5000 ms a velocidad ECI 50. Las pausas se adaptan a la velocidad del habla.</string>
+    <string name="pause_error">0–5000 ms</string>
+    <string-array name="pause_labels">
+        <item>Punto (ms)</item>
+        <item>Dos puntos (ms)</item>
+        <item>Exclamación (ms)</item>
+        <item>Interrogación (ms)</item>
+        <item>Coma (ms)</item>
+        <item>Punto y coma (ms)</item>
+        <item>Abrir paréntesis (ms)</item>
+        <item>Cerrar paréntesis (ms)</item>
+        <item>Raya (ms)</item>
+        <item>Otras pausas (ms)</item>
+    </string-array>
 </resources>

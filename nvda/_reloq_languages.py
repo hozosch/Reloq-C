@@ -23,9 +23,9 @@ def N_(message: str) -> str:
     return message
 
 if __package__:
-    from ._reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
+    from ._reloq_eci_direct import DirectEciEngine, EciBreak, SAMPLE_RATE, SAMPLE_RATES, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
 else:
-    from _reloq_eci_direct import DirectEciEngine, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
+    from _reloq_eci_direct import DirectEciEngine, EciBreak, SAMPLE_RATE, SAMPLE_RATES, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
 
 
 def speech_has_context(parts):
@@ -379,7 +379,22 @@ class LanguageEngine:
 
         try:
             for position, part in enumerate(parts):
-                if isinstance(part, EciLanguage):
+                if isinstance(part, EciBreak):
+                    # BreakCommand can be the entire delayed description.
+                    # Never synthesize a placeholder space. Feed mono PCM in
+                    # bounded blocks so a cursor move can cancel immediately.
+                    if not flush():
+                        return False
+                    hz = SAMPLE_RATES[self._parameters.get(SAMPLE_RATE, 1)]
+                    remaining = (part.milliseconds * hz + 500) // 1000
+                    while remaining > 0:
+                        if self._cancelled.is_set():
+                            return False
+                        count = min(remaining, 1024)
+                        on_pcm(bytes(count * 2))
+                        remaining -= count
+                    pending.extend(prosody.values())
+                elif isinstance(part, EciLanguage):
                     next_key = self._key(part.language, part.voice)
                     if next_key == key:
                         continue

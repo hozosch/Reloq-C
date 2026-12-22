@@ -59,6 +59,13 @@ text** starts a speech sample, and **Stop** interrupts it.
   request supplies a percentage with 100 meaning normal. Normal is mapped to
   native speed 55; 2× is approximately twice as fast. Rate boost multiplies the
   Android-controlled speed by 1.6, within the native limits.
+- With **Control pitch through Android** enabled, Reed starts at ECI 65.
+  Requests for 80%, 95% and 120% pitch select ECI 58, 60 and 78 respectively.
+- Set **Shorten pauses** to **Custom** to edit ten durations from 0 to 5000 ms.
+  The initial values follow **Never**. Durations scale with speech rate from
+  ECI speed 50 and only apply where the engine already pauses.
+- **Read emoji** is on by default. Turn it off to skip emoji that reach
+  ReLoq as Unicode. If TalkBack sends the name as words, ReLoq reads the words.
 - **Output gain** offers Off, +3, +6, +9 and +12 dB with a streaming dynamic
   limiter. Previously enabled fixed gain migrates to +3 dB; Off bypasses it.
 - **Summarize repeated symbols** and **Summarize repeated emoji** are independent.

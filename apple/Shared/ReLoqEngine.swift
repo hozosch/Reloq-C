@@ -29,6 +29,8 @@ private enum ECI {
     static let repeatCounts: Int32 = 0x1038
     static let numberReading: Int32 = 0x1039
     static let digitThreshold: Int32 = 0x103a
+    static let readEmoji: Int32 = 0x103b
+    static let pausePeriod: Int32 = 0x1040
     static let pauseMode: Int32 = 0x100c
     static let headSize: Int32 = 0x100d
     static let roughness: Int32 = 0x100e
@@ -228,6 +230,12 @@ final class ReLoqEngine {
                            settings: ReLoqSettings) {
         // A refusal keeps the engine default for that feature.
         _ = eciSetParam(handle, ECI.pauseMode, Int32(settings.pauseMode))
+        if settings.pauseMode == 3 {
+            for (offset, value) in settings.pauseMilliseconds.enumerated() {
+                _ = eciSetParam(handle, ECI.pausePeriod + Int32(offset), Int32(value))
+            }
+        }
+        _ = eciSetParam(handle, ECI.readEmoji, settings.readEmoji ? 1 : 0)
         _ = eciSetParam(handle, ECI.processTags, settings.processTags ? 1 : 0)
         _ = eciSetParam(handle, ECI.ignoreSSML, settings.ignoreSSML ? 1 : 0)
         _ = eciSetParam(handle, ECI.repeatCounts, settings.repeatCounts)
@@ -273,8 +281,12 @@ final class ReLoqEngine {
             }
         }
         if !pitchSet {
-            _ = eciSetParam(handle, ECI.nativePitch,
-                            Int32(ReLoqVoiceMath.scaledPitch(voice.pitch, factor: pitchFactor)))
+            #if os(iOS)
+            let pitch = ReLoqVoiceMath.mobilePitch(voice.pitch, factor: pitchFactor)
+            #else
+            let pitch = ReLoqVoiceMath.scaledPitch(voice.pitch, factor: pitchFactor)
+            #endif
+            _ = eciSetParam(handle, ECI.nativePitch, Int32(pitch))
         }
         _ = eciSetParam(handle, ECI.nativeInflection, Int32(voice.inflection))
         _ = eciSetParam(handle, ECI.roughness, Int32(voice.roughness))

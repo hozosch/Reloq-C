@@ -71,8 +71,8 @@ public class Context {
  public static final int QUALITY_NORMAL=300,LATENCY_VERY_LOW=100;
  public Voice(String n,Locale l,int q,int t,boolean net,Set<String> features){} }""",
 "android/speech/tts/SynthesisRequest.java": """package android.speech.tts; public class SynthesisRequest {
- public static String voiceName,text;
- public String getVoiceName(){return voiceName;} public String getLanguage(){return "de";} public String getCountry(){return "DE";}
+ public static String voiceName,text,language="de",country="DE";
+ public String getVoiceName(){return voiceName;} public String getLanguage(){return language;} public String getCountry(){return country;}
  public int getSpeechRate(){return 100;} public int getPitch(){return 100;} public CharSequence getCharSequenceText(){return text==null?"Test":text;} }""",
 "android/speech/tts/SynthesisCallback.java": """package android.speech.tts; public class SynthesisCallback {
  public int rate,bytes,errors,done; public int start(int r,int f,int c){rate=r;return 0;} public int getMaxBufferSize(){return 2;}
@@ -93,7 +93,7 @@ final class DictionaryStore { static int starts,stops,acquires,closes;static jav
  static void stop(){++stops;} static Lease acquire(Context c){if(Context.locked)throw new AssertionError();++acquires;return new Lease(Context.ce.getString("dictionarySnapshot",null));}
  static class Lease { final String path;Lease(String p){path=p;} void close(){++closes;} } }""",
 "org/reloq/tts/NativeEngine.java": """package org.reloq.tts;
-final class NativeEngine { static int created,synthesized;static int[] controls;static String path,text;static boolean guarded;
+final class NativeEngine { static int created,synthesized,blocks=1;static int[] controls;static String path,text;static boolean guarded;
  static final java.util.List<int[]> controlsList=new java.util.ArrayList<>();
  static final java.util.List<Integer> dialects=new java.util.ArrayList<>();
  static final java.util.List<String> texts=new java.util.ArrayList<>();
@@ -108,7 +108,9 @@ final class NativeEngine { static int created,synthesized;static int[] controls;
   if(!(sink instanceof PcmQueue))return true;
   dialects.add(d);texts.add(text);
   controlsList.add(v);
-  return ((PcmQueue)sink).write(new byte[]{1,2,3,4});}
+  int count=blocks;
+  for(int i=0;i<count;++i)if(!((PcmQueue)sink).write(new byte[]{1,2,3,4}))return false;
+  return true;}
  static void stop(long c,PcmQueue q){} static void destroy(long c){} }""",
 "org/reloq/tts/DirectBootTest.java": """package org.reloq.tts;
 import android.content.*;import android.speech.tts.*;import java.io.*;import java.nio.file.*;import java.util.concurrent.*;
@@ -309,7 +311,60 @@ public class DirectBootTest {
    }
   }
   finally {filtered.onDestroy();}
-  System.out.println("Direct Boot service: locked PCM and active dictionaries, no credential access, unlock, migration, replacement and removal passed");
+  Context.locked=false;
+  Context.ce.data.clear();
+  Context.ce.data.put("androidVoice",true);
+  Context.ce.data.put("rate",2);
+  SynthesisRequest.text="PRIVATE TEST TEXT";
+  SynthesisRequest.voiceName=null;
+  ReLoqService router=new ReLoqService();router.onCreate();
+  try {
+   check(Catalog.find("en_US","").id==0x10000);
+   check(Catalog.find("eng-GBR",null).id==0x10001);
+   check(Catalog.find("zh-Hant-TW","").id==0x60001);
+   check(Catalog.find("en-GB","USA").id==0x10000);
+   check(Catalog.find("en-","")==null&&Catalog.find("en-private","")==null);
+   check(router.onLoadLanguage("en-GB","","")>=0);
+   SynthesisRequest.language="";SynthesisRequest.country="";speak(router);
+   check(NativeEngine.dialects.get(NativeEngine.dialects.size()-1)==0x10001);
+   SynthesisRequest.language="hi-IN";
+   SynthesisCallback unsupported=new SynthesisCallback();
+   router.onSynthesizeText(new SynthesisRequest(),unsupported);
+   check(unsupported.errors==1&&unsupported.done==1&&unsupported.bytes==0);
+   SynthesisRequest.language="eng_USA";speak(router);
+   check(NativeEngine.dialects.get(NativeEngine.dialects.size()-1)==0x10000);
+   SynthesisRequest.voiceName="de-DE-Reed";speak(router);
+   check(NativeEngine.dialects.get(NativeEngine.dialects.size()-1)==0x40000);
+   SynthesisRequest.voiceName=null;
+   // More than the queue capacity: a disappearing consumer used to
+   // strand the worker, preventing every later request from starting.
+   NativeEngine.blocks=64;
+   SynthesisCallback lost=new SynthesisCallback(){
+    public int audioAvailable(byte[] b,int o,int n){throw new IllegalStateException("private exception");}
+   };
+   router.onSynthesizeText(new SynthesisRequest(),lost);
+   check(lost.errors==1&&lost.done==1);
+   SynthesisCallback rejected=new SynthesisCallback(){
+    public int audioAvailable(byte[] b,int o,int n){return TextToSpeech.ERROR;}
+   };
+   router.onSynthesizeText(new SynthesisRequest(),rejected);
+   check(rejected.done==1);
+   SynthesisCallback stop=new SynthesisCallback(){
+    public int audioAvailable(byte[] b,int o,int n){router.onStop();return TextToSpeech.ERROR;}
+   };
+   router.onSynthesizeText(new SynthesisRequest(),stop);
+   check(stop.done==1);
+   NativeEngine.blocks=1;
+   SynthesisCallback failedStart=new SynthesisCallback(){
+    public int start(int r,int f,int c){return TextToSpeech.ERROR;}
+   };
+   router.onSynthesizeText(new SynthesisRequest(),failedStart);
+   check(failedStart.done==1&&failedStart.bytes==0);
+   speak(router);
+  } finally {router.onDestroy();}
+  ReLoqService rebound=new ReLoqService();rebound.onCreate();
+  try {speak(rebound);} finally {rebound.onDestroy();}
+  System.out.println("Direct Boot service: locked PCM and active dictionaries, no credential access, unlock, migration, replacement, routing, callback failures and restart passed");
  } }"""
 }
 

@@ -150,6 +150,25 @@ public final class ReLoqService extends TextToSpeechService {
     }
 
     @Override protected void onSynthesizeText(SynthesisRequest request,SynthesisCallback callback) {
+        PcmQueue queue=new PcmQueue(16);
+        active=queue;
+        try {
+            synthesize(request,callback,queue);
+        } catch(RuntimeException failure) {
+            // A failed consumer must release a producer waiting on a full
+            // queue before another request can use the single engine worker.
+            queue.cancel();
+            try {callback.error(TextToSpeech.ERROR_SERVICE);}
+            catch(RuntimeException unavailable) { /* The client disconnected. */ }
+        } finally {
+            if(queue.isCancelled())stopNative(queue);
+            if(active==queue)active=null;
+            try {callback.done();}
+            catch(RuntimeException unavailable) { /* The client disconnected. */ }
+        }
+    }
+
+    private void synthesize(SynthesisRequest request,SynthesisCallback callback,PcmQueue queue) {
         android.content.SharedPreferences preferences=BootPreferences.forService(this,BootPreferences.unlocked(this));
         Catalog.Language item=null;
         boolean autoLanguage=AutoLanguage.isVoice(request.getVoiceName());
@@ -170,7 +189,18 @@ public final class ReLoqService extends TextToSpeechService {
             int base=VoiceSettings.bounded(preferences.getInt("autoBase",0),0,Catalog.LANGUAGES.length-1);
             item=Catalog.LANGUAGES[base];
         }
-        if(item==null) { callback.error(TextToSpeech.ERROR_INVALID_REQUEST); callback.done(); return; }
+        if(item==null) {
+            String language=request.getLanguage();
+            String voice=request.getVoiceName();
+            if((language==null||language.isEmpty()||"und".equalsIgnoreCase(language))
+                    &&(voice==null||voice.isEmpty())) {
+                item=selected;
+            } else {
+                callback.error(TextToSpeech.ERROR_INVALID_REQUEST);
+                return;
+            }
+        }
+        if(queue.isCancelled())return;
         final boolean automatic=autoLanguage;
         selected=item;
         int profile=Catalog.profile(androidVoice?request.getVoiceName():null,
@@ -188,8 +218,6 @@ public final class ReLoqService extends TextToSpeechService {
             originalText=originalText.replaceAll("(?<!`)`++(?=[\\p{P}\\s]|$)","").replaceAll("`+"," ");
         }
         final String speechText=originalText;
-        PcmQueue queue=new PcmQueue(16);
-        active=queue;
         final int dialect=item.id;
         final boolean unlocked=startDictionariesIfUnlocked();
         final Future<?> startup;
@@ -265,7 +293,12 @@ public final class ReLoqService extends TextToSpeechService {
                         }
                     }
                 } catch(Throwable error) { Log.e("ReLoq","Synthesis failed",error); }
-                finally {if(dictionaries!=null)dictionaries.close();if(bootDictionaries!=null)bootDictionaries.close();queue.finish(success);}
+                finally {
+                    try {
+                        if(dictionaries!=null)dictionaries.close();
+                        if(bootDictionaries!=null)bootDictionaries.close();
+                    } finally {queue.finish(success);}
+                }
             });
             submitted=true;
             VolumeGain limiter=settings.volumeGainDb>0?new VolumeGain(settings.volumeGainDb,Catalog.RATES[rate]):null;
@@ -281,9 +314,6 @@ public final class ReLoqService extends TextToSpeechService {
             queue.cancel(); callback.error(TextToSpeech.ERROR_SERVICE);
         } finally {
             if(!submitted&&bootDictionaries!=null)bootDictionaries.close();
-            if(queue.isCancelled()) stopNative(queue);
-            if(active==queue) active=null;
-            callback.done();
         }
     }
     private void stopNative(PcmQueue queue) {

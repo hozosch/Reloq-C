@@ -7,7 +7,30 @@ final class VoiceSettings {
     int pitchDeclination=100;
     int numberMode=0,digitThreshold=5;
     boolean wordSegmentation=false,camelCase=false;
-    boolean smartSymbols=false,smartEmoji=false;
+    boolean smartSymbols=false,smartEmoji=false,readEmoji=true;
+    // ECI order, from RELOQ_ECI_PAUSE_PERIOD through RELOQ_ECI_PAUSE_OTHER.
+    static final int NATIVE_PAUSE=0xffff;
+    final int[] pauseMs=new int[10];
+    // Durations from the native rules at speed 50. Leave untouched
+    // positions on the original engine path when saving other settings.
+    static int[] pauseDefaults(int dialect) {
+        switch(dialect) {
+        case 0x60000: return new int[]{500,500,500,500,300,250,25,25,300,500};
+        case 0x80000: return new int[]{700,300,300,700,300,300,300,300,300,300};
+        case 0xa0000: return new int[]{600,600,600,600,110,250,110,110,110,600};
+        case 0x120000: return new int[]{400,400,400,400,150,400,150,150,150,400};
+        default: return new int[]{400,400,400,400,150,250,150,150,150,400};
+        }
+    }
+    int pauseValue(int index,int[] defaults) {
+        return pauseMs[index]==NATIVE_PAUSE?defaults[index]:pauseMs[index];
+    }
+    void setPauseValue(int index,int value,int[] defaults) {
+        if(value!=pauseMs[index])pauseMs[index]=value==defaults[index]?NATIVE_PAUSE:value;
+    }
+    static int pauseDuration(int ms) {
+        return ms>=0 && ms<=5000 ? ms : NATIVE_PAUSE;
+    }
     int acousticClockMask=defaultClockMask();
     boolean pitchHertzMode=false,speedWpmMode=true;
     boolean eqEnabled=false;
@@ -19,6 +42,7 @@ final class VoiceSettings {
     int rate=1,pauses=0;
 
     VoiceSettings(int profile) {
+        java.util.Arrays.fill(pauseMs,NATIVE_PAUSE);
         int[] p=Catalog.PARAMETERS[Catalog.profile(null,profile)];
         gender=p[0];head=p[1];pitch=p[2];manualPitch=p[2];inflection=p[3];
         roughness=p[4];breathiness=p[5];volume=p[6];
@@ -54,6 +78,25 @@ final class VoiceSettings {
     }
     static double pitchHz(int value) { return 35.11023877+4.889761232*Math.pow(2,.06306456*value); }
     static int androidPitch(int base,int percent) {
+        // TalkBack uses 80% for formatting, 95% for links and 120% for
+        // deletion and scroll position. Reed maps to 58, 60, 65 and 78.
+        // Interpolate on the ECI scale up to the original octave limits.
+        if(percent<=50 || percent>=200)return scaledPitch(base,percent);
+        if(percent==100)return base;
+        if(percent<100) {
+            int low=Math.max(0,base-7),link=Math.max(0,base-5);
+            if(percent<80) {
+                int half=scaledPitch(base,50);
+                return half+Math.round((low-half)*(percent-50)/30f);
+            }
+            if(percent<=95)return low+Math.round((link-low)*(percent-80)/15f);
+            return link+Math.round((base-link)*(percent-95)/5f);
+        }
+        int raised=Math.min(100,base+13);
+        if(percent<=120)return base+Math.round((raised-base)*(percent-100)/20f);
+        return raised+Math.round((scaledPitch(base,200)-raised)*(percent-120)/80f);
+    }
+    private static int scaledPitch(int base,int percent) {
         double desired=pitchHz(base)*Math.max(1,percent)/100;
         if(desired<=pitchHz(0))return 0;
         return bounded((int)Math.round(Math.log((desired-35.11023877)/4.889761232)/Math.log(2)/.06306456),0,100);
@@ -70,10 +113,10 @@ final class VoiceSettings {
             androidPitch?androidPitch(pitch,requestedPitch):
                 pitchHertzMode?1000+bounded(pitchHertz,1,24000):bounded(manualPitch,0,100),
             bounded(inflection,0,100),bounded(roughness,0,100),bounded(breathiness,0,100),
-            bounded(volume,0,100),speed,Catalog.RATE_IDS[bounded(rate,0,6)],bounded(pauses,0,2),tags?1:0,abbreviations?0:1,prediction?1:0,originalQuestions?1:0,mellowMode?1:0,
+            bounded(volume,0,100),speed,Catalog.RATE_IDS[bounded(rate,0,6)],bounded(pauses,0,3),tags?1:0,abbreviations?0:1,prediction?1:0,originalQuestions?1:0,mellowMode?1:0,
             !androidRate&&speedWpmMode?bounded(manualWpm,1,6000):0,
             eq[0]+12,eq[1]+12,eq[2]+12};
-        int[] result=java.util.Arrays.copyOf(base,base.length+4*eqFilters.length+7);
+        int[] result=java.util.Arrays.copyOf(base,base.length+4*eqFilters.length+8+pauseMs.length);
         for(int i=0;i<eqFilters.length;++i){int[] f=eqFilters[i];int offset=base.length+4*i;
             result[offset]=eqEnabled&&f[0]!=0?1:0;result[offset+1]=bounded(f[1],1,24000);
             result[offset+2]=bounded(f[2],-12,12)+12;result[offset+3]=bounded(f[3],10,400);}
@@ -85,6 +128,8 @@ final class VoiceSettings {
         // Mandarin automatic reading has additional local counters, dates and phone groups.
         result[extras+5]=(dialect>>16)==6 && numberMode==2 ? 0 : bounded(numberMode,0,2);
         result[extras+6]=bounded(digitThreshold,1,20);
+        result[extras+7]=readEmoji?1:0;
+        for(int i=0;i<pauseMs.length;++i)result[extras+8+i]=pauseDuration(pauseMs[i]);
         return result;
     }
 }

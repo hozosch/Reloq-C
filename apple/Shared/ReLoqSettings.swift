@@ -119,8 +119,36 @@ struct ReLoqSettings: Codable, Equatable {
     var sampleRateHertz = 22050
     /// Reduce periodic presence from 16 kHz.
     var mellowMode = false
-    /// 0 never shorten pauses, 1 only at the end, 2 always.
+    /// 0 never shorten pauses, 1 only at the end, 2 always, 3 custom.
     var pauseMode = 0
+    static let nativePause = 0xffff
+    static let defaultPauses = Array(repeating: nativePause, count: 10)
+    var nativePauseDefaults = true
+    var pauseMilliseconds = Self.defaultPauses
+
+    /// Nominal pause rule times at ECI speed 50, in ECI parameter order.
+    static func pauseDefaults(for dialect: Int32) -> [Int] {
+        switch dialect {
+        case 0x60000: return [500, 500, 500, 500, 300, 250, 25, 25, 300, 500]
+        case 0x80000: return [700, 300, 300, 700, 300, 300, 300, 300, 300, 300]
+        case 0xa0000: return [600, 600, 600, 600, 110, 250, 110, 110, 110, 600]
+        case 0x120000: return [400, 400, 400, 400, 150, 400, 150, 150, 150, 400]
+        default: return [400, 400, 400, 400, 150, 250, 150, 150, 150, 400]
+        }
+    }
+
+    func pauseValue(_ index: Int, dialect: Int32) -> Int {
+        let value = pauseMilliseconds[index]
+        return value == Self.nativePause ? Self.pauseDefaults(for: dialect)[index] : value
+    }
+
+    mutating func setPauseValue(_ value: Int, index: Int, dialect: Int32) {
+        if pauseMilliseconds[index] != value {
+            pauseMilliseconds[index] = value == Self.pauseDefaults(for: dialect)[index] ? Self.nativePause : value
+        }
+    }
+
+    var readEmoji = true
     var numberMode = 0
     var digitThreshold = 5
     /// Locales that use the original 5 ms Eloquence acoustic clock.
@@ -174,6 +202,12 @@ struct ReLoqSettings: Codable, Equatable {
         read(.sampleRateHertz, &sampleRateHertz)
         read(.mellowMode, &mellowMode)
         read(.pauseMode, &pauseMode)
+        read(.pauseMilliseconds, &pauseMilliseconds)
+        if !c.contains(.nativePauseDefaults) &&
+            pauseMilliseconds == [800, 800, 800, 800, 300, 300, 300, 300, 300, 0] {
+            pauseMilliseconds = Self.defaultPauses
+        }
+        read(.readEmoji, &readEmoji)
         read(.numberMode, &numberMode)
         read(.digitThreshold, &digitThreshold)
         read(.originalClockLocales, &originalClockLocales)
@@ -201,7 +235,13 @@ struct ReLoqSettings: Codable, Equatable {
         volumeGainDb = min(max(volumeGainDb / 3 * 3, 0), 12)
         pitchDeclination = min(max(pitchDeclination, 0), 100)
         sampleRateHertz = ReLoqCatalog.sampleRate(hertz: sampleRateHertz).hertz
-        pauseMode = min(max(pauseMode, 0), 2)
+        pauseMode = min(max(pauseMode, 0), 3)
+        if pauseMilliseconds.count != Self.defaultPauses.count {
+            pauseMilliseconds = Self.defaultPauses
+        }
+        pauseMilliseconds = pauseMilliseconds.map {
+            $0 == Self.nativePause ? $0 : min(max($0, 0), 5000)
+        }
         numberMode = min(max(numberMode, 0), 2)
         digitThreshold = min(max(digitThreshold, 1), 20)
         customLow = min(max(customLow, -12), 12)

@@ -13,8 +13,11 @@ public final class NativeTransportTest {
         return render(dialect,new VoiceSettings(profile),text);
     }
     private static String render(int dialect,VoiceSettings settings,String text) throws Exception {
+        return render(dialect,settings,text,100);
+    }
+    private static String render(int dialect,VoiceSettings settings,String text,int pitch) throws Exception {
         PcmQueue queue=new PcmQueue(4);
-        int[] controls=settings.controls(100,100,dialect);
+        int[] controls=settings.controls(100,pitch,dialect);
         Future<?> producer=worker.submit(() -> {
             boolean ok=NativeEngine.synthesize(context,dialect,controls,
                 text.getBytes(StandardCharsets.UTF_8),queue);
@@ -44,6 +47,40 @@ public final class NativeTransportTest {
         producer.get(10,TimeUnit.SECONDS);
         if(queue.hasFailed())throw new AssertionError("Failed single-character synthesis");
         return bytes;
+    }
+    private static void checkMobileFeedback() throws Exception {
+        VoiceSettings system=new VoiceSettings(0),manual=new VoiceSettings(0);
+        manual.androidPitch=false;
+        String sample="Eins von zehn.";
+        for(int[] pair:new int[][]{{80,58},{95,60},{100,65},{120,78}}) {
+            manual.manualPitch=pair[1];
+            if(!render(0x40000,system,sample,pair[0]).equals(render(0x40000,manual,sample)))
+                throw new AssertionError("Reed pitch at "+pair[0]+"%");
+        }
+        system.readEmoji=false;system.smartEmoji=true;
+        if(!render(0x40000,system,"Hallo😀😀Welt").equals(render(0x40000,system,"Hallo Welt")))
+            throw new AssertionError("Disabled emoji should preserve word boundaries");
+        system.pauses=3;system.rate=2; // 16 kHz, mono 16-bit PCM
+        String automatic=render(0x40000,system,"Eins, zwei. Drei!");
+        system.pauses=0;
+        if(!automatic.equals(render(0x40000,system,"Eins, zwei. Drei!")))
+            throw new AssertionError("All automatic pauses must match Never");
+        system.pauses=3;
+        // System 100% uses ECI 55. The native duration clock at that
+        // speed is 92%, while 50 is the reference for millisecond fields.
+        for(int[] example:new int[][]{{55,4600},{50,5000},{95,2050}}) {
+            system.androidRate=example[0]==55;
+            system.speedWpmMode=false;
+            system.manualSpeed=example[0];
+            system.pauseMs[4]=0;
+            int original=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
+            system.pauseMs[4]=5000;
+            int extended=Integer.parseInt(render(0x40000,system,"Eins, zwei.").split(":")[0]);
+            if(extended-original!=example[1]*32)throw new AssertionError("Custom comma duration");
+        }
+        system.androidRate=true;
+        if(!render(0x10000,system,"(555) 555-5555").equals(render(0x10000,system,"555-555-5555")))
+            throw new AssertionError("Leading area code");
     }
     private static void checkSymbols() throws Exception {
         VoiceSettings count=new VoiceSettings(0);
@@ -81,6 +118,7 @@ public final class NativeTransportTest {
             context=worker.submit(() -> NativeEngine.create()).get(10,TimeUnit.SECONDS);
             if(context==0) throw new AssertionError("Context creation failed");
             checkSymbols();
+            checkMobileFeedback();
             String call="Incoming voice call from <say-as interpret-as='telephone'>Rahul Tomar</say-as>";
             if(!NativeEngine.filterSSML(call).equals("Incoming voice call from Rahul Tomar") ||
                !NativeEngine.filterSSML("<speak>☎️ 東京 😀</speak>").equals("☎️ 東京 😀") ||

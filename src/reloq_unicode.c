@@ -688,6 +688,19 @@ static int unicode_admit(const unsigned char *text,size_t length,
             size_t matched=0;
             const char *label=emoji_label(text,length,modes,begin,c,mode,
                 language,locale,english,&matched);
+            /* Match the whole emoji before repeat counting, including joins,
+             * skin tones, keycaps and flags. In character mode emoji_label
+             * also names plain text symbols. Keep those text forms readable. */
+            if(repeats.skip_emoji && begin>=skip_repeats &&
+               ((label && (matched>end || emoji_presentation(c))) ||
+                (!label && reloq_unicode_is_default_emoji(c)))) {
+                if(native_run && add(&b," `ts0 ",6)){rc=-2;goto fail;}
+                native_run=0;
+                if(b.n && b.p[b.n-1]!=' ' && add(&b," ",1)){rc=-2;goto fail;}
+                if(matched>end)end=matched;
+                for(size_t j=begin;j<=end;++j)offsets[j]=b.n;
+                i=end;continue;
+            }
             /* Resolve a name before counting. Emoji use the exact CLDR
              * candidate selected above, including presentation and joins.
              * A plain symbol needs a spoken grammar rule or an entire

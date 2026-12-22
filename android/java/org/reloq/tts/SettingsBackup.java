@@ -9,7 +9,7 @@ final class SettingsBackup {
         "androidVoice","androidRate","androidPitch","rateBoost","speedWpmMode",
         "abbreviations","prediction","originalQuestions","reducedPitchDeclination",
         "mellowMode","originalAcousticClock","eqEnabled","tags","ignoreSSML","wordSegmentation",
-        "camelCase","volumeGain","smartSymbols","smartEmoji","automaticUpdates"));
+        "camelCase","volumeGain","smartSymbols","readEmoji","nativePauseDefaults","smartEmoji","automaticUpdates"));
     private static final Set<String> INTS=new HashSet<>(Arrays.asList(
         "language","autoBase","profile","numberMode","numberDigitThreshold","volumeGainDb",
         "manualWpm","manualSpeed","rate","pauses","eqPreset","eqLow","eqMid","eqHigh",
@@ -17,7 +17,7 @@ final class SettingsBackup {
     private SettingsBackup() {}
     static int type(String key) {
         if(BOOLS.contains(key))return 1;
-        if(INTS.contains(key))return 2;
+        if(INTS.contains(key)||key.matches("pauseMs\\.[0-9]"))return 2;
         if(key.matches("eqFilter\\.[0-4]\\.enabled")||key.matches("voice\\.[0-7]\\.pitchHertzMode"))return 1;
         if(key.matches("eqFilter\\.[0-4]\\.(frequency|gain|width)")||
            key.matches("voice\\.[0-7]\\.(pitch|pitchHertz|gender|head|inflection|roughness|breathiness|volume)"))return 2;

@@ -546,3 +546,45 @@ msgstr "Automaattinen"
 
 msgid "Read individual digits from this many digits"
 msgstr "Numeroita vähintään"
+
+msgid "Read emoji"
+msgstr "Lue emojit"
+
+msgid "Period (ms)"
+msgstr "Piste (ms)"
+
+msgid "Colon (ms)"
+msgstr "Kaksoispiste (ms)"
+
+msgid "Exclamation mark (ms)"
+msgstr "Huutomerkki (ms)"
+
+msgid "Question mark (ms)"
+msgstr "Kysymysmerkki (ms)"
+
+msgid "Comma (ms)"
+msgstr "Pilkku (ms)"
+
+msgid "Semicolon (ms)"
+msgstr "Puolipiste (ms)"
+
+msgid "Opening parenthesis (ms)"
+msgstr "Alkusulje (ms)"
+
+msgid "Closing parenthesis (ms)"
+msgstr "Loppusulje (ms)"
+
+msgid "Dash (ms)"
+msgstr "Ajatusviiva (ms)"
+
+msgid "Other pauses (ms)"
+msgstr "Muut tauot (ms)"
+
+msgid "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate."
+msgstr "Anna 0–5000 ms ECI-nopeudella 50. Tauot mukautuvat puhenopeuteen."
+
+msgid "Reset pause durations to defaults"
+msgstr "Palauta taukojen oletuskestot"
+
+msgid "Pause durations reset. Choose Apply or OK to save."
+msgstr "Taukojen kestot palautettu. Tallenna valitsemalla Käytä tai OK."

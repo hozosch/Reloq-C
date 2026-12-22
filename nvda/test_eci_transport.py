@@ -639,5 +639,6 @@ if __name__ == "__main__":
     three_chunk_fast_navigation_test()
     shortened_pause_handoff_test(1)
     shortened_pause_handoff_test(2)
+    shortened_pause_handoff_test(3)
     shortened_pause_cancel_tail_test()
     print("direct ECI queue: FIFO, played indices, native terminal PCM, three-chunk failure/navigation, dropped-playback report, stop/feed race OK")

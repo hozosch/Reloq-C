@@ -108,7 +108,7 @@ typedef struct {
 typedef struct {
     int sampleRate;
     int sampleRateCode;
-    int pauseMode;
+    int pauseMode, pauseMs[10], readEmoji;
     int abbreviations;
     int phrasePrediction;
     int originalQuestions;
@@ -163,6 +163,12 @@ static ModuleConfig config = {
     .sampleRate = 11025,
     .sampleRateCode = 1,
     .pauseMode = 0,
+    .pauseMs = {RELOQ_ECI_PAUSE_NATIVE, RELOQ_ECI_PAUSE_NATIVE,
+                RELOQ_ECI_PAUSE_NATIVE, RELOQ_ECI_PAUSE_NATIVE,
+                RELOQ_ECI_PAUSE_NATIVE, RELOQ_ECI_PAUSE_NATIVE,
+                RELOQ_ECI_PAUSE_NATIVE, RELOQ_ECI_PAUSE_NATIVE,
+                RELOQ_ECI_PAUSE_NATIVE, RELOQ_ECI_PAUSE_NATIVE},
+    .readEmoji = 1,
     .digitThreshold = 5,
     .abbreviations = 1,
     .phrasePrediction = 0,
@@ -494,6 +500,7 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_PITCH_DECLINATION, config.pitchDeclination)
         || !set_param(handle, RELOQ_ECI_MELLOW_MODE, config.mellowMode)
         || !set_param(handle, RELOQ_ECI_PAUSE_MODE, config.pauseMode)
+        || !set_param(handle, RELOQ_ECI_READ_EMOJI, config.readEmoji)
         || !set_param(handle, RELOQ_ECI_NUMBER_READING, config.numberMode)
         || !set_param(handle, RELOQ_ECI_DIGIT_THRESHOLD, config.digitThreshold)
         || !set_param(handle, RELOQ_ECI_REPEAT_COUNTS,
@@ -503,6 +510,14 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_CAMEL_CASE, config.camelCase)) {
         eciDelete(handle);
         return NULL;
+    }
+    if (config.pauseMode == 3) {
+        for (int i = 0; i < 10; ++i) {
+            if (!set_param(handle, RELOQ_ECI_PAUSE_PERIOD + i, config.pauseMs[i])) {
+                eciDelete(handle);
+                return NULL;
+            }
+        }
     }
     if (config.dictionaryDirectory) {
         if (!eciSetDictionaryPath(handle, config.dictionaryDirectory))
@@ -1095,10 +1110,26 @@ int module_config(const char *configFile)
                 warn("ignoring SampleRate %s; use 8000, 11025, 16000, 22050, "
                      "32000, 44100 or 48000", value);
         } else if (!strcasecmp(key, "PauseMode")) {
-            if (parse_number(value, 0, 2, &number) == 0)
+            if (parse_number(value, 0, 3, &number) == 0)
                 config.pauseMode = number;
             else
-                warn("ignoring PauseMode %s; use 0, 1 or 2", value);
+                warn("ignoring PauseMode %s; use 0, 1, 2 or 3", value);
+        } else if (!strncasecmp(key, "Pause", 5)) {
+            static const char *const names[] = {
+                "Period", "Colon", "Exclamation", "Question", "Comma",
+                "Semicolon", "OpenParen", "CloseParen", "Dash", "Other"
+            };
+            int i = 0;
+            while (i < 10 && strcasecmp(key + 5, names[i])) ++i;
+            /* Continue to read configuration files written by 2.7.0-dev2. */
+            if (i < 10 && !strcasecmp(value, "auto"))
+                config.pauseMs[i] = RELOQ_ECI_PAUSE_NATIVE;
+            else if (i < 10 && parse_number(value, 0, 5000, &number) == 0)
+                config.pauseMs[i] = number;
+            else
+                warn("ignoring %s, expected a known pause and 0 to 5000 ms", key);
+        } else if (!strcasecmp(key, "ReadEmoji")) {
+            config_flag(key, value, &config.readEmoji);
         } else if (!strcasecmp(key, "AbbreviationDictionary")) {
             config_flag(key, value, &config.abbreviations);
         } else if (!strcasecmp(key, "PhrasePrediction")) {

@@ -16,6 +16,8 @@ jobs:
   actions:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      PROBE: probe-${{ github.run_attempt }}.txt
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,7 +39,7 @@ jobs:
           java -version
           sdkmanager --version
           mkdir -p "$RUNNER_TEMP/actions-smoke"
-          printf 'actions compatibility\n' > "$RUNNER_TEMP/actions-smoke/probe.txt"
+          printf 'actions compatibility\n' > "$RUNNER_TEMP/actions-smoke/$PROBE"
       - name: Save the cache
         uses: actions/cache/save@v6
         with:
@@ -52,15 +54,30 @@ jobs:
           key: actions-compat-${{ github.run_id }}-${{ github.run_attempt }}
           fail-on-cache-miss: true
       - name: Verify the cache
-        run: test "$(cat "$RUNNER_TEMP/actions-smoke/probe.txt")" = 'actions compatibility'
+        run: test "$(cat "$RUNNER_TEMP/actions-smoke/$PROBE")" = 'actions compatibility'
       - name: Upload the file directly
         id: direct
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/actions-smoke/probe.txt
+          path: ${{ runner.temp }}/actions-smoke/${{ env.PROBE }}
           archive: false
           if-no-files-found: error
           retention-days: 1
+      - name: Wait for the direct artifact to be listed and downloadable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.direct.outputs.artifact-id }}
+        run: |
+          # The REST list and the download can become available at different times.
+          for attempt in {1..15}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PROBE" --jq '.artifacts[].id' | grep -Fxq "$ARTIFACT_ID" &&
+               gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" --silent; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Artifact $ARTIFACT_ID is unavailable through the Actions API"
+          exit 1
       - name: Download the direct artifact
         uses: actions/download-artifact@v8
         with:
@@ -68,4 +85,4 @@ jobs:
           path: direct-download
           github-token: ${{ github.token }}
       - name: Verify the direct artifact
-        run: cmp "$RUNNER_TEMP/actions-smoke/probe.txt" direct-download/probe.txt
+        run: cmp "$RUNNER_TEMP/actions-smoke/$PROBE" "direct-download/$PROBE"
