@@ -1,7 +1,7 @@
-"""Check seven exact Japanese number blocks against 2.7.0 in a PE/ELF core.
+"""Check nine exact Japanese number blocks against 2.7.0 in a PE/ELF core.
 
 These are fingerprints only. A negative result says nothing about transformed
-data, the remaining counter classes and rules, or permission to redistribute.
+data, the remaining grammar, or permission to redistribute.
 """
 import argparse
 import hashlib
@@ -24,6 +24,10 @@ BLOCKS = (
      'cc509ecf5c8766f8be9691fe29b8e5e4c094638df891d1d2592b6113c9a25592'),
     ('kanji', '815a88ea', 41,
      'af1bee4e4b03afb6ae53d9ff8f73979680d8174301d10379ade6b5f1a62426c3'),
+    ('counter joins', '3261616e', 2080,
+     'db462f23cc207fa0853bc864e426d6428ec73cee9838a0ba1ff0ee30ee75c3a2'),
+    ('counter rules', '292d3135', 652,
+     '1945a566288008ad547d425e3b38b600c3cf6c5312d2c552699209fa54c80511'),
 )
 
 

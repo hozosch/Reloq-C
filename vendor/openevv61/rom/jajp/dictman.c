@@ -1,4 +1,4 @@
-/* Accessors for retained Japanese grammar and numeric data.
+/* Accessors for retained Japanese grammar and phrase data.
  * The former Japanese lexical banks and their indexes are no longer used. */
 
 #include "jprom.h"
@@ -47,19 +47,9 @@ const uint8_t *dm_GetTGAt(uint8_t row)
     return jajp_s_aTGTable + (uint32_t)row * 4;
 }
 
-/* ---- readings, phrases and numbers --------------------------------- */
+/* ---- phrase data --------------------------------------------------- */
 
 const uint8_t *dm_GetPhraseDataPtr(void)
 {
     return jajp_s_aPhraseDataTable;
-}
-
-const uint8_t *dm_GetNumberDataPtr(void)
-{
-    return jajp_s_aNumberDataTable;
-}
-
-uint8_t dm_GetNumJCCAt(uint16_t i)
-{
-    return jajp_s_aNumJCCTable[i];
 }

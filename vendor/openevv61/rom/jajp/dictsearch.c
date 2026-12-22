@@ -5,6 +5,7 @@
  * case-sensitive prefixes. */
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_counter.h"
 #include "reloq_japanese_encoding.h"
 #include "reloq_japanese_numerals.h"
 #include "reloq_english_ow.inc"
@@ -1353,14 +1354,21 @@ int16_t ds_CheckJrtTable(void *d, int16_t base, int16_t n)
     return allShort ? 1 : 0;
 }
 
-/* Sorted by first character. The counter's one-based index selects
- * its join class in the remaining grammar. The pool holds the rest
+/* Sorted by first character. The pool holds the rest
  * of the spelling in Shift-JIS followed by the pronunciation. */
 struct jp_counter {
     uint16_t first, offset;
     uint8_t chars, morae;
+    struct jp_counter_rules rules;
 };
 #include "reloq_japanese_counters.inc"
+
+const struct jp_counter_rules *jp_counter_rules_at(int key)
+{
+    if (key < 1 || (size_t)key > sizeof jp_counters / sizeof jp_counters[0])
+        return NULL;
+    return &jp_counters[key-1].rules;
+}
 
 int16_t ds_JoSuusiSearch(void *d, int16_t at)
 {

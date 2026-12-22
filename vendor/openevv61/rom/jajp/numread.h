@@ -1,34 +1,14 @@
-/* What NumRead is, as a record.
- *
- * NumRead is how a number becomes words. TextAnalysis hands it a phrase whose
- * words are digits and punctuation, and it decides how the digits are read --
- * by place, digit by digit, as a decimal or as a fraction -- and writes the
- * reading out as codes.
- *
- * The record has no constructor. `Init' is what clears it, and what it clears
- * is what says how long the two arrays are; the rest is settled by the code
- * that writes it. The regions below tile the whole of what IBM's own object
- * touches, which `tools/rom/offsets.py numread' is what checks.
- *
- * Which array is which comes from IBM's own name for one of them. The four
- * ApplySRuleTo methods take a `_substr_t *' and what they are handed is a
- * seventy-byte block, so a substring here is a run of digits read one way --
- * and the forty-four byte records are the readings those runs turn into.
- */
-
+/* Private storage of the Japanese number reader. PhraseTable and the
+ * normalized-number tests use the same offsets. Keep each group of morae
+ * and its accent together when a counter joins a long numeral. */
 #ifndef NUMREAD_H
 #define NUMREAD_H
 
 #include <stdint.h>
 
-#define NR_OWNER        0x0000    /* TextAnalysis * */
-
-/* The readings, one per substring that survives. Eight of forty-four bytes,
-   and the fields fill all forty-four. Each holds a run of codes and, beside
-   them, five pairs of numbers the rules adjust as they go. */
-#define NR_READ         0x0004
+#define NR_OWNER_AT     0
+#define NR_READ         ((int)sizeof(void *))
 #define NR_READ_N       8
-#define NR_READ_SIZE    0x2c
 
 #define RD_COUNT        0x00      /* uint8, how many codes are in it */
 #define RD_LEN          0x01      /* uint8, how long the reading runs */
@@ -36,21 +16,15 @@
 #define RD_B            0x04      /* int16 [5], stride 4 from here */
 #define RD_PAIR_N       5
 #define RD_PAIR_SIZE    4
-#define RD_CODES        0x16      /* uint8 [22]; 0x16 plus 22 is 0x2c */
-#define RD_CODES_N      22
+#define RD_CODES        (RD_A + RD_PAIR_N * RD_PAIR_SIZE)
+/* The numeral may use every slot. Reserve room for a full counter
+ * (up to nine more morae) and keep the next reading aligned. */
+#define RD_NUMERAL_N    22
+#define RD_CODES_N      (RD_NUMERAL_N + 10)
+#define NR_READ_SIZE    (RD_CODES + RD_CODES_N)
 
-/* The substrings a number is cut into, forty records of seventy bytes in two
-   halves of twenty. `SegmentYomiBlock' cuts the digits up in the first
-   twenty and copies the ones it keeps into the second; `Init' clears the
-   second and `GenerateStdForm' builds the standard form there.
- *
- * The base is 0x164 and not 0x186 or 0x6dc, both of which the code uses.
- * What settles it is one copy in `SegmentYomiBlock': it moves
- * this[0x186 + i * 0x46] into this[0x6fe + j * 0x46], and 0x6fe less 0x186
- * is exactly twenty strides, so the two are the same field of entry i and of
- * entry j plus twenty of one array. Forty strides from 0x164 lands on the
- * answers below to the byte. */
-#define NR_SUBSTR       0x0164
+/* The first half contains the segmentation and the second the normalized tokens. */
+#define NR_SUBSTR       (NR_READ + NR_READ_N * NR_READ_SIZE)
 #define NR_SUBSTR_N     40
 #define NR_SUBSTR_HALF  20
 #define NR_SUBSTR_SIZE  0x46
@@ -83,29 +57,11 @@
 #define NR_READINGS_MOST (NR_SUBSTR_HALF * SS_CODES_N)
 
 /* What Do leaves for its caller, and the digits it was given. */
-#define NR_ANSWER       0x0c54    /* int16 [8] */
-#define NR_ANSWER_N     8
-#define NR_COUNT        0x0c64    /* uint8, how many digits */
-#define NR_DIGITS       0x0c65    /* uint8 [], the digits and punctuation */
-
-/* How long the whole of it is. Nothing in numread.obj allocates a NumRead:
-   whichever class holds one holds it as a member, so the size has to come
-   from there rather than from an operator new here.
- *
- * That class is `PhraseTable', which is not transcribed yet, and its
- * `initialize' asks operator new for 0xc84 -- so the digits run from 0xc65
- * to 0xc84 and there are thirty-one of them, not the two hundred and
- * fifty-six a count of one byte allows. Shrinking this is a thing to do
- * with that class rather than on its own: our own code and the harness both
- * take the room from here, and a count above thirty-one is IBM walking past
- * its own object. Until then this is the generous reading.
- *
- * The owner is a pointer at nought with the readings starting at four, so it
- * cannot stay there where a pointer is eight bytes wide. It is parked past
- * the record, as every other record in this directory parks its own. */
-#define NR_BYTES        0x0d65    /* NR_DIGITS plus 256 */
-#define NR_ROOM         (NR_BYTES + sizeof(void *))
-#define NR_OWNER_AT     NR_BYTES
+#define NR_ANSWER       (NR_SUBSTR + NR_SUBSTR_N * NR_SUBSTR_SIZE)
+#define NR_ANSWER_N     NR_READ_N
+#define NR_COUNT        (NR_ANSWER + NR_ANSWER_N * 2)
+#define NR_DIGITS       (NR_COUNT + 1)
+#define NR_ROOM         (NR_DIGITS + 256)
 
 /* Reaching into it. */
 #define NR_P(nr, off)       ((uint8_t *)(nr) + (off))

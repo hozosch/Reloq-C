@@ -192,8 +192,6 @@ uint8_t        dm_GetPenaltyAt(uint16_t i);
 uint8_t        dm_GetTGAt2(uint8_t row, uint8_t col);
 const uint8_t *dm_GetTGAt(uint8_t row);
 const uint8_t *dm_GetPhraseDataPtr(void);
-const uint8_t *dm_GetNumberDataPtr(void);
-uint8_t        dm_GetNumJCCAt(uint16_t i);
 
 /* ---- JpnUtil --------------------------------------------------------- */
 
@@ -613,9 +611,8 @@ void    jp_MakeJrtSubTable(void *jp);
 
 /* ---- NumRead --------------------------------------------------------- */
 
-/* How a number becomes words. The block is passed as bytes because the
-   record is IBM's; rom/jajp/numread.h is the map. `Do' is the whole of it and
-   the other ten are its passes, all public in IBM's own source. */
+/* The number reader uses the private storage in numread.h. nr_Do
+   runs the segmentation, normalization and pronunciation passes. */
 void    nr_Init(void *nr);
 int16_t nr_SegmentYomiBlock(void *nr, const uint8_t *w, int16_t word);
 int16_t nr_SetYomiType(void *nr, int16_t howmany);

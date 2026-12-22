@@ -28,7 +28,8 @@ static int character_classes(void)
 }
 
 /* P = positional, S = serial. T supplies normalized number tokens.
- * J supplies the right side of a joined pair after an initial two. */
+ * J supplies the right side of a joined pair after an initial two.
+ * R allows a different left digit before the range marker. */
 static int number(char mode, const char *input, const uint8_t *counter)
 {
     _Alignas(8) uint8_t nr[NR_ROOM] = {0};
@@ -37,9 +38,15 @@ static int number(char mode, const char *input, const uint8_t *counter)
     int parts = 1;
     size_t count = strlen(input);
     if (!count || count >= SS_CODES_N) return 1;
-    if (mode == 'J') {
+    if (mode == 'J' || mode == 'R') {
+        int left = 2;
+        if (mode == 'R') {
+            if (count < 2 || *input < '0' || *input > '9') return 1;
+            left = *input++ - '0';
+            --count;
+        }
         SS_B8(ss, SS_COUNT) = 1;
-        SS_B8(ss, SS_CODES) = 2;
+        SS_B8(ss, SS_CODES) = (uint8_t)left;
         ss += NR_SUBSTR_SIZE;
         SS_B8(ss, SS_KIND) = 5;
         ss += NR_SUBSTR_SIZE;
@@ -87,14 +94,9 @@ static int number(char mode, const char *input, const uint8_t *counter)
 
 /* A counter lookup may also return shorter matches and alternative
  * readings. Exercise every exact match with the full joining pass. */
-static int counters(void)
+static int counters(int count, char **contexts)
 {
     static _Alignas(8) uint8_t input[IC_ROOM], search[DS_ROOM];
-    const char *examples[] = {
-        "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9",
-        "Ta", "Tb", "Tc", "T1d", "T1e", "T1f", "Tg", "Th", "Ti",
-        "T2a", "T3b", "T8c", "T5a3", "S25", "J8"
-    };
     void *ptr = input;
     memcpy(search + DS_INPUTCHAR, &ptr, sizeof ptr);
     for (int size; (size = getchar()) != EOF; ) {
@@ -119,8 +121,8 @@ static int counters(void)
             for (int j = 0; j < record[2]; ++j) printf("%02x", record[6+j]);
             putchar('\n');
             if (record[3] == size) {
-                for (size_t j = 0; j < sizeof examples / sizeof *examples; ++j) {
-                    const char *example = examples[j];
+                for (int j = 0; j < count; ++j) {
+                    const char *example = contexts[j];
                     if (number(*example, example+1, phrase)) return 5;
                 }
             }
@@ -134,8 +136,8 @@ int main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "classes")) {
         return character_classes();
     }
-    if (argc == 2 && !strcmp(argv[1], "counters")) {
-        return counters();
+    if (argc >= 3 && !strcmp(argv[1], "counters")) {
+        return counters(argc-2, argv+2);
     }
     char line[64];
     while (fgets(line, sizeof line, stdin)) {

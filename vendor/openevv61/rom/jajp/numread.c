@@ -17,13 +17,12 @@
  * depends on both.
  *
  * ReLoq builds positional and serial pronunciations from NAIST-JDIC
- * stems. Segmentation, the legacy phrase format and the original-derived
- * counter joining classes and accent rules remain separate.
+ * stems. Counter readings use Open JTalk word sets, NAIST accents and
+ * the project's inflection rules. Segmentation and the original phrase
+ * layout remain separate.
  *
- * The record is IBM's and rom/jajp/numread.h is the map, checked against the
- * object by `tools/rom/offsets.py numread'.
- *
- * Held to IBM's answer by test/harness/romprims.sh.
+ * See numread.h for storage and tests/test_japanese_numbers.py for
+ * comparisons with the 2.7.0 reader.
  */
 
 #include <stdint.h>
@@ -35,9 +34,11 @@
 #include "txtanal.h"
 #include "romanizer.h"
 #include "reloq_japanese_numbers.h"
+#include "reloq_japanese_counter.h"
 
-/* The owner, which is parked past the record because IBM keeps it at nought
-   with the readings starting at four. */
+_Static_assert(RD_CODES_N >= RD_NUMERAL_N + WW_KANA_N, "counter capacity");
+
+/* The owner is the text analyzer which supplies long readings. */
 static void *nr_owner(const void *nr)
 {
     void *owner;
@@ -59,7 +60,7 @@ static void *nr_owner(const void *nr)
 
 /* ---- the pair a reading is adjusting ------------------------------- */
 
-/* Legacy helpers for separator, decimal, fraction and counter suffixes.
+/* Legacy helpers for separator, decimal and fraction suffixes.
  * A valid suffix has a preceding accent group. */
 static int16_t rd_a(const void *nr, const uint8_t *rd, int16_t i)
 {
@@ -208,7 +209,7 @@ static int nr_write_piece(uint8_t *rd, int16_t *groups,
 {
     int start = RD_B8(rd, RD_COUNT);
     int slot = *groups - extend;
-    if (slot < 0 || slot >= RD_PAIR_N || start + word->length > RD_CODES_N)
+    if (slot < 0 || slot >= RD_PAIR_N || start + word->length > RD_NUMERAL_N)
         return 0;
     int length = extend ? RD_A_AT(rd, slot) : 0;
     RD_A_AT(rd, slot) = (int16_t)(length + word->length);
@@ -966,203 +967,191 @@ void nr_GenerateStdForm(void *nr, int16_t howmany)
     }
 }
 
-/* ---- joining the counter word --------------------------------------- */
+/* ---- joining a numeral and a counter -------------------------------- */
 
-/* The word after a number, when that word is a counter.
- *
- * Japanese counters change both themselves and the number in front of them,
- * and which change is IBM's table rather than a rule: three rows of the
- * number data, indexed by the counter's own place in the JCC table and by
- * the last code of the number. The first row rewrites the end of the number
- * and may shorten it, the second rewrites the counter's own first kana, and
- * the third says where the accent falls. The counter is copied into
- * DictSearch's three-record area first, because that is where the rest of
- * the analyser expects a word it has taken over.
- *
- * A word whose type group does not say it is a counter is left alone, which
- * is the nought this answers; anything it does take is one word, which is
- * the one.
- */
+static int jp_geminate(int form, int digit)
+{
+    /* ichi -> iQ, roku -> roQ, hachi -> haQ, juu -> juQ, hyaku -> hyaQ.
+     * Loan units such as kilo and ton accept fewer contractions. */
+    switch (form) {
+    case JP_FORM_K:
+    case JP_FORM_K_NO_ONE:
+    case JP_FORM_K_LOAN:
+        if (digit == 1) return form == JP_FORM_K;
+        if (digit == 8) return form != JP_FORM_K_LOAN;
+        return digit == 6 || digit == JP_TEN || digit == JP_HUNDRED;
+    case JP_FORM_S: return digit == 1 || digit == 8 || digit == JP_TEN;
+    case JP_FORM_T_LOAN: return digit == 1 || digit == JP_TEN;
+    case JP_FORM_P_LOAN: return digit == JP_TEN;
+    default: return 0;
+    }
+}
+
+static uint8_t jp_counter_initial(int onset, int digit, uint8_t first)
+{
+    int row = first / 8, vowel = first % 8;
+    int nasal = digit == 3 || digit == JP_THOUSAND || digit == JP_MAN;
+    int voiced = nasal || digit == JP_NAN;
+    int stop = digit == 6 || digit == 8 || digit == JP_TEN || digit == JP_HUNDRED
+            || (digit == 1 && onset != JP_ONSET_WA);
+    switch (onset) {
+    case JP_ONSET_P:
+        if (voiced || stop || digit == 4) return jp_mora(JP_P, vowel);
+        break;
+    case JP_ONSET_PB:
+    case JP_ONSET_WA:
+        if (voiced) return jp_mora(row == JP_HY ? JP_BY : JP_B, vowel);
+        if (stop) return jp_mora(row == JP_HY ? JP_PY : JP_P, vowel);
+        break;
+    case JP_ONSET_FLOOR:
+        if (digit == 3) return jp_mora(JP_G, vowel);
+        break;
+    case JP_ONSET_VOICED:
+        if (!nasal) break;
+        if (row == JP_K) return jp_mora(JP_G, vowel);
+        if (row == JP_S) return jp_mora(JP_Z, vowel);
+        if (row == JP_SH) return jp_mora(JP_J, vowel);
+        break;
+    }
+    return first;
+}
+
+/* Return an accent within the final group. The first syllable of a
+ * counter can carry a different accent in a compound like twenty. */
+static int jp_counter_pitch_at(const struct jp_counter_rules *rule,
+                               int digit, int previous, int serial,
+                               int retract, int width, int length)
+{
+    int normal = rule->accent < 0 ? 0 : width + rule->accent;
+    if (rule->accent == 0 && retract) --normal;
+    if (serial || rule->pitch == JP_PITCH_REGULAR) return normal;
+    if (digit >= JP_THOUSAND && digit <= JP_CHOU) return 0;
+    int unit = digit == JP_TEN || digit == JP_HUNDRED;
+    int bare_unit = unit && !(previous >= 2 && previous <= 9);
+    int end = width + length;
+    int first = width + 1;
+    int strong = digit == 1 || digit == 6 || digit == 8 || bare_unit;
+    int short_vowel = digit == 2 || digit == 5;
+    switch (rule->pitch) {
+    case JP_PITCH_LEG:
+        if (strong) return end;
+        break;
+    case JP_PITCH_FLAT_FIVE:
+        if (digit == 5) return 0;
+        break;
+    case JP_PITCH_TIMES:
+        if (digit == 0 || digit == 3 || short_vowel || strong) return first;
+        break;
+    case JP_PITCH_STROKE:
+        if (digit == 0 || short_vowel || strong) return end;
+        break;
+    case JP_PITCH_YEAR:
+        if (digit >= 3 && digit <= 5) return 0;
+        break;
+    case JP_PITCH_YEN:
+        if (strong || digit == 2 || digit == 3) return 0;
+        break;
+    case JP_PITCH_CHAPTER:
+        if (digit == 3 || digit == 5) return 0;
+        break;
+    case JP_PITCH_CALENDAR:
+        if (digit == 4 && rule->onset == JP_ONSET_DAY) return 0;
+        if (strong || unit || digit == 2 || digit == 4 || digit == 7) return end;
+        break;
+    case JP_PITCH_GO:
+        if (digit == 1 || digit == 6 || short_vowel) return first;
+        break;
+    case JP_PITCH_PERSON:
+        if ((digit >= 3 && digit <= 5) || digit == 9) return first;
+        break;
+    case JP_PITCH_SUN:
+        if (strong || unit || short_vowel) return first;
+        break;
+    case JP_PITCH_DEGREE:
+        if (digit == 1 || digit == 4 || short_vowel) return first;
+        break;
+    }
+    return normal;
+}
+
 int16_t nr_ApplyJRule(void *nr, const uint8_t *w, int16_t word, int16_t n,
                       int16_t howmany, int16_t *got)
 {
-    /* Remaining counter data begins with eleven four-byte inflections,
-     * then the number, onset and pitch classes with one column per token. */
-    enum { JP_COLUMNS = JP_IKU + 1, JP_NUMBER_RULE = 11 * 4,
-           JP_ONSET_RULE = JP_NUMBER_RULE + 11 * JP_COLUMNS,
-           JP_PITCH_RULE = JP_ONSET_RULE + 7 * JP_COLUMNS };
-    const uint8_t *nd = dm_GetNumberDataPtr();
+    if (word < 0 || word >= WP_WORD_N || n < 0 || n >= NR_READ_N ||
+        howmany < 1 || howmany > NR_SUBSTR_HALF || got[n] < 1 || got[n] > RD_PAIR_N)
+        return 0;
     const uint8_t *ww = WW_SLOT(w, word);
-    void          *d;
-    uint8_t       *rec;
-    uint8_t       *rd;
-    const uint8_t *ss;
-    int16_t        place, last, prev, rule1, rule2, rule3;
-    int16_t        row, col, keep, jcc;
-    int16_t        i;
+    if (!(dm_GetTGAt2(WW_B(ww, WW_POS), 3) & 0x10)) return 0;
+    int16_t key;
+    memcpy(&key, ww + WW_ACCENT, sizeof key);
+    const struct jp_counter_rules *rule = jp_counter_rules_at(key);
+    int length = ww[WW_KANALEN];
+    if (!rule || !length || length > WW_KANA_N) return 0;
 
-    if (!(dm_GetTGAt2(WW_B(ww, WW_POS), 3) & 0x10))
+    const uint8_t *part = NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + howmany - 1);
+    int count = part[SS_COUNT];
+    if (count < 1 || count > SS_CODES_N) return 0;
+    int digit = part[SS_CODES + count - 1];
+    if (digit > JP_IKU) return 0;
+    int previous = count > 1 ? part[SS_CODES + count - 2] : 0;
+    int serial = part[SS_KIND] == 1;
+    int inflect = !serial && part[SS_KIND] != 7;
+    int range = howmany >= 3 && (part - NR_SUBSTR_SIZE)[SS_KIND] == 5;
+    int calendar = rule->form == JP_FORM_TIME || rule->form == JP_FORM_MONTH;
+    int day_four = digit == 4 && rule->onset == JP_ONSET_DAY;
+    int short_four = digit == 4 && !day_four && (calendar || rule->form == JP_FORM_YO);
+    int short_nine = calendar && digit == 9;
+    int geminate = jp_geminate(rule->form, digit);
+    int shorten = inflect && (short_nine || (short_four && !range));
+
+    uint8_t *rd = NR_READ_AT(nr, n);
+    uint8_t *sounds = rd + RD_CODES;
+    int size = rd[RD_COUNT], group = got[n] - 1;
+    int width = RD_A_AT(rd, group);
+    int yokka = inflect && day_four;
+    if (size < 1 || size > RD_CODES_N || width < 1 || width > size ||
+        (yokka && length < 2) || size - shorten + length - yokka > RD_CODES_N ||
+        rd[RD_LEN] + ww[WW_CHARS] > UINT8_MAX)
         return 0;
 
-    d   = TA_AT(nr_owner(nr), TA_DICTSEARCH_AT);
-    rec = (uint8_t *)d + DS_REC;
-    *(int16_t *)(rec + 0) = *(const int16_t *)(ww + WW_ACCENT);
-    rec[2] = WW_B(ww, WW_KANALEN);
-    rec[3] = WW_B(ww, WW_CHARS);
-    for (i = 0; i < (int16_t)WW_B(ww, WW_KANALEN); i++)
-        rec[6 + i] = WW_B(ww, WW_KANA + i);
-
-    rd    = NR_READ_AT(nr, n);
-    place = (int16_t)(got[n] - 1);
-    RD_B8(rd, RD_LEN) = (uint8_t)(rec[3] + RD_B8(rd, RD_LEN));
-
-    ss   = NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + howmany - 1);
-    last = SS_B8(ss, 0x01 + SS_B8(ss, SS_COUNT));
-    prev = (SS_B8(ss, SS_COUNT) > 1)
-           ? SS_B8(ss, 0x00 + SS_B8(ss, SS_COUNT)) : 0;
-
-    jcc = (int16_t)dm_GetNumJCCAt(
-              (uint16_t)(*(int16_t *)(rec + 0) * 4 - 3));
-    rule1 = nd[JP_NUMBER_RULE + (jcc - 'a') * JP_COLUMNS + last];
-
-    /* What the number's own end becomes. */
-    if (SS_B8(ss, SS_KIND) != 1 && SS_B8(ss, SS_KIND) != 7) {
-        if (rule1 == 2 || rule1 == 4 || rule1 == 8) {
-            int32_t shorten = 1;
-
-            if (rule1 != 8 && howmany > 2
-                && SS_B8(NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + howmany - 2),
-                         SS_KIND) == 5)
-                shorten = 0;
-            if (shorten && RD_B8(rd, RD_COUNT) > 1) {
-                rd_set_a(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - 1));
-                rd_set_b(nr, rd, place, rd_a(nr, rd, place));
-                RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) =
-                    nd[rule1 * 4 + 2];
-                RD_B8(rd, RD_COUNT) = (uint8_t)(RD_B8(rd, RD_COUNT) - 1);
+    /* Part of a range may already contain the shorter shi. Keep its
+     * boundary, except for the special readings yokka and hach(i)-ku. */
+    if (inflect && (geminate || yokka || shorten || (calendar && digit == 7))) {
+        if (size < 2) return 0;
+        uint8_t *tail = sounds + size - 2;
+        if (geminate || yokka) {
+            tail[0] = jp_number_stems[digit].mora[0];
+            tail[1] = 0xfd;
+        } else if (shorten) {
+            tail[0] = short_nine ? jp_mora(JP_K, JP_U) :
+                      jp_counting_stem(4, rule->form == JP_FORM_MONTH).mora[0];
+            --size;
+            --width;
+            if (short_nine && range && size > 1) {
+                const uint8_t *left = part - 2 * NR_SUBSTR_SIZE;
+                int len = left[SS_COUNT];
+                if (len && len <= SS_CODES_N && left[SS_CODES + len - 1] == 8)
+                    sounds[size-2] = 0xfd;
             }
-            if (rule1 == 8 && howmany >= 3
-                && SS_B8(NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + howmany - 2),
-                         SS_KIND) == 5) {
-                const uint8_t *two =
-                    NR_SUBSTR_AT(nr, NR_SUBSTR_HALF + howmany - 3);
-
-                if (SS_B8(two, SS_CODES + SS_B8(two, SS_COUNT) - 1)
-                        == 8
-                    && RD_B8(rd, RD_COUNT) > 1)
-                    RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - 2) = 0xfd;
-            }
-        } else if (rule1 == 1 || rule1 == 3 || rule1 == 5 || rule1 == 6
-                   || rule1 == 7 || rule1 == 9 || rule1 == 10) {
-            int8_t howlong = (int8_t)nd[rule1 * 4];
-
-            rd_set_b(nr, rd, place, (int16_t)(int8_t)nd[rule1 * 4 + 1]);
-            for (i = 0; i < howlong; i++)
-                RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) - howlong + i) =
-                    nd[rule1 * 4 + 2 + i];
-        }
-    }
-
-    jcc = (int16_t)dm_GetNumJCCAt(
-              (uint16_t)(*(int16_t *)(rec + 0) * 4 - 2));
-    rule2 = nd[JP_ONSET_RULE + (jcc - 'a') * JP_COLUMNS + last];
-
-    /* And what the counter's own first kana becomes. Its code is a row and a
-       column of eight, which is why the arms below work on the row and the
-       write puts the two back together. */
-    keep = 0;
-    if (SS_B8(ss, SS_KIND) != 1 && SS_B8(ss, SS_KIND) != 7) {
-        row = (int16_t)(rec[6] / 8);
-        col = (int16_t)(rec[6] % 8);
-
-        if (rule2 == 1) {
-            if (row <= 2 && row >= 0)
-                row = (int16_t)(row + 0x14);
-            else if (row == 3 || row == 5)
-                row = (int16_t)((col == 1) ? 0x16 : 0x17);
-            else if (row == 4)
-                row = (int16_t)(row + 0x14);
-            else if (row == 6)
-                row = 0x16;
-            else if (row == 9 || row == 0x0b || row == 0x13)
-                row = JP_B;
-            else if (row == 0x0a)
-                row = 0x1a;
-            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT)) =
-                (uint8_t)(col + row * 8);
-            keep = 1;
-        } else if (rule2 == 2) {
-            if (row == 9 || row == 0x0b || row == 0x13)
-                row = 7;
-            else if (row == 0x0a)
-                row = 8;
-            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT)) =
-                (uint8_t)(col + row * 8);
-            keep = 1;
-        } else if (rule2 == 3) {
-            /* The counter loses its first kana outright. */
-            rec[6] = 0;
-            if (rec[2] >= 3)
-                for (i = 2; i < (int16_t)rec[2]; i++)
-                    rec[5 + i] = rec[6 + i];
-            rec[2] = (uint8_t)(rec[2] - 1);
-        }
-    }
-
-    /* The counter's kana onto the end of the reading. */
-    if ((int16_t)rec[2] >= keep)
-        for (i = keep; i < (int16_t)rec[2]; i++)
-            RD_B8(rd, RD_CODES + RD_B8(rd, RD_COUNT) + i) = rec[6 + i];
-    rd_set_a(nr, rd, place, (int16_t)(rd_a(nr, rd, place) + rec[2]));
-    RD_B8(rd, RD_COUNT) = (uint8_t)(RD_B8(rd, RD_COUNT) + rec[2]);
-
-    jcc = (int16_t)dm_GetNumJCCAt(
-              (uint16_t)(*(int16_t *)(rec + 0) * 4 - 1));
-    rule3 = nd[JP_PITCH_RULE + (jcc - 'a') * JP_COLUMNS + last];
-
-    /* And where the accent falls. */
-    if (rule3 == 0
-        || (rule3 > 3 && rule3 < 7 && prev > 1 && prev < 10)
-        || SS_B8(ss, SS_KIND) == 1) {
-        uint8_t c = dm_GetNumJCCAt(
-                        (uint16_t)(*(int16_t *)(rec + 0) * 4 - 4));
-
-        if (c == '*') {
-            rd_set_b(nr, rd, place, 0);
-        } else if (c == '0') {
-            uint8_t e = SS_B8(ss, SS_CODES + SS_B8(ss, SS_COUNT) - 1);
-            int32_t back = 0;
-
-            if ((e == 3 || e == 4 || e == 9 || e == JP_TEN || e == JP_THOUSAND
-                 || e == JP_SUU || e == JP_NAN)
-                && !(rule1 == 2 || rule1 == 4 || rule1 == 8))
-                back = 1;
-            else if ((e == 1 || e == 6 || e == 8 || e == JP_HUNDRED)
-                     && (rule1 == 1 || rule1 == 5 || rule1 == 7
-                         || rule1 == 10))
-                back = 1;
-            rd_set_b(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place) - rec[2] - (back ? 1 : 0)));
-        } else if (c == '1') {
-            rd_set_b(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place) - rec[2] + 1));
         } else {
-            rd_set_b(nr, rd, place,
-                (int16_t)(rd_a(nr, rd, place) - rec[2] + c - 0x30));
+            memcpy(tail, jp_number_stems[JP_SHICHI].mora, 2);
         }
-        return 1;
     }
 
-    if (rule3 == 1
-        || (rule3 == 6 && !(prev >= 2 && prev <= 9))
-        || (rule3 == 7 && rule2 == 3))
-        rd_set_b(nr, rd, place, 0);
-    else if (rule3 == 2
-             || (rule3 == 4 && !(prev >= 2 && prev <= 9)))
-        rd_set_b(nr, rd, place, (int16_t)(rd_a(nr, rd, place) - rec[2] + 1));
-    else if (rule3 == 3
-             || (rule3 == 5 && !(prev >= 2 && prev <= 9))
-             || (rule3 == 7 && rule2 != 3))
-        rd_set_b(nr, rd, place, rd_a(nr, rd, place));
+    /* Yokka replaces ni-chi with ka. Preserve any suffix of the day
+     * counter, e.g. the ordinal ending in yokkame. */
+    length -= yokka;
+    const uint8_t *kana = ww + WW_KANA;
+    sounds[size] = yokka ? jp_mora(JP_K, JP_A) :
+                   inflect ? jp_counter_initial(rule->onset, digit, kana[0]) : kana[0];
+    memcpy(sounds + size + 1, kana + 1 + yokka, length - 1);
+    int retract = geminate || digit == 3 || (digit == 4 && !short_four) ||
+                  (digit == 9 && !short_nine) || digit == JP_TEN ||
+                  digit == JP_THOUSAND || digit == JP_SUU || digit == JP_NAN;
+    RD_A_AT(rd, group) = (int16_t)(width + length);
+    RD_B_AT(rd, group) = (int16_t)jp_counter_pitch_at(
+        rule, digit, previous, serial, retract, width, length);
+    rd[RD_COUNT] = (uint8_t)(size + length);
+    rd[RD_LEN] += ww[WW_CHARS];
     return 1;
 }

@@ -138,8 +138,12 @@ and Unicode 17.0.0 Unihan readings and variant mappings. See data/unicode/README
 The numeral stems in vendor/openevv61/rom/jajp/reloq_japanese_number_stems.inc
 and the NAIST rows used in reloq_japanese_counters.inc use the same revision.
 See tools/generate_japanese_numbers.py and tools/generate_japanese_counters.py.
-The selected counter inventory, join class order and compatibility readings
-in tools/japanese_counter_sources.txt are separate from NAIST-JDIC.
+The counter word sets used by tools/japanese_counter_rules.py come from
+data/open_jtalk/njd_set_digit_rule_utf_8.h at the same Open JTalk revision.
+The Open JTalk copyright and license are reproduced below.
+The counter inventory, ordering, compatibility readings, accent exceptions
+and local inflection policies are separate from those source dictionaries.
+See tools/japanese_counter_sources.txt and tools/japanese_counter_accents.txt.
 See docs/JAPANESE-ISSUE81-ENCODING.md for the source and build steps.
 The original-derived index, grammatical data, compatibility accents and remaining readings in
 japanese_words.inc and tools/japanese_native_compat.txt are separate and do

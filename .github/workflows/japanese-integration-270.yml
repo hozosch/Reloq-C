@@ -2,7 +2,7 @@ name: Japanese integration with ReLoq 2.7.0
 on:
   push:
     branches: [codex/japanese-integration-270-20261222]
-    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'nvda/_reloq*.py']
+    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'nvda/_reloq*.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -120,19 +120,19 @@ jobs:
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sed -i 's/^version = "2.7.0"$/version = "2.7.1-dev85"/' addon/synth/manifest.ini
+          sed -i 's/^version = "2.7.0"$/version = "2.7.1-dev86"/' addon/synth/manifest.ini
           RELOQ_BUILD_EPOCH=$(date +%s) python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'addon')
           from build_synth import build, DEFAULT_OUTPUT
-          assert DEFAULT_OUTPUT.name.endswith('2.7.1-dev85.nvda-addon')
+          assert DEFAULT_OUTPUT.name.endswith('2.7.1-dev86.nvda-addon')
           build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=True)
           PY
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-nvda-270
-          path: dist/*dev85.nvda-addon
+          path: dist/*dev86.nvda-addon
           if-no-files-found: error
   windows:
     needs: nvda

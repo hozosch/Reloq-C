@@ -29,14 +29,10 @@ extern const uint8_t *const jajp_s_aPhrVectorTable;
 extern const int32_t jajp_s_aPhrVectorTable_n;
 extern const uint8_t *const jajp_s_aAccentTable;
 extern const int32_t jajp_s_aAccentTable_n;
-extern const uint8_t *const jajp_s_aNumJCCTable;
-extern const int32_t jajp_s_aNumJCCTable_n;
 extern const uint8_t *const jajp_s_aTGTable;
 extern const int32_t jajp_s_aTGTable_n;
 extern const uint8_t *const jajp_s_aPhraseDataTable;
 extern const int32_t jajp_s_aPhraseDataTable_n;
-extern const uint8_t *const jajp_s_aNumberDataTable;
-extern const int32_t jajp_s_aNumberDataTable_n;
 
 /* jpnutil.obj */
 extern const uint8_t *const jajp_k_gyo;

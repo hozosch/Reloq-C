@@ -1,4 +1,4 @@
-# The first column identifies the retained counter join class, in lookup order.
+# The first column identifies the one-based counter ID, in lookup order.
 # A CSV row supplies both fields. A spelling followed by =row borrows a reading.
 # A spelling alone is katakana. + expands a month/language compound.
 # Explicit kana are local readings. ! marks unresolved compatibility readings.
