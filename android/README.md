@@ -67,8 +67,8 @@ text** starts a speech sample, and **Stop** interrupts it.
   ECI speed 50 and only apply where the engine already pauses.
 - **Read emoji** is on by default. Turn it off to skip emoji that reach
   ReLoq as Unicode. If TalkBack sends the name as words, ReLoq reads the words.
-- **Output gain** offers Off, +3, +6, +9 and +12 dB with a streaming dynamic
-  limiter. Previously enabled fixed gain migrates to +3 dB; Off bypasses it.
+- **Volume boost** offers Off, +3, +6, +9, +12 and +16 dB with a streaming dynamic
+  limiter. Previously enabled fixed gain migrates to +3 dB. Off bypasses it.
 - **Summarize repeated symbols** and **Summarize repeated emoji** are independent.
   The shared engine says “three exclamation mark” for a request containing
   only three exclamation marks. In a sentence, it counts repeated symbols

@@ -588,3 +588,9 @@ msgstr "쉼 길이를 기본값으로 복원"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "쉼 길이를 기본값으로 복원했습니다. 저장하려면 적용 또는 확인을 선택하세요."
+
+msgid "Volume boost"
+msgstr "볼륨 부스트"
+
+msgid "Off"
+msgstr "끄기"

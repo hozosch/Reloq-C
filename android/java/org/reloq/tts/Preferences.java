@@ -22,7 +22,7 @@ final class Preferences {
         s.originalQuestions=p.getBoolean("originalQuestions",false);
         s.pitchDeclination=VoiceSettings.bounded(p.getInt("pitchDeclination",p.getBoolean("reducedPitchDeclination",false)?4:100),0,100);
         s.mellowMode=p.getBoolean("mellowMode",false);
-        s.volumeGainDb=VoiceSettings.bounded(p.getInt("volumeGainDb",p.getBoolean("volumeGain",false)?3:0),0,12);
+        s.volumeGainDb=VoiceSettings.gainDb(p.getInt("volumeGainDb",p.getBoolean("volumeGain",false)?3:0));
         s.wordSegmentation=p.getBoolean("wordSegmentation",false);
         s.camelCase=p.getBoolean("camelCase",false);
         s.smartSymbols=p.getBoolean("smartSymbols",false);s.smartEmoji=p.getBoolean("smartEmoji",false);
@@ -64,7 +64,7 @@ final class Preferences {
             .putBoolean("originalQuestions",s.originalQuestions)
             .putInt("pitchDeclination",VoiceSettings.bounded(s.pitchDeclination,0,100))
             .putBoolean("mellowMode",s.mellowMode)
-            .putInt("volumeGainDb",VoiceSettings.bounded(s.volumeGainDb,0,12))
+            .putInt("volumeGainDb",VoiceSettings.gainDb(s.volumeGainDb))
             .putBoolean("wordSegmentation",s.wordSegmentation).putBoolean("camelCase",s.camelCase)
             .putBoolean("smartSymbols",s.smartSymbols).putBoolean("smartEmoji",s.smartEmoji)
             .putInt("acousticClockMask",s.acousticClockMask&((1<<Catalog.LANGUAGES.length)-1))

@@ -39,6 +39,7 @@ DICTIONARY = 3  # ECI: 0 enabled, 1 disabled
 PHRASE_PREDICTION = 11
 PROCESS_TAGS = 0x100b
 PAUSE_MODE = 0x100c
+VOLUME_BOOST = 0x103c
 READ_EMOJI = 0x103b
 PAUSE_NATIVE = 0xffff
 PAUSE_PERIOD = 0x1040
@@ -330,7 +331,7 @@ class DirectEciEngine:
             return
         eq_filter = EQ_FILTER_BASE <= parameter < EQ_FILTER_BASE + EQ_FILTER_COUNT * EQ_FILTER_STRIDE
         custom_pause = PAUSE_PERIOD <= parameter < PAUSE_PERIOD + PAUSE_COUNT
-        if not eq_filter and not custom_pause and parameter not in (READ_EMOJI, GENERIC_RATE, GENERIC_PITCH, GENERIC_VOLUME,
+        if not eq_filter and not custom_pause and parameter not in (VOLUME_BOOST, READ_EMOJI, GENERIC_RATE, GENERIC_PITCH, GENERIC_VOLUME,
                              NATIVE_SPEED, NATIVE_PITCH, NATIVE_INFLECTION,
                              NATIVE_VOLUME, NATIVE_WPM, PROCESS_TAGS, DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_SMOOTHING, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY, PITCH_GLIDE_MS, EQ_LOW, EQ_MID, EQ_HIGH, PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATE, HIGH_RATE_PROFILE, GERMAN_GLIDE_OPENING, GERMAN_GLIDE_BACKNESS, GERMAN_GLIDE_SOFTNESS):
             raise ValueError("unsupported generic voice parameter")
@@ -340,6 +341,7 @@ class DirectEciEngine:
                      (0, 6000) if parameter == NATIVE_WPM else
                      (0, 250) if parameter == NATIVE_SPEED else
                      (0, 2) if parameter in (ORIGINAL_ACOUSTIC_CLOCK, NUMBER_READING) else
+                     (0, 16) if parameter == VOLUME_BOOST else
                      (1, 20) if parameter == DIGIT_THRESHOLD else
                      (0, 1) if parameter in (PROCESS_TAGS, GENDER, DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, PITCH_SMOOTHING, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY) else
                      (0, 6) if parameter == SAMPLE_RATE else
@@ -669,7 +671,7 @@ class DirectEciEngine:
             self._dll.eciDelete(handle)
 
 
-__all__ = ["EciBreak", "READ_EMOJI", "PAUSE_NATIVE", "PAUSE_PERIOD", "PAUSE_COUNT", "EciText", "DirectEciEngine", "EciIndex", "EciPitch", "EciPitchHz", "EciProsody", "EciLanguage", "EciSynthesisError", "PITCH_HZ",
+__all__ = ["EciBreak", "VOLUME_BOOST", "READ_EMOJI", "PAUSE_NATIVE", "PAUSE_PERIOD", "PAUSE_COUNT", "EciText", "DirectEciEngine", "EciIndex", "EciPitch", "EciPitchHz", "EciProsody", "EciLanguage", "EciSynthesisError", "PITCH_HZ",
            "GERMAN_DIALECT", "NATIVE_VOICE_MODE", "GENERIC_RATE",
            "GENERIC_PITCH", "GENERIC_VOLUME", "NATIVE_SPEED", "NATIVE_WPM", "NATIVE_PITCH",
            "NATIVE_INFLECTION", "NATIVE_VOLUME", "DICTIONARY", "PHRASE_PREDICTION", "ORIGINAL_QUESTIONS", "MELLOW_MODE", "ORIGINAL_ACOUSTIC_CLOCK", "PITCH_SMOOTHING", "PITCH_DECLINATION", "REPEAT_COUNTS", "NUMBER_READING", "DIGIT_THRESHOLD", "EQ_LOW", "EQ_MID", "EQ_HIGH", "EQ_FILTER_BASE", "EQ_FILTER_COUNT", "EQ_FILTER_STRIDE", "PROCESS_TAGS", "PAUSE_MODE", "HEAD_SIZE", "ROUGHNESS", "BREATHINESS", "GENDER", "HIGH_RATE_PROFILE", "GERMAN_GLIDE_OPENING", "GERMAN_GLIDE_BACKNESS", "GERMAN_GLIDE_SOFTNESS", "SAMPLE_RATE", "SAMPLE_RATES"]

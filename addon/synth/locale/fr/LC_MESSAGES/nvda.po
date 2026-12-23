@@ -588,3 +588,9 @@ msgstr "Rétablir les durées de pause par défaut"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "Durées des pauses rétablies. Choisissez Appliquer ou OK pour enregistrer."
+
+msgid "Volume boost"
+msgstr "Gain de volume"
+
+msgid "Off"
+msgstr "Désactivé"

@@ -193,6 +193,8 @@ Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 
 
 **Ursprüngliche Frageintonation verwenden** stellt für Deutsch und US-Englisch die Fragekontur des Sprachkerns ein. Die Option ist zunächst ausgeschaltet; dann bleibt die ansteigende Frageintonation erhalten.
 
+**Lautstärkeverstärkung** steht in den NVDA-Spracheinstellungen direkt nach der Lautstärke. Zur Wahl stehen Aus, +3, +6, +9, +12 und +16 dB. Die Verstärkung ist anfangs ausgeschaltet. Bei aktiver Verstärkung begrenzt ReLoq laute Spitzen. Deshalb werden leise Stellen stärker angehoben als sehr laute.
+
 **Tonhöhenabsenkung (%)** begrenzt die satzweite Absenkung der Grundtonhöhe für alle unterstützten Sprachen gemeinsam. Bei Chinesisch und Japanisch bleibt die ursprüngliche Sprachmelodie unabhängig von diesem Wert erhalten; nach einem Sprachwechsel gilt der gespeicherte Wert wieder. 100 ist die Standardeinstellung und lässt die ursprüngliche Absenkung unverändert. 4 begrenzt sie auf vier Prozent und entspricht der zuvor aktivierbaren deutschen Einstellung; 0 unterbindet die satzweite Absenkung. Betonungen und die eigenen Tonverläufe der Sprachen bleiben erhalten. Die Begrenzung greift nur, wenn die ursprüngliche Absenkung größer ist als der gewählte Wert. In NVDA und Linda ist der Schieber auch im Einstellungsring verfügbar. Bei Speech Dispatcher lässt sich der Wert in `reloq.conf` mit `PitchDeclination 4` setzen.
 
 **Weicher Modus** senkt ab 16 kHz die Präsenz stimmhafter Anteile bei etwa 3 bis 4 kHz und lässt ab 22 kHz die zusätzliche Richness weg. Er reduziert außerdem die Behauchung stimmhafter Laute und ist zunächst ausgeschaltet.

@@ -89,6 +89,22 @@ int main(void)
             for(int i=0;i<N;++i)assert(a[i]>=-32761&&a[i]<=32761);
             for(int i=0;i<one.band_count;++i)assert(isfinite(one.bands[i].z1)&&isfinite(one.bands[i].z2));
         }
+        /* Output boost works with a flat EQ and no lookahead delay. */
+        for(int db=0;db<=16;++db) {
+            assert(!reloq_equalizer_init(&one,rate,0,0,0));
+            assert(!reloq_equalizer_set_boost(&one,rate,db));
+            struct reloq_equalizer split=one;
+            int16_t whole[]={1000,32767,-32768,-1000,0},parts[5];
+            memcpy(parts,whole,sizeof parts);
+            reloq_equalizer_process(&one,whole,5);
+            for(int i=0;i<5;++i)reloq_equalizer_process(&split,parts+i,1);
+            assert(!memcmp(parts,whole,sizeof whole));
+            assert(whole[0]==lrint(1000*pow(10.0,db/20.0)));
+            if(db)assert(whole[1]==29203&&whole[2]==-29203);
+            else assert(whole[1]==32767&&whole[2]==-32768);
+        }
+        assert(reloq_equalizer_set_boost(&one,rate,17)<0);
+        assert(reloq_equalizer_set_boost(&one,rate,-1)<0);
         /* An actual boosted peak is limited without relying on PCM clipping;
          * the same state recovers when the signal stops. */
         assert(!reloq_equalizer_init(&one,rate,0,12,0));

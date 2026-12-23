@@ -385,6 +385,15 @@ def main():
                 assert module.close() == 0
         assert samples[0] == samples[2] and samples[0] != samples[1]
         assert len(samples[0]) == len(samples[1])
+        for db in (16, 0):
+            custom.write_text(f'VolumeBoost {db}\n', encoding='utf8')
+            module = start(binary, str(custom))
+            try:
+                pcm, _, _, event = module.speak(pitch_text)
+                assert event == '702 END' and len(pcm) == len(samples[0])
+                assert (pcm == samples[0]) == (db == 0)
+            finally:
+                assert module.close() == 0
         # A missing configuration file is not an error.
         module = start(binary, os.path.join(directory, "missing.conf"))
         assert module.close() == 0

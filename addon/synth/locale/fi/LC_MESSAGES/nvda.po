@@ -588,3 +588,9 @@ msgstr "Palauta taukojen oletuskestot"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "Taukojen kestot palautettu. Tallenna valitsemalla Käytä tai OK."
+
+msgid "Volume boost"
+msgstr "Äänenvoimakkuuden vahvistus"
+
+msgid "Off"
+msgstr "Pois"

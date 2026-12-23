@@ -4,6 +4,16 @@ package org.reloq.tts;
 final class VoiceSettings {
     boolean androidRate=true,androidPitch=true,rateBoost=false,tags=false,ignoreSSML=false,abbreviations=true,prediction=false,originalQuestions=false,mellowMode=false;
     int volumeGainDb=0;
+    private static final int[] BOOST_DB={0,3,6,9,12,16};
+    static int gainPosition(int db) {
+        for(int i=BOOST_DB.length-1;i>0;--i)if(db>=BOOST_DB[i])return i;
+        return 0;
+    }
+    static int gainAt(int position) {
+        return BOOST_DB[bounded(position,0,BOOST_DB.length-1)];
+    }
+    static int gainDb(int db) { return gainAt(gainPosition(db)); }
+
     int pitchDeclination=100;
     int numberMode=0,digitThreshold=5;
     boolean wordSegmentation=false,camelCase=false;

@@ -3,7 +3,7 @@ import argparse
 import ctypes
 from pathlib import Path
 
-from _reloq_eci_direct import DirectEciEngine, EciIndex, EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, SAMPLE_RATE
+from _reloq_eci_direct import DirectEciEngine, EciIndex, EQ_LOW, EQ_MID, EQ_HIGH, EQ_FILTER_BASE, SAMPLE_RATE, VOLUME_BOOST
 from test_eci_german_clock_native import render
 
 
@@ -24,10 +24,24 @@ def main():
                 engine.set_parameter(SAMPLE_RATE,rate)
                 for param in params: assert engine._dll.eciGetParam(engine._handle,param)==12
                 flat=render(engine,[text,EciIndex(3)])
+                assert engine.get_parameter(VOLUME_BOOST)==0
+                for boost in (3,6,9,12,16):
+                    engine.set_parameter(VOLUME_BOOST,boost)
+                    assert engine.get_parameter(VOLUME_BOOST)==boost
+                    audio,marks=render(engine,[text,EciIndex(3)])
+                    assert audio!=flat[0] and len(audio)==len(flat[0]) and marks==flat[1]
+                    assert max(map(abs,memoryview(audio).cast('h')))<=29203
+                engine.set_parameter(VOLUME_BOOST,0)
+                assert render(engine,[text,EciIndex(3)])==flat,(language,rate,'boost bypass')
                 engine.set_parameter(EQ_LOW,18)
                 engine.set_parameter(EQ_MID,9)
                 engine.set_parameter(EQ_HIGH,15)
                 changed=render(engine,[text,EciIndex(3)])
+                engine.set_parameter(VOLUME_BOOST,16)
+                boosted,marks=render(engine,[text,EciIndex(3)])
+                assert boosted!=changed[0] and marks==changed[1]
+                assert max(map(abs,memoryview(boosted).cast('h')))<=29203
+                engine.set_parameter(VOLUME_BOOST,0)
                 assert changed[0]!=flat[0] and changed[1]==flat[1],(language,rate)
                 assert changed==render(engine,[text,EciIndex(3)]),(language,rate,'repeat')
                 for param in params: engine.set_parameter(param,12)

@@ -588,3 +588,9 @@ msgstr "بازنشانی مدت مکث‌ها به مقادیر پیش‌فرض"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "مدت مکث‌ها بازنشانی شد. برای ذخیره، اِعمال یا تأیید را انتخاب کنید."
+
+msgid "Volume boost"
+msgstr "تقویت صدا"
+
+msgid "Off"
+msgstr "خاموش"

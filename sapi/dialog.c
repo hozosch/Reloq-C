@@ -17,7 +17,8 @@ enum {LANGUAGE=100,PROFILE,GENDER,RATE,PAUSES,PITCH,INFLECTION,HEAD,ROUGH,BREATH
       OWN_PITCH_VALUE,OWN_PITCH_HZ_VALUE,PITCH_LABEL,PITCH_GROUP_CONTROL,
       EQ_DIALOG,EQ_ENABLED,EQ_PRESET,EQ_LOW,EQ_MID,EQ_HIGH,EQ_ADVANCED,
       FILTER_SELECT,FILTER_ENABLED,FILTER_FREQ,FILTER_GAIN,FILTER_WIDTH,UPDATE_SETTINGS,ORIGINAL_ACOUSTIC_CLOCK,OWN_DICTIONARIES,
-      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD,READ_EMOJI,PAUSE_DIALOG,PAUSE_FIRST};
+      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD,READ_EMOJI,PAUSE_DIALOG,PAUSE_FIRST,VOLUME_BOOST=PAUSE_FIRST+10};
+static const DWORD boost_steps[]={0,3,6,9,12,16};
 #define DICTIONARY_DONE (WM_APP+31)
 struct dictionary_task {HWND window;HMODULE module;DWORD source;BOOL automatic;const struct sapi_ui *ui;};
 static void dictionary_message(const struct sapi_ui *ui,LPARAM info,WCHAR *message,size_t length)
@@ -215,7 +216,7 @@ static INT_PTR CALLBACK override_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
          * persistence until every control has received its stored value. */
         d->loading=1;
         SetWindowTextW(w,T(OVERRIDES_TITLE));
-        RECT frame={0,0,620,315};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
+        RECT frame={0,0,620,345};AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
         SetWindowPos(w,NULL,0,0,frame.right-frame.left,frame.bottom-frame.top,SWP_NOMOVE|SWP_NOZORDER);
         check(w,OWN_RATE,T(OWN_RATE),8);
         override_radio(w,OWN_RATE_ECI,T(OWN_RATE_VALUE),38,TRUE);
@@ -229,7 +230,14 @@ static INT_PTR CALLBACK override_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         override_value(w,OWN_PITCH_HZ_VALUE,T(OWN_PITCH_HZ),162,FALSE,1,24000);
         control(w,L"BUTTON",T(OWN_VOLUME),WS_TABSTOP|WS_GROUP|BS_AUTOCHECKBOX,OWN_VOLUME,12,196,596,23);
         number(w,OWN_VOLUME_VALUE,T(OWN_VOLUME_VALUE),226);
-        control(w,L"BUTTON",T(CLOSE),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,498,272,110,28);
+        combo(w,VOLUME_BOOST,T(VOLUME_BOOST),256);
+        for(unsigned i=0;i<sizeof boost_steps/sizeof *boost_steps;++i){
+            WCHAR step[16];swprintf(step,16,L"+%lu dB",(unsigned long)boost_steps[i]);
+            add(w,VOLUME_BOOST,i?step:T(BOOST_OFF));
+            if(d->s.volume_boost==boost_steps[i])
+                SendDlgItemMessageW(w,VOLUME_BOOST,CB_SETCURSEL,i,0);
+        }
+        control(w,L"BUTTON",T(CLOSE),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,498,302,110,28);
         d->loading=1;
         CheckDlgButton(w,OWN_RATE,d->s.speed_override?BST_CHECKED:BST_UNCHECKED);
         CheckDlgButton(w,OWN_PITCH,d->s.pitch_override?BST_CHECKED:BST_UNCHECKED);
@@ -251,6 +259,14 @@ static INT_PTR CALLBACK override_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
     }
     if(message!=WM_COMMAND||d->loading)return FALSE;
     int id=LOWORD(wp),notification=HIWORD(wp);
+    if(notification==CBN_SELCHANGE&&id==VOLUME_BOOST){
+        unsigned choice=(unsigned)SendDlgItemMessageW(w,id,CB_GETCURSEL,0,0);
+        if(choice<sizeof boost_steps/sizeof *boost_steps){
+            d->s.volume_boost=boost_steps[choice];
+            persist(GetParent(w),d);
+        }
+        return TRUE;
+    }
     if(notification==BN_CLICKED&&(id==OWN_RATE||id==OWN_PITCH||id==OWN_VOLUME)){
         DWORD *field=id==OWN_RATE?&d->s.speed_override:id==OWN_PITCH?&d->s.pitch_override:&d->s.volume_override;
         *field=IsDlgButtonChecked(w,id)==BST_CHECKED;override_enable(w,d);persist(GetParent(w),d);return TRUE;

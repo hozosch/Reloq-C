@@ -747,3 +747,9 @@ msgstr ""
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr ""
+
+msgid "Volume boost"
+msgstr ""
+
+msgid "Off"
+msgstr ""

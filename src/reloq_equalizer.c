@@ -57,7 +57,7 @@ int reloq_equalizer_init_extended(struct reloq_equalizer *e,int rate,
 {
     if(!e||rate<8000||rate>48000||low< -12||low>12||mid< -12||mid>12||high< -12||high>12)
         return -1;
-    memset(e,0,sizeof *e);e->limiter_gain=1;
+    memset(e,0,sizeof *e);e->limiter_gain=1;e->output_gain=1;e->ceiling=32760;
     if(peaks)for(int i=0;i<RELOQ_EQ_FILTER_COUNT;++i){
         const struct reloq_equalizer_peak *p=peaks+i;
         if((p->enabled!=0&&p->enabled!=1)||p->frequency<1||p->frequency>24000||
@@ -83,6 +83,16 @@ int reloq_equalizer_init_extended(struct reloq_equalizer *e,int rate,
 int reloq_equalizer_init(struct reloq_equalizer *e,int rate,int low,int mid,int high)
 {return reloq_equalizer_init_extended(e,rate,low,mid,high,NULL);}
 
+int reloq_equalizer_set_boost(struct reloq_equalizer *e,int rate,int db)
+{
+    if(!e||rate<1||db<0||db>16)return -1;
+    e->active=e->band_count!=0||db>0;
+    e->output_gain=db?pow(10.0,db/20.0):1;
+    e->ceiling=db?29203:32760; /* -1 dBFS when boosting */
+    if(db)e->limiter_release=1-exp(-1.0/(0.075*rate));
+    return 0;
+}
+
 void reloq_equalizer_process(struct reloq_equalizer *e, int16_t *pcm, size_t n)
 {
     if(!e||!e->active||!pcm)return;
@@ -98,7 +108,8 @@ void reloq_equalizer_process(struct reloq_equalizer *e, int16_t *pcm, size_t n)
         /* Instantaneous attack keeps every output sample within PCM16;
          * the 75-ms release avoids gain following individual oscillations.
          * Ordinary non-peaking speech is not attenuated at all. */
-        double absolute=fabs(x), allowed=absolute>32760?32760/absolute:1;
+        x*=e->output_gain;
+        double absolute=fabs(x), allowed=absolute>e->ceiling?e->ceiling/absolute:1;
         double recovered=e->limiter_gain+(1-e->limiter_gain)*e->limiter_release;
         e->limiter_gain=recovered<allowed?recovered:allowed;
         x*=e->limiter_gain;

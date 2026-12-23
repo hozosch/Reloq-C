@@ -114,6 +114,7 @@ typedef struct {
     int originalQuestions;
     int pitchDeclination;
     int pitchDeclinationExplicit;
+    int volumeBoost;
     int mellowMode;
     int acousticClock;
     int wordSegmentation;
@@ -498,6 +499,7 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_PHRASE_PREDICTION, config.phrasePrediction)
         || !set_param(handle, RELOQ_ECI_ORIGINAL_QUESTIONS, config.originalQuestions)
         || !set_param(handle, RELOQ_ECI_PITCH_DECLINATION, config.pitchDeclination)
+        || !set_param(handle, RELOQ_ECI_VOLUME_BOOST, config.volumeBoost)
         || !set_param(handle, RELOQ_ECI_MELLOW_MODE, config.mellowMode)
         || !set_param(handle, RELOQ_ECI_PAUSE_MODE, config.pauseMode)
         || !set_param(handle, RELOQ_ECI_READ_EMOJI, config.readEmoji)
@@ -1146,6 +1148,12 @@ int module_config(const char *configFile)
             int legacy = 0;
             if (config_flag(key, value, &legacy) == 0 && !config.pitchDeclinationExplicit)
                 config.pitchDeclination = legacy ? 4 : 100;
+        } else if (!strcasecmp(key, "VolumeBoost")) {
+            if (parse_number(value, 0, 16, &number) == 0 &&
+                (number == 16 || (number <= 12 && number % 3 == 0)))
+                config.volumeBoost = number;
+            else
+                warn("ignoring VolumeBoost %s, use 0, 3, 6, 9, 12 or 16", value);
         } else if (!strcasecmp(key, "MellowMode")) {
             config_flag(key, value, &config.mellowMode);
         } else if (!strcasecmp(key, "WordSegmentation")) {

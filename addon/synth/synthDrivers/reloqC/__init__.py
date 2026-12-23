@@ -33,7 +33,7 @@ from speech.extensions import filter_speechSequence
 from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, LanguageInfo,
                                 synthDoneSpeaking, synthIndexReached)
 
-from ._reloq_eci_direct import (DirectEciEngine, EciBreak, READ_EMOJI, PAUSE_NATIVE, PAUSE_PERIOD, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
+from ._reloq_eci_direct import (DirectEciEngine, EciBreak, VOLUME_BOOST, READ_EMOJI, PAUSE_NATIVE, PAUSE_PERIOD, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
                                 DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
@@ -365,6 +365,7 @@ class SynthDriver(BaseSynthDriver):
         NumericDriverSetting("pitchDeclination", _("Pitch decline (%)"),
                              availableInSettingsRing=True, defaultVal=100, normalStep=5),
         BaseSynthDriver.VolumeSetting(),
+        DriverSetting("volumeBoost", _("Volume boost"), availableInSettingsRing=False, defaultVal="0"),
         NumericDriverSetting("headSize", _("&Head size"), False, defaultVal=50),
         NumericDriverSetting("roughness", _("Rou&ghness"), False, defaultVal=0),
         NumericDriverSetting("breathiness", _("&Breathiness"), False, defaultVal=0),
@@ -482,6 +483,7 @@ class SynthDriver(BaseSynthDriver):
         self._imported_dictionaries = ImportedDictionaries(globalVars.appArgs.configPath)
         self._communityDictionaries = self._initial_dictionary_setting()
         self._dictionary_updater = None
+        self._volumeBoost = "0"
         self._numberMode = "0"
         self._digitThreshold = 5
         self._pauseMode = "0"
@@ -1530,6 +1532,25 @@ class SynthDriver(BaseSynthDriver):
             self._transport.set_parameter(PROCESS_TAGS, int(enable))
             self._voiceTags = enable
 
+    def _get_availableVolumeboosts(self):
+        return OrderedDict((str(db), StringParameterInfo(str(db), f"+{db} dB" if db else _("Off")))
+                           for db in (0, 3, 6, 9, 12, 16))
+
+    _get_availableVolumeBoosts = _get_availableVolumeboosts
+
+    def _get_volumeBoost(self):
+        return self._volumeBoost
+
+    def _set_volumeBoost(self, db):
+        db = str(db)
+        if db not in self._get_availableVolumeboosts():
+            db = "0"
+        with self._submit_lock:
+            if self._terminating or db == self._volumeBoost:
+                return
+            self._transport.set_parameter(VOLUME_BOOST, int(db))
+            self._volumeBoost = db
+
     def _get_availableNumbermodes(self):
         return OrderedDict((value, StringParameterInfo(value, label)) for value, label in (
             ("0", _("Value")), ("1", _("Digits")), ("2", _("Automatic"))))
@@ -1671,6 +1692,7 @@ class SynthDriver(BaseSynthDriver):
                 (NATIVE_VOLUME, self._volume), (HEAD_SIZE, self._headSize),
                 (ROUGHNESS, self._roughness), (BREATHINESS, self._breathiness),
                 (PROCESS_TAGS, int(self._voiceTags)), (PAUSE_MODE, self._effective_pause_mode(self._pauseMode)),
+                (VOLUME_BOOST, int(self._volumeBoost)),
                 (NUMBER_READING, int(self._numberMode)), (DIGIT_THRESHOLD, self._digitThreshold),
                 (DICTIONARY, int(not self._abbreviationDictionary)),
                 (PHRASE_PREDICTION, int(self._phrasePrediction)),

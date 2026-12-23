@@ -14,7 +14,7 @@ final class VolumeGain {
     private double level=1.0;
 
     VolumeGain(int db,int sampleRate) {
-        if(db<0||db>12||sampleRate<1)throw new IllegalArgumentException();
+        if(db<0||db>16||sampleRate<1)throw new IllegalArgumentException();
         gain=Math.pow(10.0,db/20.0);
         lookahead=Math.max(1,sampleRate*2/1000);
         release=Math.exp(-1.0/(0.120*sampleRate));

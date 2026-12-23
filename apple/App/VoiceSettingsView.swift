@@ -49,9 +49,9 @@ struct VoiceSettingsView: View {
             Section("Pitch and volume") {
                 Toggle("Control pitch through VoiceOver and apps", isOn: $store.settings.systemPitch)
                 Toggle("Control volume through VoiceOver and apps", isOn: $store.settings.systemVolume)
-                Picker("Volume gain", selection: $store.settings.volumeGainDb) {
+                Picker("Volume boost", selection: $store.settings.volumeGainDb) {
                     Text("Off").tag(0)
-                    ForEach([3, 6, 9, 12], id: \.self) { Text("+\($0) dB").tag($0) }
+                    ForEach(ReLoqSettings.volumeBoostSteps, id: \.self) { Text("+\($0) dB").tag($0) }
                 }
                 NumberSetting(title: "Pitch decline", value: $store.settings.pitchDeclination, range: 0...100)
             }

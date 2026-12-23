@@ -106,7 +106,8 @@ struct ReLoqSettings: Codable, Equatable {
     var systemPitch = true
     /// Follow volume changes that VoiceOver or the app requests.
     var systemVolume = true
-    /// Extra gain with a peak limiter: 0, 3, 6, 9 or 12 dB.
+    /// Additional gain steps in dB. Zero bypasses the peak limiter.
+    static let volumeBoostSteps = [3, 6, 9, 12, 16]
     var volumeGainDb = 0
     /// Maximum cumulative phrase fall, 0...100; 100 is native.
     var pitchDeclination = 100
@@ -232,7 +233,7 @@ struct ReLoqSettings: Codable, Equatable {
     mutating func clamp() {
         manualSpeed = min(max(manualSpeed, 0), 250)
         manualWpm = min(max(manualWpm, 1), 6000)
-        volumeGainDb = min(max(volumeGainDb / 3 * 3, 0), 12)
+        volumeGainDb = Self.volumeBoostSteps.last(where: { $0 <= volumeGainDb }) ?? 0
         pitchDeclination = min(max(pitchDeclination, 0), 100)
         sampleRateHertz = ReLoqCatalog.sampleRate(hertz: sampleRateHertz).hertz
         pauseMode = min(max(pauseMode, 0), 3)

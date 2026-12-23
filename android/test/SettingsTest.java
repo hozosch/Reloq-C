@@ -89,6 +89,15 @@ public final class SettingsTest {
         require(!restored.abbreviations&&restored.prediction&&restored.originalQuestions&&restored.mellowMode&&restored.originalClock(0x10000)&&restored.controls(100,100)[11]==1&&restored.controls(100,100)[12]==1&&restored.controls(100,100)[13]==1&&restored.controls(100,100)[14]==1&&restored.controls(100,100,0x10000)[39]==1);
         require(restored.ignoreSSML);
         require(restored.volumeGainDb==6);
+        int position=0;
+        for(int db:new int[]{0,3,6,9,12,16}) {
+            require(VoiceSettings.gainPosition(db)==position);
+            options.volumeGainDb=VoiceSettings.gainAt(position++);
+            Preferences.save(memory(stored),0,options);
+            require(Preferences.read(memory(stored),0).volumeGainDb==db);
+        }
+        require(VoiceSettings.gainDb(15)==12&&VoiceSettings.gainDb(-1)==0);
+
         VoiceSettings defaults=Preferences.read(memory(new HashMap<>()),0);
         require(!defaults.ignoreSSML);
         require(defaults.volumeGainDb==0);

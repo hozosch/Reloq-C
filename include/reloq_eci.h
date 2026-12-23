@@ -167,6 +167,7 @@ enum {
      * Separate from the legacy ECI number-mode parameter. */
     RELOQ_ECI_NUMBER_READING = 0x1039,
     RELOQ_ECI_DIGIT_THRESHOLD = 0x103a, /* 1..20, default 5 */
+    RELOQ_ECI_VOLUME_BOOST = 0x103c, /* Output gain in dB, 0..16, default off */
     RELOQ_ECI_READ_EMOJI = 0x103b, /* 0 skip emoji, 1 read (default) */
     /* Custom phrase pauses, 0..5000 ms at ECI speed 50. The current word
      * supplies the duration factor. RELOQ_ECI_PAUSE_NATIVE (default) keeps

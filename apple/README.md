@@ -41,8 +41,8 @@ immediately, and the next utterance uses them.
 - **Voice settings**
   - Speed follows VoiceOver and apps, with an optional rate boost, or is
     set by hand as ECI speed (0–250) or words per minute.
-  - Pitch and volume can follow VoiceOver and apps. Volume gain goes up to
-    +12 dB with a peak limiter. Pitch decline is adjustable.
+  - Pitch and volume can follow VoiceOver and apps. Volume boost is off by
+    default and offers +3, +6, +9, +12 and +16 dB with a peak limiter. Pitch decline is adjustable.
   - Each of the eight voices can be edited: pitch (native 0–100 or exact
     hertz), inflection, volume, voice model, head size, roughness and
     breathiness. Each voice can be reset to its defaults.

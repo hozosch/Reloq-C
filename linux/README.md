@@ -37,6 +37,9 @@ spd-say -o reloq -l de -y "Shelly (German)" "Guten Tag"
 
 Each language offers the eight presets, named `<Preset> (<Language>)`, for example `Reed (American English)` or `Grandma (Greek)`. `spd-say -o reloq -L` lists them. A screen reader that selects a voice type rather than a name gets Reed for male 1, Rocko for male 2, Glen for male 3, Shelly for female 1, Sandy for female 2, Grandma for female 3 and Bobby for a child voice.
 
+Set `VolumeBoost` in `reloq.conf` to 0 (off, the default), 3, 6, 9, 12 or 16 dB.
+A peak limiter controls loud sounds. In Linda choose **Volume boost** in the speech settings.
+
 Speech Dispatcher's rate, pitch, pitch range and volume work relative to the preset. Rate 0 is the engine's normal speed; the top of the range reaches the NVDA add-on's rate boost.
 
 ### Settings

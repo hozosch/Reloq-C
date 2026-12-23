@@ -193,6 +193,8 @@ When Android, iOS or iPadOS controls pitch, Reed uses ECI 65 for ordinary speech
 
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
 
+**Volume boost** follows Volume in the NVDA speech settings. Choose Off, +3, +6, +9, +12 or +16 dB. The default is Off. With boost on, a peak limiter keeps loud sounds in range, so quiet passages can receive more gain than loud ones.
+
 **Pitch decline (%)** limits the phrase-wide baseline fall for supported languages together. Chinese and Japanese retain their original contours at every value; the saved value applies again when switching to another language. The default 100 retains the original decline. 4 limits the fall to four percent, matching the former optional German setting; 0 prevents the phrase-wide decline. Accents and the languages’ own tonal contours are retained. The limit only takes effect when the original decline is greater than the chosen value. The slider is also available in the NVDA and Linda settings ring. For Speech Dispatcher, set `PitchDeclination 4` in `reloq.conf`.
 
 **Mellow mode** softens voiced presence around 3–4 kHz at sample rates of 16 kHz and above and omits the added richness from 22 kHz. It also reduces breathiness during voicing and is off by default.

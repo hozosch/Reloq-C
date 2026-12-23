@@ -203,7 +203,7 @@ public final class VoiceSettingsActivity extends Activity {
         inflection=new Numeric(R.string.inflection,settings.inflection);
         pitchDeclination=new Numeric(R.string.pitch_declination,settings.pitchDeclination);
         volume=new Numeric(R.string.volume,settings.volume);
-        volumeGain=select(R.string.volume_gain,new String[]{getString(R.string.volume_gain_off),"+3 dB","+6 dB","+9 dB","+12 dB"},settings.volumeGainDb/3);
+        volumeGain=select(R.string.volume_gain,new String[]{getString(R.string.volume_gain_off),"+3 dB","+6 dB","+9 dB","+12 dB","+16 dB"},VoiceSettings.gainPosition(settings.volumeGainDb));
         models=select(R.string.anatomy,getResources().getStringArray(R.array.models),settings.gender);
         head=new Numeric(R.string.head_size,settings.head);
         roughness=new Numeric(R.string.roughness,settings.roughness);
@@ -359,7 +359,7 @@ public final class VoiceSettingsActivity extends Activity {
         s.acousticClockMask=acousticClockMask;
         s.tags=tags==null?preferences.getBoolean("tags",false):tags.isChecked();
         s.ignoreSSML=ignoreSSML==null?preferences.getBoolean("ignoreSSML",false):ignoreSSML.isChecked();
-        if(volumeGain!=null)s.volumeGainDb=volumeGain.getSelectedItemPosition()*3;
+        if(volumeGain!=null)s.volumeGainDb=VoiceSettings.gainAt(volumeGain.getSelectedItemPosition());
         Preferences.save(preferences,loadedProfile,s);
         preferences.edit().putInt("profile",loadedProfile)
             .putInt("numberMode",numberModes==null?NumberReading.AUTO:numberModes.getSelectedItemPosition())

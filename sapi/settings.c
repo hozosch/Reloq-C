@@ -63,6 +63,7 @@ static int valid(const struct sapi_settings *s)
         s->number_mode<=2&&s->digit_threshold>=1&&s->digit_threshold<=20&&
         s->pitch_hz>=1&&s->pitch_hz<=24000&&s->pitch_hz_enabled<2&&
         s->speed_override<2&&s->speed_value<=250&&s->pitch_override<2&&
+        (s->volume_boost==16||(s->volume_boost<=12&&s->volume_boost%3==0))&&
         s->volume_override<2&&s->volume_value<=100&&
         s->speed_wpm_enabled<2&&s->speed_wpm>=1&&s->speed_wpm<=6000&&
         s->eq_enabled<2&&s->eq_preset<5&&s->eq_low<=24&&s->eq_mid<=24&&s->eq_high<=24&&
@@ -90,6 +91,7 @@ static HRESULT read_binary(const WCHAR *key,const WCHAR *name,struct sapi_settin
         size!=offsetof(struct sapi_settings,repeat_counts)&&
         size!=offsetof(struct sapi_settings,number_mode)&&
         size!=offsetof(struct sapi_settings,read_emoji)&&
+        size!=offsetof(struct sapi_settings,volume_boost)&&
         size!=offsetof(struct sapi_settings,pause_format)&&
         size!=offsetof(struct sapi_settings,pitch_declination))||!valid(&input))
         return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);

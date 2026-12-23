@@ -588,3 +588,9 @@ msgstr "Επαναφορά της προεπιλεγμένης διάρκεια�
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "Έγινε επαναφορά των παύσεων. Επιλέξτε Εφαρμογή ή OK για αποθήκευση."
+
+msgid "Volume boost"
+msgstr "Ενίσχυση έντασης"
+
+msgid "Off"
+msgstr "Ανενεργό"

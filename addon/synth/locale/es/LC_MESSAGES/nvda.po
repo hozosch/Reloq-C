@@ -588,3 +588,9 @@ msgstr "Restablecer la duración predeterminada de las pausas"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "Pausas restablecidas. Elige Aplicar o Aceptar para guardar."
+
+msgid "Volume boost"
+msgstr "Aumento de volumen"
+
+msgid "Off"
+msgstr "Desactivado"

@@ -59,7 +59,7 @@
     <string name="output_settings">Speech output</string>
     <string name="ignore_ssml">Ignore SSML tags in text</string>
     <string name="eci_tags">Process ECI tags</string>
-    <string name="volume_gain">Volume gain</string>
+    <string name="volume_gain">Volume boost</string>
     <string name="equalizer_settings">Equalizer settings</string>
     <string name="dictionaries">Pronunciation dictionaries</string>
     <string name="community_dictionaries">Use community dictionaries</string>

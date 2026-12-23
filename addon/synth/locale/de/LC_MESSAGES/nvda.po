@@ -724,3 +724,9 @@ msgstr "Pausen auf Standard zurücksetzen"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "Pausen zurückgesetzt. Mit Übernehmen oder OK speichern."
+
+msgid "Volume boost"
+msgstr "Lautstärkeverstärkung"
+
+msgid "Off"
+msgstr "Aus"

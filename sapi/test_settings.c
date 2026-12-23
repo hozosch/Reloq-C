@@ -61,7 +61,7 @@ int main(void)
     module_path=L"";
     assert(sapi_settings_read(0x40000,&de)==S_OK&&de.rate==1);
     assert(!de.speed_override&&de.speed_value==60&&!de.pitch_override&&
-           !de.volume_override&&de.volume_value==100&&!de.speed_wpm_enabled&&de.speed_wpm==180);
+           !de.volume_override&&!de.volume_boost&&de.volume_value==100&&!de.speed_wpm_enabled&&de.speed_wpm==180);
     assert(!de.eq_enabled&&de.eq_preset==0&&de.eq_low==12&&de.eq_filters[0].frequency==125&&
            !de.eq_filters[0].enabled&&de.eq_filters[0].gain==12&&de.eq_filters[0].width==100);
     assert(de.original_acoustic_clock==2);
@@ -103,6 +103,15 @@ int main(void)
     s.original_questions=1;
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,mellow_mode)));
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.original_questions==1&&!s.mellow_mode&&s.pitch==78);++checks;
+    for(DWORD db=0;db<=16;++db){
+        s.volume_boost=db;
+        if(db==16||(db<=12&&db%3==0)){
+            assert(sapi_settings_write(0x40000,&s)==S_OK);
+            assert(sapi_settings_read(0x40000,&s)==S_OK&&s.volume_boost==db);
+        }else assert(sapi_settings_write(0x40000,&s)!=S_OK);
+    }
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,volume_boost)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.volume_boost&&s.pitch==78);
     s.mellow_mode=1;assert(sapi_settings_write(0x40000,&s)==S_OK);
     assert(sapi_settings_read(0x40000,&s)==S_OK&&s.original_questions==1&&s.mellow_mode==1&&s.pitch==78);++checks;
     /* Upgrade a 2.2 settings record, then persist the new option. */

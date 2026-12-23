@@ -188,7 +188,7 @@ struct reloq_eci_engine {
     int ignore_ssml, repeat_counts, number_reading, digit_threshold;
     int dictionary_disabled,phrase_prediction,original_questions,mellow_mode,original_acoustic_clock;
     int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
-    int eq_low,eq_mid,eq_high;
+    int eq_low,eq_mid,eq_high,volume_boost;
     int eq_filters[RELOQ_EQ_FILTER_COUNT][RELOQ_ECI_EQ_FILTER_STRIDE];
     int pause_mode, read_emoji;
     int pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD+1];
@@ -1523,6 +1523,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_INPUT_TYPE: return e->input_type;
     case RELOQ_ECI_REAL_WORLD_UNITS:return e->real_world_units;
     case RELOQ_ECI_PROCESS_TAGS: return e->process_tags;
+    case RELOQ_ECI_VOLUME_BOOST: return e->volume_boost;
     case RELOQ_ECI_READ_EMOJI: return e->read_emoji;
     case RELOQ_ECI_NUMBER_READING: return e->number_reading;
     case RELOQ_ECI_DIGIT_THRESHOLD: return e->digit_threshold;
@@ -1737,6 +1738,9 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_REAL_WORLD_UNITS:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->real_world_units=value;break;
+    case RELOQ_ECI_VOLUME_BOOST:
+        if(value<0||value>16)return eci_refuse(e,-1);
+        e->volume_boost=value;break;
     case RELOQ_ECI_READ_EMOJI:
         if(value<0 || value>1)return eci_refuse(e,-1);
         e->read_emoji=value;break;
@@ -1901,6 +1905,8 @@ static int send_pcm(void *context, const int16_t *pcm, size_t samples)
             }
             if(reloq_equalizer_init_extended(&b->equalizer,sample_hz(e->sample_rate_code),
                 e->eq_low-12,e->eq_mid-12,e->eq_high-12,peaks))return -1;
+            if(e->volume_boost&&reloq_equalizer_set_boost(&b->equalizer,
+                sample_hz(e->sample_rate_code),e->volume_boost))return -1;
             b->equalizer_initialized=1;
         }
         reloq_equalizer_process(&b->equalizer,e->output,count);

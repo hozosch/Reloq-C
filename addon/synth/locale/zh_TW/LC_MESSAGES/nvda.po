@@ -588,3 +588,9 @@ msgstr "將停頓時間還原為預設值"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "已重設停頓時間。請選擇「套用」或「確定」儲存。"
+
+msgid "Volume boost"
+msgstr "音量增益"
+
+msgid "Off"
+msgstr "關閉"

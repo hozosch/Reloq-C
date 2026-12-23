@@ -14,6 +14,7 @@ struct reloq_equalizer_peak {
 struct reloq_equalizer {
     struct reloq_equalizer_band bands[3+RELOQ_EQ_FILTER_COUNT];
     double limiter_gain, limiter_release;
+    double output_gain, ceiling;
     int active,band_count;
 };
 
@@ -25,6 +26,9 @@ int reloq_equalizer_init(struct reloq_equalizer *, int sample_rate,
  * are bypassed at the current rate without changing the stored values. */
 int reloq_equalizer_init_extended(struct reloq_equalizer *, int sample_rate,
     int low, int mid, int high, const struct reloq_equalizer_peak *peaks);
+/* Set once after initialization. At zero dB the original response and
+ * ceiling are preserved. Positive gain operates after all filters. */
+int reloq_equalizer_set_boost(struct reloq_equalizer *, int sample_rate, int db);
 void reloq_equalizer_process(struct reloq_equalizer *, int16_t *, size_t);
 
 #endif

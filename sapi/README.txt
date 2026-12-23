@@ -84,6 +84,10 @@ speed. Choose the pitch in ECI units 0–100 or in hertz; this is the same base
 pitch also shown in the main window. Volume uses 0–100. These settings affect only
 ReLoq C and can be enabled separately for each language or shared across them.
 
+“Volume boost” in “Application overrides” is independent of the volume
+override. It starts at Off. Choose +3, +6, +9, +12 or +16 dB to amplify
+quiet speech. A peak limiter reduces the gain on loud sounds.
+
 Choose “Equalizer” for bass, midrange, treble and presets. The “Advanced
 filters” dialog edits one of five independently enabled filters at a time:
 frequency 1–24000 Hz, gain -12 to +12 dB, and bandwidth 10–400 percent

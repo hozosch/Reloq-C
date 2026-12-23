@@ -588,3 +588,9 @@ msgstr "間の長さを既定値に戻す"
 
 msgid "Pause durations reset. Choose Apply or OK to save."
 msgstr "間の長さを既定値に戻しました。適用または OK で保存します。"
+
+msgid "Volume boost"
+msgstr "音量ブースト"
+
+msgid "Off"
+msgstr "オフ"

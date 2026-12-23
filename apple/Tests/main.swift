@@ -189,6 +189,14 @@ let restoredTiming = try JSONDecoder().decode(ReLoqSettings.self, from: JSONEnco
 check(restoredTiming == customTiming && restoredTiming.pauseMode == 3 &&
       restoredTiming.pauseMilliseconds.first == 0 && restoredTiming.pauseMilliseconds.last == 5000 &&
       !restoredTiming.readEmoji, "custom timing and emoji survive settings export")
+for db in [0, 3, 6, 9, 12, 16] {
+    var settings = ReLoqSettings()
+    settings.volumeGainDb = db
+    settings.clamp()
+    let saved = try JSONEncoder().encode(settings)
+    let restored = try JSONDecoder().decode(ReLoqSettings.self, from: saved)
+    check(restored.volumeGainDb == db, "volume boost survives settings export")
+}
 // Rate and pitch mapping shared with Android.
 check(ReLoqVoiceMath.targetSpeed(1) == ReLoqVoiceMath.normalSpeed, "normal rate maps to native 55")
 let double = ReLoqVoiceMath.targetSpeed(2)
@@ -219,7 +227,7 @@ var everything = custom
 everything.systemRate = false
 everything.speedWpmMode = true
 everything.manualWpm = 250
-everything.volumeGainDb = 12
+everything.volumeGainDb = 16
 everything.mellowMode = true
 everything.pauseMode = 2
 everything.wordSegmentation = true
