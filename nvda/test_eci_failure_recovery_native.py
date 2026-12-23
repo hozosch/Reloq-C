@@ -1,7 +1,8 @@
 """Native ECI plus transport keeps later NVDA jobs after a rejected utterance.
 
-Run after ``make -C eci libreloq_eci.so``. The deliberately malformed SPR
-input remains invalid even when ordinary German G2P gains broader coverage.
+Run after ``make -C eci libreloq_eci.so``. The narrow German comparison
+voice rejects the malformed SPR. The general text engine can accept it.
+test_eci_transport_native_error.py exercises that engine with a callback abort.
 The player stub acknowledges each feed immediately; actual Windows WavePlayer
 and NVDA speech-manager behavior require their own integration check.
 """
@@ -44,17 +45,17 @@ def main():
     player = Player()
     observed = []
     errors = []
+    played = []
     finished = threading.Event()
 
     def done(number):
+        played.append(player.pcm_bytes)
         observed.append(("done", number))
         if sum(kind == "done" for kind, _ in observed) == 3:
             finished.set()
 
     transport = EciTextTransport(
-        lambda: DirectEciEngine(
-            ROOT / "eci/libreloq_eci.so", native_voice=True,
-            lexicon_path=ROOT / "data/german_apple_observed.rlex"),
+        lambda: DirectEciEngine(ROOT / "eci/libreloq_eci.so", native_voice=False),
         player, lambda index: observed.append(("index", index)),
         done, errors.append, complete_on_error=True)
     try:
@@ -65,10 +66,11 @@ def main():
                             ("index", 9002), ("done", jobs[1]),
                             ("index", 9003), ("done", jobs[2])], observed
         assert len(errors) == 1 and isinstance(errors[0], EciSynthesisError), errors
-        assert player.pcm_bytes > 0
+        assert errors[0].status == -2, errors
+        assert played[0] == 0 < played[1] < played[2], played
     finally:
         assert transport.shutdown()
-    print("ECI native error recovery: rejected job completed, later two jobs audible")
+    print("German comparison voice rejected the first job and rendered the next two")
 
 
 if __name__ == "__main__":
