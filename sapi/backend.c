@@ -486,9 +486,38 @@ static int join_fragments(struct sapi_backend *b,const SPVTEXTFRAG *first,struct
     for(size_t i=0;i<count;++i)nodes[i].fragment.pNext=i+1<count?&nodes[i+1].fragment:NULL;
     *result=nodes;*result_count=count;return 1;
 }
+/* A screen reader can send one word per fragment with only a tracking
+ * bookmark between words. Other clients split a single token for styling
+ * or index every character. A source offset jump alone can also be XML. */
+static int word_edge(WCHAR c)
+{
+    /* Limit inference to scripts in the voice catalogue that use spaces.
+     * Do not depend on the caller's C locale for accented letters. */
+    if(c<128)return iswalnum(c);
+    if(c>=0x2000)return 0;
+#ifdef RELOQ_SAPI_TEST_HOST
+    return iswalnum(c);
+#else
+    WORD type=0;
+    return GetStringTypeW(CT_CTYPE1,&c,1,&type)&&(type&C1_ALPHA);
+#endif
+}
+static int missing_word_space(const SPVTEXTFRAG *left,const SPVTEXTFRAG *right,int bookmark)
+{
+    if(!left||right->State.eAction!=SPVA_Speak||!right->ulTextLen)return 0;
+    uint64_t end=(uint64_t)left->ulTextSrcOffset+left->ulTextLen;
+    if(right->ulTextSrcOffset!=end+1){
+        if(!bookmark||right->ulTextSrcOffset==end)return 0;
+        if(left->ulTextLen==1&&right->ulTextLen==1)return 0;
+    }
+    WCHAR a=left->pTextStart[left->ulTextLen-1],z=right->pTextStart[0];
+    return word_edge(a)&&word_edge(z)&&!(iswdigit(a)&&iswdigit(z));
+}
 static HRESULT synthesize_prepared(struct sapi_backend *b)
 {
     int sentence=1,has_text=0,last_pitch=(int)b->job.settings.pitch;
+    const SPVTEXTFRAG *previous=NULL;
+    int bookmark=0;
     int last_hz=b->job.settings.pitch_hz_enabled?(int)b->job.settings.pitch_hz:0;
     int last_rate=job_speed(&b->job,0),last_range=0,last_emphasis=0;
     size_t delivered_events=0;b->fragment_volume=100;
@@ -497,9 +526,11 @@ static HRESULT synthesize_prepared(struct sapi_backend *b)
         if(!output_actions(b->output))return S_OK;
         if(f->State.eAction==SPVA_Bookmark){
             if(!f->pTextStart||!event_mark(b,SPEI_TTS_BOOKMARK,0,f->ulTextLen,f->pTextStart))return E_FAIL;
+            bookmark=1;
             continue;
         }
         if(f->State.eAction==SPVA_Silence){
+            previous=NULL;bookmark=0;
             /* Silence is represented by a packet, outside the pronunciation
              * frontend. Flush only where the host explicitly requested it. */
             if(has_text){if(!core.synthesize(b->handle)||!core.clear(b->handle))return E_FAIL;has_text=0;delivered_events=b->event_count;}
@@ -529,8 +560,16 @@ static HRESULT synthesize_prepared(struct sapi_backend *b)
             if(last_hz? !set_hertz(b->handle,last_hz):
                core.set(b->handle,RELOQ_ECI_NATIVE_PITCH,last_pitch)==-1)return E_FAIL;
         }
-        /* SAPI already parsed XML. Absolute pitch marks preserve the native
-         * analyzer's single connected utterance across ordinary fragments. */
+        /* Add only to the engine stream. Word and sentence events must
+         * continue to refer to offsets in the original SAPI input. */
+        if(has_text&&missing_word_space(previous,f,bookmark)&&!core.add(b->handle," ",1,0))return E_FAIL;
+        if(f->ulTextLen){
+            previous=f->State.eAction==SPVA_Speak?f:NULL;
+            bookmark=0;
+        }
+        /* SAPI already parsed XML. Set the actual baseline before the first
+         * text in each utterance. An inline pitch mark at offset zero would
+         * still plan intonation around the previous baseline. */
         if(b->job.settings.pitch_hz_enabled) {
             int pitch=sapi_hertz_pitch((int)b->job.settings.pitch_hz,
                 b->job.settings.pitch_override?0:f->State.PitchAdj.MiddleAdj);
@@ -538,7 +577,12 @@ static HRESULT synthesize_prepared(struct sapi_backend *b)
         } else {
             int pitch=sapi_native_pitch((int)b->job.settings.pitch,
                 b->job.settings.pitch_override?0:f->State.PitchAdj.MiddleAdj);
-            if(pitch!=last_pitch){if(!core.pitch(b->handle,pitch))return E_FAIL;last_pitch=pitch;}
+            if(pitch!=last_pitch){
+                if(has_text){
+                    if(!core.pitch(b->handle,pitch))return E_FAIL;
+                }else if(core.set(b->handle,RELOQ_ECI_NATIVE_PITCH,pitch)==-1)return E_FAIL;
+                last_pitch=pitch;
+            }
         }
         int spoken=fragment_speak(b,f,&sentence,&has_text);
         if(spoken<0)return S_OK;if(!spoken)return E_FAIL;

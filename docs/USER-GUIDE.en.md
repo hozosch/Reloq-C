@@ -189,7 +189,7 @@ Valid values are whole numbers from 0 to 5000 milliseconds. Values refer to the 
 
 **Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 
-When Android, iOS or iPadOS controls pitch, Reed uses ECI 65 for ordinary speech. A strong reduction to 80% maps to ECI 58. A smaller reduction to 95%, as used for links, maps to ECI 60. A raised pitch of 120%, such as TalkBack's deletion feedback, maps to ECI 78. The screen reader chooses which pitch changes to request.
+When Android, iOS or iPadOS controls pitch, Reed uses ECI 65 for ordinary speech. A strong reduction to 80% maps to ECI 58. A 95% link request maps to ECI 59 on Android and ECI 60 on iOS and iPadOS. A raised pitch of 120%, such as TalkBack's deletion feedback, maps to ECI 78. The screen reader chooses which pitch changes to request.
 
 **Use original question intonation** uses the language core's question contour for German and American English. It is off by default, preserving the rising question contour.
 
@@ -267,8 +267,16 @@ all parameters across languages; turning it off restores separate language
 settings. The Equalizer dialog provides bass, midrange, treble and five independently configurable filters, stored with the selected language or shared settings. The synthesis sample rate is common to every language. SAPI or the
 application converts this signal to its own output format; requesting a higher
 output rate does not change Eloquence's synthesis rate or bandwidth. By default
-the SAPI application controls speed and volume. The Application overrides dialog
+the SAPI application controls speed, pitch and volume. The Application overrides dialog
 can instead set ReLoq's speed, pitch and volume independently. Without an override
-or speed boost, SAPI 0 maps to native ECI 60,
-with ten native units per SAPI step. All profile volumes default to 100. Updates use the same installer. Windows Installed apps or the Start menu uninstall shortcut removes both architectures, retaining user dictionary files and settings. Basic x64 use is confirmed; further device and screen-reader UI testing remains necessary.
+or speed boost, SAPI rate 0 maps to native ECI 60, with ten native units per SAPI step.
+All profile volumes default to 100.
+
+With NVDA's SAPI5 driver, pitch 50 uses the saved base pitch. Reed defaults
+to ECI 65 and Bobby to ECI 93. In ECI mode the slider runs from ECI 0 to the
+base pitch and then to ECI 100. NVDA sends 51 distinct values. To select an
+exact intermediate value, set the base pitch in ReLoq's voice settings and
+leave the NVDA slider at 50. In Hz mode, 24 SAPI steps equal one octave.
+
+Updates use the same installer. Windows Installed apps or the Start menu uninstall shortcut removes both architectures, retaining user dictionary files and settings. Basic x64 use is confirmed; further device and screen-reader UI testing remains necessary.
 See [the SAPI guide](../sapi/README.txt) for controls, installation and limitations.
