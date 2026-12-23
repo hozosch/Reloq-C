@@ -336,6 +336,35 @@ The latter include *1 euro*, *1 an*, *½* and *01:05* and require identical
 audio and index positions to 2.7.0. No result from another synthesizer is
 used as a pronunciation target.
 
+## Japanese and Korean number boundaries
+
+Two additional inputs failed with the unmodified Linux 2.7.0 build. They
+are separate from the identical-output corpus above.
+
+* In Japanese the number scanner could accept a punctuation byte beyond
+  the logical end of the sentence. For example, the last 15 digits in
+  `0 32767 32768 65535 65536 1234567890.` could extend the matched word
+  past the input and make the selector read it repeatedly. The
+  [scanner](../vendor/openevv61/rom/jajp/dictsearch.c) now checks the
+  exclusive end before fetching a character and before committing a match.
+* In Korean, the optional mixed-number rule mistook the next group in
+  `29/02/2024 12/24/1999.` for a fraction. It replaced the numerator before
+  converting it, leaving the insertion point undefined. The
+  [generator](../vendor/openevv61/tools/rules/korean_fraction.py) retains
+  the single-character alternative and returns control to the regular
+  number and date rules for the slash form. The actual input and source
+  positions are preserved. In particular `1 2/3` reads the slash just as
+  the standalone `2/3` does. This does not add a mathematical mixed-fraction
+  pronunciation or teach the front end new Unicode fraction characters.
+
+The [separate regression test](../tests/test_eci_cjk_numbers.py) compares
+Japanese phone groups against the unpunctuated 2.7.0 input, then checks
+bounded speech and ECI indices on the candidate. In Korean, a second space
+already sidestepped the faulty alternative in 2.7.0. Only the reference
+input uses this workaround. All phones, PCM and ECI indices must match.
+There are 54 Japanese checks and 78 Korean checks including controls,
+across two sample rates and three number modes.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

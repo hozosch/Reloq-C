@@ -1766,7 +1766,7 @@ int16_t ds_SetSuushiWord(void *d, int16_t slot, int16_t at)
     uint8_t  take = 1, prevTake = 0, state = 0, lastKind = 0, mode = 0x13;
     uint8_t  again = 0;
 
-    if (slot >= DS_ENTRY_N)
+    if (slot < 0 || slot >= DS_ENTRY_N || at < 0 || at >= IC_COUNT_AT(in))
         return 0;
 
     e = DS_ENTRY_AT(d, slot);
@@ -1783,9 +1783,10 @@ int16_t ds_SetSuushiWord(void *d, int16_t slot, int16_t at)
 
     memset(buf, 0x10, sizeof buf);
 
-    while (take && n < most) {
-        if (at + chars > IC_COUNT_AT(in))
-            break;
+    /* The sentence terminator may still be present immediately beyond
+       the input. Counting it as a 16th symbol makes a 15-digit candidate
+       extend past the sentence, so the phrase selector can revisit it. */
+    while (take && n < most && at + chars < IC_COUNT_AT(in)) {
         ju_DbCpy(pair, IC_CHAR(in, at + chars));
         chars++;
         prevTake = take;
@@ -1937,6 +1938,9 @@ int16_t ds_SetSuushiWord(void *d, int16_t slot, int16_t at)
             keepChars = digits;
         }
     }
+
+    if (keepN <= 0 || keepChars <= 0 || at + keepChars > IC_COUNT_AT(in))
+        return 0;
 
     if (keepN > 9)
         ds_SetLongWord(d, keepN, e, buf);
