@@ -14,6 +14,7 @@ from audit_issue81_payloads import arrays
 from japanese_native_index import pack
 from generate_japanese_native import COMPAT, fingerprint, source_orders
 from generate_japanese_naist import (
+    connection_features,
     ACCENT_PREFIX, JP, POOL, ROOT, ROWS, UNSPECIFIED,
     aligned_parts, anchored_parts, supplemental_parts, variant_parts, paired_parts,
     component_parts, interior_parts, allowed, annotate,
@@ -226,6 +227,11 @@ def compatibility(words, links, tagged, orders):
 
 def migrate(source, csv, check):
     words = original(source)[1]
+    # Keep original() byte-exact for audits. The runtime index needs
+    # only five first-byte features, also for inline pronunciations.
+    for word, choices in words.items():
+        words[word] = [(bytes([connection_features(attr[0])]) + attr[1:], value)
+                       for attr, value in choices]
     surfaces = {word[i:j] for word in words for i in range(len(word))
                 for j in range(i+1, len(word)+1)}
     parts = naist_parts(csv, surfaces=surfaces)

@@ -769,6 +769,16 @@ def compound_flags(word, ending, reading, head, category, flags, previous=None):
     return flags
 
 
+def connection_features(first):
+    """Keep only the bits used to join, separate and group adjacent words.
+
+    jp_CheckAdFlag reads 0x08, 0x10, 0x20 and 0x40 individually and tests
+    whether two words share a bit at or above 0x08. jp_SetWordAttr also
+    reads 0x80. The second attribute byte has a different layout.
+    """
+    return first & 0xf8
+
+
 def annotate(path, rows, *, strict=False):
     """Derive two flags, class and pitch independently.
 
@@ -843,6 +853,8 @@ def annotate(path, rows, *, strict=False):
             elif len(word) >= 3 and re.search('[一-鿿]', word):
                 first = 0x03
         pos = PLANNER_POS[category]
+        if not strict:
+            first = connection_features(first)
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
 

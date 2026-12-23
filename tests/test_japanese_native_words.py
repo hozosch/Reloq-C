@@ -336,6 +336,7 @@ def check(reference, naist, sanitize):
             probes.setdefault(text + b'\xff\xff', '')
     matches = retained = total = source_pos = complete = 0
     first_flags = second_flags = 0
+    projected = 0
     used = set()
     masks = set()
     for text, surface in probes.items():
@@ -343,6 +344,10 @@ def check(reference, naist, sanitize):
         payload.extend(text)
         assert len(links.get(surface, ())) == len(words.get(surface, ()))
         for (attributes, value), link in zip(words.get(surface, ()), links.get(surface, ())):
+            # Independent reference projection. The production transition
+            # and word-attribute functions are exercised by the C probe.
+            projected += bool(attributes[0] & 7)
+            attributes = bytes([attributes[0] & 0xf8]) + attributes[1:]
             key = surface, value[1:]
             source = 0
             if key in readings:
@@ -377,8 +382,11 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags) == (47686, 100704)
-    assert source_pos == 109019 and complete == 35507
+    assert (first_flags, second_flags) == (69551, 100704)
+    assert all(not (p[0] & 7) for p in tables.values())
+    assert projected == 85076
+    print(f'{projected} records shed unused low bits of the first attribute')
+    assert source_pos == 109019 and complete == 49651
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 135702
     assert used == readings and retained == 13246
@@ -389,10 +397,14 @@ def check(reference, naist, sanitize):
         binary = Path(folder) / 'probe'
         flags = ['-O1', '-no-pie', '-fsanitize=address,undefined',
                  '-fno-sanitize-recover=all'] if sanitize else ['-O2']
-        subprocess.run(['cc', '-std=c11', *flags, '-fno-strict-aliasing',
-                        '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
-                        '-Wno-attributes', *('-I'+str(p) for p in dirs),
-                        ROOT/'tests/japanese_native_probe.c', '-o', binary], check=True)
+        compiler = ['cc', '-std=c11', *flags, '-fno-strict-aliasing',
+                    '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                    '-Wno-attributes', *('-I'+str(p) for p in dirs)]
+        subprocess.run([*compiler, ROOT/'tests/japanese_native_probe.c', '-o', binary], check=True)
+        connections = Path(folder) / 'connections'
+        subprocess.run([*compiler, ROOT/'tests/japanese_connection_probe.c', JP/'jpath.c',
+                        JP/'dictman.c', JP/'rom_tables_jajp.c', '-o', connections], check=True)
+        subprocess.run([connections], check=True)
         result = subprocess.run([binary], input=payload, stdout=subprocess.PIPE, check=True)
     if result.stdout != expected:
         first = next((i for i, (a, b) in enumerate(zip(result.stdout, expected)) if a != b),

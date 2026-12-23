@@ -1,5 +1,8 @@
 # Issue 81 – Japanese integration with ReLoq 2.7.0
 
+[Japanese word connections in 3.0 development](JAPANESE-CONNECTIONS-300.md)
+updates the first-attribute and complete-profile counts below.
+
 The [dev85 number reader](JAPANESE-NUMBERS-85.md) and
 [dev86 counter rules](JAPANESE-COUNTERS-86.md) update the numeric data
 inventory below. The rest of this report describes dev84.
