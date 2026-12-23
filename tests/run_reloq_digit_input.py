@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile and check the real language digit-input adapters."""
+"""Compile the language adapters for input digits and decimal operations."""
 
 import os
 import shlex
@@ -19,6 +19,8 @@ def main():
         includes = (PROVIDER / "include", PROVIDER / "src", PROVIDER / "src/delta",
                     PROVIDER / "src/port", ROOT / "include")
         adapters = [PROVIDER / "lang" / tag / f"digit_rules_{tag}.c" for tag in TAGS]
+        adapters.extend(PROVIDER / "lang" / tag / f"decimal_rules_{tag}.c" for tag in TAGS)
+        adapters.append(PROVIDER / "src/reloq61_decimal.c")
         flags = ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"] if os.environ.get("RELOQ_SANITIZE") else []
         command = shlex.split(os.environ.get("CC", "cc")) + [
             "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-strict-aliasing",

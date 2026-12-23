@@ -25,7 +25,7 @@ architecture. It runs on `codex/native-migration-*` branches or by manual
 dispatch. The ordinary release workflow continues to fetch the current
 community dictionary for each build.
 
-`tools/compare_eci_builds.py` currently covers 16 ECI language variants, seven
+`tools/compare_eci_builds.py` currently covers 17 ECI language variants, seven
 sample rates, two voice configurations, selected German and English context
 cases, fragmented input, three pause modes and long sentences with phrase
 prediction enabled. It checks full PCM hashes,
@@ -273,6 +273,43 @@ record-backed values. `tests/run_reloq_absval.py` separately covers every
 16-bit input through all 13 language adapters, with distinct and aliased
 output cells, argument conversions and error state. This is a local scalar
 replacement; it does not change the remaining language rules or source data.
+
+## Shared decimal calculations and digit ranges
+
+The development branch for [issue 81](https://github.com/hozosch/Reloq-C/issues/81)
+now uses one [decimal reader](../vendor/openevv61/src/reloq61_decimal.c)
+for 16-bit and 32-bit results, signed remainders and final-digit removal.
+The four operations replace 52 generated bodies across 13 direct adapters.
+Taiwan uses the mainland Chinese entrypoints. The Spanish-based dialects
+also retain their existing bindings. Language-specific decisions about
+which parts of a date, clock or annotation to convert stay with the caller.
+
+Both widths share the existing character reader. The range is delimited
+by synchronization nodes and read from the units digit towards the left.
+A missing digit in the range keeps the preceding lookup result, initially
+zero. An unreachable boundary fails without publishing a partial number.
+Output cells can alias either input. The original signed fixed-point
+overflow boundary for large stress codes differs in German. The shared
+calculation retains both behaviours. Division by zero returns failure.
+The implementation has no rule frames, speculative branches or heap allocation.
+
+Before removing the bodies a temporary Linux x64 build compared the shared
+operations with the 2.7.0 functions in the same initialized provider.
+It checked the status, argument cells, cursors, comparison and error state.
+All 40,098 pairs matched, comprising 982 calls during speech, 33,280
+arithmetic checks and 5,836 extra ranges on live token streams.
+The direct comparison did not call the old remainder operation with a zero
+divisor or with INT32_MIN and -1. The new tests cover both conditions.
+
+The [adapter test](../tests/test_reloq_digit_input.c) checks every signed
+16-bit value through each adapter, the two overflow policies, conversions,
+aliases, empty and mixed input, field offsets, sync records, failed scans and
+preserved cursor state. The [binding test](../tests/test_reloq_rule_migration.py)
+checks the authored entrypoints, a second generation pass and Taiwan forwarding.
+The [ECI test](../tests/test_eci_decimal_ranges.py) compares nonempty audio and
+source indices against 2.7.0 in all 17 dialects, three number modes and two
+sample rates. It includes English date parsing, French clocks and amounts,
+and Japanese counters. No dictionary or acoustic table was replaced here.
 
 ## Incremental work
 

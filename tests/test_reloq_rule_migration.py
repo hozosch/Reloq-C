@@ -181,6 +181,32 @@ class AuthoredRuleBindings(unittest.TestCase):
                 self.assertEqual(len(units), 1)
                 self.assertEqual(scalar_rules.move(tag, units), units)
 
+    def test_decimal_rules_are_shared_and_survive_regeneration(self):
+        for tag in MATH_TAGS:
+            directory = PROVIDER / "lang" / tag
+            authored = scalar_rules.authored_names(tag)
+            sources = [p.read_text(encoding="utf-8")
+                       for p in directory.glob(f"delta_rules_c??_{tag}.c")]
+            for rule in ("modulus", "strip_last_digit", "string_to_number", "string_to_short"):
+                with self.subTest(language=tag, rule=rule):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, authored)
+                    marker = f"/* {name} is implemented in decimal_rules_{tag}.c. */"
+                    self.assertEqual(sum(text.count(marker) for text in sources), 1)
+                    self.assertFalse(any(f"int32_t {name}(void *state," in text for text in sources))
+                    params = "int32_t p0, int32_t p1, int32_t p2"
+                    if rule != "strip_last_digit":
+                        params += ", int32_t p3"
+                    source = f"int32_t {name}(void *state, {params})\n{{\n    return 0;\n}}"
+                    first = scalar_rules.move(tag, [(rule, source)])
+                    self.assertEqual(first, [(rule, marker)])
+                    self.assertEqual(scalar_rules.move(tag, first), first)
+                    # Taiwan delegates these four calls to the mainland adapter.
+                    if tag == "zhcn61":
+                        taiwan = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
+                        self.assertEqual(sum(p.read_text(encoding="utf-8").count(
+                            f"return {name}(state,") for p in taiwan), 1)
+
     def test_absolute_value_rule_is_authored_and_generator_pass_is_idempotent(self):
         for tag in MATH_TAGS:
             with self.subTest(language=tag):

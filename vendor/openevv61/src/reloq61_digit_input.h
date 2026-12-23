@@ -37,6 +37,36 @@ static inline int32_t reloq61_input_token_number(void *state,
     return reloq_scalar_finish(d, 94);
 }
 
+/* Read the digit at a token boundary. The caller owns the scan cursor. */
+static inline int reloq61_scan_token_digit(delta_state *d, const delta_token *token)
+{
+    delta_vars *v = EVV_AT(delta_vars *, d->vars);
+    int matched = -1;
+    v->fence_count = 0;
+    lpta_loadp(d, token);
+    if (!setscan_l(d, 1)) {
+        /* Skip synchronization nodes, then inspect the first character. The
+         * old string test also requires one successful scan advance after a
+         * match, including at the end of a malformed or incomplete stream. */
+        for (size_t steps = 0; steps < 200000; ++steps) {
+            int32_t node = vgetsc(d, 1, 0, v->scan_ptr, 1);
+            if (!node) break;
+            if ((*EVV_AT(const int32_t *, node) & 2) == 0) {
+                void *fields = TFLDS(EVV_AT(void *, node));
+                unsigned char code = *(const unsigned char *)
+                    delta_record_field(&vstmtbl[1], 0, fields);
+                if (code >= RELOQ61_DIGIT_ZERO &&
+                    code < RELOQ61_DIGIT_ZERO + RELOQ61_DIGIT_COUNT &&
+                    vscanadv(d, 1, 1))
+                    matched = code - RELOQ61_DIGIT_ZERO;
+                break;
+            }
+            if (!vscanadv(d, 1, 1)) break;
+        }
+    }
+    return matched;
+}
+
 /* A token position identifies the first character in the existing input
  * stream. Use the provider's ordinary scan primitives with its character
  * fence disabled, and restore the caller's position and scan state. */
@@ -58,29 +88,7 @@ static inline int32_t reloq61_input_token_digit(void *state,
     memcpy(old_scan, &v->scan_ptr, sizeof old_scan);
     int8_t old_fence = v->fence_count;
     int8_t old_compare = v->compared_equal;
-    int matched = -1;
-    v->fence_count = 0;
-    lpta_loadp(d, &token);
-    if (!setscan_l(d, 1)) {
-        /* Skip synchronization nodes, then inspect the first character. The
-         * old string test also requires one successful scan advance after a
-         * match, including at the end of a malformed or incomplete stream. */
-        for (size_t steps = 0; steps < 200000; ++steps) {
-            int32_t node = vgetsc(d, 1, 0, v->scan_ptr, 1);
-            if (!node) break;
-            if ((*EVV_AT(const int32_t *, node) & 2) == 0) {
-                void *fields = TFLDS(EVV_AT(void *, node));
-                unsigned char code = *(const unsigned char *)
-                    delta_record_field(&vstmtbl[1], 0, fields);
-                if (code >= RELOQ61_DIGIT_ZERO &&
-                    code < RELOQ61_DIGIT_ZERO + RELOQ61_DIGIT_COUNT &&
-                    vscanadv(d, 1, 1))
-                    matched = code - RELOQ61_DIGIT_ZERO;
-                break;
-            }
-            if (!vscanadv(d, 1, 1)) break;
-        }
-    }
+    int matched = reloq61_scan_token_digit(d, &token);
     d->lpta = old_left;
     memcpy(&v->scan_ptr, old_scan, sizeof old_scan);
     v->fence_count = old_fence;
