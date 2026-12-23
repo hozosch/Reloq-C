@@ -1,7 +1,7 @@
 name: Build installable release packages
 on:
   push:
-    branches: ['codex/release*', 'codex/refresh*']
+    branches: ['codex/release*', 'codex/refresh*', 'codex/japanese-integration-270-20261222']
   workflow_dispatch:
 permissions:
   contents: read
@@ -861,7 +861,7 @@ jobs:
           retention-days: 14
   apple:
     needs: [version, dictionaries]
-    if: needs.version.outputs.stable == 'true'
+    if: needs.version.outputs.stable == 'true' || startsWith(needs.version.outputs.value, '3.0.0-dev')
     uses: ./.github/workflows/apple-app.yml
     with:
       shared_dictionary_snapshot: true

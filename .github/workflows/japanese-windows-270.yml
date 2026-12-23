@@ -34,6 +34,10 @@ jobs:
           $dll='candidate/synthDrivers/reloqC/eci.dll'
           python -B tests/test_japanese_incomplete_input.py --library $dll
           if ($LASTEXITCODE) {throw 'Japanese incomplete input failed'}
+          python -B tests/test_eci_voice_controls.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
+          if ($LASTEXITCODE) {throw 'Voice control audio or index mismatch'}
+          python -B nvda/test_eci_equalizer.py --library $dll
+          if ($LASTEXITCODE) {throw 'Output boost or equalizer failed'}
           python -B tests/test_eci_decimal_ranges.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
           if ($LASTEXITCODE) {throw 'Decimal audio or index mismatch'}
           python -B tests/test_eci_french_agreement.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
