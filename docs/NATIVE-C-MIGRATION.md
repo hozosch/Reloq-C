@@ -365,6 +365,33 @@ input uses this workaround. All phones, PCM and ECI indices must match.
 There are 54 Japanese checks and 78 Korean checks including controls,
 across two sample rates and three number modes.
 
+## Token boundaries across languages
+
+Six shared operations in [reloq61_boundaries.c](../vendor/openevv61/src/reloq61_boundaries.c)
+replace 78 generated bodies in the 13 direct adapters. The remaining
+dialects use those same adapters. The generator keeps their entrypoints
+bound to the new functions. The old bodies are removed.
+
+The common code recognizes a digit after an optional period and spaces,
+handles character annotations after a slash, joins adjacent spaces when
+the source projection permits, and handles insertion, separation and
+copying of tokens. A language supplies its own word-end test, punctuation
+handler and range copier. Korean still increments its separation count.
+The current input record layout, movement and editing primitives remain
+dependencies. Each edit registers its positions with the provider so that
+insertions can relocate them safely.
+
+The leading edge of a word may be reachable through synchronization
+marks without having the same pointer. A trial with pointer equality
+shortened Aragonese speech for `12:05 03:31 13:15.` after four previous
+numeric utterances. Following those marks restored the original PCM and
+indices. The [boundary test](../tests/test_eci_boundaries.py) retains
+that history, checks English dates and abbreviations and compares 181
+indexed utterances in 17 dialects. Its extended pass checks 6,120
+phone sequences. Ten Korean date inputs require the two-space reference
+described above for 2.7.0. All 6,120 also matched dev88 with unmodified
+inputs in a separate Linux run.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

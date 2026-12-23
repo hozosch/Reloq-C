@@ -56,6 +56,7 @@ class AuthoredRuleBindings(unittest.TestCase):
                 self.assertIsNotNone(symbols)
                 ids = re.findall(r'\bs\d+\b', symbols.group(1))
                 self.assertEqual([names[key] for key in ids[53:63]], list("0123456789"))
+                self.assertEqual((names[ids[65]], names[ids[72]]), (".", " "))
                 raw_default = re.search(r'static const uint8_t d1\[\] = \{([^}]+)\}', link)
                 self.assertIsNotNone(raw_default)
                 self.assertEqual(tuple(int(x) for x in re.findall(r'\d+', raw_default.group(1))), layouts[tag])
@@ -206,6 +207,34 @@ class AuthoredRuleBindings(unittest.TestCase):
                         taiwan = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
                         self.assertEqual(sum(p.read_text(encoding="utf-8").count(
                             f"return {name}(state,") for p in taiwan), 1)
+
+    def test_boundary_adapters_survive_regeneration(self):
+        rules = {"precedes_number": 2, "is_afterslash_char": 2,
+                 "merge_adjacent_spaces": 1, "insert_space": 1,
+                 "separate_tokens": 1, "copy_token": 4}
+        for tag in MATH_TAGS:
+            directory = PROVIDER / "lang" / tag
+            entries = scalar_rules.authored_names(tag)
+            sources = [p.read_text(encoding="utf-8")
+                       for p in directory.glob(f"delta_rules_c??_{tag}.c")]
+            binding = (directory / f"boundary_rules_{tag}.c").read_text(encoding="utf-8")
+            self.assertIn(f".separation_count = {4162 if tag == 'kokr61' else 0}", binding)
+            for rule, arity in rules.items():
+                with self.subTest(language=tag, rule=rule):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, entries)
+                    marker = f"/* {name} is implemented in boundary_rules_{tag}.c. */"
+                    self.assertEqual(sum(text.count(marker) for text in sources), 1)
+                    self.assertFalse(any(f"int32_t {name}(void *state," in text for text in sources))
+                    params = ", ".join(f"int32_t p{i}" for i in range(arity + 1))
+                    source = f"int32_t {name}(void *state, {params})\n{{\n    return 0;\n}}"
+                    first = scalar_rules.move(tag, [(rule, source)])
+                    self.assertEqual(first, [(rule, marker)])
+                    self.assertEqual(scalar_rules.move(tag, first), first)
+                    if tag == "zhcn61":
+                        forwarded = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
+                        self.assertEqual(sum(p.read_text(encoding="utf-8").count(
+                            f"return {name}(state,") for p in forwarded), 1)
 
     def test_absolute_value_rule_is_authored_and_generator_pass_is_idempotent(self):
         for tag in MATH_TAGS:
