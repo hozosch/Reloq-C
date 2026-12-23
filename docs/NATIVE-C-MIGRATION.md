@@ -423,6 +423,32 @@ python3 -B nvda/test_eci_analysis_cancel.py --library eci/libreloq_eci.so
 python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so
 ```
 
+## Shared voice controls and silent intervals
+
+The 3.0 development branch replaces 117 generated bodies with eight control
+operations and one silence operation shared by 13 language modules. The Taiwan
+adapter continues to forward to the mainland Chinese implementation.
+The adapters describe existing record offsets. Portuguese uses a different
+field order for pitch and inflection. The Japanese, Korean and Chinese
+adapters preserve word-scoped volume. Silence uses the existing stream
+numbers and submits 28 neutral targets in order, at the original times.
+
+This removes the per-operation frames and speculative control flow for this
+group. The interface still depends on the provider's records, fixed-point
+functions, callbacks and acoustic constants. The migration does not establish
+independent provenance of those inputs, the language rules or dictionaries.
+In particular the Japanese grammar surrounding the function-word lookup
+still needs work. The count measures removed entry points, not a percentage
+of the work on #81.
+
+Run `tests/test_reloq_rule_migration.py` to check regeneration and forwarding.
+Run `tests/test_eci_voice_controls.py --release OLD --candidate NEW` with
+two different libraries to compare speech and index positions for six
+profiles in each of 17 language variants. That test uses a Japanese sentence
+without Latin script so that the separate reading changes since 2.7.0 do
+not mask control regressions. Use `nvda/test_eci_japanese_252.py --all-words`
+with the last accepted development build for the mixed-script comparison.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

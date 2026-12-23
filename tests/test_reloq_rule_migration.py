@@ -208,6 +208,37 @@ class AuthoredRuleBindings(unittest.TestCase):
                         self.assertEqual(sum(p.read_text(encoding="utf-8").count(
                             f"return {name}(state,") for p in taiwan), 1)
 
+    def test_voice_adapters_survive_regeneration(self):
+        rules = {f"apply_{control}_val": 1 for control in
+                 ("vocal_tract", "head_size", "pitch_baseline", "pitch_fluct",
+                  "roughness", "breathiness", "speed", "volume")}
+        rules["define_all_params_for_silence"] = 4
+        for tag in MATH_TAGS:
+            directory = PROVIDER / "lang" / tag
+            entries = scalar_rules.authored_names(tag)
+            sources = [p.read_text(encoding="utf-8")
+                       for p in directory.glob(f"delta_rules_c??_{tag}.c")]
+            binding = (directory / f"voice_rules_{tag}.c").read_text(encoding="utf-8")
+            self.assertIn(".pitch_field=9" if tag == "ptbr" else ".pitch_field=10", binding)
+            word_volume = tag in {"jajp61", "zhcn61", "kokr61"}
+            self.assertIn(f".word_volume={int(word_volume)}", binding)
+            for rule, arity in rules.items():
+                with self.subTest(language=tag, rule=rule):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, entries)
+                    marker = f"/* {name} is implemented in voice_rules_{tag}.c. */"
+                    self.assertEqual(sum(text.count(marker) for text in sources), 1)
+                    self.assertFalse(any(f"int32_t {name}(void *state," in text for text in sources))
+                    params = ", ".join(f"int32_t p{i}" for i in range(arity + 1))
+                    source = f"int32_t {name}(void *state, {params})\n{{\n    return 0;\n}}"
+                    first = scalar_rules.move(tag, [(rule, source)])
+                    self.assertEqual(first, [(rule, marker)])
+                    self.assertEqual(scalar_rules.move(tag, first), first)
+                    if tag == "zhcn61":
+                        forwarded = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
+                        self.assertEqual(sum(p.read_text(encoding="utf-8").count(
+                            f"return {name}(state,") for p in forwarded), 1)
+
     def test_boundary_adapters_survive_regeneration(self):
         rules = {"precedes_number": 2, "is_afterslash_char": 2,
                  "merge_adjacent_spaces": 1, "insert_space": 1,
