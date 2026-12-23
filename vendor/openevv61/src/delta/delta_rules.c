@@ -1387,6 +1387,63 @@ static delta_rule_cfn delta_native_walk(const delta_language *lang, int n)
 static __thread int delta_rule_depth;
 static __thread void *delta_rule_owner;
 
+/* A forced return to the outer rule skips vretproc in every abandoned
+ * frame. Save the machine's live stack positions alongside the C frame
+ * mark. A nested request can have a different owner. Each mark belongs
+ * to its own call, even when both machines run on the same thread. */
+struct rule_mark {
+    int32_t count, active, running, loop, test, scan;
+    evv_ref top, limit, bottom, back, landing, chars, index, marks;
+    int8_t names, testing, equal, fences;
+    uint8_t field, reverse, held;
+    delta_tpos left, right;
+};
+
+static struct rule_mark mark_rules(const delta_state *d)
+{
+    const delta_stack *s = EVV_AT(const delta_stack *, d->stack);
+    const delta_vars *v = EVV_AT(const delta_vars *, d->vars);
+    if (!s || !v) return (struct rule_mark){0};
+    return (struct rule_mark){
+        v->ptr_count, v->active_record, v->running, v->loop_tag, v->test_tag, v->scan_ptr,
+        s->top, s->limit, s->vbot, v->back, v->err_jmp,
+        d->fence_chars, d->fence_index, d->fence_marks,
+        s->names_depth, v->testing, v->compared_equal, v->fence_count,
+        v->scan_field, v->scan_rev, v->scan_held, d->lpta, d->rpta
+    };
+}
+
+static void restore_rules(delta_state *d, const struct rule_mark *m)
+{
+    delta_stack *s = EVV_AT(delta_stack *, d->stack);
+    delta_vars *v = EVV_AT(delta_vars *, d->vars);
+    if (!s || !v || !m->top) return;
+    /* Leave the engine's error and cancellation state for its caller. */
+    v->ptr_count = m->count;
+    v->active_record = m->active;
+    v->running = m->running;
+    v->loop_tag = m->loop;
+    v->test_tag = m->test;
+    v->scan_ptr = m->scan;
+    s->top = m->top;
+    s->limit = m->limit;
+    s->vbot = m->bottom;
+    v->back = m->back;
+    v->err_jmp = m->landing;
+    d->fence_chars = m->chars;
+    d->fence_index = m->index;
+    d->fence_marks = m->marks;
+    s->names_depth = m->names;
+    v->testing = m->testing;
+    v->compared_equal = m->equal;
+    v->fence_count = m->fences;
+    v->scan_field = m->field;
+    v->scan_rev = m->reverse;
+    v->scan_held = m->held;
+    d->lpta = m->left;
+    d->rpta = m->right;
+}
+
 int32_t delta_run_rule(void *state, const delta_rule *r, const int32_t *args,
                        int nargs)
 {
@@ -1498,6 +1555,7 @@ int32_t delta_run_rule(void *state, const delta_rule *r, const int32_t *args,
        wrong place. See the note in src/port/evv_land.c. */
     if (delta_rule_depth == 0) {
         unsigned long long outer[EVV_LAND_WORDS];
+        const struct rule_mark saved = mark_rules(state);
         const size_t frame_mark=evv_frame_mark();
         const uintptr_t previous_outer=evv_land_current_outermost();
 
@@ -1508,6 +1566,7 @@ int32_t delta_run_rule(void *state, const delta_rule *r, const int32_t *args,
             /* A forced outer unwind skips the C rules' normal frame pops.
              * Reuse their arena addresses on the next request instead of
              * growing both the frame cursor and its cached landing table. */
+            restore_rules(state, &saved);
             evv_frame_restore(frame_mark);
             delta_rule_owner=previous_owner;
             delta_rule_depth=previous_depth;

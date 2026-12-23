@@ -392,6 +392,37 @@ phone sequences. Ten Korean date inputs require the two-space reference
 described above for 2.7.0. All 6,120 also matched dev88 with unmodified
 inputs in a separate Linux run.
 
+## Recovery after a series of interrupted utterances
+
+Cancelling from the first audio callback exposed a problem shared by
+2.7.0, dev88 and dev89 on Linux x64. With the same voice, settings and
+open handle, interrupted rules could leave active records behind. One
+Japanese sequence filled 988 of the 999 live pointer slots in 66 stops.
+The next request could terminate the process. German and English were
+also affected. Reopening the engine between tests hides this problem.
+
+Dev90 records the machine's rule state on entry to the outermost rule.
+A forced exit now restores the active pointer count and scope, backtracking
+stack, fence arrays, scan state and pointer registers together with the
+C frame cursor. It leaves the cancellation error for the normal caller.
+Each nested machine has its own saved state. Ordinary rule returns still
+use their existing cleanup. The synthesis instance and its dictionaries
+remain reusable.
+
+The [repeated cancellation test](../tests/test_eci_repeated_cancel.py)
+uses the public ECI callback and no audio device. For each of 17 dialects
+it records a complete utterance, stops 160 consecutive requests on the
+first audio block and checks that every initial block matches the first.
+It then compares the complete PCM and ECI indices with the initial run.
+The separate phrase and dictionary tests also cover cancellation from
+another thread.
+
+```sh
+python3 -B tests/test_eci_repeated_cancel.py --library eci/libreloq_eci.so
+python3 -B nvda/test_eci_analysis_cancel.py --library eci/libreloq_eci.so
+python3 -B nvda/test_eci_phrase_cancellation.py --library eci/libreloq_eci.so
+```
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
