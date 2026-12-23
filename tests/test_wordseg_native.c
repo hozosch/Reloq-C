@@ -31,6 +31,17 @@ int main(void)
         check("longton","long ton",uk);
         check("metricton","metric ton",uk);
         check("Longton",NULL,uk);
+        check("speedtest","speed test",uk);
+        check("posttest","post test",uk);
+        check("smarttest","smart test",uk);
+        check("biggest",NULL,uk);
+        check("Biggest",NULL,uk);
+        check("HOTTEST",NULL,uk);
+        check("faintest",NULL,uk);
+        check("largest",NULL,uk);
+        check("happier",NULL,uk);
+        check("happiest",NULL,uk);
+        check("suggest",NULL,uk);
         check("swapfile","swap file",uk);
         check("fileswap","file swap",uk);
         check("filetable","file table",uk);

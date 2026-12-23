@@ -57,7 +57,8 @@ See the [Apple signing instructions](apple/README.md#signing) for shared setting
 - **Seven sample rates from 8 to 48 kHz**, covering the classic sound and an extended frequency range.
 - **Unicode and language-specific character names**, extending the handling of letters, accents and symbols.
 - **Optional pronunciation dictionaries:** community data for German and American English, plus your own Dic files managed through NVDA settings or the Android dictionary screen.
-- **Pause shortening, optional ECI commands, abbreviation dictionaries and phrase prediction.**
+- **Pause shortening, optional ECI commands and abbreviation dictionaries.**
+- **Phrase prediction** is off by default. When on, it can add a pause even without punctuation, for example between “confused” and “why” in “I think I'm confused why that happens.” Turn it off to remove predicted breaks. Pauses at punctuation still work.
 - **Optional mellow mode** at 16 kHz and above, and a choice of question intonation for German and American English.
 
 ## Ignore SSML tags in text

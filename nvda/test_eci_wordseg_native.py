@@ -57,7 +57,8 @@ def main():
                 established = ('cupboard', 'Cupboard', 'CUPBOARD', 'cupboards',
                                'breakfast', 'breakfasts', 'raspberry', 'raspberries',
                                'strawberry', 'waistcoat', 'butterfly', 'lighthouse',
-                               *amir_words, 'switchable', 'Switchable',
+                               'biggest', 'Biggest', 'hottest', 'faintest', 'largest', 'happiest',
+                               'suggest', *amir_words, 'switchable', 'Switchable',
                                'switchably', 'switchability', 'switchless', 'spellless',
                                'switchlessness', 'happiness', 'paintable', 'deletable',
                                'rollable', 'viewable', 'searchable', 'jumpable', 'parkable')
@@ -68,6 +69,8 @@ def main():
                                 for text in established}
                 known_audio = {text: render(engine, [text])[0] for text in established}
                 derived_sentences = ('This setting is switchable.', 'A searchable list is open.',
+                                     'The biggest city had the hottest day.',
+                                     'I do not have the faintest idea.',
                                      'Jayson and Peterson live in Tilton.',
                                      'Coleman, Hawkins, Huffman, and Wiggins arrived.')
                 sentence_audio = {text: render(engine, [text])[0] for text in derived_sentences}

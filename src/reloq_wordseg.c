@@ -196,7 +196,7 @@ static int known_stem(const char *word,size_t n)
 static int known_word(const char *word,size_t n)
 {
     if(known_stem(word,n))return 1;
-    static const char *const endings[]={"ings","ing","ers","er","ed","es","s"};
+    static const char *const endings[]={"ings","ing","ers","est","er","ed","es","s"};
     for(size_t i=0;i<COUNT(endings);++i) {
         size_t k=strlen(endings[i]);if(n<k+3||memcmp(word+n-k,endings[i],k))continue;
         if(k==1&&word[n-2]=='s')continue;
@@ -206,11 +206,17 @@ static int known_word(const char *word,size_t n)
         char restored[34];memcpy(restored,word,root);restored[root]='e';
         if(known_stem(restored,root+1))return 1;
         if(root>3&&word[root-1]==word[root-2]&&!strchr("aeiou",word[root-1])&&
+           /* hot + t + est, but post + test and smart + test are compounds. */
+           (strcmp(endings[i],"est")||strchr("aeiou",word[root-3]))&&
            known_stem(word,root-1))return 1;
     }
-    if(n>4&&!memcmp(word+n-3,"ies",3)) {
-        char singular[34];memcpy(singular,word,n-3);singular[n-3]='y';
-        if(known_stem(singular,n-2))return 1;
+    /* Restore y in plurals and comparisons (berries, happier, happiest). */
+    size_t suffix=n>=4&&!memcmp(word+n-4,"iest",4)?4:
+        n>=3&&(!memcmp(word+n-3,"ies",3)||!memcmp(word+n-3,"ier",3))?3:0;
+    if(suffix&&n>=suffix+2) {
+        size_t root=n-suffix;
+        char restored[34];memcpy(restored,word,root);restored[root]='y';
+        if(known_stem(restored,root+1))return 1;
     }
     return 0;
 }
