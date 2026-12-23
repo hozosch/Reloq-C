@@ -4210,6 +4210,7 @@ static int32_t evv_same_inp(void *state, const int32_t *args, int nargs)
 }
 
 /* fren_char_name, from f61_25.obj */
+#include "reloq61_french_agreement.h"
 int32_t reloq_frca61_fren_char_name(void *state, int32_t p0, int32_t p1, int32_t p2)
 {
     const int32_t reloq_machine_ref=
@@ -4740,10 +4741,10 @@ L3618:;
     AT(int32_t, -60) = (delta_sym_ref[709]);
     AT(int32_t, -56) = (delta_sym_ref[710]);
 L3658:;
-    r1 = ((int32_t)STATE(uint16_t, s233));
-    AT(int32_t, -64) = (r1);
-    AT(int32_t, -68) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 200));
-    goto L15471;
+    reloq61_french_agree_one(state, (const delta_token *)(frame + 208),
+        STATE(int16_t, s231), STATE(int16_t, s233),
+        EVV_AT(const uint8_t *, delta_sym_ref[842]));
+    goto L16010;
     goto L3729;
 L3689:;
     AT(int32_t, -80) = ((int32_t)AT(int32_t, -4));
@@ -6516,25 +6517,9 @@ L15410:;
     AT(int32_t, -60) = (delta_sym_ref[709]);
     AT(int32_t, -56) = (delta_sym_ref[710]);
 L15450:;
-    r1 = ((int32_t)STATE(uint16_t, s233));
-    AT(int32_t, -64) = (r1);
-    AT(int32_t, -68) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 224));
-L15471:;
-    AT(int32_t, -8) = ((int32_t)AT(int32_t, -64));
-    AT(int32_t, -8) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -8)) & (uint32_t)(65535)));
-    if (AT(int16_t, -8) == (int16_t)(STATE(int16_t, s231))) goto L15506;
-    goto L16010;
-L15506:;
-    r0 = reloq61_typed_inline61_rflags(DELTA_ENTRY_inline61_rflags, state, (int32_t)(1));
-    r7 = ((int32_t)AT(int32_t, -68));
-    AT(int32_t, -68) = ((int32_t)(*(int32_t *)(REG_P(r7) + 0)));
-    r0 = reloq61_typed_inline61_rnode(DELTA_ENTRY_inline61_rnode, state, (int32_t)((int32_t)AT(int32_t, -68)));
-    r0 = reloq61_typed_inline61_loffset(DELTA_ENTRY_inline61_loffset, state, (int32_t)(0));
-    AT(int32_t, -64) = (delta_sym_ref[842]);
-    AT(int32_t, -56) = (1);
-    AT(int32_t, -60) = (2);
-    r0 = reloq61_typed_insert_l(DELTA_ENTRY_insert_l, state, (int8_t)((int32_t)AT(int32_t, -56)), (uint8_t)((int32_t)AT(int32_t, -60)), EVV_AT(const uint8_t *, (int32_t)AT(int32_t, -64)), (uint8_t)(0));
-    AT(int32_t, -68) = (r0);
+    reloq61_french_agree_one(state, (const delta_token *)(frame + 232),
+        STATE(int16_t, s231), STATE(int16_t, s233),
+        EVV_AT(const uint8_t *, delta_sym_ref[842]));
     goto L16010;
     goto L15675;
 L15635:;

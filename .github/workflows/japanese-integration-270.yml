@@ -93,6 +93,7 @@ jobs:
           python3 -B tests/check_legacy_japanese_numbers_absent.py "$lib"
           python3 -B tests/test_japanese_incomplete_input.py --library "$lib"
           python3 -B tests/test_eci_decimal_ranges.py --release previous/libreloq_eci.so --candidate "$lib"
+          python3 -B tests/test_eci_french_agreement.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_japanese_numbers.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
           python3 -B nvda/test_eci_catalan_native.py --library "$lib"

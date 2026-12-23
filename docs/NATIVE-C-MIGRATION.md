@@ -311,6 +311,31 @@ source indices against 2.7.0 in all 17 dialects, three number modes and two
 sample rates. It includes English date parsing, French clocks and amounts,
 and Japanese counters. No dictionary or acoustic table was replaced here.
 
+## French agreement after a numeral
+
+The French and Canadian French character-name rules could abort a whole
+utterance when the following unit required the feminine form of *un*.
+For example, the Linux 2.7.0 reference and the decimal-only change both
+returned empty PCM for *1 minute*, *21:15* and *½ heure*. A diagnostic build
+located the failure in the insertion of the feminine ending. The rule was
+reading a raw workspace slot instead of the stored token position.
+
+The [shared helper](../vendor/openevv61/src/reloq61_french_agreement.h)
+receives the live end of *un*. For *une demi-heure* that is the position
+saved before adding *demi*. The [generation step](../vendor/openevv61/tools/rules/french_agreement.py)
+selects the two tokens from the gender and fraction operations. It retains
+each language's own marker, suffix data and gender classification. This is
+a targeted repair of the existing French data path, with no change to the
+source of the dictionaries.
+
+The [French test](../tests/test_eci_french_agreement.py) checks for the
+vowel and final consonant of *une*, including the connected form before a
+vowel, in both dialects. With three number modes and two sample rates there
+are 144 non-silent indexed checks, kept separate from 168 unchanged controls.
+The latter include *1 euro*, *1 an*, *½* and *01:05* and require identical
+audio and index positions to 2.7.0. No result from another synthesizer is
+used as a pronunciation target.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
