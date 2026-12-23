@@ -56,6 +56,16 @@ def main():
                     for cut in (1,3,len(sentence)//2):
                         text='`pp1 '+sentence
                         assert capture(e,[text[:cut],text[cut:]])==expected,(language.name,cut);checks+=1
+                if language.id in (0x10000,0x10001):
+                    # Phrase prediction needs enough context to choose the
+                    # boundary. Exercise the full example from the user guide.
+                    example="I think I'm confused why the program isn't handling this properly."
+                    normal=capture(e,[example])
+                    e.set_parameter(PHRASE_PREDICTION,1)
+                    assert capture(e,[example])[0]>normal[0],language.locale
+                    e.set_parameter(PHRASE_PREDICTION,0)
+                    assert capture(e,[example])==normal,language.locale
+                    checks+=2
                 if a.baseline and language.id!=0x40000:
                     old=engine(language.id,a.baseline)
                     try:

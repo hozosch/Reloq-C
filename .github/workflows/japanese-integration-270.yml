@@ -96,6 +96,7 @@ jobs:
           python3 -B tests/test_japanese_incomplete_input.py --library "$lib"
           python3 -B tests/test_eci_voice_controls.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B nvda/test_eci_equalizer.py --library "$lib"
+          python3 -B nvda/test_eci_analysis_options.py --library "$lib"
           python3 -B nvda/test_eci_wordseg_native.py --library "$lib"
           python3 -B tests/test_eci_decimal_ranges.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_french_agreement.py --release previous/libreloq_eci.so --candidate "$lib"
