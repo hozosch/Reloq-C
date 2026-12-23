@@ -17,10 +17,6 @@ typedef struct { int32_t what; const char *how; }
     jajp_symbol;
 
 /* dictman.obj */
-extern const uint8_t *const jajp_s_aFuncWordDict;
-extern const int32_t jajp_s_aFuncWordDict_n;
-extern const uint8_t *const jajp_s_aFuncWordDictEx;
-extern const int32_t jajp_s_aFuncWordDictEx_n;
 extern const uint8_t *const jajp_s_aKakariTable;
 extern const int32_t jajp_s_aKakariTable_n;
 extern const uint8_t *const jajp_s_aPenaltyTable;

@@ -13,6 +13,7 @@
 #include "reloq_japanese_latin.h"
 #include "reloq_japanese_english.h"
 #include "dictsearch.h"
+#include "reloq_japanese_function_index.h"
 #include "reloq_japanese_lookup.h"
 #include "txtanal.h"
 #include "japanese_words.inc"
@@ -26,7 +27,14 @@
 #define DS_L(d, off)       (*(int32_t *)DS_AT(d, off))
 #define DS_P(d, off)       (*(void **)DS_AT(d, off))
 
-#define DS_INPUT(d)        ((uint8_t *)DS_P(d, DS_INPUTCHAR))
+/* DS_INPUTCHAR is a four-byte-aligned member on 64-bit hosts. */
+static inline uint8_t *search_input(const void *d)
+{
+    uint8_t *input;
+    memcpy(&input, (const uint8_t *)d + DS_INPUTCHAR, sizeof input);
+    return input;
+}
+#define DS_INPUT(d)        search_input(d)
 #define DS_OWNER_OF(d)     ((uint8_t *)DS_P(d, DS_OWNER_AT))
 
 #define DS_ENTRY_AT(d, i)  DS_AT(d, DS_ENTRY + (i) * DS_ENTRY_SIZE)
@@ -803,199 +811,97 @@ int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at)
 #define FZ_B(f, off)       (*((uint8_t *)(f) + (off)))
 #define FZ_W(f, off)       (*(int16_t *)((uint8_t *)(f) + (off)))
 
-/* The kana a phrase may not begin with: a doubled consonant, the three small
-   y-kana, and the syllabic n. A word whose flag says it starts a phrase does
-   not, if the character after it is one of these. */
-static const char *const NOT_INITIAL[] = {
-    "\x82\xc1",                 /* the small tsu */
-    "\x82\xe1", "\x82\xe3", "\x82\xe5",   /* small ya, yu, yo */
-    "\x82\xf1",                 /* n */
-    NULL
-};
-
-/* Where the hiragana begin, which is what the function dictionary's index is
-   measured from, and the first code past the end of it. */
-static const char HIRAGANA_FIRST[] = "\x82\xa0";
-#define HIRAGANA_PAST   0x82ff
-
-/* The long-vowel bar, which continues a function word rather than ending it. */
-static const char LONG_BAR[] = "\x81\x5b";
-
-/* Where the index and the records live inside the function dictionary. */
-#define FD_INDEX        0        /* one int16 per hiragana */
-#define FD_INDEX_LAST   0xa6     /* and one more for everything past them */
-#define FD_RECORDS      0xa8
-
-/* Every word of one trie node that the preceding phrase can take.
- *
- * The node's words are tried in turn and each against all fourteen of the bit
- * vector's bytes; a word is taken on the first byte where its own vector and
- * the caller's agree. What is written is a row of the function-word array
- * rather than a candidate entry, because what a function word is worth cannot
- * be settled until the pass above has looked its phrase type up.
- *
- * Answers how many rows were written. */
-int16_t ds_HitFuncWordDict(void *d, const uint8_t *head, int16_t slot,
-                           int16_t at, int16_t count, int16_t run,
-                           int16_t hiragana, const uint8_t *vec,
-                           const uint8_t *dict, int16_t flag)
+/* A following small tsu, small ya/yu/yo or syllabic n cannot start
+ * a phrase. These values are the input reader's two-byte kana. */
+static int permits_break(uint16_t next)
 {
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *p = head + FN_WORD;
-    uint16_t       next = ju_MakeUshort(IC_CHAR(in, at + 1));
-    int16_t        written = 0;
-    int16_t        i;
-
-    for (i = 0; i < count; i++, p += p[FW_LEN]) {
-        int16_t j;
-
-        if (p[FW_KEY] == 0x5e)
-            continue;
-
-        for (j = 0; j < 14; j++) {
-            uint8_t  mine;
-            uint8_t  theirs;
-            uint8_t *f;
-
-            if (p[FW_PHRVEC] < 1)
-                break;
-            mine = dm_GetPhrVectorAt((uint16_t)((p[FW_PHRVEC] - 1) * 14 + j));
-            theirs = vec[j];
-            if ((mine & theirs) == 0)
-                continue;
-
-            /* Where the caller asked for phrase starts only, a word that is
-               not marked as one is passed over. */
-            if (flag != 0
-                && (flag != 1 || (p[FW_KAKARI] & 0x40) == 0))
-                break;
-
-            if (slot >= DS_FZK_N)
-                return written;
-            f = DS_FZK_AT(d, slot);
-
-            FZ_B(f, FZ_CHARS) = (uint8_t)run;
-            FZ_B(f, FZ_HIRAGANA) = (uint8_t)hiragana;
-            FZ_W(f, FZ_KEY) = (int16_t)(uint16_t)p[FW_KEY];
-            FZ_W(f, FZ_WORD) = (int16_t)(p - dict);
-            FZ_W(f, FZ_AT) = at;
-            FZ_W(f, FZ_OFFSET) = IC_OFFSET_AT(in, at - run + 1);
-
-            /* Whether this word begins a phrase. It says so itself, and the
-               character after it can still say otherwise: nothing may begin
-               with a doubled consonant, a small y-kana or an n. */
-            {
-                int32_t starts = (p[FW_KAKARI] & 0x80) != 0;
-                int     k;
-
-                for (k = 0; starts && NOT_INITIAL[k] != NULL; k++)
-                    if (next == ju_MakeUshort(NOT_INITIAL[k]))
-                        starts = 0;
-                FZ_B(f, FZ_FLAGS) = (uint8_t)(starts ? 1 : 0);
-            }
-            if ((dm_GetPenaltyAt((uint16_t)((p[FW_PENALTY] - 1) * 14 + j))
-                 & theirs) != 0)
-                FZ_B(f, FZ_FLAGS) = (uint8_t)(FZ_B(f, FZ_FLAGS) | 2);
-
-            written++;
-            slot++;
-            break;
-        }
+    switch (next) {
+    case 0x82c1: case 0x82e1: case 0x82e3: case 0x82e5: case 0x82f1:
+        return 0;
+    default:
+        return 1;
     }
-    return written;
 }
 
-/* Walk the function-word trie from the character at `at'.
- *
- * The index is one entry per hiragana, so the first character picks where in
- * the dictionary to start without any search at all; everything at or past the
- * end of the hiragana shares the last entry. From there it is an ordinary trie
- * walk, except that a long-vowel bar does not end a word -- the same node is
- * asked again with the bar counted in.
- *
- * Answers how many rows of the function-word array were written. */
+/* Return the candidate flags, or -1 if this reading cannot attach.
+ * Known words select the first shared context byte and its cost.
+ * Unknown stems instead test the category of the following word. */
+static int attachment(const uint8_t *rule, const uint8_t *context,
+                      int reverse, int filter, int can_break)
+{
+    unsigned category = rule[FW_KEY];
+    int flags = can_break && (rule[FW_KAKARI] & 0x80);
+    if (reverse) {
+        unsigned bit = category - 1;
+        return bit < 112 && (context[bit / 8] & (128u >> (bit % 8))) ? flags : -1;
+    }
+    if (category == 94 || (filter && (filter != 1 || !(rule[FW_KAKARI] & 0x40))))
+        return -1;
+    unsigned allowed = (rule[FW_PHRVEC] - 1) * 14;
+    unsigned penalty = (rule[FW_PENALTY] - 1) * 14;
+    for (unsigned i = 0; i < 14; ++i) {
+        if (context[i] & dm_GetPhrVectorAt((uint16_t)(allowed + i))) {
+            if (context[i] & dm_GetPenaltyAt((uint16_t)(penalty + i))) flags |= 2;
+            return flags;
+        }
+    }
+    return -1;
+}
+
+static int16_t function_matches(void *d, const uint8_t *context, int start,
+                                int slot, const uint8_t *pool, int reverse, int filter)
+{
+    if (slot < 0 || slot >= DS_FZK_N || start < 0) return 0;
+    uint8_t *input = DS_INPUT(d);
+    int end = IC_COUNT_AT(input);
+    if (end > IC_TEXT_N) end = IC_TEXT_N;
+    struct jfw_cursor cursor = jfw_begin(reverse);
+    int written = 0, hira = 0;
+    for (int at = start; at < end && cursor.first < cursor.limit; ++at) {
+        uint16_t offset = 0;
+        unsigned count = jfw_consume(&cursor, ju_MakeUshort(IC_CHAR(input, at)), &offset);
+        hira += IC_KIND_AT(input, at) == KIND_HIRAGANA;
+        if (!count) continue;
+        /* In a forward phrase a bar after a complete word permits both
+         * spans. It consumes input without consuming an index character. */
+        int extended = 0;
+        for (;;) {
+            uint16_t next = at + 1 < end ? ju_MakeUshort(IC_CHAR(input, at + 1)) : 0;
+            const uint8_t *rule = pool + offset;
+            for (unsigned i = 0; i < count; ++i, rule += rule[FW_LEN]) {
+                int flags = attachment(rule, context, reverse, filter, permits_break(next));
+                if (flags < 0) continue;
+                if (slot + written >= DS_FZK_N) return (int16_t)written;
+                uint8_t *hit = DS_FZK_AT(d, slot + written);
+                FZ_B(hit, FZ_CHARS) = (uint8_t)(at - start + 1);
+                FZ_B(hit, FZ_HIRAGANA) = (uint8_t)hira;
+                FZ_W(hit, FZ_KEY) = rule[FW_KEY];
+                FZ_W(hit, FZ_WORD) = (int16_t)(rule - pool);
+                FZ_W(hit, FZ_AT) = (int16_t)at;
+                FZ_W(hit, FZ_OFFSET) = IC_OFFSET_AT(input, start);
+                FZ_B(hit, FZ_FLAGS) = (uint8_t)flags;
+                ++written;
+            }
+            if (reverse || extended || next != 0x815b) break;
+            extended = 1;
+            ++at;
+            hira += IC_KIND_AT(input, at) == KIND_HIRAGANA;
+        }
+    }
+    return (int16_t)written;
+}
+
 int16_t ds_SearchFuncWordDict(void *d, const uint8_t *vec, int16_t at,
                               int16_t slot, const uint8_t *dict, int16_t flag)
 {
-    uint8_t       *in = DS_INPUT(d);
-    int16_t        run = 1;
-    int16_t        hira = 0;
-    int16_t        written = 0;
-    uint16_t       idx;
-    uint16_t       key = ju_MakeUshort(IC_CHAR(in, at));
-    const uint8_t *p;
-    int32_t        done = 0;
-    int16_t        count = 0;
+    return function_matches(d, vec, at, slot, dict, 0, flag);
+}
 
-    if (key < ju_MakeUshort(HIRAGANA_FIRST))
-        return written;
-
-    if (key < HIRAGANA_PAST)
-        idx = ju_MakeUshort((const char *)
-                            (dict + (key - ju_MakeUshort(HIRAGANA_FIRST) + 1)
-                             * 2));
-    else
-        idx = ju_MakeUshort((const char *)(dict + FD_INDEX_LAST));
-    if (idx == 0xffff || idx == 0)
-        return written;
-
-    p = dict + FD_RECORDS + idx;
-    if (IC_KIND_AT(in, at) == KIND_HIRAGANA)
-        hira++;
-
-    while (!done) {
-        uint16_t nodeKey = (uint16_t)((p[FN_KEY] << 8) + p[FN_KEY + 1]);
-
-        if (key == nodeKey) {
-            count = (int16_t)(p[FN_FLAGS] >> 4);
-            if (count != 0) {
-                int16_t w = ds_HitFuncWordDict(d, p, slot, at, count, run,
-                                               hira, vec, dict, flag);
-
-                slot = (int16_t)(slot + w);
-                written = (int16_t)(written + w);
-            }
-            at++;
-            key = ju_MakeUshort(IC_CHAR(in, at));
-            if (IC_KIND_AT(in, at) == KIND_HIRAGANA)
-                hira++;
-            run++;
-
-            /* A bar after it lengthens the same word rather than starting a
-               new one, so the node is asked again with the bar counted in. */
-            if (key == ju_MakeUshort(LONG_BAR) && count != 0) {
-                int16_t w = ds_HitFuncWordDict(d, p, slot, at, count, run,
-                                               hira, vec, dict, flag);
-
-                slot = (int16_t)(slot + w);
-                written = (int16_t)(written + w);
-                at++;
-                key = ju_MakeUshort(IC_CHAR(in, at));
-                if (IC_KIND_AT(in, at) == KIND_HIRAGANA)
-                    hira++;
-                run++;
-            }
-
-            if (p[FN_CHILD] == 0)
-                done = 1;
-            else
-                p += 2 + p[FN_CHILD];
-            continue;
-        }
-
-        if (key > nodeKey) {
-            uint16_t skip = (uint16_t)(((p[FN_FLAGS] & 0xf) << 8)
-                                       + p[FN_SIBLING]);
-
-            if (skip == 0)
-                done = 1;
-            else
-                p += 3 + skip;
-            continue;
-        }
-        done = 1;
-    }
-    return written;
+int16_t ds_FzkSearchUnknown(void *d, uint8_t *vec, uint16_t at, int16_t slot,
+                            const uint8_t *dict, int16_t unused)
+{
+    (void)unused;
+    return function_matches(d, vec, at, slot, dict, 1, 0);
 }
 
 /* Every function word that can start at `at', as candidate entries.
@@ -2251,186 +2157,8 @@ int16_t ds_Do(void *d)
     return n;
 }
 
-/* ---- the function words read backwards -------------------------------- */
-
-/* The four methods here are the other half of the function-word search, and
- * they are the last of DictSearch.
- *
- * A Japanese phrase ends in a run of function words -- particles, endings,
- * auxiliaries -- and which of them may follow which is not free: the
- * dictionary carries a vector per word saying what kind of thing can come
- * next, and a run is only a run where every step agrees with the one before.
- * ds_SearchFuncWordDict walks that forwards from a place a word was found.
- * These walk it from a character nothing was found at, which is what happens
- * when the analyser has to guess where a phrase ends.
- *
- * The two Parsing methods are the same shape: seed the vector, search once,
- * and then keep searching from the end of everything found in the last round
- * until a round finds nothing. What each found is remembered in FZ_MARK as
- * the index of the entry it grew out of, so the chain can be walked back.
- * FzkParsing goes forward through the ordinary dictionary and
- * FzkParsingReverse backwards through the one with the phrase vectors in it.
- *
- * Nothing in the objects read so far calls either Parsing method; they are
- * entry points for a class above that is not written yet.
- */
-
+/* Chain the individual function-word matches into phrases. */
 #define FZ_UW(f, off)      (*(uint16_t *)((uint8_t *)(f) + (off)))
-
-/* The five characters that stop a function word beginning a phrase: the small
- * tsu, the three small y kana and n. Read out of the object rather than
- * decoded from the names MSVC filed them under. */
-static const char SMALL_TSU[] = "\x82\xc1";
-static const char SMALL_YA[]  = "\x82\xe1";
-static const char SMALL_YU[]  = "\x82\xe3";
-static const char SMALL_YO[]  = "\x82\xe5";
-static const char KANA_N[]    = "\x82\xf1";
-static const char HIRAGANA_A[] = "\x82\xa0";
-
-/* One dictionary node against the vector of what may follow, and a candidate
- * function word written for every bit that agrees.
- *
- * The flag it leaves says whether the word may begin a phrase of its own: the
- * dictionary's own bit says it may, and then the character after it is looked
- * at, because none of the five that join the sound before them can start
- * one. */
-int16_t ds_HitFuncWordReverse(void *d, const uint8_t *head, int16_t slot,
-                              uint16_t at, int16_t count, uint8_t chars,
-                              uint8_t hiragana, uint8_t *vec,
-                              const uint8_t *base)
-{
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *p;
-    uint16_t       next;
-    int16_t        found = 0;
-    int16_t        i, k;
-
-    if (at + 1 < IC_COUNT_AT(in))
-        next = ju_MakeUshort(IC_CHAR(in, (int16_t)(at + 1)));
-    else
-        next = 0;
-
-    p = head + 5;
-    for (i = 0; i < count; i++) {
-        for (k = 0; k < 14; k++) {
-            uint8_t  key = p[1];
-            int16_t  row = (int16_t)((key - 1) / 8);
-            int16_t  mask;
-            uint8_t *f;
-
-            if (row != k)
-                continue;
-            mask = (int16_t)(0x80 >> ((key - 1) % 8));
-            if ((mask & vec[k]) == 0)
-                continue;
-
-            f = DS_FZK_AT(d, slot);
-            FZ_B(f, FZ_CHARS) = chars;
-            FZ_B(f, FZ_HIRAGANA) = hiragana;
-            FZ_W(f, FZ_KEY) = p[1];
-            FZ_W(f, FZ_WORD) = (int16_t)(p - base);
-            FZ_W(f, FZ_AT) = (int16_t)at;
-            FZ_W(f, FZ_OFFSET) =
-                IC_OFFSET_AT(in, (int16_t)(at - chars + 1));
-            if ((p[3] & 0x80)
-                && next != ju_MakeUshort(SMALL_TSU)
-                && next != ju_MakeUshort(SMALL_YA)
-                && next != ju_MakeUshort(SMALL_YU)
-                && next != ju_MakeUshort(SMALL_YO)
-                && next != ju_MakeUshort(KANA_N))
-                FZ_B(f, FZ_FLAGS) = 1;
-            else
-                FZ_B(f, FZ_FLAGS) = 0;
-            found++;
-            slot++;
-            break;
-        }
-        p = p + p[0];
-    }
-    return found;
-}
-
-/* Every function word that can begin at a character, following the chain of
- * nodes the dictionary hangs off that character's first byte.
- *
- * The dictionary is indexed by the hiragana itself: a character below the
- * first hiragana has no chain at all, and everything from the last one upward
- * shares one. Each node holds the character it is for, how many words hang off
- * it, and two lengths -- one to the next node for this character and one to
- * the next character's -- so the walk is a comparison and a step. */
-int16_t ds_FzkSearchUnknown(void *d, uint8_t *vec, uint16_t at, int16_t slot,
-                            const uint8_t *dict, int16_t unused)
-{
-    uint8_t       *in = DS_INPUT(d);
-    const uint8_t *p;
-    uint16_t       key;
-    uint16_t       off;
-    int16_t        found = 0;
-    uint8_t        chars = 1;
-    uint8_t        hiragana = 0;
-    uint8_t        done = 0;
-
-    (void)unused;
-    if (slot >= DS_FZK_N)
-        return 0;
-
-    key = ju_MakeUshort(IC_CHAR(in, (int16_t)at));
-    if (IC_KIND_AT(in, (int16_t)at) == KIND_HIRAGANA)
-        hiragana++;
-
-    if (key < ju_MakeUshort(HIRAGANA_A))
-        return found;
-
-    if (key < 0x82ff)
-        off = ju_MakeUshort((const char *)(dict
-                            + (uint16_t)(key - ju_MakeUshort(HIRAGANA_A) + 1)
-                              * 2));
-    else
-        off = ju_MakeUshort((const char *)(dict + 0xa6));
-
-    if (off == 0xffff || off == 0)
-        return found;
-
-    p = dict + 0xa8 + off;
-    while (!done) {
-        uint16_t here = (uint16_t)((p[0] << 8) + p[1]);
-
-        if (key == here) {
-            int16_t n = (int16_t)(p[3] >> 4);
-
-            if (n != 0) {
-                int16_t got = ds_HitFuncWordReverse(d, p, slot, at, n, chars,
-                                                    hiragana, vec, dict);
-
-                slot = (int16_t)(slot + got);
-                found = (int16_t)(found + got);
-            }
-            if (p[2] == 0)
-                done = 1;
-            else
-                p = p + 2 + p[2];
-            at++;
-            if (at < (uint16_t)IC_COUNT_AT(in)) {
-                key = ju_MakeUshort(IC_CHAR(in, (int16_t)at));
-                if (IC_KIND_AT(in, (int16_t)at) == KIND_HIRAGANA)
-                    hiragana++;
-                chars++;
-            } else {
-                key = 0;
-            }
-        } else if (key > here) {
-            uint16_t step = (uint16_t)(((p[3] & 0xf) << 8) + p[4]);
-
-            if (step == 0)
-                done = 1;
-            else
-                p = p + 3 + step;
-        } else {
-            done = 1;
-        }
-    }
-    return found;
-}
 
 /* A run of function words from a place, round after round, until a round adds
  * nothing. Each round starts where the last one's finds ended. */
@@ -2505,7 +2233,7 @@ int16_t ds_FzkParsingReverse(void *d)
     int16_t  first;
     int16_t  last;
 
-    key = dm_GetFuncDict()[0xb1];
+    key = 1; /* The first phrase vector seeds an unknown stem. */
     for (i = 0; i < 14; i++)
         vec[i] = dm_GetPhrVectorAt((uint16_t)((key - 1) * 14 + i));
 
@@ -2557,7 +2285,7 @@ int16_t ds_FzkParsingReverse(void *d)
 void *dsr_ctor(void *d, void *analysis)
 {
     DS_P(d, DS_OWNER_AT)  = analysis;
-    DS_P(d, DS_INPUTCHAR) = *(void **)((uint8_t *)analysis + TA_INPUTCHAR_AT);
+    memcpy(DS_AT(d, DS_INPUTCHAR), (uint8_t *)analysis + TA_INPUTCHAR_AT, sizeof(void *));
     return d;
 }
 

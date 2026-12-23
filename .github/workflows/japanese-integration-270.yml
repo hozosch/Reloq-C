@@ -59,6 +59,8 @@ jobs:
           echo 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e  naist.csv' | sha256sum -c -
       - name: Check Japanese numbers, counter joins and input classes with sanitizers
         run: python3 -B tests/test_japanese_numbers.py --reference-source release-source --naist naist.csv --sanitize
+      - name: Rebuild Japanese function words and compare ordered forward and reverse matches
+        run: python3 -B tests/test_japanese_functions.py --reference-source release-source --sanitize
       - name: Compare ordered records and empty lookups with sanitizers
         run: python3 -B tests/test_japanese_native_words.py --reference-source release-source --naist naist.csv --sanitize
       - name: Rebuild without the historical word banks
@@ -97,6 +99,7 @@ jobs:
           python3 -B tests/test_eci_cjk_numbers.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_boundaries.py --release previous/libreloq_eci.so --candidate "$lib" --extended
           python3 -B tests/test_japanese_numbers.py --release previous/libreloq_eci.so --candidate "$lib"
+          python3 -B tests/test_japanese_functions.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_japanese_width_integration.py --release previous/libreloq_eci.so --candidate "$lib" --report japanese.json
           python3 -B nvda/test_eci_catalan_native.py --library "$lib"
           python3 -B nvda/test_eci_repeat_counts.py --library "$lib"
@@ -128,19 +131,19 @@ jobs:
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sed -i 's/^version = "2.7.0"$/version = "2.7.1-dev88"/' addon/synth/manifest.ini
+          sed -i 's/^version = "2.7.0"$/version = "2.7.1-dev89"/' addon/synth/manifest.ini
           RELOQ_BUILD_EPOCH=$(date +%s) python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'addon')
           from build_synth import build, DEFAULT_OUTPUT
-          assert DEFAULT_OUTPUT.name.endswith('2.7.1-dev88.nvda-addon')
+          assert DEFAULT_OUTPUT.name.endswith('2.7.1-dev89.nvda-addon')
           build(DEFAULT_OUTPUT, Path('eci/eci.dll'), refresh_dictionaries=True)
           PY
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-nvda-270
-          path: dist/*dev88.nvda-addon
+          path: dist/*dev89.nvda-addon
           if-no-files-found: error
   windows:
     needs: nvda

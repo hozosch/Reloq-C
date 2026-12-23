@@ -267,10 +267,6 @@ int16_t ds_SetSuushiWord(void *d, int16_t slot, int16_t at);
 int16_t ds_SetDummyWord(void *d, int16_t slot, int16_t at);
 struct RomUserDict *ds_getPtrOfUserDict(void *d);
 int16_t ds_Do(void *d);
-int16_t ds_HitFuncWordReverse(void *d, const uint8_t *head, int16_t slot,
-                              uint16_t at, int16_t count, uint8_t chars,
-                              uint8_t hiragana, uint8_t *vec,
-                              const uint8_t *base);
 int16_t ds_FzkSearchUnknown(void *d, uint8_t *vec, uint16_t at, int16_t slot,
                             const uint8_t *dict, int16_t unused);
 int16_t ds_FzkParsing(void *d, uint8_t *vec, int16_t at);
@@ -292,10 +288,6 @@ int16_t ds_WriteUserData(void *d, const uint8_t *head, int16_t slot,
 int16_t ds_LookupEngWordDict(void *d, uint8_t *roman, int16_t slot,
                              int16_t at, int16_t want, int32_t mark);
 int32_t ds_LookupEngWordDictFromText(void *d, int16_t slot, int16_t at);
-int16_t ds_HitFuncWordDict(void *d, const uint8_t *head, int16_t slot,
-                           int16_t at, int16_t count, int16_t run,
-                           int16_t hiragana, const uint8_t *vec,
-                           const uint8_t *dict, int16_t flag);
 int16_t ds_SearchFuncWordDict(void *d, const uint8_t *vec, int16_t at,
                               int16_t slot, const uint8_t *dict,
                               int16_t flag);

@@ -130,6 +130,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Japanese function words
+The forward and reverse search indexes are built by
+tools/generate_japanese_functions.py from spelling rules, kana and the
+retained inventory in tools/japanese_function_grammar.txt. The spelling
+selection, analysis order, grammatical fields and accents retain data from
+the previous Japanese dictionaries. Kana choices preserve their readings,
+including compatibility exceptions. The vendor notice still applies to
+the retained data. See docs/JAPANESE-FUNCTION-WORDS-89.md.
+
 Japanese NAIST-JDIC, Kana and Unihan readings
 The accent and pronunciation pool in vendor/openevv61/rom/jajp/reloq_japanese_naist.inc
 and the source sequences in tools/japanese_naist_rows.txt use
