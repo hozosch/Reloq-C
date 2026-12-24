@@ -17,7 +17,7 @@
     <string name="sample_rate">Sample rate</string>
     <string name="pause_mode">Shorten pauses</string>
     <string name="number_mode">Number reading</string>
-    <string name="number_digit_threshold">Read as individual digits from this many digits</string>
+    <string name="number_digit_threshold">Read individual digits from this many digits</string>
     <string name="volume_gain_off">Off</string>
     <string name="sample_text">Text to read</string>
     <string name="speak">Read test text</string>
@@ -28,7 +28,7 @@
     <string name="unavailable">Speech engine unavailable. Open Android speech settings and select ReLoq C.</string>
     <string-array name="pause_modes">
         <item>Never</item>
-        <item>At the end</item>
+        <item>Only at text end</item>
         <item>Always</item>
         <item>Custom</item>
     </string-array>

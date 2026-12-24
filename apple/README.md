@@ -47,9 +47,11 @@ immediately, and the next utterance uses them.
     hertz), inflection, volume, voice model, head size, roughness and
     breathiness. Each voice can be reset to its defaults.
 - **Output and reading**: sample rate (8–48 kHz), mellow mode, pause
-  shortening, abbreviation dictionary, phrase prediction, native question
-  melody, compound and CamelCase splitting, ECI tags, and the original 5 ms
-  acoustic timing per language.
+  shortening, abbreviation dictionary, phrase prediction, original question
+  intonation, ECI tags and the original 5 ms acoustic timing per language.
+  **Split unfamiliar English words** applies to US and British English.
+  **Split camel-case words** applies to all languages. **Phrase prediction**
+  can insert pauses even without punctuation. It is off by default.
 - **Equalizer**: Balanced, Warm, Bright, Smooth or custom bass, midrange and
   treble (±12 dB). There are also five advanced peaking filters, each with
   its own frequency, gain and width.

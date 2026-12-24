@@ -53,7 +53,7 @@ struct VoiceSettingsView: View {
                     Text("Off").tag(0)
                     ForEach(ReLoqSettings.volumeBoostSteps, id: \.self) { Text("+\($0) dB").tag($0) }
                 }
-                NumberSetting(title: "Pitch decline", value: $store.settings.pitchDeclination, range: 0...100)
+                NumberSetting(title: "Pitch decline", value: $store.settings.pitchDeclination, range: 0...100, unit: "%")
             }
 
             Section {

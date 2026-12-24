@@ -27,7 +27,7 @@
     <string name="unavailable">Sprachausgabe nicht verfügbar. Öffne die Android-Spracheinstellungen und wähle ReLoq C.</string>
     <string-array name="pause_modes">
         <item>Nie</item>
-        <item>Am Ende</item>
+        <item>Nur am Textende</item>
         <item>Immer</item>
         <item>Benutzerdefiniert</item>
     </string-array>

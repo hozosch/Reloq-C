@@ -197,6 +197,34 @@ for db in [0, 3, 6, 9, 12, 16] {
     let restored = try JSONDecoder().decode(ReLoqSettings.self, from: saved)
     check(restored.volumeGainDb == db, "volume boost survives settings export")
 }
+// Match the Android streaming test, including lookahead across small chunks.
+func limitedSamples(_ samples: [Int16], rate: Int, db: Int, block: Int) -> [Int16] {
+    var limiter = ReLoqVolumeGain(decibels: db, sampleRate: rate)
+    var result = [Int16]()
+    samples.withUnsafeBufferPointer { pcm in
+        for start in stride(from: 0, to: pcm.count, by: block) {
+            let end = min(start + block, pcm.count)
+            let chunk = UnsafeBufferPointer(rebasing: pcm[start..<end])
+            result += limiter.process(chunk)
+        }
+    }
+    result += limiter.finish()
+    return result
+}
+for rate in [8000, 11025, 16000, 22050, 32000, 44100, 48000] {
+    var samples = [Int16](repeating: 1000, count: rate / 20)
+    let middle = samples.count / 2
+    samples[middle] = Int16.max
+    samples[middle + 1] = Int16.min
+    for db in ReLoqSettings.volumeBoostSteps {
+        let whole = limitedSamples(samples, rate: rate, db: db, block: samples.count)
+        let chunks = limitedSamples(samples, rate: rate, db: db, block: 13)
+        check(whole == chunks && whole.count == samples.count, "streaming boost \(db) dB at \(rate) Hz")
+        let quiet = Int16((1000.0 * pow(10.0, Double(db) / 20.0)).rounded())
+        check(whole.first == quiet, "quiet signal at \(db) dB")
+        check(whole.allSatisfy { abs(Int($0)) <= 29203 }, "peak limit at \(db) dB")
+    }
+}
 // Rate and pitch mapping shared with Android.
 check(ReLoqVoiceMath.targetSpeed(1) == ReLoqVoiceMath.normalSpeed, "normal rate maps to native 55")
 let double = ReLoqVoiceMath.targetSpeed(2)

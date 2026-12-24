@@ -39,7 +39,7 @@ struct OutputSettingsView: View {
                 Toggle("Mellow mode (16 kHz and above)", isOn: $store.settings.mellowMode)
                 Picker("Shorten pauses", selection: $store.settings.pauseMode) {
                     Text("Never").tag(0)
-                    Text("At the end").tag(1)
+                    Text("Only at text end").tag(1)
                     Text("Always").tag(2)
                     Text("Custom").tag(3)
                 }
@@ -70,11 +70,12 @@ struct OutputSettingsView: View {
                     Stepper("Read individual digits from \(store.settings.digitThreshold) digits",
                             value: $store.settings.digitThreshold, in: 1...20)
                 }
-                Toggle("Abbreviation dictionary", isOn: $store.settings.abbreviations)
+                Toggle("Use abbreviation dictionary", isOn: $store.settings.abbreviations)
                 Toggle("Phrase prediction", isOn: $store.settings.phrasePrediction)
-                Toggle("Native question melody", isOn: $store.settings.originalQuestions)
-                Toggle("Split compound words", isOn: $store.settings.wordSegmentation)
-                Toggle("Split CamelCase words", isOn: $store.settings.camelCase)
+                    .accessibilityHint("Can add pauses between words even without punctuation.")
+                Toggle("Use original question intonation", isOn: $store.settings.originalQuestions)
+                Toggle("Split unfamiliar English words", isOn: $store.settings.wordSegmentation)
+                Toggle("Split camel-case words (all languages)", isOn: $store.settings.camelCase)
                 Toggle("Process ECI tags", isOn: $store.settings.processTags)
                 Toggle("Ignore SSML tags in text", isOn: $store.settings.ignoreSSML)
                 Toggle("Summarize repeated symbols", isOn: $store.settings.smartSymbols)
