@@ -169,6 +169,12 @@ enum {
     RELOQ_ECI_DIGIT_THRESHOLD = 0x103a, /* 1..20, default 5 */
     RELOQ_ECI_VOLUME_BOOST = 0x103c, /* Output gain in dB, 0..16, default off */
     RELOQ_ECI_READ_EMOJI = 0x103b, /* 0 skip emoji, 1 read (default) */
+    /* 0 native handling, 1 none, 2 some, 3 most, 4 all, 5 custom.
+     * Each custom slot is a Unicode scalar. A zero ends a shorter list.
+     * Only punctuation and symbols in ordinary text are affected. */
+    RELOQ_ECI_PUNCTUATION = 0x103d,
+    RELOQ_ECI_PUNCTUATION_BASE = 0x1100,
+    RELOQ_ECI_PUNCTUATION_LIMIT = 128,
     /* Custom phrase pauses, 0..5000 ms at ECI speed 50. The current word
      * supplies the duration factor. RELOQ_ECI_PAUSE_NATIVE (default) keeps
      * each original pause. Explicit breaks are independent of this policy.

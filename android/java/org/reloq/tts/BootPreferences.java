@@ -9,8 +9,8 @@ import java.util.Map;
 final class BootPreferences {
     private static final String DEVICE_FILE="speech-before-unlock";
     private static final String[] BOOLS={"androidVoice","androidRate","androidPitch",
-        "rateBoost","speedWpmMode","abbreviations","prediction","originalQuestions","reducedPitchDeclination","mellowMode","originalAcousticClock","eqEnabled","tags","ignoreSSML","wordSegmentation","camelCase","volumeGain","smartSymbols","readEmoji","nativePauseDefaults","smartEmoji"};
-    private static final String[] INTS={"language","autoBase","profile","numberMode","numberDigitThreshold","volumeGainDb","manualWpm","manualSpeed","rate","pauses","eqPreset","eqLow","eqMid","eqHigh","acousticClockMask","pitchDeclination"};
+        "rateBoost","speedWpmMode","abbreviations","prediction","originalQuestions","reducedPitchDeclination","mellowMode","originalAcousticClock","eqEnabled","tags","ignoreSSML","wordSegmentation","camelCase","volumeGain","smartSymbols","readPunctuation","readEmoji","nativePauseDefaults","smartEmoji"};
+    private static final String[] INTS={"language","autoBase","profile","numberMode","numberDigitThreshold","punctuationLevel","volumeGainDb","manualWpm","manualSpeed","rate","pauses","eqPreset","eqLow","eqMid","eqHigh","acousticClockMask","pitchDeclination"};
     private static final String[] VOICE={"pitch","pitchHertz","gender","head","inflection","roughness","breathiness","volume"};
     private static final String[] VOICE_BOOLS={"pitchHertzMode"};
     private BootPreferences() {}
@@ -29,6 +29,8 @@ final class BootPreferences {
     static synchronized void mirror(SharedPreferences source,SharedPreferences destination) {
         Map<String,?> values=source.getAll();
         SharedPreferences.Editor edit=destination.edit().clear();
+        Object marks=values.get("customPunctuation");
+        if(marks instanceof String)edit.putString("customPunctuation",VoiceSettings.punctuationText((String)marks));
         for(String key:BOOLS)if(values.get(key) instanceof Boolean)edit.putBoolean(key,(Boolean)values.get(key));
         for(String key:INTS)if(values.get(key) instanceof Integer)edit.putInt(key,(Integer)values.get(key));
         for(int i=0;i<10;++i) {

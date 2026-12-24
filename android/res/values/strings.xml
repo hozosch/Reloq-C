@@ -173,4 +173,14 @@
         <item>Dash (ms)</item>
         <item>Other pauses (ms)</item>
     </string-array>
+    <string name="read_punctuation">Read punctuation</string>
+    <string name="punctuation_level">Punctuation level</string>
+    <string name="custom_punctuation">Characters to read</string>
+    <string-array name="punctuation_levels">
+        <item>None</item>
+        <item>Some</item>
+        <item>Most</item>
+        <item>All</item>
+        <item>Custom</item>
+    </string-array>
 </resources>

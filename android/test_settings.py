@@ -28,7 +28,7 @@ def main():
     with tempfile.TemporaryDirectory() as temporary:
         build=Path(temporary);generate(build/"generated")
         folder=ROOT/"android/java/org/reloq/tts"
-        sources=[folder/(n+".java") for n in ("PcmQueue","Catalog","VoiceSettings","Preferences","BootPreferences","DictionaryData","SpeechDictionary","UpdateData","VolumeGain")]
+        sources=[folder/(n+".java") for n in ("PcmQueue","Catalog","VoiceSettings","Preferences","BootPreferences","SettingsBackup","DictionaryData","SpeechDictionary","UpdateData","VolumeGain")]
         sources.extend((build/"generated").rglob("RateCurve.java"))
         sources.extend(ROOT/"android/test"/(n+".java") for n in ("PcmQueueTest","VolumeGainTest","SettingsTest","SpeechDictionaryTest","UpdateDataTest"))
         subprocess.run([str(a.java_home/"bin/javac"),"-encoding","UTF-8","-cp",str(a.android_jar),"-d",str(build),*map(str,sources)],check=True)

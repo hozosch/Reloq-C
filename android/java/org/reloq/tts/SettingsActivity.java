@@ -228,6 +228,7 @@ public final class SettingsActivity extends Activity {
                 for(java.util.Map.Entry<String,Object> entry:restored.entrySet()) {
                     if(entry.getKey().equals("automaticUpdates"))continue;
                     if(entry.getValue() instanceof Boolean)edit.putBoolean(entry.getKey(),(Boolean)entry.getValue());
+                    else if(entry.getValue() instanceof String)edit.putString(entry.getKey(),(String)entry.getValue());
                     else edit.putInt(entry.getKey(),(Integer)entry.getValue());
                 }
                 if(!edit.commit())throw new java.io.IOException("Could not save settings");

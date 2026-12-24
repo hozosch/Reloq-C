@@ -33,7 +33,7 @@ from speech.extensions import filter_speechSequence
 from synthDriverHandler import (SynthDriver as BaseSynthDriver, VoiceInfo, LanguageInfo,
                                 synthDoneSpeaking, synthIndexReached)
 
-from ._reloq_eci_direct import (DirectEciEngine, EciBreak, VOLUME_BOOST, READ_EMOJI, PAUSE_NATIVE, PAUSE_PERIOD, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
+from ._reloq_eci_direct import (DirectEciEngine, EciBreak, PUNCTUATION, PUNCTUATION_BASE, PUNCTUATION_LIMIT, VOLUME_BOOST, READ_EMOJI, PAUSE_NATIVE, PAUSE_PERIOD, EciIndex, EciPitch, EciPitchHz, EciProsody, EciLanguage, EciText, EciCapitalWord, NATIVE_VOLUME,
                                 NATIVE_SPEED, NATIVE_WPM, NATIVE_PITCH, NATIVE_INFLECTION, PROCESS_TAGS,
                                 PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATES,
                                 DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY,
@@ -487,6 +487,7 @@ class SynthDriver(BaseSynthDriver):
         self._numberMode = "0"
         self._digitThreshold = 5
         self._pauseMode = "0"
+        self.punctuation = (False, 0, "")
         self._sampleRate = "1"
         self._sample_rate_revision = 0
         self._languages = dict(LANGUAGES)
@@ -1113,11 +1114,35 @@ class SynthDriver(BaseSynthDriver):
     def getConfigSpec(self):
         spec = super().getConfigSpec()
         spec["pauseMode"] = "string(default=0)"
+        spec["readPunctuation"] = "boolean(default=False)"
+        spec["punctuationLevel"] = "integer(default=0,min=0,max=4)"
+        spec["customPunctuation"] = "string(default=u)"
         return spec
 
     def saveSettings(self):
         super().saveSettings()
-        config.conf[self._configSection][self.name]["pauseMode"] = self.pauseMode
+        section = config.conf[self._configSection][self.name]
+        section["pauseMode"] = self.pauseMode
+        enabled, level, marks = self.punctuation
+        section["readPunctuation"] = enabled
+        section["punctuationLevel"] = level
+        # Quotation marks, commas and comment markers must survive INI parsing.
+        section["customPunctuation"] = "u" + marks.encode("utf-8").hex()
+
+    def configure_punctuation(self, enabled, level, marks):
+        enabled = bool(enabled)
+        level = max(0, min(4, int(level)))
+        marks = "".join(c for c in marks if ord(c) > 32 and not 0xd800 <= ord(c) <= 0xdfff)[:PUNCTUATION_LIMIT]
+        with self._submit_lock:
+            if self._terminating or (enabled, level, marks) == self.punctuation:
+                return
+            if enabled and level == 4:
+                for i, c in enumerate(marks):
+                    self._transport.set_parameter(PUNCTUATION_BASE + i, ord(c))
+                if len(marks) < PUNCTUATION_LIMIT:
+                    self._transport.set_parameter(PUNCTUATION_BASE + len(marks), 0)
+            self._transport.set_parameter(PUNCTUATION, 1 + level if enabled else 0)
+            self.punctuation = (enabled, level, marks)
 
     def initSettings(self):
         # OpenEVV refreshes the schema before NVDA restores existing profiles.
@@ -1220,6 +1245,13 @@ class SynthDriver(BaseSynthDriver):
             # legacy value intact; the canonical language now takes precedence.
             super().loadSettings(onlyChanged=onlyChanged)
             self.pauseMode = section.get("pauseMode", "0")
+            encoded = section.get("customPunctuation", "u")
+            try:
+                marks = bytes.fromhex(encoded.removeprefix("u")).decode("utf-8")
+            except (ValueError, AttributeError):
+                marks = ""
+            self.configure_punctuation(self._dictionary_config_boolean(section.get("readPunctuation", False)),
+                                       section.get("punctuationLevel", 0), marks)
         finally:
             self._loading_voice_settings = was_loading
         if not was_loading:

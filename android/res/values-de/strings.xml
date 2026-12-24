@@ -172,4 +172,14 @@
         <item>Gedankenstrich (ms)</item>
         <item>Sonstige Pausen (ms)</item>
     </string-array>
+    <string name="read_punctuation">Satzzeichen vorlesen</string>
+    <string name="punctuation_level">Satzzeichenstufe</string>
+    <string name="custom_punctuation">Vorzulesende Zeichen</string>
+    <string-array name="punctuation_levels">
+        <item>Keine</item>
+        <item>Einige</item>
+        <item>Die meisten</item>
+        <item>Alle</item>
+        <item>Benutzerdefiniert</item>
+    </string-array>
 </resources>

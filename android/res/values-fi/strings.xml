@@ -172,4 +172,14 @@
         <item>Ajatusviiva (ms)</item>
         <item>Muut tauot (ms)</item>
     </string-array>
+    <string name="read_punctuation">Lue välimerkit</string>
+    <string name="punctuation_level">Välimerkkitaso</string>
+    <string name="custom_punctuation">Luettavat merkit</string>
+    <string-array name="punctuation_levels">
+        <item>Ei mitään</item>
+        <item>Jotkut</item>
+        <item>Useimmat</item>
+        <item>Kaikki</item>
+        <item>Mukautettu</item>
+    </string-array>
 </resources>

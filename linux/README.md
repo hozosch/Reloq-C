@@ -119,6 +119,12 @@ speech rate. ReLoq changes only pauses the engine already makes.
 or set `ReadEmoji 0` in `reloq.conf` to skip emoji. If a client sends a spoken
 name as plain text, ReLoq will still read that text.
 
+In Speech Dispatcher, leave `ReadPunctuation 0` to keep the current client
+and engine behavior. With `ReadPunctuation 1`, set `PunctuationLevel` to
+`none` (default), `some`, `most`, `all` or `custom`. For the last option
+use a line such as `CustomPunctuation !?…`. In Linda, use the ReLoq C
+settings panel. A screen reader may already have converted marks to words.
+
 In the Speech Dispatcher module configuration (reloq.conf), set
 `SmartSymbols 1` or `SmartEmoji 1` to count repeated symbols or emoji.
 Both default to 0. Reload the module after changing the file. The client

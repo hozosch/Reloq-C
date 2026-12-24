@@ -149,6 +149,10 @@ struct ReLoqSettings: Codable, Equatable {
         }
     }
 
+    var readPunctuation = false
+    var punctuationLevel = 0
+    var customPunctuation = ""
+    var punctuationMode: Int32 { readPunctuation ? Int32(1 + min(4, max(0, punctuationLevel))) : 0 }
     var readEmoji = true
     var numberMode = 0
     var digitThreshold = 5
@@ -208,6 +212,9 @@ struct ReLoqSettings: Codable, Equatable {
             pauseMilliseconds == [800, 800, 800, 800, 300, 300, 300, 300, 300, 0] {
             pauseMilliseconds = Self.defaultPauses
         }
+        read(.readPunctuation, &readPunctuation)
+        read(.punctuationLevel, &punctuationLevel)
+        read(.customPunctuation, &customPunctuation)
         read(.readEmoji, &readEmoji)
         read(.numberMode, &numberMode)
         read(.digitThreshold, &digitThreshold)
@@ -243,6 +250,8 @@ struct ReLoqSettings: Codable, Equatable {
         pauseMilliseconds = pauseMilliseconds.map {
             $0 == Self.nativePause ? $0 : min(max($0, 0), 5000)
         }
+        punctuationLevel = min(max(punctuationLevel, 0), 4)
+        customPunctuation = String(customPunctuation.unicodeScalars.prefix(128))
         numberMode = min(max(numberMode, 0), 2)
         digitThreshold = min(max(digitThreshold, 1), 20)
         customLow = min(max(customLow, -12), 12)

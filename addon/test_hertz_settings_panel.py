@@ -15,6 +15,8 @@ class Widget:
     def Add(self,*a,**k):pass
     def Bind(self,*a,**k):pass
     def SetValue(self,value):self.value=value
+    def ChangeValue(self,value):self.value=value
+    def SetMaxLength(self,length):self.limit=length
     def GetValue(self):return self.value
     def Enable(self,value):self.enabled=value
     def Show(self,value):self.visible=value
@@ -64,7 +66,7 @@ def main():
            NVDASettingsDialog=type('NVDASettingsDialog',(),{'categoryClasses':[]}))
     announcements=[]
     module('ui',message=announcements.append)
-    wx=module('wx',Dialog=Widget,StaticText=Widget,CheckBox=Widget,SpinCtrl=Spin,Choice=Widget,SP_ARROW_KEYS=4,
+    wx=module('wx',TextCtrl=Widget,Dialog=Widget,StaticText=Widget,CheckBox=Widget,SpinCtrl=Spin,Choice=Widget,SP_ARROW_KEYS=4,
               ListBox=Widget,BoxSizer=Widget,Button=Widget,CallAfter=lambda fn,*a:fn(*a))
     for name in ('ALL','LEFT','RIGHT','BOTTOM','EXPAND','HORIZONTAL','EVT_CHECKBOX',
                  'EVT_SPINCTRL','EVT_TEXT','EVT_BUTTON','EVT_WINDOW_DESTROY','EVT_CHOICE','EVT_LISTBOX'):
@@ -77,6 +79,8 @@ def main():
     module('synthDrivers.reloqC._reloq_dictionary_manager',DictionarySource=object)
     defaults=[400,400,400,400,150,250,150,150,150,400]
     class Synth:
+        punctuation=(False,0,"")
+        def configure_punctuation(self,*state):self.punctuation=state
         pauseMode='0'
         pauses=defaults.copy()
         def default_pauses(self):return defaults
@@ -127,6 +131,13 @@ def main():
     assert panel.camel_dictionary_priority.label == translate('Give dictionaries priority over camel case')
     if locale:
         assert panel.camel_dictionary_priority.label != 'Give dictionaries priority over camel case', locale
+    assert not panel.punctuation_level.enabled and not panel.custom_punctuation.visible
+    panel.read_punctuation.SetValue(True);panel.on_punctuation(Widget())
+    assert panel.punctuation_level.enabled and synth.punctuation==(True,0,"")
+    panel.punctuation_level.SetSelection(4);panel.on_punctuation(Widget())
+    assert panel.custom_punctuation.visible and panel.custom_punctuation.name
+    panel.custom_punctuation.SetValue("!…");panel.on_punctuation(Widget())
+    assert synth.punctuation==(True,4,"!…")
     panel.pitch_hz_mode.SetValue(True);panel.on_pitch_changed(Widget())
     assert panel.pitch_hz_value.enabled and panel.pitch_dirty
     assert synth._pitchInHertz and synth._pitchHertz==150 and not hasattr(synth, 'saved')

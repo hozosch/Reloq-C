@@ -49,6 +49,15 @@ public final class NativeTransportTest {
         return bytes;
     }
     private static void checkMobileFeedback() throws Exception {
+        VoiceSettings marks=new VoiceSettings(0);
+        String sentence="Hallo! Test @ Ende.";
+        String original=render(0x40000,marks,sentence);
+        marks.readPunctuation=true;marks.punctuationLevel=4;marks.customPunctuation="!@";
+        String both=render(0x40000,marks,sentence);
+        marks.customPunctuation="!";
+        if(both.equals(render(0x40000,marks,sentence)))throw new AssertionError("Custom mark was not cleared");
+        marks.readPunctuation=false;
+        if(!original.equals(render(0x40000,marks,sentence)))throw new AssertionError("Punctuation off changed");
         VoiceSettings system=new VoiceSettings(0),manual=new VoiceSettings(0);
         manual.androidPitch=false;
         String sample="Eins von zehn.";

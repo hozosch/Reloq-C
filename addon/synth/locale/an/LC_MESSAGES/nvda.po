@@ -594,3 +594,24 @@ msgstr "Aumento de volumen"
 
 msgid "Off"
 msgstr "Desactivau"
+
+msgid "Read punctuation"
+msgstr "Leyer signos de puntuación"
+
+msgid "Punctuation level"
+msgstr "Nivel de puntuación"
+
+msgid "Characters to read"
+msgstr "Signos que se leyerán"
+
+msgid "None"
+msgstr "Garra"
+
+msgid "Some"
+msgstr "Bels"
+
+msgid "Most"
+msgstr "A mayoría"
+
+msgid "All"
+msgstr "Totz"

@@ -925,6 +925,14 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                 driver.originalAcousticClock = False
                 until(lambda: Engine.instances[0].parameters[-1] == (0x101b, 0))
                 assert list(driver.availableNumbermodes) == ["0", "1", "2"]
+                assert driver.punctuation == (False, 0, "")
+                driver.configure_punctuation(True, 0, "")
+                until(lambda: worker.parameters[-1] == (0x103d, 1))
+                driver.configure_punctuation(True, 4, "?!…")
+                until(lambda: worker.parameters[-1] == (0x103d, 5))
+                assert worker.parameters[-5:-1] == [(0x1100, 63), (0x1101, 33), (0x1102, 8230), (0x1103, 0)]
+                driver.configure_punctuation(False, 4, "?!…")
+                until(lambda: worker.parameters[-1] == (0x103d, 0))
                 assert driver.volumeBoost == "0"
                 assert list(driver.availableVolumeBoosts) == ["0", "3", "6", "9", "12", "16"]
                 assert list(driver.availableVolumeboosts) == list(driver.availableVolumeBoosts)
@@ -1378,6 +1386,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                         assert profile["speech"][fresh.name]["_wordSegmentation"] is True
                         assert profile["speech"][fresh.name]["_camelCase"] is True
                         assert profile["speech"][fresh.name]["_camelDictionaryPriority"] is False
+                        fresh.configure_punctuation(True, 4, "#,?!…")
                         fresh.configure_pitch_hertz(True, 151)
                         fresh.configure_rate_wpm(True, 151)
                         fresh.configure_equalizer(True, 4, 6, -2, 3)
@@ -1416,6 +1425,7 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
                                 fresh._eqCustomMid,fresh._eqCustomHigh)==(True,4,6,-2,3)
                         assert fresh.equalizer_filters()[0]==(True,777,6,50)
                         assert fresh.equalizer_filters()[4]==(True,22000,-4,150)
+                        assert fresh.punctuation == (True, 4, "#,?!…")
                         assert fresh._wordSegmentation and fresh._camelCase
                         assert not fresh._camelDictionaryPriority
                         fresh.voice = "2"

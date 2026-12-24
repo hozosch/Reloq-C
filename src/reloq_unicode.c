@@ -578,14 +578,75 @@ static size_t identical_units(const unsigned char *s,size_t n,const unsigned cha
     }
     *after=end;return count;
 }
-static int unicode_admit(const unsigned char *text,size_t length,
-    const unsigned char *modes,int english,int language,int tags,unsigned protected_v,
-    struct reloq_repeat_options repeats,unsigned char **output,
-    size_t *written,size_t **map)
+/* Speech clients can supply their own symbol names. Mode zero leaves the
+ * entire native path intact. A custom list is literal, without separators,
+ * ranges or escapes. Never substitute keyboard characters inside an emoji. */
+static int phrase_mark(uint32_t c)
 {
-    if(!text||!output||!written||!map||length>SIZE_MAX/sizeof(size_t)-1)return -1;
-    size_t *offsets=malloc((length+1)*sizeof *offsets);if(!offsets)return -2;
-    struct buffer b={0};int rc=-1,native_run=0,source_spelling=0;
+    if(c>=0xff01 && c<=0xff5e)c-=0xfee0;
+    return (c<128 && strchr(".,;:?!",(int)c)) || c==0x3001 || c==0x3002 ||
+        c==0x2026 || c==0x37e || c==0x61f || c==0x60c || c==0x61b;
+}
+
+/* Preserve the original scalar for its name. A boundary sent to a
+ * Western text backend must also be representable in its alphabet. */
+static uint32_t boundary_scalar(uint32_t c,int language)
+{
+    if(language && language_owns(c,language))return c;
+    if(c>=0xff01 && c<=0xff5e)return c-0xfee0;
+    switch(c) {
+    case 0x3001:case 0x60c:return ',';
+    case 0x3002:return '.';
+    case 0x37e:case 0x61f:return '?';
+    case 0x61b:return ';';
+    default:return c;
+    }
+}
+
+static int selected_mark(uint32_t c,const struct reloq_repeat_options *opts)
+{
+    switch(opts->punctuation) {
+    case 2:
+        if(c>=0xff01 && c<=0xff5e)c-=0xfee0;
+        return (c<128 && strchr("#$%&+<=>@",(int)c)) || (c>=0xa2 && c<=0xa5)
+            || (c>=0x20a0 && c<=0x20cf) || c==0xb0 || c==0xb1 || c==0xd7 || c==0xf7;
+    case 3: return !phrase_mark(c);
+    case 4: return 1;
+    case 5:
+        if(opts->custom_punctuation)
+            for(const uint32_t *p=opts->custom_punctuation;*p;++p)
+                if(*p==c)return 1;
+        break;
+    }
+    return 0;
+}
+
+/* Return the real boundary to the language after its spoken name.
+ * This keeps native pauses, timing overrides, pitch and explicit breaks
+ * together. Never turn word connectors and decimal points into breaks. */
+static int keep_mark(const unsigned char *text,size_t length,size_t begin,size_t end,uint32_t c,int spoken)
+{
+    uint32_t a=0,z=0;size_t at,n;
+    if(begin&&!preceding_scalar(text,begin,&at,&a))return 0;
+    if(end<length&&decode(text+end,length-end,&n,&z))return 0;
+    int digits=a>='0'&&a<='9'&&z>='0'&&z<='9';
+    if(digits&&(c=='.'||c==','||c==':'||c=='-'))return !spoken;
+    if(c=='('||c==')'||c==0xff08||c==0xff09||c==0x2013||c==0x2014)return 1;
+    if(c=='-'&&(spelling_space(a)||spelling_space(z)||z=='-'))return 1;
+    if(phrase_mark(c)) {
+        if(spoken && z==c)return 0;
+        if(c=='.' && z && spelling_word_character(a) && spelling_word_character(z))return 0;
+        return begin!=0 || spoken;
+    }
+    return !spoken && (c=='\''||c==0x2019||c=='-'||c==0x2010||c==0x2011) &&
+        spelling_word_character(a) && spelling_word_character(z);
+}
+
+static int admit_into(const unsigned char *text,size_t length,
+    const unsigned char *modes,int english,int language,int tags,unsigned protected_v,
+    struct reloq_repeat_options repeats,struct buffer *destination,size_t *offsets)
+{
+    struct buffer b=*destination;int rc=-1,native_run=0,source_spelling=0;
     struct unicode_url_cache url={0};
     int dialect=language?language:english?0x10000:0x40000;
     int standalone=(repeats.symbols||repeats.emoji)&&!repeats.in_context&&symbols_only(text,length,modes);
@@ -683,7 +744,8 @@ static int unicode_admit(const unsigned char *text,size_t length,
         }
         /* Keep the existing US-English Unicode reading of numeric ranges. */
         if(english==1&&!mode&&!source_spelling&&(c==0x2013||c==0x2014)&&
-           ascii_number_range(text,length,begin,end))c='-';
+           ascii_number_range(text,length,begin,end) &&
+           (!repeats.punctuation || !selected_mark(c,&repeats)))c='-';
         {
             size_t matched=0;
             const char *label=emoji_label(text,length,modes,begin,c,mode,
@@ -699,6 +761,51 @@ static int unicode_admit(const unsigned char *text,size_t length,
                 if(b.n && b.p[b.n-1]!=' ' && add(&b," ",1)){rc=-2;goto fail;}
                 if(matched>end)end=matched;
                 for(size_t j=begin;j<=end;++j)offsets[j]=b.n;
+                i=end;continue;
+            }
+            if(repeats.punctuation && !label && !mode && !source_spelling &&
+               begin>=skip_repeats && (repeat_symbol(c)||c==96) &&
+               !reloq_unicode_is_default_emoji(c) && !continues_unit(text,length,end)) {
+                int speak=selected_mark(c,&repeats);
+                size_t copies=1;
+                if(speak && repeats.symbols)
+                    copies=identical_units(text,length,modes,begin,end,&end);
+                old=b.n;
+                if(native_run && add(&b," `ts0 ",6)){rc=-2;goto fail;}
+                native_run=0;
+                int keep=keep_mark(text,length,begin,end,c,speak);
+                if(speak) {
+                    if(copies>1) {
+                        char number[3*sizeof(size_t)+2];
+                        snprintf(number,sizeof number,"%zu",copies);
+                        if(say(&b,number)){rc=-2;goto fail;}
+                    }
+                    /* Reuse the exact single-character path, including native
+                     * pronunciations, language extensions and fallback names.
+                     * Only one scalar can enter here. Its explicit spelling
+                     * mode and zero options rule out another expansion. */
+                    char name_buffer[NAME_CAPACITY];
+                    if(c>=0x3000 && language_owns(c,language) &&
+                       (phrase_mark(c)||c==0xff08||c==0xff09) &&
+                       !reloq_character_native_available_language(c,language) &&
+                       reloq_unicode_symbol_name(c,dialect,name_buffer,sizeof name_buffer)) {
+                        /* The CJK analyzers treat these wide marks as breaks
+                         * even in spelling mode. Use their existing local
+                         * character names and leave exactly one break. */
+                        if(say(&b,name_buffer)){rc=-2;goto fail;}
+                    } else {
+                        unsigned char character[4],spell[4]={1,1,1,1};
+                        size_t positions[5],size=encode(character,c);
+                        int result=admit_into(character,size,spell,english,language,tags,0,
+                            (struct reloq_repeat_options){0},&b,positions);
+                        if(result){rc=result;goto fail;}
+                    }
+                    if(keep && scalar(&b,boundary_scalar(c,language))){rc=-2;goto fail;}
+                } else if(keep) {
+                    if(scalar(&b,boundary_scalar(c,language))){rc=-2;goto fail;}
+                } else if(b.n && b.p[b.n-1]!=' ' && add(&b," ",1)){rc=-2;goto fail;}
+                offsets[begin]=old;
+                for(size_t j=begin+1;j<=end;++j)offsets[j]=b.n;
                 i=end;continue;
             }
             /* Resolve a name before counting. Emoji use the exact CLDR
@@ -968,8 +1075,21 @@ static int unicode_admit(const unsigned char *text,size_t length,
     }
     if(native_run&&add(&b," `ts0 ",6)){rc=-2;goto fail;}
     if(add(&b,"",0)){rc=-2;goto fail;}
-    offsets[length]=b.n;*output=b.p;*written=b.n;*map=offsets;return 0;
-fail:free(offsets);free(b.p);return rc;
+    offsets[length]=b.n;*destination=b;return 0;
+fail:*destination=b;return rc;
+}
+
+static int unicode_admit(const unsigned char *text,size_t length,
+    const unsigned char *modes,int english,int language,int tags,unsigned protected_v,
+    struct reloq_repeat_options repeats,unsigned char **output,
+    size_t *written,size_t **map)
+{
+    if(!text||!output||!written||!map||length>SIZE_MAX/sizeof(size_t)-1)return -1;
+    size_t *offsets=malloc((length+1)*sizeof *offsets);if(!offsets)return -2;
+    struct buffer b={0};
+    int rc=admit_into(text,length,modes,english,language,tags,protected_v,repeats,&b,offsets);
+    if(rc){free(offsets);free(b.p);return rc;}
+    *output=b.p;*written=b.n;*map=offsets;return 0;
 }
 int reloq_unicode_admit(const unsigned char *text,size_t length,
     const unsigned char *modes,int english,int tags,unsigned char **output,

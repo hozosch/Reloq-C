@@ -594,3 +594,24 @@ msgstr "音量增益"
 
 msgid "Off"
 msgstr "关闭"
+
+msgid "Read punctuation"
+msgstr "朗读标点符号"
+
+msgid "Punctuation level"
+msgstr "标点符号级别"
+
+msgid "Characters to read"
+msgstr "要朗读的符号"
+
+msgid "None"
+msgstr "无"
+
+msgid "Some"
+msgstr "部分"
+
+msgid "Most"
+msgstr "大多数"
+
+msgid "All"
+msgstr "全部"

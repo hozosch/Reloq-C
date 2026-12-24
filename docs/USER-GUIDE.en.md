@@ -187,6 +187,12 @@ The fields initially show the **Never** base durations for the selected language
 
 Valid values are whole numbers from 0 to 5000 milliseconds. Values refer to the default Eloquence speed of **ECI 50**. Pauses shorten as speech speeds up and lengthen as it slows down. For example, 200 in the **Comma** field gives 200 ms at ECI 50 and 82 ms at NVDA rate 50 with rate boost off (ECI 95). The duration includes silence at the edges of the pause. Setting it to 0 preserves the release of the final sound. Changing the pause mode keeps your entries.
 
+**Read punctuation** is off by default. Turn it on in **ReLoq C** settings and press Tab. The **Punctuation level** starts at **None**. **Some** names common signs like @, #, %, + and currency signs. **Most** adds marks such as parentheses and dashes. **All** includes sentence punctuation such as periods and commas.
+
+For **Custom**, type up to 128 characters directly in **Characters to read**. Enter **.!?** for the period, exclamation point and question mark. A comma in the field also selects the comma.
+
+ReLoq uses the character names for the active language. In “Hello. Next.” it says the name of the period, waits for the configured sentence pause and then reads “Next.” Character navigation and spelling still read individual marks. The option applies to characters the screen reader passes to ReLoq. Symbols already expanded into words remain words.
+
 **Read emoji** is enabled by default. Turn it off to skip emoji, including repeated ones. If the screen reader has already replaced an emoji with words, ReLoq reads those words as ordinary text.
 
 When Android, iOS or iPadOS controls pitch, Reed uses ECI 65 for ordinary speech. A strong reduction to 80% maps to ECI 58. A 95% link request maps to ECI 59 on Android and ECI 60 on iOS and iPadOS. A raised pitch of 120%, such as TalkBack's deletion feedback, maps to ECI 78. The screen reader chooses which pitch changes to request.

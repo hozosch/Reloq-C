@@ -34,6 +34,14 @@ int main(int argc,char **argv)
     for(size_t i=0;i<=strlen(folder);++i)s.directory[i]=(unsigned char)folder[i];
     struct sapi_backend *b=sapi_backend_new(0x10000);assert(b);
     ULONGLONG events=((ULONGLONG)1<<SPEI_WORD_BOUNDARY)|((ULONGLONG)1<<SPEI_SENTENCE_BOUNDARY);
+    s.read_punctuation=1;s.punctuation_level=4;
+    wcscpy(s.custom_punctuation,L"!,");
+    struct site named=render(b,&s,L"hello, world",0);
+    wcscpy(s.custom_punctuation,L"!");
+    struct site normal=render(b,&s,L"hello, world",0);
+    assert(named.count>normal.count);free(named.pcm);free(normal.pcm);
+    sound_matches(b,&s,L"hello @ world",L"hello world",0);
+    s.read_punctuation=0;
     s.number_mode=1;
     sound_matches(b,&s,L"12345",L"1 2 3 4 5",0);
     s.number_mode=0;

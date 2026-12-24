@@ -62,6 +62,27 @@ See the [Apple signing instructions](apple/README.md#signing) for shared setting
 - **Volume boost** is off by default. Choose +3, +6, +9, +12 or +16 dB with peak limiting in the native voice settings or use `VolumeBoost` in Speech Dispatcher.
 - **Optional mellow mode** at 16 kHz and above, and a choice of question intonation for German and American English.
 
+## Read punctuation
+
+Leave **Read punctuation** off to keep the usual language rules. When
+you first enable it, **None** is selected. **Some** names common signs
+such as @, #, %, + and currency signs. **Most** adds brackets, dashes
+and other marks, leaving sentence punctuation unnamed. **All** includes
+sentence punctuation. With **Custom**, type the characters themselves
+in **Characters to read**, for example `.,!?`. The list accepts up to
+128 characters. Each comma you type is part of the list.
+
+ReLoq uses its own character names for the active language. In “Hello.
+Next” it says the name of the period before the sentence pause. The
+existing pause settings still control its duration. Character navigation,
+explicit spelling and emoji have their own rules. A screen reader may
+already have replaced a symbol with words or removed it.
+
+Use **ReLoq C** in NVDA or Linda settings, Voice settings on Android or
+in SAPI5, or Output and reading on Apple devices. Speech Dispatcher uses
+`ReadPunctuation`, `PunctuationLevel` and `CustomPunctuation` in
+`reloq.conf`.
+
 ## Ignore SSML tags in text
 
 This optional reading setting is off by default. Turn it on when an app

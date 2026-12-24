@@ -142,7 +142,16 @@
     "PAUSE_OTHER",
     "PAUSE_TIMING",
     "VOLUME_BOOST",
-    "BOOST_OFF"
+    "BOOST_OFF",
+    "READ_PUNCTUATION",
+    "PUNCT_LEVEL",
+    "PUNCT_TEXT",
+    "PUNCT_NONE",
+    "PUNCT_SOME",
+    "PUNCT_MOST",
+    "PUNCT_ALL",
+    "PUNCT_CUSTOM",
+    "PUNCT_DIALOG"
   ],
   "en": [
     "ReLoq C voice settings",
@@ -287,7 +296,16 @@
     "Other pauses (ms)",
     "Enter 0 to 5000 ms at ECI speed 50. Pauses follow the speech rate.",
     "Volume boost",
-    "Off"
+    "Off",
+    "Read punctuation",
+    "Punctuation level",
+    "Characters to read",
+    "None",
+    "Some",
+    "Most",
+    "All",
+    "Custom",
+    "Punctuation…"
   ],
   "de": [
     "ReLoq C – Stimmeinstellungen",
@@ -432,7 +450,16 @@
     "Sonstige Pausen (ms)",
     "Gib 0 bis 5000 ms für ECI-Tempo 50 ein. Die Pausen passen sich dem Sprechtempo an.",
     "Lautstärkeverstärkung",
-    "Aus"
+    "Aus",
+    "Satzzeichen vorlesen",
+    "Satzzeichenstufe",
+    "Vorzulesende Zeichen",
+    "Keine",
+    "Einige",
+    "Die meisten",
+    "Alle",
+    "Benutzerdefiniert",
+    "Satzzeichen…"
   ],
   "es": [
     "ReLoq C – Ajustes de voz",
@@ -577,7 +604,16 @@
     "Otras pausas (ms)",
     "Introduce de 0 a 5000 ms a velocidad ECI 50. Las pausas se adaptan a la velocidad del habla.",
     "Aumento de volumen",
-    "Desactivado"
+    "Desactivado",
+    "Leer signos de puntuación",
+    "Nivel de puntuación",
+    "Signos que se leerán",
+    "Ninguno",
+    "Algunos",
+    "La mayoría",
+    "Todos",
+    "Personalizado",
+    "Puntuación…"
   ],
   "fr": [
     "ReLoq C – Paramètres de voix",
@@ -722,7 +758,16 @@
     "Autres pauses (ms)",
     "Saisissez de 0 à 5000 ms à la vitesse ECI 50. Les pauses suivent le débit de parole.",
     "Gain de volume",
-    "Désactivé"
+    "Désactivé",
+    "Lire la ponctuation",
+    "Niveau de ponctuation",
+    "Signes à lire",
+    "Aucun",
+    "Quelques-uns",
+    "La plupart",
+    "Tous",
+    "Personnalisé",
+    "Ponctuation…"
   ],
   "it": [
     "ReLoq C – Impostazioni voce",
@@ -867,7 +912,16 @@
     "Altre pause (ms)",
     "Inserisci da 0 a 5000 ms alla velocità ECI 50. Le pause si adattano alla velocità della voce.",
     "Incremento del volume",
-    "Disattivato"
+    "Disattivato",
+    "Leggi la punteggiatura",
+    "Livello di punteggiatura",
+    "Segni da leggere",
+    "Nessuno",
+    "Alcuni",
+    "Quasi tutti",
+    "Tutti",
+    "Personalizzato",
+    "Punteggiatura…"
   ],
   "pt": [
     "ReLoq C – Configurações de voz",
@@ -1012,7 +1066,16 @@
     "Outras pausas (ms)",
     "Digite de 0 a 5000 ms na velocidade ECI 50. As pausas acompanham a velocidade da fala.",
     "Ganho de volume",
-    "Desativado"
+    "Desativado",
+    "Ler pontuação",
+    "Nível de pontuação",
+    "Sinais a ler",
+    "Nenhum",
+    "Alguns",
+    "A maioria",
+    "Todos",
+    "Personalizado",
+    "Pontuação…"
   ],
   "fi": [
     "ReLoq C – Ääniasetukset",
@@ -1157,7 +1220,16 @@
     "Muut tauot (ms)",
     "Anna 0–5000 ms ECI-nopeudella 50. Tauot mukautuvat puhenopeuteen.",
     "Äänenvoimakkuuden vahvistus",
-    "Pois"
+    "Pois",
+    "Lue välimerkit",
+    "Välimerkkitaso",
+    "Luettavat merkit",
+    "Ei mitään",
+    "Jotkut",
+    "Useimmat",
+    "Kaikki",
+    "Mukautettu",
+    "Välimerkit…"
   ],
   "el": [
     "ReLoq C – Ρυθμίσεις φωνής",
@@ -1302,7 +1374,16 @@
     "Άλλες παύσεις (ms)",
     "Ορίστε από 0 έως 5000 ms για ταχύτητα ECI 50. Οι παύσεις προσαρμόζονται στην ταχύτητα ομιλίας.",
     "Ενίσχυση έντασης",
-    "Ανενεργό"
+    "Ανενεργό",
+    "Ανάγνωση σημείων στίξης",
+    "Επίπεδο στίξης",
+    "Σημεία προς ανάγνωση",
+    "Κανένα",
+    "Μερικά",
+    "Τα περισσότερα",
+    "Όλα",
+    "Προσαρμοσμένο",
+    "Στίξη…"
   ],
   "ja": [
     "ReLoq C 音声設定",
@@ -1447,7 +1528,16 @@
     "その他の間隔 (ms)",
     "ECI 速度 50 での長さを 0～5000 ミリ秒で入力します。間の長さは読み上げ速度に応じて変わります。",
     "音量ブースト",
-    "オフ"
+    "オフ",
+    "句読点や記号を読み上げる",
+    "記号の読み上げレベル",
+    "読み上げる記号",
+    "なし",
+    "一部",
+    "ほとんど",
+    "すべて",
+    "カスタム",
+    "句読点と記号…"
   ],
   "ko": [
     "ReLoq C 음성 설정",
@@ -1592,7 +1682,16 @@
     "기타 일시 정지 (ms)",
     "ECI 속도 50을 기준으로 0~5000ms를 입력하세요. 쉼 길이는 읽기 속도에 따라 달라집니다.",
     "볼륨 부스트",
-    "끄기"
+    "끄기",
+    "문장 부호 읽기",
+    "문장 부호 읽기 수준",
+    "읽을 기호",
+    "없음",
+    "일부",
+    "대부분",
+    "모두",
+    "사용자 지정",
+    "문장 부호…"
   ],
   "zh": [
     "ReLoq C 语音设置",
@@ -1737,7 +1836,16 @@
     "其他停顿 (ms)",
     "请输入 ECI 语速为 50 时的停顿时长（0 至 5000 毫秒）。停顿时长会随语速调整。",
     "音量增益",
-    "关闭"
+    "关闭",
+    "朗读标点符号",
+    "标点符号级别",
+    "要朗读的符号",
+    "无",
+    "部分",
+    "大多数",
+    "全部",
+    "自定义",
+    "标点符号…"
   ],
   "zh-Hant": [
     "ReLoq C 語音設定",
@@ -1882,6 +1990,15 @@
     "其他停頓 (ms)",
     "請輸入 ECI 語速為 50 時的停頓時間（0 至 5000 毫秒）。停頓時間會隨語速調整。",
     "音量增益",
-    "關閉"
+    "關閉",
+    "朗讀標點符號",
+    "標點符號等級",
+    "要朗讀的符號",
+    "無",
+    "部分",
+    "大多數",
+    "全部",
+    "自訂",
+    "標點符號…"
   ]
 }

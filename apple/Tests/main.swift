@@ -183,6 +183,10 @@ check(customTiming.pauseValue(4, dialect: 0xa0000) == 110 &&
       customTiming.pauseMilliseconds == ReLoqSettings.defaultPauses, "restore original timing")
 customTiming.pauseMode = 3
 customTiming.readEmoji = false
+customTiming.readPunctuation = true
+customTiming.punctuationLevel = 4
+customTiming.customPunctuation = "?!…@"
+check(customTiming.punctuationMode == 5, "custom punctuation")
 customTiming.pauseMilliseconds = [-1, ReLoqSettings.nativePause, 10, 40, 100, 400, 900, 1200, 4500, 5001]
 customTiming.clamp()
 let restoredTiming = try JSONDecoder().decode(ReLoqSettings.self, from: JSONEncoder().encode(customTiming))
@@ -272,6 +276,19 @@ func providerSamples(_ text: String, _ options: ReLoqSettings, spelled: Bool = f
     check(ok && !samples.isEmpty, "provider rendered \(text)")
     return samples
 }
+var markOptions = ReLoqSettings()
+let markedText = "Hello! Testing @ here."
+let originalMarks = providerSamples(markedText, markOptions)
+check(markOptions.punctuationMode == 0, "native punctuation by default")
+markOptions.readPunctuation = true
+check(markOptions.punctuationMode == 1, "first level is none")
+markOptions.punctuationLevel = 4
+markOptions.customPunctuation = "!@"
+let bothMarks = providerSamples(markedText, markOptions)
+markOptions.customPunctuation = "!"
+check(providerSamples(markedText, markOptions) != bothMarks, "shorter punctuation list")
+markOptions.readPunctuation = false
+check(providerSamples(markedText, markOptions) == originalMarks, "native punctuation restored")
 var voiceOptions = ReLoqSettings()
 let originalSpeech = providerSamples("Hello, testing.", voiceOptions)
 var reedOptions = voiceOptions.voice(ReLoqCatalog.presets[0])

@@ -78,6 +78,24 @@ struct OutputSettingsView: View {
                 Toggle("Split camel-case words (all languages)", isOn: $store.settings.camelCase)
                 Toggle("Process ECI tags", isOn: $store.settings.processTags)
                 Toggle("Ignore SSML tags in text", isOn: $store.settings.ignoreSSML)
+                Toggle("Read punctuation", isOn: $store.settings.readPunctuation)
+                if store.settings.readPunctuation {
+                    Picker("Punctuation level", selection: $store.settings.punctuationLevel) {
+                        Text("None").tag(0)
+                        Text("Some").tag(1)
+                        Text("Most").tag(2)
+                        Text("All").tag(3)
+                        Text("Custom").tag(4)
+                    }
+                    if store.settings.punctuationLevel == 4 {
+                        TextField("Characters to read", text: $store.settings.customPunctuation)
+                            .autocorrectionDisabled()
+                            .accessibilityLabel("Characters to read")
+                    }
+                }
+            }
+
+            Section {
                 Toggle("Summarize repeated symbols", isOn: $store.settings.smartSymbols)
                 Toggle("Read emoji", isOn: $store.settings.readEmoji)
                 Toggle("Summarize repeated emoji", isOn: $store.settings.smartEmoji)

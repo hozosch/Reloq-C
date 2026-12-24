@@ -32,7 +32,7 @@ typedef struct {
     ECIHand handle;
     short *pcm;
     char *dictionary;
-    int controls[37+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE],configured;
+    int controls[38+RELOQ_ECI_PUNCTUATION_LIMIT+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE],configured;
 } language_engine;
 typedef struct {
     JavaVM *vm;
@@ -128,8 +128,11 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
 {
     (void)type;
     android_engine *engine = (android_engine *)(intptr_t)pointer;
-    enum { EQ_END=19+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE, CONTROL_COUNT=EQ_END+18 };
-    if (!engine || (*env)->GetArrayLength(env, controls) != CONTROL_COUNT) return JNI_FALSE;
+    enum { EQ_END=19+RELOQ_ECI_EQ_FILTER_COUNT*RELOQ_ECI_EQ_FILTER_STRIDE, PUNCT=EQ_END+18,
+           MAX_CONTROLS=PUNCT+1+RELOQ_ECI_PUNCTUATION_LIMIT };
+    if (!engine || !controls) return JNI_FALSE;
+    jsize count=(*env)->GetArrayLength(env,controls);
+    if(count<PUNCT+1 || count>MAX_CONTROLS)return JNI_FALSE;
     engine->sink = (*env)->NewGlobalRef(env, sink);
     if (!engine->sink) return JNI_FALSE;
     jclass sink_type = (*env)->GetObjectClass(env, sink);
@@ -173,7 +176,7 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
         if(!eciSetDictionaryPath(handle,engine->dictionary)){free(copy);goto done;}
         free(slot->dictionary);slot->dictionary=copy;
     }
-    jint values[CONTROL_COUNT];
+    jint values[MAX_CONTROLS];
     static const int parameters[19] = {
         RELOQ_ECI_GENDER, RELOQ_ECI_HEAD_SIZE, RELOQ_ECI_NATIVE_PITCH,
         RELOQ_ECI_NATIVE_INFLECTION, RELOQ_ECI_ROUGHNESS,
@@ -183,12 +186,18 @@ Java_org_reloq_tts_NativeEngine_synthesizeImpl(JNIEnv *env, jclass type,
         RELOQ_ECI_ORIGINAL_QUESTIONS, RELOQ_ECI_MELLOW_MODE, RELOQ_ECI_NATIVE_WPM,
         RELOQ_ECI_EQ_LOW, RELOQ_ECI_EQ_MID, RELOQ_ECI_EQ_HIGH
     };
-    (*env)->GetIntArrayRegion(env, controls, 0, CONTROL_COUNT, values);
+    (*env)->GetIntArrayRegion(env, controls, 0, count, values);
     if ((*env)->ExceptionCheck(env)) goto done;
-    for (size_t i = 0; i < CONTROL_COUNT; ++i)
+    if(values[PUNCT]==5 && count<MAX_CONTROLS &&
+       (count==PUNCT+1 || values[count-1]!=0))goto done;
+    for (size_t i = 0; i < (size_t)count; ++i)
         if(!slot->configured||slot->controls[i]!=values[i]) {
             if(i==2&&values[i]>RELOQ_PITCH_HZ_OFFSET) {
                 if(!set_pitch_hz(handle,values[i]-RELOQ_PITCH_HZ_OFFSET))goto done;
+            } else if(i>=PUNCT) {
+                int target=i==PUNCT?RELOQ_ECI_PUNCTUATION:
+                    RELOQ_ECI_PUNCTUATION_BASE+(int)i-PUNCT-1;
+                if(eciSetParam(handle,target,values[i])<0)goto done;
             } else if(eciSetParam(handle,i<19?parameters[i]:i<EQ_END?
                 RELOQ_ECI_EQ_FILTER_BASE+(int)i-19:i==EQ_END?RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK:
                 i==EQ_END+1?RELOQ_ECI_WORD_SEGMENTATION:i==EQ_END+2?RELOQ_ECI_CAMEL_CASE:

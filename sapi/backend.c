@@ -332,6 +332,7 @@ static HRESULT configure(struct sapi_backend *b,const struct job *j)
         {RELOQ_ECI_MELLOW_MODE,(int)s->mellow_mode},
         {RELOQ_ECI_ORIGINAL_ACOUSTIC_CLOCK,(int)s->original_acoustic_clock},
         {RELOQ_ECI_WORD_SEGMENTATION,(int)s->word_segmentation},
+        {RELOQ_ECI_PUNCTUATION,s->read_punctuation?1+(int)s->punctuation_level:0},
         {RELOQ_ECI_READ_EMOJI,(int)s->read_emoji},
         {RELOQ_ECI_REPEAT_COUNTS,(int)s->repeat_counts},
         {RELOQ_ECI_NUMBER_READING,(int)s->number_mode},{RELOQ_ECI_DIGIT_THRESHOLD,(int)s->digit_threshold},
@@ -339,6 +340,19 @@ static HRESULT configure(struct sapi_backend *b,const struct job *j)
         {RELOQ_ECI_EQ_LOW,eq[0]},{RELOQ_ECI_EQ_MID,eq[1]},{RELOQ_ECI_EQ_HIGH,eq[2]}};
     for(size_t i=0;i<sizeof parameters/sizeof *parameters;++i)
         if(core.set(b->handle,parameters[i].key,parameters[i].value)==-1)return E_FAIL;
+    if(s->read_punctuation&&s->punctuation_level==4){
+        int at=0;
+        for(int i=0;i<RELOQ_ECI_PUNCTUATION_LIMIT&&s->custom_punctuation[i];++i){
+            unsigned cp=s->custom_punctuation[i];
+            if(cp>=0xd800&&cp<=0xdbff){
+                unsigned lo=s->custom_punctuation[i+1];
+                if(lo<0xdc00||lo>0xdfff)continue;
+                cp=0x10000+((cp-0xd800)<<10)+(lo-0xdc00);++i;
+            }else if(cp<=32||(cp>=0xdc00&&cp<=0xdfff))continue;
+            if(core.set(b->handle,RELOQ_ECI_PUNCTUATION_BASE+at++,(int)cp)<0)return E_FAIL;
+        }
+        if(at<RELOQ_ECI_PUNCTUATION_LIMIT&&core.set(b->handle,RELOQ_ECI_PUNCTUATION_BASE+at,0)<0)return E_FAIL;
+    }
     if(s->pauses==3)for(int i=0;i<10;++i)
         if(core.set(b->handle,RELOQ_ECI_PAUSE_PERIOD+i,(int)s->pause_ms[i])==-1)return E_FAIL;
     for(int i=0;i<SAPI_EQ_FILTER_COUNT;++i){const struct sapi_eq_filter *f=s->eq_filters+i;

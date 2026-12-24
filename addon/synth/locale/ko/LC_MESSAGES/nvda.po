@@ -594,3 +594,24 @@ msgstr "볼륨 부스트"
 
 msgid "Off"
 msgstr "끄기"
+
+msgid "Read punctuation"
+msgstr "문장 부호 읽기"
+
+msgid "Punctuation level"
+msgstr "문장 부호 읽기 수준"
+
+msgid "Characters to read"
+msgstr "읽을 기호"
+
+msgid "None"
+msgstr "없음"
+
+msgid "Some"
+msgstr "일부"
+
+msgid "Most"
+msgstr "대부분"
+
+msgid "All"
+msgstr "모두"

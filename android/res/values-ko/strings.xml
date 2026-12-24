@@ -172,4 +172,14 @@
         <item>대시 (ms)</item>
         <item>기타 일시 정지 (ms)</item>
     </string-array>
+    <string name="read_punctuation">문장 부호 읽기</string>
+    <string name="punctuation_level">문장 부호 읽기 수준</string>
+    <string name="custom_punctuation">읽을 기호</string>
+    <string-array name="punctuation_levels">
+        <item>없음</item>
+        <item>일부</item>
+        <item>대부분</item>
+        <item>모두</item>
+        <item>사용자 지정</item>
+    </string-array>
 </resources>

@@ -54,6 +54,8 @@ jobs:
           if ($LASTEXITCODE) {throw 'Japanese function word comparison failed'}
           python -B tests/test_japanese_width_integration.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll --report japanese.json
           if ($LASTEXITCODE) {throw 'Japanese comparison failed'}
+          python -B nvda/test_eci_punctuation.py --library $dll
+          if ($LASTEXITCODE) {throw "Punctuation selection failed"}
           python -B nvda/test_eci_repeat_counts.py --library $dll
           if ($LASTEXITCODE) {throw 'Repeat counts failed'}
       - uses: actions/upload-artifact@v7

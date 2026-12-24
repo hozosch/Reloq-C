@@ -38,6 +38,20 @@ public final class SettingsTest {
         catch(IOException expected){++checks;}
     }
     public static void main(String[] arguments) throws Exception {
+        Map<String,Object> marks=new HashMap<>(),bootMarks=new HashMap<>();
+        VoiceSettings punctuation=Preferences.read(memory(marks),0);
+        require(!punctuation.readPunctuation&&punctuation.controls(100,100)[57]==0);
+        punctuation.readPunctuation=true;
+        require(punctuation.controls(100,100)[57]==1);
+        punctuation.punctuationLevel=4;punctuation.customPunctuation="!…#？";
+        Preferences.save(memory(marks),0,punctuation);
+        BootPreferences.mirror(memory(marks),memory(bootMarks));
+        VoiceSettings lockedMarks=Preferences.read(memory(bootMarks),0);
+        int[] pc=lockedMarks.controls(100,100);
+        require(Arrays.equals(Arrays.copyOfRange(pc,57,pc.length),new int[]{5,33,0x2026,35,0xff1f,0}));
+        ByteArrayOutputStream savedMarks=new ByteArrayOutputStream();
+        SettingsBackup.write(marks,savedMarks);
+        require(SettingsBackup.read(new ByteArrayInputStream(savedMarks.toByteArray())).get("customPunctuation").equals("!…#？"));
         int previous=40;
         for(int percent=1;percent<=800;++percent) {
             int nativeSpeed=VoiceSettings.androidSpeed(percent);
@@ -55,7 +69,7 @@ public final class SettingsTest {
             s.volume=80;s.rate=6;s.pauses=2;s.tags=true;
             int[] expected={1,22,43,65,12,60,80,87,6,2,1,0,0,0,0,0,12,12,12,
                 0,125,12,100,0,500,12,100,0,1200,12,100,0,3000,12,100,0,6000,12,100,2,0,0,100,0,0,5,1};
-            expected=Arrays.copyOf(expected,57);
+            expected=Arrays.copyOf(expected,58);
             Arrays.fill(expected,47,57,VoiceSettings.NATIVE_PAUSE);
             require(Arrays.equals(s.controls(20,20),expected));
             require(Arrays.equals(s.controls(400,400),expected));

@@ -290,6 +290,24 @@ class EloquenceSettingsPanel(SettingsPanel):
         content.Add(self.eq_advanced, 0, wx.ALL, 10)
         self.eq_mode.Bind(wx.EVT_CHECKBOX, self.on_equalizer_mode)
         self.eq_preset.Bind(wx.EVT_CHOICE, self.on_equalizer_preset)
+        self.read_punctuation = wx.CheckBox(self, label=_("Read punctuation"))
+        content.Add(self.read_punctuation, 0, wx.ALL, 10)
+        self.punctuation_label = wx.StaticText(self, label=_("Punctuation level"))
+        content.Add(self.punctuation_label, 0, wx.LEFT | wx.RIGHT, 10)
+        self.punctuation_level = wx.Choice(self, choices=[
+            _("None"), _("Some"), _("Most"), _("All"), _("Custom")])
+        self.punctuation_level.SetName(self.punctuation_label.GetLabelText())
+        content.Add(self.punctuation_level, 0, wx.EXPAND | wx.ALL, 10)
+        self.custom_label = wx.StaticText(self, label=_("Characters to read"))
+        content.Add(self.custom_label, 0, wx.LEFT | wx.RIGHT, 10)
+        self.custom_punctuation = wx.TextCtrl(self)
+        self.custom_punctuation.SetName(self.custom_label.GetLabelText())
+        self.custom_punctuation.SetMaxLength(128)
+        content.Add(self.custom_punctuation, 0, wx.EXPAND | wx.ALL, 10)
+        self._load_punctuation(self.synth)
+        self.read_punctuation.Bind(wx.EVT_CHECKBOX, self.on_punctuation)
+        self.punctuation_level.Bind(wx.EVT_CHOICE, self.on_punctuation)
+        self.custom_punctuation.Bind(wx.EVT_TEXT, self.on_punctuation)
         self.segmentation = wx.CheckBox(self, label=_("Split unfamiliar &English words"))
         self.segmentation.SetValue(getattr(self.synth, "_wordSegmentation", False) if self.synth else False)
         self.segmentation.Bind(wx.EVT_CHECKBOX, self.on_segmentation_changed)
@@ -514,6 +532,35 @@ class EloquenceSettingsPanel(SettingsPanel):
         for control in self.eq_bands:
             control.Enable(enabled and self.eq_mode.GetValue())
         self._update_camel_priority(enabled)
+        self._enable_punctuation(enabled)
+
+    def _load_punctuation(self, synth):
+        self._saved_punctuation = getattr(synth, "punctuation", (False, 0, ""))
+        self.punctuation_dirty = False
+        active, level, marks = self._saved_punctuation
+        self.read_punctuation.SetValue(active)
+        self.punctuation_level.SetSelection(level)
+        self.custom_punctuation.ChangeValue(marks)
+
+    def _enable_punctuation(self, enabled):
+        self.read_punctuation.Enable(enabled)
+        enabled = bool(enabled and self.read_punctuation.GetValue())
+        self.punctuation_level.Enable(enabled)
+        self.punctuation_label.Enable(enabled)
+        custom = enabled and self.punctuation_level.GetSelection() == 4
+        for control in (self.custom_label, self.custom_punctuation):
+            control.Show(custom)
+            control.Enable(custom)
+
+    def on_punctuation(self, event):
+        if not self._updating_controls and not self.pending and self.current_synth():
+            self.punctuation_dirty = True
+            self.synth.configure_punctuation(self.read_punctuation.GetValue(),
+                self.punctuation_level.GetSelection(), self.custom_punctuation.GetValue())
+            self._enable_punctuation(True)
+            self.Layout()
+            self._sendLayoutUpdatedEvent()
+        event.Skip()
 
     def _update_camel_priority(self, enabled=None):
         if enabled is None:
@@ -905,6 +952,9 @@ class EloquenceSettingsPanel(SettingsPanel):
                 self.synth.configure_dictionaries(self.sources, self.community.GetValue(), completed,
                     "alternative" if self.repository.GetSelection() == 1 else "community")
                 self.synth.saveSettings()
+                if self.punctuation_dirty:
+                    self._saved_punctuation = self.synth.punctuation
+                    self.punctuation_dirty = False
                 self._pause_restore = None
                 self._saved_pitch = (self.synth._pitchInHertz, self.synth._pitchHertz)
                 self._saved_wpm = (self.synth._rateInWpm, self.synth._rateWpm)
@@ -917,6 +967,9 @@ class EloquenceSettingsPanel(SettingsPanel):
     def _restore_preview(self):
         synth = self.synth if self.current_synth() else None
         if synth:
+            if self.punctuation_dirty:
+                synth.configure_punctuation(*self._saved_punctuation)
+                self.punctuation_dirty = False
             if self._pause_preview:
                 synth.discard_pause_preview()
                 self._pause_preview = False
@@ -960,6 +1013,7 @@ class EloquenceSettingsPanel(SettingsPanel):
             self.operation += 1
             self.pending = False
             self.synth = synth
+            self._load_punctuation(synth)
             self.sources = list(synth.dictionary_manager().sources)
             self.pitch_hz_mode.SetValue(synth._pitchInHertz)
             self.pitch_hz_value.SetValue(synth._pitchHertz)
@@ -994,6 +1048,8 @@ class EloquenceSettingsPanel(SettingsPanel):
                 control.SetValue(value)
             self._saved_eq = self._equalizer_state(self.synth)
             self._saved_filters = self.synth.equalizer_filters()
+        if self.current_synth() and not self.punctuation_dirty:
+            self._load_punctuation(self.synth)
         if self.current_synth() and not self.segmentation_dirty:
             self.segmentation.SetValue(getattr(self.synth, "_wordSegmentation", False))
         if self.current_synth() and not self.camel_dirty:

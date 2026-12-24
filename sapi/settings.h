@@ -30,13 +30,16 @@ struct sapi_settings {
     DWORD read_emoji,pause_ms[10];
     DWORD pause_format;
     DWORD volume_boost;
+    DWORD read_punctuation, punctuation_level;
+    WCHAR custom_punctuation[RELOQ_ECI_PUNCTUATION_LIMIT+1];
 };
 #ifndef RELOQ_SAPI_TEST_HOST
 _Static_assert(offsetof(struct sapi_settings,number_mode)==2280,"Preserve the 2.6.1 settings prefix");
 _Static_assert(offsetof(struct sapi_settings,read_emoji)==2288,"Preserve the 2.6.2 settings prefix");
 _Static_assert(offsetof(struct sapi_settings,pause_format)==2332,"Preserve the dev1 pause settings");
 _Static_assert(offsetof(struct sapi_settings,volume_boost)==2336,"Preserve the 2.7.0 settings prefix");
-_Static_assert(sizeof(struct sapi_settings)==2340,"SAPI settings must be compatible across x86/x64");
+_Static_assert(offsetof(struct sapi_settings,read_punctuation)==2340,"Preserve the dev2 settings prefix");
+_Static_assert(sizeof(struct sapi_settings)==2608,"SAPI settings must be compatible across x86/x64");
 #endif
 static inline void sapi_equalizer_gains(const struct sapi_settings *s,int result[3])
 {

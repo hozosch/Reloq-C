@@ -594,3 +594,24 @@ msgstr "音量ブースト"
 
 msgid "Off"
 msgstr "オフ"
+
+msgid "Read punctuation"
+msgstr "句読点や記号を読み上げる"
+
+msgid "Punctuation level"
+msgstr "記号の読み上げレベル"
+
+msgid "Characters to read"
+msgstr "読み上げる記号"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Some"
+msgstr "一部"
+
+msgid "Most"
+msgstr "ほとんど"
+
+msgid "All"
+msgstr "すべて"

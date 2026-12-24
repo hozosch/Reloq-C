@@ -121,6 +121,8 @@ typedef struct {
     int camelCase;
     int ignoreSSML;
     int smartSymbols, smartEmoji;
+    int readPunctuation, punctuationLevel;
+    uint32_t customPunctuation[RELOQ_ECI_PUNCTUATION_LIMIT];
     int numberMode, digitThreshold;
     int capitalPitchChange;
     char *dictionaryDirectory;
@@ -502,6 +504,8 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_VOLUME_BOOST, config.volumeBoost)
         || !set_param(handle, RELOQ_ECI_MELLOW_MODE, config.mellowMode)
         || !set_param(handle, RELOQ_ECI_PAUSE_MODE, config.pauseMode)
+        || !set_param(handle, RELOQ_ECI_PUNCTUATION,
+                      config.readPunctuation ? 1 + config.punctuationLevel : 0)
         || !set_param(handle, RELOQ_ECI_READ_EMOJI, config.readEmoji)
         || !set_param(handle, RELOQ_ECI_NUMBER_READING, config.numberMode)
         || !set_param(handle, RELOQ_ECI_DIGIT_THRESHOLD, config.digitThreshold)
@@ -512,6 +516,14 @@ static ECIHand open_engine(size_t language)
         || !set_param(handle, RELOQ_ECI_CAMEL_CASE, config.camelCase)) {
         eciDelete(handle);
         return NULL;
+    }
+    if (config.readPunctuation && config.punctuationLevel == 4) {
+        for (int i = 0; i < RELOQ_ECI_PUNCTUATION_LIMIT && config.customPunctuation[i]; ++i) {
+            if (!set_param(handle, RELOQ_ECI_PUNCTUATION_BASE + i, (int)config.customPunctuation[i])) {
+                eciDelete(handle);
+                return NULL;
+            }
+        }
     }
     if (config.pauseMode == 3) {
         for (int i = 0; i < 10; ++i) {
@@ -1130,6 +1142,29 @@ int module_config(const char *configFile)
                 config.pauseMs[i] = number;
             else
                 warn("ignoring %s, expected a known pause and 0 to 5000 ms", key);
+        } else if (!strcasecmp(key, "ReadPunctuation")) {
+            config_flag(key, value, &config.readPunctuation);
+        } else if (!strcasecmp(key, "PunctuationLevel")) {
+            static const char *const levels[] = {"none", "some", "most", "all", "custom"};
+            int i;
+            for (i = 0; i < 5; ++i)
+                if (!strcasecmp(value, levels[i]))
+                    break;
+            if (i < 5)
+                config.punctuationLevel = i;
+            else
+                warn("ignoring PunctuationLevel %s", value);
+        } else if (!strcasecmp(key, "CustomPunctuation")) {
+            const unsigned char *p = (const unsigned char *)value;
+            int used = 0;
+            memset(config.customPunctuation, 0, sizeof config.customPunctuation);
+            while (*p && used < RELOQ_ECI_PUNCTUATION_LIMIT) {
+                size_t bytes;
+                uint32_t cp = utf8_next(p, &bytes);
+                p += bytes;
+                if (cp > 32 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff))
+                    config.customPunctuation[used++] = cp;
+            }
         } else if (!strcasecmp(key, "ReadEmoji")) {
             config_flag(key, value, &config.readEmoji);
         } else if (!strcasecmp(key, "AbbreviationDictionary")) {
@@ -1328,7 +1363,7 @@ static int queue_message(ECIHand handle, const char *data,
             characterMode = 1;
         break;
     }
-    suppressPunctuation = !characterMode && messageType == SPD_MSGTYPE_TEXT
+    suppressPunctuation = !config.readPunctuation && !characterMode && messageType == SPD_MSGTYPE_TEXT
                        && settings.punctuation == SPD_PUNCT_NONE;
     if (contains_tag(message, "speak") || contains_tag(message, "mark")
         || contains_tag(message, "break")) {

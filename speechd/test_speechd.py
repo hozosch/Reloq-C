@@ -339,6 +339,15 @@ def main():
     print("speechd: configuration file", flush=True)
     with tempfile.TemporaryDirectory(prefix="reloq-speechd-") as directory:
         custom = Path(directory, "reloq.conf")
+        custom.write_text("ReadPunctuation 1\nPunctuationLevel custom\nCustomPunctuation #…\n")
+        module = start(binary, str(custom))
+        try:
+            plain = module.speak("hello world")[0]
+            assert plain and module.speak("hello @ world")[0] == plain
+            assert module.speak("hello # world")[0] != plain
+            assert module.speak("hello … world")[0] != plain
+        finally:
+            assert module.close() == 0
         custom.write_text("SmartSymbols 1\nSmartEmoji 1\nNumberMode digits\nDigitThreshold 5\n")
         module = start(binary, str(custom))
         try:

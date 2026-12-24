@@ -172,4 +172,14 @@
         <item>Παύλα (ms)</item>
         <item>Άλλες παύσεις (ms)</item>
     </string-array>
+    <string name="read_punctuation">Ανάγνωση σημείων στίξης</string>
+    <string name="punctuation_level">Επίπεδο στίξης</string>
+    <string name="custom_punctuation">Σημεία προς ανάγνωση</string>
+    <string-array name="punctuation_levels">
+        <item>Κανένα</item>
+        <item>Μερικά</item>
+        <item>Τα περισσότερα</item>
+        <item>Όλα</item>
+        <item>Προσαρμοσμένο</item>
+    </string-array>
 </resources>

@@ -17,7 +17,8 @@ enum {LANGUAGE=100,PROFILE,GENDER,RATE,PAUSES,PITCH,INFLECTION,HEAD,ROUGH,BREATH
       OWN_PITCH_VALUE,OWN_PITCH_HZ_VALUE,PITCH_LABEL,PITCH_GROUP_CONTROL,
       EQ_DIALOG,EQ_ENABLED,EQ_PRESET,EQ_LOW,EQ_MID,EQ_HIGH,EQ_ADVANCED,
       FILTER_SELECT,FILTER_ENABLED,FILTER_FREQ,FILTER_GAIN,FILTER_WIDTH,UPDATE_SETTINGS,ORIGINAL_ACOUSTIC_CLOCK,OWN_DICTIONARIES,
-      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD,READ_EMOJI,PAUSE_DIALOG,PAUSE_FIRST,VOLUME_BOOST=PAUSE_FIRST+10};
+      WORD_SEGMENTATION,CAMEL_CASE,REDUCED_PITCH_DECLINATION,IGNORE_SSML,SMART_SYMBOLS,SMART_EMOJI,NUMBER_MODE,DIGIT_THRESHOLD,READ_EMOJI,PAUSE_DIALOG,PAUSE_FIRST,VOLUME_BOOST=PAUSE_FIRST+10,
+      PUNCT_DIALOG,READ_PUNCTUATION,PUNCT_LEVEL,PUNCT_LABEL,PUNCT_TEXT};
 static const DWORD boost_steps[]={0,3,6,9,12,16};
 #define DICTIONARY_DONE (WM_APP+31)
 struct dictionary_task {HWND window;HMODULE module;DWORD source;BOOL automatic;const struct sapi_ui *ui;};
@@ -504,6 +505,60 @@ static void show_pauses(HWND parent,struct dialog *d)
     if(result==IDOK)persist(parent,d);
     else if(result==-1)SetDlgItemTextW(parent,STATUS,T(ERROR));
 }
+static void punctuation_visibility(HWND w)
+{
+    BOOL enabled=IsDlgButtonChecked(w,READ_PUNCTUATION)==BST_CHECKED;
+    EnableWindow(GetDlgItem(w,PUNCT_LEVEL),enabled);
+    int visible=enabled&&SendDlgItemMessageW(w,PUNCT_LEVEL,CB_GETCURSEL,0,0)==4?SW_SHOW:SW_HIDE;
+    ShowWindow(GetDlgItem(w,PUNCT_LABEL),visible);
+    ShowWindow(GetDlgItem(w,PUNCT_TEXT),visible);
+}
+static INT_PTR CALLBACK punctuation_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
+{
+    struct dialog *d=(struct dialog *)GetWindowLongPtrW(w,DWLP_USER);
+    if(message==WM_INITDIALOG){
+        d=(struct dialog *)lp;SetWindowLongPtrW(w,DWLP_USER,(LONG_PTR)d);
+        SetWindowTextW(w,T(READ_PUNCTUATION));
+        RECT frame={0,0,620,165};
+        AdjustWindowRectEx(&frame,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
+        SetWindowPos(w,NULL,0,0,frame.right-frame.left,frame.bottom-frame.top,SWP_NOMOVE|SWP_NOZORDER);
+        control(w,L"BUTTON",T(READ_PUNCTUATION),WS_TABSTOP|BS_AUTOCHECKBOX,READ_PUNCTUATION,12,10,596,24);
+        CheckDlgButton(w,READ_PUNCTUATION,d->s.read_punctuation?BST_CHECKED:BST_UNCHECKED);
+        combo(w,PUNCT_LEVEL,T(PUNCT_LEVEL),42);
+        for(int i=0;i<5;++i)add(w,PUNCT_LEVEL,d->ui->text[UI_PUNCT_NONE+i]);
+        SendDlgItemMessageW(w,PUNCT_LEVEL,CB_SETCURSEL,d->s.punctuation_level,0);
+        control(w,L"STATIC",T(PUNCT_TEXT),0,PUNCT_LABEL,12,81,190,20);
+        control(w,L"EDIT",d->s.custom_punctuation,WS_TABSTOP|ES_AUTOHSCROLL,PUNCT_TEXT,210,77,398,24);
+        SendDlgItemMessageW(w,PUNCT_TEXT,EM_SETLIMITTEXT,RELOQ_ECI_PUNCTUATION_LIMIT,0);
+        control(w,L"BUTTON",T(DICT_OK),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,348,121,125,28);
+        control(w,L"BUTTON",T(DICT_CANCEL),WS_TABSTOP|BS_PUSHBUTTON,IDCANCEL,483,121,125,28);
+        punctuation_visibility(w);SetFocus(GetDlgItem(w,READ_PUNCTUATION));return FALSE;
+    }
+    if(message==WM_CLOSE||(message==WM_COMMAND&&LOWORD(wp)==IDCANCEL)){
+        EndDialog(w,IDCANCEL);return TRUE;
+    }
+    if(message==WM_COMMAND&&d){
+        if(LOWORD(wp)==READ_PUNCTUATION||LOWORD(wp)==PUNCT_LEVEL){
+            punctuation_visibility(w);return TRUE;
+        }
+        if(LOWORD(wp)==IDOK){
+            d->s.read_punctuation=IsDlgButtonChecked(w,READ_PUNCTUATION)==BST_CHECKED;
+            d->s.punctuation_level=(DWORD)SendDlgItemMessageW(w,PUNCT_LEVEL,CB_GETCURSEL,0,0);
+            GetDlgItemTextW(w,PUNCT_TEXT,d->s.custom_punctuation,RELOQ_ECI_PUNCTUATION_LIMIT+1);
+            EndDialog(w,IDOK);return TRUE;
+        }
+    }
+    return FALSE;
+}
+static void show_punctuation(HWND parent,struct dialog *d)
+{
+    struct {DLGTEMPLATE dialog;WORD menu,window_class;WCHAR title[32];} templ={
+        .dialog={.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER,.cx=335,.cy=100},
+        .title=L"ReLoq C"};
+    INT_PTR result=DialogBoxIndirectParamW(sapi_module,&templ.dialog,parent,punctuation_proc,(LPARAM)d);
+    if(result==IDOK)persist(parent,d);
+    else if(result==-1)SetDlgItemTextW(parent,STATUS,T(ERROR));
+}
 static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
 {
     struct dialog *d=(struct dialog *)GetWindowLongPtrW(w,DWLP_USER);
@@ -572,7 +627,8 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         label(w,T(DICT_OVERRIDE),12,627,596);
         control(w,L"STATIC",T(RATE_HINT),0,-1,12,647,596,36);
         control(w,L"STATIC",L"",0,STATUS,12,683,596,24);
-        control(w,L"BUTTON",T(RESET),WS_TABSTOP|BS_PUSHBUTTON,RESET,12,713,360,28);
+        control(w,L"BUTTON",T(PUNCT_DIALOG),WS_TABSTOP|BS_PUSHBUTTON,PUNCT_DIALOG,12,713,190,28);
+        control(w,L"BUTTON",T(RESET),WS_TABSTOP|BS_PUSHBUTTON,RESET,212,713,276,28);
         control(w,L"BUTTON",T(CLOSE),WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,498,713,110,28);
         populate(w,d);SetDlgItemTextW(w,STATUS,T(ACTIVE));
         SetFocus(GetDlgItem(w,LANGUAGE));return FALSE;
@@ -632,6 +688,7 @@ static INT_PTR CALLBACK dialog_proc(HWND w,UINT message,WPARAM wp,LPARAM lp)
         d->loading=1;display_pitch(w,d);d->loading=0;persist(w,d);return TRUE;}
     if(id==PITCH&&notification==EN_KILLFOCUS){commit_pitch(w,d,TRUE);return TRUE;}
     if(id==PITCH&&notification==EN_CHANGE){commit_pitch(w,d,FALSE);return TRUE;}
+    if(notification==BN_CLICKED && id==PUNCT_DIALOG){show_punctuation(w,d);return TRUE;}
     if(notification==BN_CLICKED && id==PAUSE_DIALOG){show_pauses(w,d);return TRUE;}
     if(notification==BN_CLICKED && id==READ_EMOJI){
         d->s.read_emoji=IsDlgButtonChecked(w,id)==BST_CHECKED;

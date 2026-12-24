@@ -3,6 +3,18 @@ package org.reloq.tts;
 /** Settings copied for one request; usable in host tests without Android. */
 final class VoiceSettings {
     boolean androidRate=true,androidPitch=true,rateBoost=false,tags=false,ignoreSSML=false,abbreviations=true,prediction=false,originalQuestions=false,mellowMode=false;
+    boolean readPunctuation;
+    int punctuationLevel;
+    String customPunctuation="";
+    static final int MARK_LIMIT=128;
+    static String punctuationText(String value) {
+        StringBuilder text=new StringBuilder();
+        for(int i=0,n=0;i<value.length()&&n<MARK_LIMIT;) {
+            int cp=value.codePointAt(i);i+=Character.charCount(cp);
+            if(cp>32 && !(cp>=0xd800 && cp<=0xdfff)) {text.appendCodePoint(cp);++n;}
+        }
+        return text.toString();
+    }
     int volumeGainDb=0;
     private static final int[] BOOST_DB={0,3,6,9,12,16};
     static int gainPosition(int db) {
@@ -126,7 +138,10 @@ final class VoiceSettings {
             bounded(volume,0,100),speed,Catalog.RATE_IDS[bounded(rate,0,6)],bounded(pauses,0,3),tags?1:0,abbreviations?0:1,prediction?1:0,originalQuestions?1:0,mellowMode?1:0,
             !androidRate&&speedWpmMode?bounded(manualWpm,1,6000):0,
             eq[0]+12,eq[1]+12,eq[2]+12};
-        int[] result=java.util.Arrays.copyOf(base,base.length+4*eqFilters.length+8+pauseMs.length);
+        int punctuation=readPunctuation?1+bounded(punctuationLevel,0,4):0;
+        String marks=punctuation==5?punctuationText(customPunctuation):"";
+        int tail=punctuation==5?Math.min(MARK_LIMIT,marks.codePointCount(0,marks.length())+1):0;
+        int[] result=java.util.Arrays.copyOf(base,base.length+4*eqFilters.length+9+pauseMs.length+tail);
         for(int i=0;i<eqFilters.length;++i){int[] f=eqFilters[i];int offset=base.length+4*i;
             result[offset]=eqEnabled&&f[0]!=0?1:0;result[offset+1]=bounded(f[1],1,24000);
             result[offset+2]=bounded(f[2],-12,12)+12;result[offset+3]=bounded(f[3],10,400);}
@@ -140,6 +155,12 @@ final class VoiceSettings {
         result[extras+6]=bounded(digitThreshold,1,20);
         result[extras+7]=readEmoji?1:0;
         for(int i=0;i<pauseMs.length;++i)result[extras+8+i]=pauseDuration(pauseMs[i]);
+        int cursor=extras+8+pauseMs.length;
+        result[cursor++]=punctuation;
+        for(int i=0;i<marks.length();) {
+            int cp=marks.codePointAt(i);i+=Character.charCount(cp);
+            result[cursor++]=cp;
+        }
         return result;
     }
 }

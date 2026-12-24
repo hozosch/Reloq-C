@@ -172,4 +172,14 @@
         <item>ダッシュ (ms)</item>
         <item>その他の間隔 (ms)</item>
     </string-array>
+    <string name="read_punctuation">句読点や記号を読み上げる</string>
+    <string name="punctuation_level">記号の読み上げレベル</string>
+    <string name="custom_punctuation">読み上げる記号</string>
+    <string-array name="punctuation_levels">
+        <item>なし</item>
+        <item>一部</item>
+        <item>ほとんど</item>
+        <item>すべて</item>
+        <item>カスタム</item>
+    </string-array>
 </resources>

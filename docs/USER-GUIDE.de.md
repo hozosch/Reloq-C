@@ -187,6 +187,12 @@ Beim ersten Öffnen stehen in den Feldern die Grundwerte von **Nie** für die ge
 
 Gültig sind ganze Zahlen von 0 bis 5000 Millisekunden. Die Werte beziehen sich auf Eloquences Standardtempo **ECI 50**. Die Pausen werden beim schnelleren Lesen kürzer und beim langsameren Lesen länger. 200 im Feld **Komma** ergibt bei ECI 50 eine Pause von 200 ms. Bei NVDA-Geschwindigkeit 50 ohne Beschleunigung (ECI 95) sind es 82 ms. Stille direkt am Rand der Pause zählt mit. 0 ms lässt den letzten Laut vollständig ausklingen. Deine Eingaben bleiben beim Wechsel des Pausenmodus erhalten.
 
+**Satzzeichen vorlesen** ist zunächst ausgeschaltet. So bleiben die bisherigen Sprachregeln aktiv. Schalte die Option in den Einstellungen unter **ReLoq C** ein und drücke Tab. Die **Satzzeichenstufe** steht beim ersten Einschalten auf **Keine**. **Einige** nennt häufige Zeichen wie @, #, %, + und Währungszeichen. **Die meisten** nimmt unter anderem Klammern und Gedankenstriche hinzu. **Alle** nennt auch Satzzeichen wie Punkt und Komma.
+
+Bei **Benutzerdefiniert** gibst du im Feld **Vorzulesende Zeichen** bis zu 128 Zeichen direkt hintereinander ein. Mit **.!?** hörst du Punkt, Ausrufezeichen und Fragezeichen. Ein eingegebenes Komma zählt selbst als Zeichen.
+
+ReLoq verwendet die Zeichennamen der gewählten Sprache. In „Hallo. Weiter.“ hörst du zuerst „Hallo Punkt“, dann die eingestellte Satzpause und danach „Weiter Punkt“. Beim Navigieren und Buchstabieren bleiben einzelne Zeichen hörbar. Die Option wirkt auf Zeichen, die der Screenreader an ReLoq weitergibt. Bereits in Wörter umgewandelte Zeichen bleiben Wörter.
+
 **Emojis vorlesen** ist zunächst eingeschaltet. Schaltest du es aus, überspringt ReLoq auch wiederholte Emojis. Hat der Screenreader ein Emoji bereits in Wörter umgewandelt, liest ReLoq diese Wörter wie gewöhnlichen Text vor.
 
 Wenn Android, iOS oder iPadOS die Tonhöhe steuert, gelten für Reed bei ECI 65 folgende Werte. Eine stärkere Absenkung auf 80 % ergibt ECI 58. Bei 95 % für Links ergibt sich unter Android ECI 59 und unter iOS und iPadOS ECI 60. Normale Ansagen bleiben bei ECI 65. Eine Anhebung auf 120 % ergibt ECI 78, etwa wenn TalkBack das Löschen eines Zeichens meldet. Der Screenreader bestimmt, welche Anhebung oder Absenkung er anfordert.

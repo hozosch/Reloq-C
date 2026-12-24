@@ -190,7 +190,8 @@ struct reloq_eci_engine {
     int word_segmentation,camel_case,camel_ignore_dictionary,pitch_glide_ms,pitch_smoothing,pitch_declination;
     int eq_low,eq_mid,eq_high,volume_boost;
     int eq_filters[RELOQ_EQ_FILTER_COUNT][RELOQ_ECI_EQ_FILTER_STRIDE];
-    int pause_mode, read_emoji;
+    int pause_mode, read_emoji, punctuation;
+    uint32_t custom_punctuation[RELOQ_ECI_PUNCTUATION_LIMIT+1];
     int pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD+1];
     int head_size,roughness,breathiness,gender;
     int german_glide_opening,german_glide_backness,german_glide_softness;
@@ -690,6 +691,8 @@ static struct reloq_repeat_options reading_options(const struct reloq_eci_engine
 {
     struct reloq_repeat_options opts=repeat_options(e->repeat_counts,context);
     opts.skip_emoji=!e->read_emoji;
+    opts.punctuation=e->punctuation;
+    opts.custom_punctuation=e->custom_punctuation;
     opts.number_reading=e->number_reading;
     opts.digit_threshold=e->digit_threshold;
     return opts;
@@ -699,6 +702,8 @@ static struct reloq_repeat_options reading_options(const struct reloq_eci_engine
 static void reading_defaults(struct reloq_eci_engine *e)
 {
     e->read_emoji=1;
+    e->punctuation=0;
+    memset(e->custom_punctuation,0,sizeof e->custom_punctuation);
     for(size_t i=0;i<sizeof e->pause_ms/sizeof e->pause_ms[0];++i)
         e->pause_ms[i]=RELOQ_ECI_PAUSE_NATIVE;
 }
@@ -1137,7 +1142,7 @@ int ECICALL eciSynthesize(ECIHand handle)
             at+=tag.length?tag.length:1;
         }
     }
-    if(!e->read_emoji||e->repeat_counts||e->number_reading)unicode_input=1;
+    if(e->punctuation||!e->read_emoji||e->repeat_counts||e->number_reading)unicode_input=1;
     if(text_bytes && !control_count && e->process_tags && e->voice_mode==RELOQ_ECI_VOICE_GENERIC &&
        inline_language_commands(phrase,text_bytes,modes)) {
         result=synthesize_languages(e,phrase,text_bytes,modes,guards,unicode_input,
@@ -1507,6 +1512,9 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
         int eq_index=parameter-RELOQ_ECI_EQ_FILTER_BASE;
         return e->eq_filters[eq_index/RELOQ_ECI_EQ_FILTER_STRIDE][eq_index%RELOQ_ECI_EQ_FILTER_STRIDE];
     }
+    if(parameter>=RELOQ_ECI_PUNCTUATION_BASE &&
+       parameter<RELOQ_ECI_PUNCTUATION_BASE+RELOQ_ECI_PUNCTUATION_LIMIT)
+        return (int)e->custom_punctuation[parameter-RELOQ_ECI_PUNCTUATION_BASE];
     if(parameter>=RELOQ_ECI_PAUSE_PERIOD && parameter<=RELOQ_ECI_PAUSE_OTHER)
         return e->pause_ms[parameter-RELOQ_ECI_PAUSE_PERIOD];
     switch (parameter) {
@@ -1523,6 +1531,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_INPUT_TYPE: return e->input_type;
     case RELOQ_ECI_REAL_WORLD_UNITS:return e->real_world_units;
     case RELOQ_ECI_PROCESS_TAGS: return e->process_tags;
+    case RELOQ_ECI_PUNCTUATION: return e->punctuation;
     case RELOQ_ECI_VOLUME_BOOST: return e->volume_boost;
     case RELOQ_ECI_READ_EMOJI: return e->read_emoji;
     case RELOQ_ECI_NUMBER_READING: return e->number_reading;
@@ -1569,6 +1578,13 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     if (!e || epoch_get(&e->busy)) return eci_refuse(e,-1);
     int old = eciGetParam(handle, parameter);
     if (old < 0) return eci_refuse(e,-1);
+    if(parameter>=RELOQ_ECI_PUNCTUATION_BASE &&
+       parameter<RELOQ_ECI_PUNCTUATION_BASE+RELOQ_ECI_PUNCTUATION_LIMIT) {
+        if(value<0||value>0x10ffff||(value>=0xd800&&value<=0xdfff))
+            return eci_refuse(e,-1);
+        e->custom_punctuation[parameter-RELOQ_ECI_PUNCTUATION_BASE]=(uint32_t)value;
+        eci_error(e,RELOQ_ECI_OK);return old;
+    }
     if(parameter>=RELOQ_ECI_PAUSE_PERIOD && parameter<=RELOQ_ECI_PAUSE_OTHER) {
         if((value<0 || value>5000) && value!=RELOQ_ECI_PAUSE_NATIVE)return eci_refuse(e,-1);
         e->pause_ms[parameter-RELOQ_ECI_PAUSE_PERIOD]=value;
@@ -1738,6 +1754,9 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_REAL_WORLD_UNITS:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->real_world_units=value;break;
+    case RELOQ_ECI_PUNCTUATION:
+        if(value<0||value>5)return eci_refuse(e,-1);
+        e->punctuation=value;break;
     case RELOQ_ECI_VOLUME_BOOST:
         if(value<0||value>16)return eci_refuse(e,-1);
         e->volume_boost=value;break;

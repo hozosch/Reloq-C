@@ -15,6 +15,10 @@ public final class VoiceSettingsActivity extends Activity {
     private TextView tempoHelp;
     private Spinner profiles,rates,pauses,models,numberModes,numberThreshold,volumeGain;
     private CheckBox androidRate,androidPitch,boost,tags,ignoreSSML,abbreviations,prediction,originalQuestions,mellowMode,originalAcousticClock,wordSegmentation,camelCase,smartSymbols,smartEmoji,readEmoji;
+    private CheckBox readPunctuation;
+    private Spinner punctuationLevel;
+    private EditText customPunctuation;
+    private TextView punctuationLabel;
     private LinearLayout pauseFields;
     private EditText[] pauseInputs;
     private int[] pauseDefaults;
@@ -259,6 +263,7 @@ public final class VoiceSettingsActivity extends Activity {
         originalQuestions=check(R.string.original_questions,settings.originalQuestions);
         wordSegmentation=check(R.string.word_segmentation,settings.wordSegmentation);
         camelCase=check(R.string.camel_case,settings.camelCase);
+        addPunctuation(settings);
         smartSymbols=check(R.string.smart_symbols,settings.smartSymbols);
         readEmoji=check(R.string.read_emoji,settings.readEmoji);
         smartEmoji=check(R.string.smart_emoji,settings.smartEmoji);
@@ -267,6 +272,42 @@ public final class VoiceSettingsActivity extends Activity {
         tags=check(R.string.eci_tags,settings.tags);
         ignoreSSML=check(R.string.ignore_ssml,settings.ignoreSSML);
         initializing=false;
+    }
+    private void updatePunctuation() {
+        boolean enabled=readPunctuation.isChecked();
+        punctuationLevel.setEnabled(enabled);
+        ((TextView)punctuationLevel.getTag()).setEnabled(enabled);
+        int visibility=enabled&&punctuationLevel.getSelectedItemPosition()==4?View.VISIBLE:View.GONE;
+        punctuationLabel.setVisibility(visibility);
+        customPunctuation.setVisibility(visibility);
+    }
+    private void addPunctuation(VoiceSettings settings) {
+        readPunctuation=check(R.string.read_punctuation,settings.readPunctuation);
+        punctuationLevel=select(R.string.punctuation_level,
+            getResources().getStringArray(R.array.punctuation_levels),settings.punctuationLevel);
+        punctuationLabel=new TextView(this);punctuationLabel.setText(R.string.custom_punctuation);
+        customPunctuation=new EditText(this);
+        customPunctuation.setId(View.generateViewId());
+        punctuationLabel.setLabelFor(customPunctuation.getId());
+        customPunctuation.setSingleLine(true);
+        customPunctuation.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        customPunctuation.setFilters(new android.text.InputFilter[]{
+            new android.text.InputFilter.LengthFilter(VoiceSettings.MARK_LIMIT)});
+        customPunctuation.setText(settings.customPunctuation);
+        content.addView(punctuationLabel);content.addView(customPunctuation);
+        updatePunctuation();
+        readPunctuation.setOnCheckedChangeListener((button,checked)->{updatePunctuation();changed();});
+        punctuationLevel.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(AdapterView<?> parent) {}
+            public void onItemSelected(AdapterView<?> parent,View view,int position,long id) {
+                updatePunctuation();changed();
+            }
+        });
+        customPunctuation.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            public void afterTextChanged(Editable s) {changed();}
+        });
     }
     private void addPauseFields(VoiceSettings settings) {
         pauseFields=new LinearLayout(this);
@@ -346,6 +387,11 @@ public final class VoiceSettingsActivity extends Activity {
         s.wordSegmentation=wordSegmentation==null?preferences.getBoolean("wordSegmentation",false):wordSegmentation.isChecked();
         s.camelCase=camelCase==null?preferences.getBoolean("camelCase",false):camelCase.isChecked();
         s.smartSymbols=smartSymbols==null?preferences.getBoolean("smartSymbols",false):smartSymbols.isChecked();
+        if(customPunctuation!=null) {
+            s.readPunctuation=readPunctuation.isChecked();
+            s.punctuationLevel=punctuationLevel.getSelectedItemPosition();
+            s.customPunctuation=customPunctuation.getText().toString();
+        }
         if(readEmoji!=null)s.readEmoji=readEmoji.isChecked();
         if(pauseInputs!=null)for(int i=0;i<pauseInputs.length;++i) {
             int value=pauseValue(pauseInputs[i].getText().toString());

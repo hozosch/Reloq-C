@@ -594,3 +594,24 @@ msgstr "Ενίσχυση έντασης"
 
 msgid "Off"
 msgstr "Ανενεργό"
+
+msgid "Read punctuation"
+msgstr "Ανάγνωση σημείων στίξης"
+
+msgid "Punctuation level"
+msgstr "Επίπεδο στίξης"
+
+msgid "Characters to read"
+msgstr "Σημεία προς ανάγνωση"
+
+msgid "None"
+msgstr "Κανένα"
+
+msgid "Some"
+msgstr "Μερικά"
+
+msgid "Most"
+msgstr "Τα περισσότερα"
+
+msgid "All"
+msgstr "Όλα"

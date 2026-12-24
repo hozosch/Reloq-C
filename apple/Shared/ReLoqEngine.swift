@@ -30,6 +30,8 @@ private enum ECI {
     static let numberReading: Int32 = 0x1039
     static let digitThreshold: Int32 = 0x103a
     static let readEmoji: Int32 = 0x103b
+    static let punctuation: Int32 = 0x103d
+    static let punctuationBase: Int32 = 0x1100
     static let pausePeriod: Int32 = 0x1040
     static let pauseMode: Int32 = 0x100c
     static let headSize: Int32 = 0x100d
@@ -234,6 +236,15 @@ final class ReLoqEngine {
             for (offset, value) in settings.pauseMilliseconds.enumerated() {
                 _ = eciSetParam(handle, ECI.pausePeriod + Int32(offset), Int32(value))
             }
+        }
+        _ = eciSetParam(handle, ECI.punctuation, settings.punctuationMode)
+        if settings.punctuationMode == 5 {
+            var index: Int32 = 0
+            for mark in settings.customPunctuation.unicodeScalars.prefix(128) where mark.value > 32 {
+                _ = eciSetParam(handle, ECI.punctuationBase + index, Int32(mark.value))
+                index += 1
+            }
+            if index < 128 { _ = eciSetParam(handle, ECI.punctuationBase + index, 0) }
         }
         _ = eciSetParam(handle, ECI.readEmoji, settings.readEmoji ? 1 : 0)
         _ = eciSetParam(handle, ECI.processTags, settings.processTags ? 1 : 0)

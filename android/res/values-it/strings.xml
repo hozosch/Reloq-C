@@ -172,4 +172,14 @@
         <item>Trattino lungo (ms)</item>
         <item>Altre pause (ms)</item>
     </string-array>
+    <string name="read_punctuation">Leggi la punteggiatura</string>
+    <string name="punctuation_level">Livello di punteggiatura</string>
+    <string name="custom_punctuation">Segni da leggere</string>
+    <string-array name="punctuation_levels">
+        <item>Nessuno</item>
+        <item>Alcuni</item>
+        <item>Quasi tutti</item>
+        <item>Tutti</item>
+        <item>Personalizzato</item>
+    </string-array>
 </resources>

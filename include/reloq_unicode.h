@@ -34,6 +34,8 @@ struct reloq_repeat_options {
     int (*named)(int language,const unsigned char *text,size_t bytes,
         size_t begin,size_t end,uint32_t cp);
     int number_reading, digit_threshold, skip_emoji;
+    int punctuation;
+    const uint32_t *custom_punctuation; /* zero-terminated */
 };
 int reloq_unicode_admit_repeats(const unsigned char *text,size_t length,
     const unsigned char *modes,int language,int tags,unsigned protected_v,

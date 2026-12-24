@@ -172,4 +172,14 @@
         <item>Travessão (ms)</item>
         <item>Outras pausas (ms)</item>
     </string-array>
+    <string name="read_punctuation">Ler pontuação</string>
+    <string name="punctuation_level">Nível de pontuação</string>
+    <string name="custom_punctuation">Sinais a ler</string>
+    <string-array name="punctuation_levels">
+        <item>Nenhum</item>
+        <item>Alguns</item>
+        <item>A maioria</item>
+        <item>Todos</item>
+        <item>Personalizado</item>
+    </string-array>
 </resources>

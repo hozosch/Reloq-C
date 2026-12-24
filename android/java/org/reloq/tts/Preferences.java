@@ -34,6 +34,9 @@ final class Preferences {
             s.eqFilters[i][1]=p.getInt(prefix+"frequency",s.eqFilters[i][1]);
             s.eqFilters[i][2]=p.getInt(prefix+"gain",0);s.eqFilters[i][3]=p.getInt(prefix+"width",100);}
         s.tags=p.getBoolean("tags",false);s.ignoreSSML=p.getBoolean("ignoreSSML",false);s.rate=p.getInt("rate",1);s.pauses=VoiceSettings.bounded(p.getInt("pauses",0),0,3);
+        s.readPunctuation=p.getBoolean("readPunctuation",false);
+        s.punctuationLevel=VoiceSettings.bounded(p.getInt("punctuationLevel",0),0,4);
+        s.customPunctuation=VoiceSettings.punctuationText(p.getString("customPunctuation",""));
         s.readEmoji=p.getBoolean("readEmoji",true);
         for(int i=0;i<s.pauseMs.length;++i)
             s.pauseMs[i]=VoiceSettings.pauseDuration(p.getInt("pauseMs."+i,VoiceSettings.NATIVE_PAUSE));
@@ -66,6 +69,9 @@ final class Preferences {
             .putBoolean("mellowMode",s.mellowMode)
             .putInt("volumeGainDb",VoiceSettings.gainDb(s.volumeGainDb))
             .putBoolean("wordSegmentation",s.wordSegmentation).putBoolean("camelCase",s.camelCase)
+            .putBoolean("readPunctuation",s.readPunctuation)
+            .putInt("punctuationLevel",VoiceSettings.bounded(s.punctuationLevel,0,4))
+            .putString("customPunctuation",VoiceSettings.punctuationText(s.customPunctuation))
             .putBoolean("smartSymbols",s.smartSymbols).putBoolean("smartEmoji",s.smartEmoji)
             .putInt("acousticClockMask",s.acousticClockMask&((1<<Catalog.LANGUAGES.length)-1))
             .putBoolean("eqEnabled",s.eqEnabled).putInt("eqPreset",s.eqPreset)

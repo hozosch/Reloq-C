@@ -110,6 +110,14 @@ int main(void)
             assert(sapi_settings_read(0x40000,&s)==S_OK&&s.volume_boost==db);
         }else assert(sapi_settings_write(0x40000,&s)!=S_OK);
     }
+    s.read_punctuation=1;s.punctuation_level=4;wcscpy(s.custom_punctuation,L"?!…");
+    assert(sapi_settings_write(0x40000,&s)==S_OK);
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&s.read_punctuation&&s.punctuation_level==4&&
+        !wcscmp(s.custom_punctuation,L"?!…"));
+    s.punctuation_level=5;assert(sapi_settings_write(0x40000,&s)==E_INVALIDARG);
+    assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,read_punctuation)));
+    assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.read_punctuation&&!s.punctuation_level&&
+        !s.custom_punctuation[0]&&s.volume_boost==16);
     assert(!RegSetValueExW(key,L"Settings",0,REG_BINARY,(const BYTE *)&s,offsetof(struct sapi_settings,volume_boost)));
     assert(sapi_settings_read(0x40000,&s)==S_OK&&!s.volume_boost&&s.pitch==78);
     s.mellow_mode=1;assert(sapi_settings_write(0x40000,&s)==S_OK);

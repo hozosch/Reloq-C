@@ -594,3 +594,24 @@ msgstr "تقویت صدا"
 
 msgid "Off"
 msgstr "خاموش"
+
+msgid "Read punctuation"
+msgstr "خواندن علائم نگارشی"
+
+msgid "Punctuation level"
+msgstr "سطح علائم نگارشی"
+
+msgid "Characters to read"
+msgstr "نشانه‌هایی که خوانده شوند"
+
+msgid "None"
+msgstr "هیچ‌کدام"
+
+msgid "Some"
+msgstr "برخی"
+
+msgid "Most"
+msgstr "بیشتر"
+
+msgid "All"
+msgstr "همه"

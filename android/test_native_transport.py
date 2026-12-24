@@ -59,6 +59,7 @@ def main():
                 if dictionaries!="-":with_engine.set_dictionary_path(dictionaries)
                 keys=(0x1010,0x100d,0x1008,0x1009,0x100e,0x100f,0x100a,0x1007,5,0x100c,0x100b,3,11,0x1015,0x1016,0x1017,0x1018,0x1019,0x101a,*range(0x1020,0x1034),0x101b,0x101c,0x101d,0x1036,0x1038,0x1039,0x103a,0x103b,*range(0x1040,0x104a))
                 values=list(map(int,controls.split(',')))
+                keys+= (0x103d,*range(0x1100,0x1100+len(values)-58))
                 assert len(keys)==len(values), (len(keys),len(values))
                 for parameter,value in zip(keys,values):
                     if parameter==0x1008 and value>1000:

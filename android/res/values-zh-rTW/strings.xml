@@ -172,4 +172,14 @@
         <item>破折號 (ms)</item>
         <item>其他停頓 (ms)</item>
     </string-array>
+    <string name="read_punctuation">朗讀標點符號</string>
+    <string name="punctuation_level">標點符號等級</string>
+    <string name="custom_punctuation">要朗讀的符號</string>
+    <string-array name="punctuation_levels">
+        <item>無</item>
+        <item>部分</item>
+        <item>大多數</item>
+        <item>全部</item>
+        <item>自訂</item>
+    </string-array>
 </resources>

@@ -730,3 +730,24 @@ msgstr "Lautstärkeverstärkung"
 
 msgid "Off"
 msgstr "Aus"
+
+msgid "Read punctuation"
+msgstr "Satzzeichen vorlesen"
+
+msgid "Punctuation level"
+msgstr "Satzzeichenstufe"
+
+msgid "Characters to read"
+msgstr "Vorzulesende Zeichen"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Some"
+msgstr "Einige"
+
+msgid "Most"
+msgstr "Die meisten"
+
+msgid "All"
+msgstr "Alle"

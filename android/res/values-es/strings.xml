@@ -172,4 +172,14 @@
         <item>Raya (ms)</item>
         <item>Otras pausas (ms)</item>
     </string-array>
+    <string name="read_punctuation">Leer signos de puntuación</string>
+    <string name="punctuation_level">Nivel de puntuación</string>
+    <string name="custom_punctuation">Signos que se leerán</string>
+    <string-array name="punctuation_levels">
+        <item>Ninguno</item>
+        <item>Algunos</item>
+        <item>La mayoría</item>
+        <item>Todos</item>
+        <item>Personalizado</item>
+    </string-array>
 </resources>

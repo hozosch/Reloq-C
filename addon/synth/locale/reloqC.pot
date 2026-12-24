@@ -753,3 +753,24 @@ msgstr ""
 
 msgid "Off"
 msgstr ""
+
+msgid "Read punctuation"
+msgstr ""
+
+msgid "Punctuation level"
+msgstr ""
+
+msgid "Characters to read"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Some"
+msgstr ""
+
+msgid "Most"
+msgstr ""
+
+msgid "All"
+msgstr ""

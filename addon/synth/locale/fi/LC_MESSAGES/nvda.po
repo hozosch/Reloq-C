@@ -594,3 +594,24 @@ msgstr "Äänenvoimakkuuden vahvistus"
 
 msgid "Off"
 msgstr "Pois"
+
+msgid "Read punctuation"
+msgstr "Lue välimerkit"
+
+msgid "Punctuation level"
+msgstr "Välimerkkitaso"
+
+msgid "Characters to read"
+msgstr "Luettavat merkit"
+
+msgid "None"
+msgstr "Ei mitään"
+
+msgid "Some"
+msgstr "Jotkut"
+
+msgid "Most"
+msgstr "Useimmat"
+
+msgid "All"
+msgstr "Kaikki"

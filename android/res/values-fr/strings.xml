@@ -172,4 +172,14 @@
         <item>Tiret (ms)</item>
         <item>Autres pauses (ms)</item>
     </string-array>
+    <string name="read_punctuation">Lire la ponctuation</string>
+    <string name="punctuation_level">Niveau de ponctuation</string>
+    <string name="custom_punctuation">Signes à lire</string>
+    <string-array name="punctuation_levels">
+        <item>Aucun</item>
+        <item>Quelques-uns</item>
+        <item>La plupart</item>
+        <item>Tous</item>
+        <item>Personnalisé</item>
+    </string-array>
 </resources>
