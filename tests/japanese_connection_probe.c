@@ -61,8 +61,8 @@ int main(void)
         assert(kind>=0 && kind<count);
         uint8_t entry[DS_ENTRY_SIZE]={0},word[JS_ATTR+1]={0};
         entry[DE_POS]=(uint8_t)pos;
-        for(int mode=0;mode<=(pos==0?2:0);++mode) {
-            int added=mode==2?0x41:0;
+        for(int mode=0;mode<=(pos==0?3:0);++mode) {
+            int added=mode==3?0x41:0;
             for(int b=0;b<=255;++b) {
                 int mask=getchar(),reduced=getchar();
                 assert(mask>=0 && reduced>=0);

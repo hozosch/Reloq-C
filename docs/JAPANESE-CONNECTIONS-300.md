@@ -42,18 +42,22 @@ The [2.7.0 integration](JAPANESE-INTEGRATION-270.md) describes the
 baseline used through dev90. Each column covers the same 136,733 ordered
 candidates. More than one row may apply to an individual candidate.
 
-| Property | dev90 | 3.0 dev1 | 3.0 dev2 |
-| --- | ---: | ---: | ---: |
-| Generated pronunciation | 135,702 | 135,702 | 135,702 |
-| First attribute supplied by profile | 47,686 | 69,551 | 72,679 |
-| Second attribute supplied by profile | 100,704 | 100,704 | 112,664 |
-| Both attributes supplied by profile | 41,951 | 59,445 | 63,451 |
-| All fields supplied by profile | 35,507 | 49,651 | 52,428 |
-| First attribute stored separately (including inline) | 89,047 | 67,182 | 64,054 |
-| Second attribute stored separately (including inline) | 36,029 | 36,029 | 24,069 |
-| Compatibility file size in bytes | 841,795 | 735,728 | 712,844 |
+| Property | dev90 | 3.0 dev1 | 3.0 dev2 | 3.0 dev4 |
+| --- | ---: | ---: | ---: | ---: |
+| Generated pronunciation | 135,702 | 135,702 | 135,702 | 135,702 |
+| First attribute supplied by profile | 47,686 | 69,551 | 72,679 | 85,729 |
+| Second attribute supplied by profile | 100,704 | 100,704 | 112,664 | 113,711 |
+| Both attributes supplied by profile | 41,951 | 59,445 | 63,451 | 74,604 |
+| All fields supplied by profile | 35,507 | 49,651 | 52,428 | 61,325 |
+| First attribute stored separately (including inline) | 89,047 | 67,182 | 64,054 | 51,004 |
+| Second attribute stored separately (including inline) | 36,029 | 36,029 | 24,069 | 23,022 |
+| Compatibility file size in bytes | 841,795 | 735,728 | 712,844 | 649,147 |
 
-Dev1 dropped 21,865 individual attributes. Dev2 drops another 15,088.
+Dev1 dropped 21,865 individual attributes. Dev2 dropped another 15,088.
+Dev3 kept the same dictionary. Dev4 saves 14,097 more overrides on balance.
+Of the first attributes, 20,683 now match the proposed profile and 7,633
+need a new override. For the second attribute the counts are 1,758 and
+711. These are counts of fields. No spelling or analysis is discarded.
 The number of spellings, selected source sequences, readings, accents
 and their order are unchanged. Fully generated fields can still belong to
 a reference-selected spelling or analysis. The 1,031 inline readings,
@@ -90,6 +94,49 @@ mixed case, long vowels, doubled consonants, unsupported sequences,
 length limits and currency amounts. The word probe checks all 65,536 keys
 against the 377 distinct nonempty stems in the reference.
 
+## Word connections in dev4
+
+The generator proposes affix permissions from the NAIST analysis and
+the written word. Short two-kanji nouns and native stems have different
+defaults. For example, 新聞 uses the two affix flags, while 食べ also
+receives the kana matching flag. 書け has a possible ichidan analysis,
+but the same spelling and pronunciation occur as the conditional of
+書く. The generator checks those alternatives before assigning stem
+features. A compound never acquires the flags of an independent verb
+just because it ends in one. The rules also handle mixed kanji and kana
+and the nominalizing suffix さ. The migration keeps explicit exceptions
+whenever the proposed features differ from the required ones.
+
+One more bit can be removed from 3,532 candidate records. Each edge in
+the lookup tree consumes exactly one input character. The hiragana
+count cannot exceed that depth even when all characters are marked as
+hiragana. A three-mora reading reached by two edges therefore cannot gain
+0x41 during lookup. The join bit remains when the second byte already
+has 0x41 or the path could supply it. The comparison uses the length of
+the raw Shift-JIS path independently of the generator's Unicode length.
+
+## Input and prosody in dev4
+
+The readers use the existing JIS decoder for punctuation and weekdays,
+accept the supported currency codes in their original widths and parse
+date field order directly from the annotation. A final incomplete
+two-byte character inside an annotation is rejected. All user dictionary
+classes use the same affix and matching features as the word planner.
+For a verbal noun, the generated flags omit the unused POS 1 bits.
+The ESPR writer shares the named onsets of the mora encoder, composes
+vowel length and emits pitch targets separately from the transcript.
+
+This removes the remaining input symbol, annotation, user dictionary,
+phoneme and word label tables from `rom_tables_jajp.c`. Its 5,144-byte
+historical grammar block is still present. Binary checks distinguish
+the user dictionary defaults from the optional ESPR path, which some
+linkers already discard. The source probe exercises the latter directly.
+
+The expanded probe compares 575,750 results. These include all 65,536
+two-byte prefixes, all 140,608 uppercase currency triplets with every
+combination of widths, both size outputs on failure, all single mora
+codes and all pairs, user dictionary inputs and boundary labels.
+
 ## Verification
 
 Run the following checks from the repository root with the pinned NAIST
@@ -100,14 +147,14 @@ python3 -B tests/test_japanese_mora_input.py --reference-source ../release270 --
 python3 -B tests/test_japanese_native_words.py --reference-source ../release270 --naist naist.csv --sanitize
 python3 -B tests/test_japanese_native_rebuild.py naist.csv
 python3 -B tools/migrate_japanese_words.py --reference-source ../release270 --naist naist.csv --check
-python3 -B nvda/test_eci_japanese_252.py --previous dev2.so --candidate eci/libreloq_eci.so --all-words --jobs 4
+python3 -B nvda/test_eci_japanese_252.py --previous dev3.so --candidate eci/libreloq_eci.so --all-words --jobs 4
 ```
 
 The transition probe exercises each attribute byte in turn across all
 256 by 256 pairs, 11 by 11 grammatical classes and five pairs of the
-other byte. It checks 79,298,560 transitions and 11,927,552 word
+other byte. It checks 79,298,560 transitions and 11,993,088 word
 attributes against the planner. The second check includes all 180
-grammar rows and both outcomes of the short hiragana rule. The output
+grammar rows, the short-path bound and both outcomes of the short hiragana rule. The output
 probe checks all 65,536 pairs of mora codes under eight prefixes and
 three accent placements, plus variable-length sequences.
 

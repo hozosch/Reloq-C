@@ -13,11 +13,7 @@
  * the answer in, and how big that buffer is, and grows the buffer itself
  * where the answer will not fit.
  *
- * The twelve predicates all ask one question of one table apiece -- does the
- * text begin with one of these symbols, and if so what does it mean and how
- * long is it. The tables are IBM's and lang/jajp/rom_tables_jajp.c holds
- * them, lifted by tools/rom/tables.py: each is a run of pairs ending on a
- * pair with no string.
+ * Readers classify punctuation in both widths using the JIS decoder.
  */
 
 #ifndef MAKEREADABLE_H
@@ -36,8 +32,5 @@
    time. The two appenders differ by one and by two, which is the terminator
    each of them leaves room for. */
 #define MR_SLACK        0x100
-
-/* What a symbol table entry is is declared by the lift itself, in
-   lang/jajp/rom_tables_jajp.h, as `<tag>_symbol'. */
 
 #endif

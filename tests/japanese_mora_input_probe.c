@@ -20,6 +20,8 @@ static void check(const char *text, int money)
     free(out);
 }
 
+void probe_japanese_tokens(void);
+
 int main(void)
 {
     const char *special[]={"", "a","Si","N","S","*","H","Q","tte","'1","ka1.i.N",
@@ -46,5 +48,6 @@ int main(void)
                 form[3]='H'; check(form,0);
             }
         }
+    probe_japanese_tokens();
     return ferror(stdout) ? 1 : 0;
 }

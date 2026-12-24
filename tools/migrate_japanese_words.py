@@ -230,7 +230,7 @@ def migrate(source, csv, check):
     # Keep original() byte-exact for audits. Reduce each candidate by
     # its actual class, including inline and ambiguous pronunciations.
     for word, choices in words.items():
-        words[word] = [(bytes(connection_features(*attr, len(value)-1)) + attr[2:], value)
+        words[word] = [(bytes(connection_features(*attr, len(value)-1, len(word))) + attr[2:], value)
                        for attr, value in choices]
     surfaces = {word[i:j] for word in words for i in range(len(word))
                 for j in range(i+1, len(word)+1)}

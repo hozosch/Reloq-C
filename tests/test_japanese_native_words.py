@@ -31,7 +31,7 @@ KATAKANA = {
 
 
 def check_boundaries():
-    from generate_japanese_naist import planner_flags, residual_class
+    from generate_japanese_naist import lexical_connections, planner_flags, residual_class
     from japanese_naist_components import loan_glides, inflections, counting_forms
     from generate_japanese_naist import compound_class, compound_flags, row_class, PLANNER_POS
     adverb = ['副詞', '助詞類接続', '*']
@@ -78,6 +78,23 @@ def check_boundaries():
     assert list(inflections('イ')) == ['イ']
     forms = dict(counting_forms())
     assert forms['三ッ'] == 'ミツ' and forms['零'] == 'ゼロ' and forms['ｊ'] == 'ジェー'
+    # Verify the defaults independently of the compatibility records.
+    def defaults(word, n, pos, head, *, compound=False, conditional=False):
+        flags = planner_flags(word, n, pos, head, compound=compound)
+        return lexical_connections(word, n, pos, head, compound=compound,
+                                   conditional=conditional, flags=flags)
+
+    common = ['名詞', '一般', '*', '*', '*', '*']
+    stem = ['動詞', '自立', '*', '*', '一段', '未然形']
+    assert defaults('新聞', 4, 0, common) == (0x18, 0)
+    assert defaults('新聞', 4, 0, common, compound=True) == (0, 0)
+    assert defaults('食べ', 2, 20, stem) == (0x58, 0)
+    assert defaults('書け', 2, 20, stem, conditional=True) == (0, 0)
+    assert defaults('読み方', 4, 0, common) == (0x58, 1)
+    assert defaults('安全さ', 5, 0, common, compound=True) == (0x18, 1)
+    assert connection_features(0x98, 0, 0, 3, 2) == (0x18, 0)
+    assert connection_features(0x98, 0, 0, 3, 3) == (0x98, 0)
+    assert connection_features(0x98, 0x41, 0, 3, 2) == (0x98, 0x41)
     assert planner_flags('新聞', 4, 0, None) == (3, 0)
     assert planner_flags('新聞紙', 5, 0, None, compound=True) == (0, 0)
     assert planner_flags('大阪', 4, 126, ['名詞', '固有名詞', '地域']) == (0x40, 0)
@@ -336,14 +353,16 @@ def check(reference, naist, sanitize):
         if len(text) < 20:
             probes.setdefault(text + b'\xff\xff', '')
     matches = retained = total = source_pos = complete = 0
-    first_flags = second_flags = 0
+    first_flags = second_flags = flag_pairs = 0
     # Exercise the generated masks against the actual grammar in C, including
     # both outcomes of short hiragana handling for POS zero.
     masks_by_class = bytearray()
     for pos in range(180):
-        for length in ((4, 3, 3) if pos == 0 else (4,)):
+        # The second row tests three morae on a two-character path,
+        # where no distribution of character kinds can supply three kana.
+        for length, chars in (((4, 4), (3, 2), (3, 3), (3, 3)) if pos == 0 else ((4, 4),)):
             for second in range(256):
-                masks_by_class.extend(connection_features(255, second, pos, length))
+                masks_by_class.extend(connection_features(255, second, pos, length, chars))
     projected = 0
     used = set()
     masks = set()
@@ -355,7 +374,12 @@ def check(reference, naist, sanitize):
             # Use only masks verified by the C probe. Select by the raw
             # reference class, never by the independently proposed class.
             a, b, pos = attributes
-            row = (1 if len(value) <= 4 else 0) if not pos else pos + 2
+            if pos:
+                row = pos + 3
+            elif len(value) > 4:
+                row = 0
+            else:
+                row = 1 if len(value)-1 > len(text)//2 else 2
             start = (row * 256 + b) * 2
             mask_a, mapped_b = masks_by_class[start:start+2]
             mapped = bytes([a & mask_a, mapped_b, pos])
@@ -380,6 +404,7 @@ def check(reference, naist, sanitize):
                 masks.add(mask)
                 first_flags += bool(mask & 1)
                 second_flags += bool(mask & 2)
+                flag_pairs += (mask & 3) == 3
                 source_pos += bool(mask & 4)
                 complete += mask == 7 and source == 1
                 source += 4 * mask
@@ -395,12 +420,12 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags) == (72679, 112664)
+    assert (first_flags, second_flags, flag_pairs) == (85729, 113711, 74604)
     assert all(not (p[0] & 7) for p in tables.values())
-    assert projected == 90364
+    assert projected == 90425
     print(f'{projected} records shed unused connection bits')
-    assert source_pos == 109019 and complete == 52428
-    print(f'{source_pos} generated word classes')
+    assert source_pos == 109019 and complete == 61325
+    print(f'{source_pos} generated word classes, {flag_pairs} flag pairs, {complete} complete profiles')
     assert len(words) == 128587 and total == 136733 and matches == 135702
     assert used == readings and retained == 13246
     provider = JP.parents[1]

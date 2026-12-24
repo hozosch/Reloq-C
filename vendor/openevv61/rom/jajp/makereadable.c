@@ -14,7 +14,7 @@
  * past what it has asked for.
  *
  * Reading annotations use the ReLoq mora parser and JIS encoder.
- * The symbol predicates still use the remaining compatibility data.
+ * Symbols are classified after decoding their first character.
  *
  * rom/jajp/makereadable.h is the record, such as it is -- both classes hold
  * nothing but a vtable.
@@ -28,7 +28,7 @@
 #include "jprom.h"
 #include "makereadable.h"
 #include "reloq_japanese_mora_input.h"
-#include "rom_tables_jajp.h"
+#include "reloq_japanese_encoding.h"
 
 /* The one field either class has. */
 #define MR_VTABLE_OF(mr) (*(void **)((uint8_t *)(mr) + MR_VTABLE_AT))
@@ -171,86 +171,134 @@ int32_t mr_appendChar(void *mr, const char *c, char **buf, uint32_t *cap,
 
 /* ---- what the text begins with -------------------------------------- */
 
-/* Every one of the twelve predicates is this walk over a table of its own:
-   the first entry whose string the text begins with wins, and what comes
-   back is what that entry means, with how long it was written where the
-   caller asked. A table ends on an entry with no string. */
-int32_t mr_isSymbol(void *mr, const char *text, const jajp_symbol *table,
-                    uint32_t *howLong)
+/* Decode one symbol. Width folding applies to the ASCII punctuation
+ * used by the readers. The wave dash and the currency interpretation of
+ * a single-byte backslash are specific to their respective readers. */
+static unsigned mr_character(const char *text)
 {
-    int32_t i;
+    const uint8_t *p = (const uint8_t *)text;
+    return p[0] < 0x80 ? p[0] : reloq_jp_sjis_pair_to_unicode(p[0], p[1]);
+}
 
+static unsigned mr_narrow(const char *text)
+{
+    unsigned c = mr_character(text);
+    return c >= 0xff01 && c <= 0xff5e ? c - 0xfee0 : c;
+}
+
+static int32_t mr_match(int32_t id, unsigned bytes, uint32_t *length)
+{
+    if (length) *length = id ? bytes : 0;
+    return id;
+}
+
+int32_t mr_isCurrencySymbol(void *mr, const char *t, uint32_t *length)
+{
     (void)mr;
-    for (i = 0; table[i].how != NULL; i++) {
-        size_t n = strlen(table[i].how);
+    unsigned first = mr_character(t);
+    if (*t == '\\' || first == u'￥') return mr_match(1, *t == '\\' ? 1 : 2, length);
+    if (first == '$' || first == u'＄') return mr_match(2, *t == '$' ? 1 : 2, length);
 
-        if (strncmp(text, table[i].how, n) == 0) {
-            if (howLong != NULL)
-                *howLong = (uint32_t)strlen(table[i].how);
-            return table[i].what;
-        }
+    /* The amount reader accepts an uppercase ISO code. Only yen, US
+     * dollars and euros also admit three full-width letters. Never mix
+     * widths, and stop at the first missing or non-letter character. */
+    unsigned width = (uint8_t)*t >= 0x80 ? 2 : 1;
+    unsigned base = width == 2 ? u'Ａ' : 'A';
+    char code[4] = {0};
+    for (unsigned i = 0; i < 3; ++i) {
+        unsigned letter = mr_character(t + width * i);
+        if (letter < base || letter >= base + 26) return mr_match(0, 0, length);
+        code[i] = (char)('A' + letter - base);
     }
-    if (howLong != NULL)
-        *howLong = 0;
-    return 0;
+    /* IDs are the units selected by mr_normalizeCurrency, including
+     * the older currency codes accepted by its annotation format. */
+    static const char units[][4] = {
+        "JPY","USD","EUR","ARS","AUD","CAD","CHF","CLP","CNY","COP",
+        "GBP","HKD","KPW","KRW","MXN","NOK","NZD","RUR","SEK","SGD",
+        "TRL","TWD","XAG","XAU","XPT"
+    };
+    unsigned count = width == 2 ? 3 : sizeof units / sizeof *units;
+    for (unsigned i = 0; i < count; ++i)
+        if (!strcmp(code, units[i])) return mr_match(i + 1, 3 * width, length);
+    return mr_match(0, 0, length);
 }
 
-int32_t mr_isCurrencySymbol(void *mr, const char *t, uint32_t *howLong)
+int32_t mr_isBoolSymbol(void *mr, const char *t, uint32_t *length)
 {
-    return mr_isSymbol(mr, t, jajp_aCURRENCY_SYMBOLS, howLong);
-}
-
-int32_t mr_isBoolSymbol(void *mr, const char *t, uint32_t *howLong)
-{
-    return mr_isSymbol(mr, t, jajp_aBOOL_SYMBOLS, howLong);
+    (void)mr;
+    if (!strncmp(t, "true", 4)) return mr_match(1, 4, length);
+    if (!strncmp(t, "false", 5)) return mr_match(2, 5, length);
+    return mr_match(0, 0, length);
 }
 
 int32_t mr_isCurrencyPunct(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aCURRENCY_PUNCTS, NULL);
+    (void)mr;
+    return mr_narrow(t) == ',';
 }
 
 int32_t mr_isDecimalPoint(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aDECIMAL_POINTS, NULL);
+    (void)mr;
+    return mr_narrow(t) == '.';
 }
 
 int32_t mr_isParenthesis(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aPARENTHESIS_SYMBOLS, NULL);
+    (void)mr;
+    unsigned c = mr_narrow(t);
+    return c == '(' ? 1 : c == ')' ? 2 : 0;
 }
 
 int32_t mr_isTimeDelimiter(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aTIME_DELIMS, NULL);
+    (void)mr;
+    return mr_narrow(t) == ':';
 }
 
 int32_t mr_isPlusMinusSymbol(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aPLUS_MINUS_SYMBOLS, NULL);
+    (void)mr;
+    unsigned c = mr_narrow(t);
+    return c == '+' ? 1 : c == '-' ? 2 : c == u'±' ? 3 : 0;
 }
 
 int32_t mr_isDayOfWeek(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aDAYOFWEEK_SYMBOLS, NULL);
+    (void)mr;
+    unsigned c = mr_character(t);
+    for (unsigned day = 0; day < 7; ++day)
+        if (c == u"月火水木金土日"[day]) return day + 1;
+    return 0;
 }
 
 int32_t mr_isRangeSymbol(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aRANGE_SYMBOLS, NULL);
+    (void)mr;
+    unsigned c = mr_narrow(t);
+    return c == 0x301c ? 1 : c == '-' ? 3 : 0;
 }
 
 int32_t mr_isDateSeparator(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aDATE_SEPARATORS, NULL);
+    (void)mr;
+    unsigned c = mr_narrow(t);
+    return c == '/' ? 1 : c == '-' ? 2 : 0;
 }
 
 int32_t mr_isTelSymbol(void *mr, const char *t)
 {
-    return mr_isSymbol(mr, t, jajp_aTEL_SYMBOLS, NULL);
+    (void)mr;
+    switch (mr_narrow(t)) {
+    case '#': return 1;
+    case '*': return 2;
+    case 'x': return 3;
+    case '-': case 0x2010: case 0x2015: return 4;
+    default: return 0;
+    }
 }
 
-/* The two that are not table walks. A full-width digit is the ten codes from
+/* A full-width digit is the ten codes from
    0x824f, and a digit is either that or a half-width one. */
 int32_t mr_isDBCSDigit(void *mr, const char *t)
 {

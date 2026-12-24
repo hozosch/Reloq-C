@@ -24,7 +24,7 @@
 #include "jprom.h"
 #include "prosctrl.h"
 #include "intonphrase.h"
-#include "rom_tables_jajp.h"
+#include "reloq_japanese_mora_output.h"
 
 /* Reaching into the four records. Every field is at IBM's own offset; the
    three pointers are parked past the record, which rom/jajp/prosctrl.h says
@@ -531,124 +531,71 @@ void pc_FreeBreathGroups(void *pc, void *groups, int32_t count)
 
 /* ---- one accent phrase's moras, as phonemes ------------------------- */
 
-/* Every code of one mora written out, as a consonant, a vowel and the pitch
- * pairs between them.
- *
- * A code is one byte and holds both halves: divided by eight and one added it
- * is the consonant, one of thirty-two in `s_aszCname'; the remainder is the
- * vowel, one of eight in `s_aszVname'. Five of those eight are the plain
- * vowels; the other three are the doubled consonant, the syllabic nasal and
- * the long vowel, and each of those is written differently. A consonant of
- * thirty-one is the mark that says the vowel is long, and then it is spelled
- * out of `s_aszLVname' instead.
- *
- * Two things run across codes. A doubled consonant writes the consonant of
- * the code after it as well as its own vowel, and sets a flag so that the
- * next code writes neither its consonant nor its stress -- the doubling has
- * said both already. And a burst consonant takes three pitch pairs where
- * anything else takes two, which is what `IsBurstCons' is for.
- *
- * Everything goes into two places at once: a scratch line that is handed to
- * the output a mora at a time, and the caller's own running buffer, which
- * keeps the phonemes without any of the pitch or stress marks.
- */
+/* Prosody uses one-based onset codes. After a gemination mark the
+ * fallback for a following bare vowel is the first vowel, a. */
+static const char *pc_initial(unsigned code)
+{
+    if (!code) return " ";
+    if (code == JP_LONG + 1) return "#";
+    if (code == JP_VOWEL + 1) return "a";
+    return jp_mora_initial(code - 1);
+}
+
+/* Both buffers receive the same syllable symbols, with pitch information
+ * inserted separately into the output line. */
+static void pc_symbol(char *line, char *word, const char *symbol)
+{
+    strcat(line, symbol);
+    strcat(word, symbol);
+}
+
+/* Emit a word's morae into the ESPR stream and its plain transcript.
+ * A geminate carries the next onset and its stress, so that syllable
+ * resumes with its vowel. Only the stream contains pitch targets. */
 int32_t pc_WriteGokiInfo(void *pc, const uint8_t *ap, int32_t which,
                          int32_t kind, int32_t *at, char *buf,
                          char *out, uint32_t cap, uint32_t *len)
 {
-    const uint8_t *mo = MO_AT(PTR_OF((void *)ap, AP_MORA_AT), which);
-    char     line[256];
-    int32_t  held = 0;
-    int32_t  lastWord = 0;
-    int32_t  i;
-    int32_t  force;
-    int32_t  vowel;
-    uint8_t  cons;
-    uint8_t  next = 0;   /* IBM leaves this unset until a code has one after
-                            it, so a mora whose last code is a doubling reads
-                            whatever the stack held. That cannot be
-                            reproduced and cannot arise in a real reading: a
-                            doubling exists to double the consonant that
-                            follows it, so it is never last. */
-    uint8_t  phon;
+    const uint8_t *mora = MO_AT(PTR_OF((void *)ap, AP_MORA_AT), which);
+    const uint8_t *codes = mora + MO_CODE;
+    int count = mora[MO_CODES];
+    int final = kind == 5 && which + 1 == ap[AP_MORA_N];
+    int held = 0;
+    for (int i = 0; i < count; ++i) {
+        char line[256] = {0};
+        unsigned row = codes[i] >> 3;
+        unsigned vowel = codes[i] & 7;
+        int position = *at + i;
+        int ends = i + 1 == count || (vowel == 5 && i + 2 == count);
+        if (!held && pc_WriteStressLevel(pc, position, ap[AP_HEAD], ap[AP_LEN],
+                                         out, cap, len, final && ends))
+            return -3;
 
-    if (kind == 5 && which == BG_B((void *)ap, AP_MORA_N) - 1)
-        lastWord = 1;
-
-    for (i = 0; i < BG_B(mo, MO_CODES); i++) {
-        line[0] = '\0';
-        cons = (uint8_t)(BG_B(mo, MO_CODE + i) / 8 + 1);
-        phon = (uint8_t)(BG_B(mo, MO_CODE + i) % 8 + 0x29);
-
-        if (held == 0) {
-            force = 0;
-            if (lastWord != 0) {
-                if (i == BG_B(mo, MO_CODES) - 1)
-                    force = 1;
-                else if (phon == 0x2e && i == BG_B(mo, MO_CODES) - 2)
-                    force = 1;
+        if (vowel <= JP_O) {
+            if (!held && row < JP_LONG) {
+                pc_symbol(line, buf, jp_mora_initial(row));
+                strcat(line, pc_IsBurstCons(pc, row + 1) ? PC_F0_THREE : PC_F0_TWO);
             }
-            if (pc_WriteStressLevel(pc, *at + i, BG_B((void *)ap, AP_HEAD),
-                                    BG_B((void *)ap, AP_LEN), out, cap, len,
-                                    force) != 0)
-                return -3;
-        }
-
-        vowel = phon - 0x29;
-        if (i < BG_B(mo, MO_CODES) - 1)
-            next = (uint8_t)(BG_B(mo, MO_CODE + i + 1) / 8 + 1);
-
-        if (phon >= 0x29 && phon <= 0x2d) {
-            if (cons >= 1 && cons <= 0x1e && held == 0) {
-                strcat(line, (const char *)jajp_s_aszCname + cons * 3);
-                strcat(buf,  (const char *)jajp_s_aszCname + cons * 3);
-                if (pc_IsBurstCons(pc, cons))
-                    strcat(line, PC_F0_THREE);
-                else
-                    strcat(line, PC_F0_TWO);
-                strcat(line, (const char *)jajp_s_aszVname + vowel * 3);
-                strcat(buf,  (const char *)jajp_s_aszVname + vowel * 3);
-                strcat(line, PC_F0_TWO);
-            } else if (cons == 0x1f) {
-                strcat(line, (const char *)jajp_s_aszLVname + vowel * 3);
-                strcat(buf,  (const char *)jajp_s_aszLVname + vowel * 3);
-                strcat(line, PC_F0_TWO);
-            } else {
-                strcat(line, (const char *)jajp_s_aszVname + vowel * 3);
-                strcat(buf,  (const char *)jajp_s_aszVname + vowel * 3);
-                strcat(line, PC_F0_TWO);
-            }
+            char sound[] = {"aiueo"[vowel], row == JP_LONG ? ':' : '\0', '\0'};
+            pc_symbol(line, buf, sound);
+            strcat(line, PC_F0_TWO);
             held = 0;
-        } else if (phon == 0x2e) {
+        } else if (vowel == 5) {
+            /* A truncated group ends on the last available onset.
+             * A standalone gemination mark has no onset. */
+            unsigned next = i + 1 < count ? (codes[i + 1] >> 3) + 1 : i ? row + 1 : 0;
+            pc_symbol(line, buf, "Q");
+            pc_symbol(line, buf, pc_initial(next));
+            strcat(line, pc_IsValidConsForSokuOn(pc, next) ? PC_F0_THREE : PC_F0_TWO);
             held = 1;
-            strcat(line, (const char *)jajp_s_aszVname + vowel * 3);
-            strcat(buf,  (const char *)jajp_s_aszVname + vowel * 3);
-            strcat(line, (const char *)jajp_s_aszCname + next * 3);
-            strcat(buf,  (const char *)jajp_s_aszCname + next * 3);
-            /* The doubling asks a different question of the consonant after
-               it than an ordinary consonant asks of itself: not whether it is
-               a burst but whether it can carry a doubling at all, which is
-               what the two predicates are named for. */
-            if (pc_IsValidConsForSokuOn(pc, next))
-                strcat(line, PC_F0_THREE);
-            else
-                strcat(line, PC_F0_TWO);
-        } else if (phon == 0x2f) {
-            strcat(line, (const char *)jajp_s_aszVname + vowel * 3);
-            strcat(buf,  (const char *)jajp_s_aszVname + vowel * 3);
+        } else if (vowel == 6) {
+            pc_symbol(line, buf, "_n");
             strcat(line, PC_F0_TWO);
         }
-
-        /* The last mora of the word takes a mark of its own in the running
-           buffer, and nothing in the line. */
-        if (*at + i + 1 == BG_B((void *)ap, AP_LEN))
-            strcat(buf, "'");
-
-        if (pc_WriteToOutBuf(pc, line, out, cap, len) != 0)
-            return -3;
+        if (position + 1 == ap[AP_LEN]) strcat(buf, "'");
+        if (pc_WriteToOutBuf(pc, line, out, cap, len)) return -3;
     }
-
-    *at += BG_B(mo, MO_CODES);
+    *at += count;
     return 0;
 }
 
@@ -663,13 +610,9 @@ int32_t pc_WriteGokiInfo(void *pc, const uint8_t *ap, int32_t which,
  * kind of the mora after it and may take one more besides, and one is simply
  * renamed to nine. What comes back is where the word ends, how many codes it
  * holds -- capped at nine, which is as many as the notation can say -- and
- * the name of its part of speech out of one of two tables.
+ * the word or boundary label for the synthesizer.
  *
- * A boundary at the end of the phrase overrides the kind with the negative of
- * itself, and a negative kind is looked up in the second table: that is how a
- * comma, a full stop, a question and an exclamation are named. Four becomes
- * minus four whichever way round, since a kind of six also answers minus
- * four.
+ * A boundary at the end of the phrase overrides the word class.
  *
  * IBM works out whether this is the last mora of an unstressed phrase and
  * never reads the answer. It is left out.
@@ -794,12 +737,22 @@ int32_t pc_GetGokiInfoToWrite(void *pc, const uint8_t *ap, int32_t *m,
 
     *pos = (moras < 9) ? moras : 9;
 
-    if (which >= 0 && which < jajp_s_aszPosInfo_n)
-        *name = jajp_s_aszPosInfo[which];
-    else if (which < 0 && -which < jajp_s_aszSpecialPosInfo_n)
-        *name = jajp_s_aszSpecialPosInfo[-which];
-    else
-        *name = "undef";
+    switch (which) {
+    case -6: *name = "exclamation"; break;
+    case -5: *name = "question"; break;
+    case -4: *name = "period"; break;
+    case -3: case -2: case -1: *name = "comma"; break;
+    case 1: *name = "noun"; break;
+    case 2: *name = "verb"; break;
+    case 3: *name = "adj"; break;
+    case 4: *name = "verb_adj"; break;
+    case 5: *name = "adv"; break;
+    case 6: *name = "noun_adj"; break;
+    case 7: *name = "conj"; break;
+    case 8: *name = "prep"; break;
+    case 9: case 10: *name = "postpos"; break;
+    default: *name = "undef"; break;
+    }
     return 0;
 }
 

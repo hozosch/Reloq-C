@@ -7,9 +7,7 @@
  * annotation. Everything outside an annotation is copied through byte for
  * byte, two bytes at a time where the byte leads a two-byte character.
  *
- * The names and what each stands for are IBM's own table, lifted into
- * lang/jajp/rom_tables_jajp.c as `aMakeReadableAnnos'. An annotation with a
- * name in none of them is not an annotation at all: the backquote goes into
+ * Unknown names are treated as ordinary text. The backquote goes into
  * the answer along with the character after it, which is how a backquote in
  * ordinary text survives. An annotation with no name -- a bracket straight
  * after the backquote -- is the synthesiser's own phoneme string, and goes to
@@ -28,7 +26,6 @@
 #include "jprom.h"
 #include "textnormalizer.h"
 #include "makereadable.h"
-#include "rom_tables_jajp.h"
 
 #define TN_B(t, o)         (*(uint8_t *)((uint8_t *)(t) + (o)))
 #define TN_U32(t, o)       (*(uint32_t *)((uint8_t *)(t) + (o)))
@@ -86,15 +83,42 @@ int32_t tn_reallocateBuf(void *tn, char **buf, uint32_t used, uint32_t want)
     return 0;
 }
 
-/* What sort of annotation this is, and where its text begins and ends.
- *
- * The text handed in is what follows the backquote. A run of letters and then
- * an opening bracket is a name; anything else in front of the bracket is not,
- * and neither is a bracket that never closes. The name is looked up in IBM's
- * table and what comes back is the entry's number -- or the terminating
- * entry's, which is minus one, for a name in none of them. A bracket straight
- * after the backquote is the phoneme string and comes back as its own number.
- *
+/* The upper byte selects the reader. A date's suffix supplies the
+ * order of its fields, encoded in bits 8 to 15 for mr_normalizeDate. */
+static int32_t tn_reader(const char *name, size_t n)
+{
+    if (!n) return TN_SPR;
+    if (n > 4 && n <= 7 && !memcmp(name, "date", 4)) {
+        const char *order = name + 4;
+        if (n == 5) {
+            if (*order == 'y') return TN_DATE | 0xa00;
+            if (*order == 'm') return TN_DATE | 0xb00;
+        } else if (n == 6) {
+            if (!memcmp(order, "md", 2)) return TN_DATE | 0x600;
+            if (!memcmp(order, "dm", 2)) return TN_DATE | 0x700;
+            if (!memcmp(order, "my", 2)) return TN_DATE | 0x800;
+            if (!memcmp(order, "ym", 2)) return TN_DATE | 0x900;
+        } else {
+            if (!memcmp(order, "ymd", 3)) return TN_DATE | 0x100;
+            if (!memcmp(order, "ydm", 3)) return TN_DATE | 0x200;
+            if (!memcmp(order, "mdy", 3)) return TN_DATE | 0x300;
+            if (!memcmp(order, "dmy", 3)) return TN_DATE | 0x400;
+        }
+    } else if (n == 3) {
+        if (!memcmp(name, "ord", 3)) return TN_CARDINAL | 0x200;
+        if (!memcmp(name, "tel", 3)) return TN_TEL;
+        if (!memcmp(name, "cur", 3)) return TN_CURRENCY;
+    } else if (n == 4) {
+        if (!memcmp(name, "card", 4)) return TN_CARDINAL | 0x100;
+        if (!memcmp(name, "time", 4)) return TN_TIME;
+        if (!memcmp(name, "bool", 4)) return TN_BOOL;
+    } else if (n == 7 && !memcmp(name, "telpunc", 7)) {
+        return TN_TEL | 1;
+    }
+    return -1;
+}
+
+/* Return the kind and both argument boundaries after the backquote.
  * Two-byte characters inside the brackets are stepped over as pairs, so a
  * byte that looks like a closing bracket but is the tail of a kanji does not
  * end the annotation.
@@ -102,64 +126,24 @@ int32_t tn_reallocateBuf(void *tn, char **buf, uint32_t used, uint32_t want)
 int32_t tn_getAnnoType(void *tn, const char *text, const char **argStart,
                        const char **after)
 {
-    const char *p = text;
-    const char *open_ = NULL;
-    const char *close = NULL;
-    int32_t     ok = 0;
-    int32_t     type = -1;
-    int32_t     nameLen;
-    int32_t     i;
-
     (void)tn;
-    while (*p != '\0') {
-        if (TN_ISALPHA(*p)) {
-            p++;
-            continue;
-        }
-        if (*p == '[') {
-            open_ = p;
-            ok    = 1;
-        } else {
-            ok = 0;
-        }
-        break;
-    }
-    if (ok == 0 || *p == '\0')
-        return -1;
+    size_t n = 0;
+    while (TN_ISALPHA(text[n])) ++n;
+    if (text[n] != '[') return -1;
 
-    ok = 0;
-    p++;
-    while (*p != '\0') {
-        if (ju_IsDBCSLeadByte(p[0])) {
-            p += 2;
-            continue;
+    const char *start = text + n + 1;
+    const char *end = start;
+    while (*end && *end != ']') {
+        if (ju_IsDBCSLeadByte(*end)) {
+            if (!end[1]) return -1;
+            ++end;
         }
-        if (*p == ']') {
-            close = p;
-            ok    = 1;
-            break;
-        }
-        p++;
+        ++end;
     }
-    if (ok == 0)
-        return -1;
-
-    nameLen = (int32_t)(open_ - text);
-    if (nameLen == 0) {
-        type = TN_SPR;
-    } else {
-        for (i = 0; jajp_aMakeReadableAnnos[i].how != NULL; i++) {
-            size_t n = strlen(jajp_aMakeReadableAnnos[i].how);
-
-            if (n == (size_t)nameLen
-                && strncmp(text, jajp_aMakeReadableAnnos[i].how, n) == 0)
-                break;
-        }
-        type = jajp_aMakeReadableAnnos[i].what;
-    }
-    *argStart = open_ + 1;
-    *after    = close + 1;
-    return type;
+    if (!*end) return -1;
+    *argStart = start;
+    *after = end + 1;
+    return tn_reader(text, n);
 }
 
 /* One annotation read, by whichever of the eight readers its number names.

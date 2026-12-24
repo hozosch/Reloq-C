@@ -57,7 +57,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/r9y9/open_jtalk/462fc38e7520aa89e4d32b2611749208528c901e/src/mecab-naist-jdic/naist-jdic.csv -o naist.csv
           echo 'ab4463fb4aa953986b4e4be13d332e5ca4bb0451615f34fdefc46c971ec8016e  naist.csv' | sha256sum -c -
-      - name: Compare Japanese phonetic annotations and currency labels
+      - name: Compare Japanese annotations, tokens, user dictionary and prosody
         run: python3 -B tests/test_japanese_mora_input.py --reference-source release-source --sanitize
       - name: Check Japanese numbers, counter joins and input classes with sanitizers
         run: python3 -B tests/test_japanese_numbers.py --reference-source release-source --naist naist.csv --sanitize

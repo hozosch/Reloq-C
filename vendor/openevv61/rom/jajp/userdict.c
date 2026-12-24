@@ -245,11 +245,13 @@ int32_t rud_makeUserDictData(RomUserDict *u, UserDictData *d,
     if (pos < 0 || pos > 3)
         return 0;
 
-    /* IBM writes the first of these once before the switch as well, out of a
-       fallthrough the compiler kept; nothing can read it in between. */
-    d->pos = jajp_s_anUserDictData[pos * 3];
-    d->attr = jajp_s_anUserDictData[pos * 3 + 1];
-    d->attr2 = jajp_s_anUserDictData[pos * 3 + 2];
+    /* The default entry is unmarked. Common and verbal nouns accept
+       both affixes. A proper name also matches native name components.
+       Only the features used by the selected class enter the planner. */
+    d->pos = pos == 2 ? 126 : pos == 3 ? 1 : 0;
+    d->attr = pos ? 0x08 | 0x10 : 0;
+    if (pos == 2) d->attr |= 0x40;
+    d->attr2 = pos == 2;
     return 1;
 }
 
@@ -285,8 +287,8 @@ int32_t rud_writeData(RomUserDict *u, UserDictData *d, int16_t slot,
             DE_B(e, DE_KANA + j) = UD_BYTES(d)[UD_KANA_AT + j];
 
     DE_B(e, DE_POS) = d->pos;
-    for (j = 0; j < 2; j++)
-        DE_B(e, DE_ATTR + j) = UD_BYTES(d)[0x1c + j];
+    DE_B(e, DE_ATTR) = d->attr;
+    DE_B(e, DE_ATTR2) = d->attr2;
 
     DE_W(e, DE_AT) = at;
     DE_L(e, DE_MARK) = IC_MARK_AT(u->input, at);

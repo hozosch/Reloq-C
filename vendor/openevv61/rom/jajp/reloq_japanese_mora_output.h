@@ -5,20 +5,38 @@
 #include <string.h>
 #include "reloq_japanese_mora.h"
 
+/* The prosody writer uses ordinary romanized onsets. The compact
+ * phoneme alphabet below spells four of them differently. */
+static inline const char *jp_mora_initial(unsigned row)
+{
+    static const char onset[][3] = {
+        [JP_K]="k", [JP_KY]="ky", [JP_S]="s", [JP_SH]="sh", [JP_T]="t",
+        [JP_CH]="ch", [JP_TS]="ts", [JP_P]="p", [JP_PY]="py", [JP_H]="h",
+        [JP_HY]="hy", [JP_F]="f", [JP_N]="n", [JP_NY]="ny", [JP_M]="m",
+        [JP_MY]="my", [JP_R]="r", [JP_RY]="ry", [JP_Y]="y", [JP_W]="w",
+        [JP_G]="g", [JP_GY]="gy", [JP_Z]="z", [JP_J]="j", [JP_D]="d",
+        [JP_B]="b", [JP_BY]="by", [JP_TY]="ty", [JP_FY]="fy", [JP_DY]="dy",
+        [JP_VOWEL]=""
+    };
+    return onset[row];
+}
+
+static inline const char *jp_phoneme_onset(unsigned row)
+{
+    switch (row) {
+    case JP_SH: return "S";
+    case JP_CH: return "tS";
+    case JP_HY: return "cy";
+    case JP_J:  return "dZ";
+    default:    return jp_mora_initial(row);
+    }
+}
+
 /* Compose a consonant and vowel, or the full-width space used for gaps
  * in the syllabary. The caller handles long vowels, Q and N separately. */
 static inline size_t jp_spell_mora(unsigned row, unsigned v, uint8_t out[3])
 {
-    static const char onset[][3] = {
-        [JP_K]="k", [JP_KY]="ky", [JP_S]="s", [JP_SH]="S", [JP_T]="t",
-        [JP_CH]="tS", [JP_TS]="ts", [JP_P]="p", [JP_PY]="py", [JP_H]="h",
-        [JP_HY]="cy", [JP_F]="f", [JP_N]="n", [JP_NY]="ny", [JP_M]="m",
-        [JP_MY]="my", [JP_R]="r", [JP_RY]="ry", [JP_Y]="y", [JP_W]="w",
-        [JP_G]="g", [JP_GY]="gy", [JP_Z]="z", [JP_J]="dZ", [JP_D]="d",
-        [JP_B]="b", [JP_BY]="by", [JP_TY]="ty", [JP_FY]="fy", [JP_DY]="dy",
-        [JP_VOWEL]=""
-    };
-    const char *prefix = onset[row];
+    const char *prefix = jp_phoneme_onset(row);
     switch (row) {
     case JP_KY: case JP_PY: case JP_HY: case JP_NY:
     case JP_MY: case JP_RY: case JP_GY: case JP_BY:
@@ -32,10 +50,10 @@ static inline size_t jp_spell_mora(unsigned row, unsigned v, uint8_t out[3])
         if (v == JP_I) prefix = "c";
         if (v == JP_U) prefix = "f";
         break;
-    case JP_S: if (v == JP_I) prefix = onset[JP_SH]; break;
-    case JP_Z: if (v == JP_I) prefix = onset[JP_J]; break;
+    case JP_S: if (v == JP_I) prefix = jp_phoneme_onset(JP_SH); break;
+    case JP_Z: if (v == JP_I) prefix = jp_phoneme_onset(JP_J); break;
     case JP_TS:
-        if (v != JP_U) prefix = onset[v == JP_I ? JP_CH : JP_T];
+        if (v != JP_U) prefix = jp_phoneme_onset(v == JP_I ? JP_CH : JP_T);
         break;
     case JP_Y:
         if (v == JP_I) prefix = "";

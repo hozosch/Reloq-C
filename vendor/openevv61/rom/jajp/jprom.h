@@ -402,9 +402,6 @@ typedef struct RomUserDict {
 #define ECI_DICT_ERROR         (-3)  /* the word is longer than a key may be */
 #define ECI_DICT_INVALID_ENTRY (-15) /* nothing that could be stored */
 
-/* Its one table, three bytes for each of the four parts of speech. */
-extern const uint8_t *const jajp_s_anUserDictData;
-
 RomUserDict *rud_ctor(RomUserDict *u, void *analysis);
 int32_t rud_makeKey(RomUserDict *u, uint8_t *in, int32_t n, char *out,
                    int32_t *outLen);

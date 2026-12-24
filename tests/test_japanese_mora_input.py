@@ -1,4 +1,4 @@
-"""Compare complete reading annotations and monetary units with the release."""
+"""Compare Japanese readers, word classes and prosody with the release."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -19,17 +19,20 @@ def run(reference, sanitize):
             binary = Path(folder) / 'probe'
             subprocess.run(['cc', '-std=c11', *flags, '-fno-strict-aliasing',
                             '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                            *([] if tree == JP else ['-DREFERENCE', tree/'dictman.c', tree/'dictsearch.c']),
                             '-Wno-attributes', '-I'+str(tree), *('-I'+str(p) for p in includes),
                             ROOT/'tests/japanese_mora_input_probe.c', tree/'makereadable.c',
+                            ROOT/'tests/japanese_token_probe.c', tree/'textnormalizer.c',
+                            tree/'prosctrl.c', tree/'userdict.c',
                             tree/'rom_tables_jajp.c', JP/'jpnutil.c', JP/'reloq_japanese_encoding.c',
                             PROVIDER/'src/port/port_ral.c', '-o', binary], check=True)
             return subprocess.check_output([binary]).splitlines()
         expected = lines(reference / JP.relative_to(ROOT))
         actual = lines(JP)
-        assert len(expected) == len(actual) and len(actual) > 300000
-        for before, after in zip(expected, actual):
-            assert before == after, (before, after)
-        print(f'{len(actual)} Japanese annotations and monetary amounts matched')
+        assert len(expected) == len(actual) == 575750
+        for i, (before, after) in enumerate(zip(expected, actual)):
+            assert before == after, (i, before, after)
+        print(f'{len(actual)} Japanese annotations, tokens, user entries and prosody results matched')
 
 
 if __name__ == '__main__':

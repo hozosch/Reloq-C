@@ -769,7 +769,47 @@ def compound_flags(word, ending, reading, head, category, flags, previous=None):
     return flags
 
 
-def connection_features(first, second, pos, morae):
+def lexical_connections(word, morae, pos, head, *, compound, conditional, flags):
+    """Use the written form and NAIST analysis to propose affix permissions.
+
+    Native stems share the matching feature with kana words. Short kanji
+    nouns admit affixes on both sides. A compound does not inherit these
+    permissions merely because its last component is a productive stem.
+    """
+    if not head:
+        return flags
+    first, second = flags
+    part, kind, _, _, group, form = head
+    affixes = 0x08 | 0x10
+    native = affixes | 0x40
+    kanji = re.fullmatch('[一-鿿々]+', word)
+    mixed = (re.match('[一-鿿]', word) and re.search('[ぁ-ゖ]', word)
+             and re.fullmatch('[一-鿿々ぁ-ゖ]+', word))
+    if not compound:
+        # For example, 書け is also the conditional stem of 書く. Keep
+        # conditional forms separate from independent lexical stems.
+        if part == '動詞' and group.startswith(('五段', '一段')):
+            if not conditional and form in ('基本形', '未然形', '体言接続特殊２', '連用形'):
+                first = native
+        elif part == '形容詞' and pos == 10:
+            first = native
+        elif kanji and len(word) == 2 and morae <= 4 and (
+                (pos == 0 and kind in ('一般', '副詞可能')) or part == '副詞'):
+            first = affixes
+        if pos in (0, 3) and part == '名詞' and re.search('[ぁ-ゖ].*[一-鿿]', word):
+            second |= 1
+    if mixed and pos in (0, 1, 3, 6) and part in ('名詞', '副詞'):
+        first = native
+        if pos == 3:
+            second |= 1
+    # Adjectival nouns with the nominalizing suffix -sa keep the
+    # permissions of the kanji stem and take a kana ending.
+    if pos == 0 and re.fullmatch('[一-鿿々]+さ', word):
+        first, second = affixes, 1
+    return first, second
+
+
+def connection_features(first, second, pos, morae, characters):
     """Keep the features consumed for this candidate's planner class.
 
     Apply this independently to proposed and actual classes. If the class
@@ -781,8 +821,11 @@ def connection_features(first, second, pos, morae):
         # matching 0x40. Class 8 (POS 120) needs only the matching bit.
         mask = 0x40 if pos == 120 else 0x58
         # jp_SetWordAttr tests the join flag only with both 0x41 bits.
-        # Short hiragana can acquire those bits *after* lookup.
-        if second & 0x41 == 0x41 or (pos == 0 and morae < 4):
+        # After lookup, a short POS 0 reading can acquire those bits
+        # only if its mora count equals the number of hiragana. Even
+        # when the input marks every character as kana that count can
+        # never exceed the number of edges traversed in the word index.
+        if second & 0x41 == 0x41 or (pos == 0 and morae < 4 and morae <= characters):
             mask |= 0x80
         return first & mask, second & 0xef
     if pos is not None and 76 <= pos <= 85:
@@ -806,6 +849,7 @@ def annotate(path, rows, *, strict=False):
     direct = {int(seq[0]) for seq in rows if len(seq) == 1 and seq[0].isdigit()}
     surfaces = {rows[(str(i),)][0] for i in direct}
     classes = {}
+    conditionals = set()
     identities = {}
     tags = {}
     components_by_id = {}
@@ -817,6 +861,8 @@ def annotate(path, rows, *, strict=False):
             if row[0] not in surfaces:
                 continue
             identity = row[0], row[12]
+            if row[4] == '動詞' and row[8].startswith('五段') and row[9] == '仮定形':
+                conditionals.add(identity)
             tag = row_class(row[4:10])
             if classes.setdefault(identity, tag) != tag:
                 classes[identity] = 0
@@ -870,7 +916,10 @@ def annotate(path, rows, *, strict=False):
                 first = 0x03
         pos = PLANNER_POS[category]
         if not strict:
-            first, second = connection_features(first, second, pos, len(value)-1)
+            first, second = lexical_connections(
+                word, len(value)-1, pos, head, compound=len(keys) > 1,
+                conditional=identities.get(seq) in conditionals, flags=(first, second))
+            first, second = connection_features(first, second, pos, len(value)-1, len(word))
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
 
