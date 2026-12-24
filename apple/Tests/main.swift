@@ -277,18 +277,18 @@ func providerSamples(_ text: String, _ options: ReLoqSettings, spelled: Bool = f
     return samples
 }
 var markOptions = ReLoqSettings()
-let markedText = "Hello! Testing @ here."
-let originalMarks = providerSamples(markedText, markOptions)
+let punctuationExample = "Hello! Testing @ here."
+let originalMarks = providerSamples(punctuationExample, markOptions)
 check(markOptions.punctuationMode == 0, "native punctuation by default")
 markOptions.readPunctuation = true
 check(markOptions.punctuationMode == 1, "first level is none")
 markOptions.punctuationLevel = 4
 markOptions.customPunctuation = "!@"
-let bothMarks = providerSamples(markedText, markOptions)
+let bothMarks = providerSamples(punctuationExample, markOptions)
 markOptions.customPunctuation = "!"
-check(providerSamples(markedText, markOptions) != bothMarks, "shorter punctuation list")
+check(providerSamples(punctuationExample, markOptions) != bothMarks, "shorter punctuation list")
 markOptions.readPunctuation = false
-check(providerSamples(markedText, markOptions) == originalMarks, "native punctuation restored")
+check(providerSamples(punctuationExample, markOptions) == originalMarks, "native punctuation restored")
 var voiceOptions = ReLoqSettings()
 let originalSpeech = providerSamples("Hello, testing.", voiceOptions)
 var reedOptions = voiceOptions.voice(ReLoqCatalog.presets[0])

@@ -967,6 +967,27 @@ static struct reloq61_mark *project_marks(const struct reloq61_mark *input,
     }
     return out;
 }
+/* Greek and Catalan render character names as phonetic groups. A word
+ * position inside a group is in the expanded text, while the pause
+ * classifier still reads the source. Undo the projection after removing
+ * provider indices and before looking up the user's duration. */
+struct projected_pause {
+    const size_t *map;
+    size_t length;
+    pause_sink sink;
+    void *context;
+};
+static void source_pause(void *context,int64_t from,int64_t to,int64_t after,
+                         size_t position,int32_t factor)
+{
+    const struct projected_pause *p=context;
+    size_t lo=0,hi=p->length+1;
+    while(lo<hi) {
+        size_t mid=lo+(hi-lo)/2;
+        if(p->map[mid]<=position)lo=mid+1;else hi=mid;
+    }
+    p->sink(p->context,from,to,after,lo?lo-1:0,factor);
+}
 static int projected_generate(const struct reloq61_request *q,struct reloq61_result *r,
     reloq61_phoneme_sink sink,void *context,char *text,size_t *map)
 {
@@ -977,7 +998,15 @@ static int projected_generate(const struct reloq61_request *q,struct reloq61_res
     if((!q->mark_count||marks)&&(!q->control_count||volumes)) {
         struct reloq61_request request=*q;
         request.text=text;request.marks=marks;request.controls=volumes;
+        struct projected_pause pause={map,length,pause_request.sink,pause_request.context};
+        if(pause.sink && pause_request.policy==3 &&
+           (q->language==0x120000||q->language==RELOQ61_CATALAN)) {
+            pause_request.sink=source_pause;
+            pause_request.context=&pause;
+        }
         result=generate_core(&request,r,sink,context);
+        pause_request.sink=pause.sink;
+        pause_request.context=pause.context;
     }
     free(text);free(map);free(marks);free(volumes);return result;
 }

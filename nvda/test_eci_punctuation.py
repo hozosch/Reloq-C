@@ -115,6 +115,21 @@ def check(e, dialect):
     e.set_parameter(NATIVE_SPEED, 50)
     for i in range(10):
         e.set_parameter(PAUSE_PERIOD + i, 0)
+    prefix, suffix = {6: ("北京", "上海"), 8: ("東京", "大阪"),
+                      10: ("서울", "부산"), 18: ("γειά", " σου")}.get(
+                          dialect >> 16, ("Hallo", " Weiter"))
+    for level in (4, 5):
+        setting(level, ".,")
+        for mark, index, tail in ((".", 0, ""), (".", 0, suffix), (",", 4, suffix)):
+            text = prefix + mark + tail
+            original = audio(text)
+            e.set_parameter(PAUSE_PERIOD + index, 370)
+            timed = audio(text)
+            assert len(timed) - len(original) == 370 * 32, (hex(dialect), level, text)
+            if not tail:
+                assert timed == original + bytes(370 * 32), (hex(dialect), "pause after name")
+            e.set_parameter(PAUSE_PERIOD + index, 0)
+            checks += 1
     if dialect in (0x40000, 0x10000, 0x10001):
         phrase = "eins, zwei. drei! vier? fünf: sechs; sieben (acht) neun — zehn"
         for level in (1, 4, 5):
@@ -129,16 +144,11 @@ def check(e, dialect):
                 checks += 1
         for level in (4, 5):
             setting(level, ".")
-            for text in ("Hallo.", "Hallo. Weiter", "3.14"):
-                original = audio(text)
-                e.set_parameter(PAUSE_PERIOD, 370)
-                timed = audio(text)
-                extra = 0 if text == "3.14" else 370 * 32
-                assert len(timed) - len(original) == extra, (hex(dialect), level, text)
-                if text == "Hallo.":
-                    assert timed == original + bytes(extra), (hex(dialect), "pause after name")
-                e.set_parameter(PAUSE_PERIOD, 0)
-                checks += 1
+            original = audio("3.14")
+            e.set_parameter(PAUSE_PERIOD, 370)
+            assert audio("3.14") == original, (hex(dialect), level, "decimal point")
+            e.set_parameter(PAUSE_PERIOD, 0)
+            checks += 1
     if dialect in (0x60000, 0x60001, 0x80000, 0xa0000):
         for mark, index in (("。", 0), ("、", 4), ("？", 3)):
             text = ("서울" + mark + "부산" if dialect == 0xa0000 else "東京" + mark + "大阪")

@@ -74,7 +74,9 @@ old writer and its tables from the 2.7.0 checkout.
 The annotation parser now constructs hiragana from an onset, optional
 glide and vowel. It uses the project JIS encoder for the resulting kana
 and four currency names. This removes the 1,631-byte sound and kana block
-and the 65-byte block containing those names. The parser reads a counted
+and the 65-byte block containing those names. The latter was also present
+as unused bytes after the terminator of a telephone delimiter. The binary
+checks cover both copies. The parser reads a counted
 input, including the final group, without requiring a trailing byte.
 
 For a single kanji before って, the planner now checks all the inflection
