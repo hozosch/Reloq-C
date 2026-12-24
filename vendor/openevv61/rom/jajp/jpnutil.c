@@ -3,9 +3,7 @@
  * What a byte is -- a digit, a letter, half-width kana, the first or second
  * half of a two-byte character -- and what a two-byte character is: hiragana,
  * katakana, the long-vowel mark, a full stop of either width, a kanji numeral.
- * Then the pieces that turn a kana code into letters, which is the nearest
- * thing in the romanizer to romanisation itself, and a list splice the phrase
- * tables use.
+ * The phrase tables also use the list splice below.
  *
  * Two bytes at a time is the shape of most of it. `Db' in a name means one
  * two-byte character, so DbCmp compares two of them and DbCpy copies one; the
@@ -15,10 +13,6 @@
  * Hiragana-to-katakana conversion uses Unicode/JIS character mappings rather
  * than the former copied dictionary table. Small wa remains unchanged to
  * preserve the accepted behavior, which also avoids the original's hang.
- *
- * And WriteRomajiStrBuf's row thirty is not a table at all: it makes the last
- * letter already written a capital, which is how this notation marks a variant
- * of the sound before it.
  *
  * test/harness/romprims.sh holds all of it to IBM's own answer, over every byte and
  * every two-byte character.
@@ -217,116 +211,6 @@ int32_t ju_IsDBCSNum(const char *p)
 int32_t ju_IsKanjiNum(const char *p)
 {
     return p && p[0] && jp_kanji_numeral((const uint8_t *)p) >= 0;
-}
-
-/* ---- kana into letters ---------------------------------------------- */
-
-/* One syllable's romaji appended to what is there already.
- *
- * The Q is the geminate marker -- a small tsu, which doubles the consonant
- * that follows -- so when one is sitting at the end of what has been written
- * it becomes the first letter of this syllable instead. It is looked for one
- * character back as well, because an apostrophe may have been put after it. */
-void ju_GetRomaji(uint8_t *out, const uint8_t *table, int16_t col)
-{
-    size_t n = strlen((char *)out);
-
-    if (n > 0 && out[n - 1] == 'Q')
-        out[n - 1] = table[col * 5];
-    else if (n > 1 && out[n - 1] == '\'' && out[n - 2] == 'Q')
-        out[n - 2] = table[col * 5];
-
-    strcat((char *)out, (const char *)(table + col * 5));
-}
-
-/* Row thirty writes no letters of its own. */
-#define ROW_UPPER 30
-#define ROW_V     31
-
-/* And past the fifth column only row thirty-one says anything: the geminate
-   marker and the syllabic n. */
-#define COL_Q 5
-#define COL_N 6
-
-static const uint8_t *romajiTable(int row)
-{
-    switch (row) {
-    case 0:  return jajp_k_romaji;
-    case 1:  return jajp_ky_romaji;
-    case 2:  return jajp_s_romaji;
-    case 3:  return jajp_sh_romaji;
-    case 4:  return jajp_t_romaji;
-    case 5:  return jajp_ch_romaji;
-    case 6:  return jajp_ts_romaji;
-    case 7:  return jajp_p_romaji;
-    case 8:  return jajp_py_romaji;
-    case 9:  return jajp_h_romaji;
-    case 10: return jajp_hy_romaji;
-    case 11: return jajp_f_romaji;
-    case 12: return jajp_n_romaji;
-    case 13: return jajp_ny_romaji;
-    case 14: return jajp_m_romaji;
-    case 15: return jajp_my_romaji;
-    case 16: return jajp_r_romaji;
-    case 17: return jajp_ry_romaji;
-    case 18: return jajp_y_romaji;
-    case 19: return jajp_w_romaji;
-    case 20: return jajp_g_romaji;
-    case 21: return jajp_gy_romaji;
-    case 22: return jajp_z_romaji;
-    case 23: return jajp_j_romaji;
-    case 24: return jajp_d_romaji;
-    case 25: return jajp_b_romaji;
-    case 26: return jajp_by_romaji;
-    case 27: return jajp_ty_romaji;
-    case 28: return jajp_fy_romaji;
-    case 29: return jajp_dy_romaji;
-    case ROW_V: return jajp_v_romaji;
-    default: return 0;
-    }
-}
-
-/* Make the letter already written a capital, which is what row thirty is for.
-   An N already there is left alone, and an apostrophe is stepped over. */
-static void upperLast(uint8_t *out)
-{
-    size_t n = strlen((char *)out);
-
-    if (n > 0 && out[n - 1] == 'N')
-        return;
-    if (n > 0 && out[n - 1] != '\'')
-        out[n - 1] = (uint8_t)(out[n - 1] - 0x20);
-    else if (n > 1)
-        out[n - 2] = (uint8_t)(out[n - 2] - 0x20);
-}
-
-int32_t ju_WriteRomajiStrBuf(uint8_t code, uint8_t *out)
-{
-    int16_t row = (int16_t)(code / 8);
-    int16_t col = (int16_t)(code % 8);
-
-    if (col >= 5) {
-        if (row != ROW_V)
-            return 1;
-        if (col == COL_Q) {
-            strcat((char *)out, "Q");
-            return 1;
-        }
-        if (col == COL_N) {
-            strcat((char *)out, "N");
-            return 1;
-        }
-        return 0;
-    }
-
-    if (row > ROW_V)
-        return 0;
-    if (row == ROW_UPPER) {
-        upperLast(out);
-        return 1;
-    }
-    ju_GetRomaji(out, romajiTable(row), col);
-    return 1;
 }
 
 /* ---- a voicing mark ------------------------------------------------- */

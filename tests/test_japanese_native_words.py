@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_naist import JP, Part, annotate, compose, selected_rows
+from generate_japanese_naist import JP, Part, annotate, compose, connection_features, selected_rows
 from migrate_japanese_words import original, LONG, REVISED
 from audit_japanese_native_sources import profiles, records
 from japanese_naist_accent import estimate, fold, ending_votes, prefix_predictions
@@ -336,6 +336,13 @@ def check(reference, naist, sanitize):
             probes.setdefault(text + b'\xff\xff', '')
     matches = retained = total = source_pos = complete = 0
     first_flags = second_flags = 0
+    # Exercise the generated masks against the actual grammar in C, including
+    # both outcomes of short hiragana handling for POS zero.
+    masks_by_class = bytearray()
+    for pos in range(180):
+        for length in ((4, 3, 3) if pos == 0 else (4,)):
+            for second in range(256):
+                masks_by_class.extend(connection_features(255, second, pos, length))
     projected = 0
     used = set()
     masks = set()
@@ -344,10 +351,15 @@ def check(reference, naist, sanitize):
         payload.extend(text)
         assert len(links.get(surface, ())) == len(words.get(surface, ()))
         for (attributes, value), link in zip(words.get(surface, ()), links.get(surface, ())):
-            # Independent reference projection. The production transition
-            # and word-attribute functions are exercised by the C probe.
-            projected += bool(attributes[0] & 7)
-            attributes = bytes([attributes[0] & 0xf8]) + attributes[1:]
+            # Use only masks verified by the C probe. Select by the raw
+            # reference class, never by the independently proposed class.
+            a, b, pos = attributes
+            row = (1 if len(value) <= 4 else 0) if not pos else pos + 2
+            start = (row * 256 + b) * 2
+            mask_a, mapped_b = masks_by_class[start:start+2]
+            mapped = bytes([a & mask_a, mapped_b, pos])
+            projected += mapped != attributes
+            attributes = mapped
             key = surface, value[1:]
             source = 0
             if key in readings:
@@ -382,11 +394,11 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags) == (69551, 100704)
+    assert (first_flags, second_flags) == (72679, 112664)
     assert all(not (p[0] & 7) for p in tables.values())
-    assert projected == 85076
-    print(f'{projected} records shed unused low bits of the first attribute')
-    assert source_pos == 109019 and complete == 49651
+    assert projected == 90364
+    print(f'{projected} records shed unused connection bits')
+    assert source_pos == 109019 and complete == 52428
     print(f'{source_pos} generated word classes')
     assert len(words) == 128587 and total == 136733 and matches == 135702
     assert used == readings and retained == 13246
@@ -404,7 +416,14 @@ def check(reference, naist, sanitize):
         connections = Path(folder) / 'connections'
         subprocess.run([*compiler, ROOT/'tests/japanese_connection_probe.c', JP/'jpath.c',
                         JP/'dictman.c', JP/'rom_tables_jajp.c', '-o', connections], check=True)
-        subprocess.run([connections], check=True)
+        subprocess.run([connections], input=masks_by_class, check=True)
+        # Link only the reference side of the output comparison to the
+        # historical utility. The new writer needs just the mora header.
+        old = reference / JP.relative_to(ROOT)
+        writer = Path(folder) / 'writer'
+        subprocess.run([*compiler, ROOT/'tests/japanese_mora_output_probe.c',
+                        old/'jpnutil.c', old/'rom_tables_jajp.c', '-o', writer], check=True)
+        subprocess.run([writer], check=True)
         result = subprocess.run([binary], input=payload, stdout=subprocess.PIPE, check=True)
     if result.stdout != expected:
         first = next((i for i, (a, b) in enumerate(zip(result.stdout, expected)) if a != b),

@@ -234,8 +234,6 @@ int32_t   ju_IsSNLKDelim(const char *p);
 int32_t   ju_IsDBCSNum(const char *p);
 int32_t   ju_IsKanjiNum(const char *p);
 
-void      ju_GetRomaji(uint8_t *out, const uint8_t *table, int16_t col);
-int32_t   ju_WriteRomajiStrBuf(uint8_t code, uint8_t *out);
 void      ju_ConvertDakuten(char *out, uint8_t kana, uint8_t mark);
 void      ju_Hiragana2Katakana(const uint8_t *in, uint8_t *out);
 int32_t   ju_YomiCmp(uint8_t *a, uint8_t lenA, uint8_t *b, uint8_t lenB);

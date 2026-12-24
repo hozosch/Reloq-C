@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_mora_output.h"
 #include "romanizer.h"
 #include "txtanal.h"
 #include "intonphrase.h"
@@ -555,7 +556,6 @@ int16_t jrz_GenerateRomajiOutput(void *rz, void *bg, void *ph, char *out,
         uint8_t len;
         uint8_t moras;
         uint8_t mark;
-        int16_t j;
         char    buf[48];
 
         if (i + 1 < (int16_t)p[IH_COUNT])
@@ -602,15 +602,7 @@ int16_t jrz_GenerateRomajiOutput(void *rz, void *bg, void *ph, char *out,
             strcat(out,buf);
         }
 
-        for (j = 0; j <= (int16_t)len; j++) {
-            if (j == (int16_t)moras && moras != 0)
-                strcat(out, "'");
-            if (j == (int16_t)len)
-                continue;
-            if (!ju_WriteRomajiStrBuf(p[IH_KANA + written + j],
-                                      (uint8_t *)out))
-                break;
-        }
+        jp_append_reading((uint8_t *)out, p + IH_KANA + written, len, moras);
         strcat(out, " ");
         written = (int16_t)(written + len);
     }

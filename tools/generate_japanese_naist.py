@@ -769,14 +769,30 @@ def compound_flags(word, ending, reading, head, category, flags, previous=None):
     return flags
 
 
-def connection_features(first):
-    """Keep only the bits used to join, separate and group adjacent words.
+def connection_features(first, second, pos, morae):
+    """Keep the features consumed for this candidate's planner class.
 
-    jp_CheckAdFlag reads 0x08, 0x10, 0x20 and 0x40 individually and tests
-    whether two words share a bit at or above 0x08. jp_SetWordAttr also
-    reads 0x80. The second attribute byte has a different layout.
+    Apply this independently to proposed and actual classes. If the class
+    changes, compatibility fields must still restore every required bit.
+    No runtime grammar table is needed to rebuild the pronunciation pool.
     """
-    return first & 0xf8
+    if pos is not None and (0 <= pos <= 75 or pos == 120):
+        # Plain words and modifiers use the two affix permissions and
+        # matching 0x40. Class 8 (POS 120) needs only the matching bit.
+        mask = 0x40 if pos == 120 else 0x58
+        # jp_SetWordAttr tests the join flag only with both 0x41 bits.
+        # Short hiragana can acquire those bits *after* lookup.
+        if second & 0x41 == 0x41 or (pos == 0 and morae < 4):
+            mask |= 0x80
+        return first & mask, second & 0xef
+    if pos is not None and 76 <= pos <= 85:
+        # Prefixes and suffixes use the matching bit and the second byte.
+        return first & 0x40, second
+    if pos in (118, 119, 126):
+        # Name components intersect five first-byte features. Keep the
+        # pruning, katakana-analysis and singleton flags in the second.
+        return first & 0xf8, second & 0x45
+    return first & 0xf8, second
 
 
 def annotate(path, rows, *, strict=False):
@@ -854,7 +870,7 @@ def annotate(path, rows, *, strict=False):
                 first = 0x03
         pos = PLANNER_POS[category]
         if not strict:
-            first = connection_features(first)
+            first, second = connection_features(first, second, pos, len(value)-1)
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result
 

@@ -227,10 +227,10 @@ def compatibility(words, links, tagged, orders):
 
 def migrate(source, csv, check):
     words = original(source)[1]
-    # Keep original() byte-exact for audits. The runtime index needs
-    # only five first-byte features, also for inline pronunciations.
+    # Keep original() byte-exact for audits. Reduce each candidate by
+    # its actual class, including inline and ambiguous pronunciations.
     for word, choices in words.items():
-        words[word] = [(bytes([connection_features(attr[0])]) + attr[1:], value)
+        words[word] = [(bytes(connection_features(*attr, len(value)-1)) + attr[2:], value)
                        for attr, value in choices]
     surfaces = {word[i:j] for word in words for i in range(len(word))
                 for j in range(i+1, len(word)+1)}
