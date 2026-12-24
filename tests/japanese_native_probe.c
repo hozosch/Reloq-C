@@ -57,6 +57,8 @@ int main(void)
 {
     int count;
     check_limits();
+    for (unsigned key=0; key<=65535; ++key)
+        putchar(jp_geminating_stem((uint16_t)key));
     while ((count = getchar()) != EOF) {
         uint8_t text[20];
         if (count < 1 || count > 10 || fread(text,2,count,stdin) != (size_t)count)

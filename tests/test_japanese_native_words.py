@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_naist import JP, Part, annotate, compose, connection_features, selected_rows
 from migrate_japanese_words import original, LONG, REVISED
 from audit_japanese_native_sources import profiles, records
+from audit_issue81_payloads import arrays
 from japanese_naist_accent import estimate, fold, ending_votes, prefix_predictions
 
 
@@ -412,7 +413,8 @@ def check(reference, naist, sanitize):
         compiler = ['cc', '-std=c11', *flags, '-fno-strict-aliasing',
                     '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                     '-Wno-attributes', *('-I'+str(p) for p in dirs)]
-        subprocess.run([*compiler, ROOT/'tests/japanese_native_probe.c', '-o', binary], check=True)
+        subprocess.run([*compiler, ROOT/'tests/japanese_native_probe.c',
+                        JP/'reloq_japanese_encoding.c', '-o', binary], check=True)
         connections = Path(folder) / 'connections'
         subprocess.run([*compiler, ROOT/'tests/japanese_connection_probe.c', JP/'jpath.c',
                         JP/'dictman.c', JP/'rom_tables_jajp.c', '-o', connections], check=True)
@@ -425,9 +427,19 @@ def check(reference, naist, sanitize):
                         old/'jpnutil.c', old/'rom_tables_jajp.c', '-o', writer], check=True)
         subprocess.run([writer], check=True)
         result = subprocess.run([binary], input=payload, stdout=subprocess.PIPE, check=True)
-    if result.stdout != expected:
-        first = next((i for i, (a, b) in enumerate(zip(result.stdout, expected)) if a != b),
-                     min(len(result.stdout), len(expected)))
+    stems = dict(arrays(old/'rom_tables_jajp.c','phrasebuf_tables'))['phrasebuf_tables']
+    assert len(stems) == 380*3 and not any(stems[2::3])
+    accepted = {int.from_bytes(stems[i:i+2], 'big') for i in range(0,len(stems),3)}
+    # Two padded empty slots and a second entry for 行 are not new stems.
+    accepted.remove(0)
+    assert len(accepted) == 377
+    actual = {key for key, value in enumerate(result.stdout[:65536]) if value}
+    assert accepted == actual, sorted(accepted ^ actual)
+    print(f'{len(accepted)} geminating stems verified over all 65,536 keys')
+    candidates = result.stdout[65536:]
+    if candidates != expected:
+        first = next((i for i, (a, b) in enumerate(zip(candidates, expected)) if a != b),
+                     min(len(candidates), len(expected)))
         raise AssertionError(f'Native dictionary mismatch at output byte {first}')
     print(f'{len(words)} surfaces, {total} ordered readings, {matches} source matches, '
           f'{retained} retained accents, {len(probes)-len(words)} empty or missing keys verified')

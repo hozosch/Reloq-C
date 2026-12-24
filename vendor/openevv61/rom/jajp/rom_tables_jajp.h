@@ -34,10 +34,6 @@ extern const int32_t jajp_s_aPhraseDataTable_n;
 extern const uint8_t *const jajp_s_anUserDictData;
 extern const int32_t jajp_s_anUserDictData_n;
 
-/* phrasebuf.obj */
-extern const uint8_t *const jajp_SokonTnknVerb;
-extern const int32_t jajp_SokonTnknVerb_n;
-
 /* PCProsCtrl.obj */
 extern const uint8_t *const jajp_s_aszCname;
 extern const int32_t jajp_s_aszCname_n;
@@ -45,24 +41,6 @@ extern const uint8_t *const jajp_s_aszVname;
 extern const int32_t jajp_s_aszVname_n;
 extern const uint8_t *const jajp_s_aszLVname;
 extern const int32_t jajp_s_aszLVname_n;
-
-/* MakeReadableJP.obj */
-extern const uint8_t *const jajp_szKANA_DASH;
-extern const int32_t jajp_szKANA_DASH_n;
-extern const uint8_t *const jajp_szKANA_ARS;
-extern const int32_t jajp_szKANA_ARS_n;
-extern const uint8_t *const jajp_szKANA_CLP;
-extern const int32_t jajp_szKANA_CLP_n;
-extern const uint8_t *const jajp_szKANA_COP;
-extern const int32_t jajp_szKANA_COP_n;
-extern const uint8_t *const jajp_szKANA_MXN;
-extern const int32_t jajp_szKANA_MXN_n;
-
-/* MakeReadableJP_SPR.obj */
-extern const uint8_t *const jajp_j_phones;
-extern const int32_t jajp_j_phones_n;
-extern const uint8_t *const jajp_j_kana;
-extern const int32_t jajp_j_kana_n;
 
 /* TextNormalizer.obj */
 extern const jajp_symbol jajp_aMakeReadableAnnos[];

@@ -251,6 +251,7 @@ void   *dsr_ctor(void *d, void *analysis);
 void   *dsr_destroy(void *d, int32_t freeIt);
 int32_t ds_IsOnin(uint8_t code);
 int16_t ds_GetYoonIndex(void *d, char *s);
+int jp_geminating_stem(uint16_t key);
 void    ds_SetLongWord(void *d, int16_t n, void *e, uint8_t *word);
 int16_t ds_IsZKNum(void *d, uint8_t *p);
 int16_t ds_IsZSNum(void *d, uint8_t *p);

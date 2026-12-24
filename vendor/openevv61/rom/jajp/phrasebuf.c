@@ -54,9 +54,6 @@
 #define PB_FZK_MOST     15
 #define PB_FZK_MORAS    0x19
 
-/* One two-byte verb of the table, plus the nought after it. */
-#define PB_VERB_SIZE    3
-
 /* ---- being made, and taking a copy ----------------------------------- */
 
 void *pb_ctor(void *pb, void *analysis)
@@ -135,30 +132,13 @@ int32_t pb_IsBunsetsuEnd(void *pb, const uint8_t *sub)
     return 0;
 }
 
-/* Whether a one-character word is one of the verbs a doubled consonant may
-   attach to. The word has to be a single character with no hiragana in it,
-   and then its two bytes are looked for in the table this object carries. */
+/* Use the word index for one-kanji verb stems. */
 int32_t pb_IsSokuonTankanVerb(void *pb, const uint8_t *sub)
 {
-    const uint8_t *textp;
-    char           pair[3];
-    int16_t        i;
-
-    if (JS_B(sub, JS_CHARS) != 1)
-        return 0;
-    if (JS_B(sub, JS_HIRAGANA) != 0)
-        return 0;
-
-    textp = IC_TEXTP_OF(TA_AT(PB_OWNER_OF(pb), TA_INPUTCHAR_AT));
-    pair[0] = (char)textp[JS_S32(sub, JS_MARK)];
-    pair[1] = (char)textp[JS_S32(sub, JS_MARK) + 1];
-    pair[2] = 0;
-
-    for (i = 0; i < jajp_SokonTnknVerb_n / PB_VERB_SIZE; i++)
-        if (strcmp((const char *)jajp_SokonTnknVerb + i * PB_VERB_SIZE,
-                   pair) == 0)
-            return 1;
-    return 0;
+    if (JS_B(sub,JS_CHARS) != 1 || JS_B(sub,JS_HIRAGANA)) return 0;
+    const uint8_t *key=IC_TEXTP_OF(TA_AT(PB_OWNER_OF(pb),TA_INPUTCHAR_AT))
+                      + JS_S32(sub,JS_MARK);
+    return jp_geminating_stem((uint16_t)(key[0]*256u+key[1]));
 }
 
 /* What kind of phrase one word on its own makes. Only a phrase of a single

@@ -13,9 +13,8 @@
  * of a kilobyte of slack where the answer will not fit. Nothing here writes
  * past what it has asked for.
  *
- * The twelve predicates each ask one question of one table, and the tables
- * are IBM's: lang/jajp/rom_tables_jajp.c holds them and tools/rom/tables.py
- * lifts them, pairs of what a symbol means and how it is written.
+ * Reading annotations use the ReLoq mora parser and JIS encoder.
+ * The symbol predicates still use the remaining compatibility data.
  *
  * rom/jajp/makereadable.h is the record, such as it is -- both classes hold
  * nothing but a vtable.
@@ -28,6 +27,7 @@
 #include <string.h>
 #include "jprom.h"
 #include "makereadable.h"
+#include "reloq_japanese_mora_input.h"
 #include "rom_tables_jajp.h"
 
 /* The one field either class has. */
@@ -777,6 +777,18 @@ int32_t mr_normalizeTime(void *mr, const char *text, uint32_t n, char **buf,
     return 0;
 }
 
+/* Both reading annotations and currency labels use the shared JIS codec. */
+static int32_t mr_appendKana(void *mr, const uint16_t *kana, char **buf,
+                             uint32_t *cap, uint32_t *len)
+{
+    for (; *kana; ++kana) {
+        uint16_t pair = reloq_jp_unicode_to_sjis(*kana, 0);
+        char bytes[2] = {(char)(pair >> 8), (char)pair};
+        if (!bytes[0] || mr_appendTextN(mr, bytes, 2, buf, cap, len)) return 1;
+    }
+    return 0;
+}
+
 /* ---- an amount of money --------------------------------------------- */
 
 #define MR_EN      "\x89\x7e"                              /* en, the yen */
@@ -801,6 +813,10 @@ int32_t mr_normalizeTime(void *mr, const char *text, uint32_t n, char **buf,
 #define MR_TRL  "\x83\x67\x83\x8b\x83\x52\x83\x8a\x83\x89"
 #define MR_TWD  "\x83\x5e\x83\x43\x83\x8f\x83\x93\x83\x68\x83\x8b"
 
+static const uint16_t jp_ARS[] = u"アルゼンチンペソ";
+static const uint16_t jp_CLP[] = u"チリペソ";
+static const uint16_t jp_COP[] = u"コロンビアペソ";
+static const uint16_t jp_MXN[] = u"メキシコペソ";
 /* An amount of money, as the number and then what it is money in.
  *
  * The walk is three states -- having just seen a currency symbol, reading a
@@ -985,21 +1001,21 @@ int32_t mr_normalizeCurrency(void *mr, const char *text, uint32_t n,
             case 1:  rc = mr_appendText(mr, MR_EN, buf, cap, &len); break;
             case 2:  rc = mr_appendText(mr, MR_DORU, buf, cap, &len); break;
             case 3:  rc = mr_appendText(mr, MR_YUURO, buf, cap, &len); break;
-            case 4:  rc = mr_appendText(mr, (const char *)jajp_szKANA_ARS,
+            case 4:  rc = mr_appendKana(mr, jp_ARS,
                                         buf, cap, &len); break;
             case 5:  rc = mr_appendText(mr, MR_AUD, buf, cap, &len); break;
             case 6:  rc = mr_appendText(mr, MR_CAD, buf, cap, &len); break;
             case 7:  rc = mr_appendText(mr, MR_CHF, buf, cap, &len); break;
-            case 8:  rc = mr_appendText(mr, (const char *)jajp_szKANA_CLP,
+            case 8:  rc = mr_appendKana(mr, jp_CLP,
                                         buf, cap, &len); break;
             case 9:  rc = mr_appendText(mr, MR_GEN, buf, cap, &len); break;
-            case 10: rc = mr_appendText(mr, (const char *)jajp_szKANA_COP,
+            case 10: rc = mr_appendKana(mr, jp_COP,
                                         buf, cap, &len); break;
             case 11: rc = mr_appendText(mr, MR_PONDO, buf, cap, &len); break;
             case 12: rc = mr_appendText(mr, MR_HKD, buf, cap, &len); break;
             case 13: rc = mr_appendText(mr, MR_WON, buf, cap, &len); break;
             case 14: rc = mr_appendText(mr, MR_WON, buf, cap, &len); break;
-            case 15: rc = mr_appendText(mr, (const char *)jajp_szKANA_MXN,
+            case 15: rc = mr_appendKana(mr, jp_MXN,
                                         buf, cap, &len); break;
             case 16: rc = mr_appendText(mr, MR_NOK, buf, cap, &len); break;
             case 17: rc = mr_appendText(mr, MR_NZD, buf, cap, &len); break;
@@ -1324,210 +1340,68 @@ int32_t mr_normalizeDate(void *mr, const char *text, uint32_t n, char **buf,
     return 0;
 }
 
-/* ---- a sound written as kana ----------------------------------------- */
+/* ---- Phonetic annotations -------------------------------------------
+ * A dotted group carries an optional pitch accent. A failed onset may
+ * supply the small tsu without consuming the next vowel. */
+static int32_t mr_writeGroup(void *mr, const unsigned char *phones, size_t count,
+                             int *accent, char **buf, uint32_t *cap, uint32_t *len)
+{
+    for (size_t at=0; at<count;) {
+        uint16_t syllable[3];
+        size_t used=jp_read_syllable(phones+at,count-at,syllable);
+        if (!used) {
+            unsigned char c=phones[at];
+            if (!c || !strchr("CSgbhzstkdpf",c)) break;
+            if (at+1==count ? at==0 : !strchr("aiueo",phones[at+1])) break;
+            const uint16_t small_tsu[]={u'っ',0};
+            if (mr_appendKana(mr,small_tsu,buf,cap,len)) return 1;
+            ++at;
+            continue;
+        }
+        if (mr_appendKana(mr,syllable,buf,cap,len)) return 1;
+        if (*accent) {
+            if (mr_appendText(mr,"^",buf,cap,len)) return 1;
+            *accent=0;
+        }
+        at+=used;
+    }
+    return 0;
+}
 
-/* The five bytes an entry of either half of the kana table takes. */
-#define MR_KANA_STRIDE 5
-#define MR_KANA_N      163
-#define MR_KANA_SOKUON 160   /* `Q', the small tsu that doubles a consonant */
-
-#define MR_PHONE(i) ((const char *)jajp_j_phones + (i) * MR_KANA_STRIDE)
-#define MR_KANA(i)  ((const char *)jajp_j_kana + (i) * MR_KANA_STRIDE)
-
-/* Only ever asked of a byte the caller has already refused a lead byte, and
-   the C locale is the only one the engine ever runs in, where isalpha is the
-   two runs of letters and nothing else. Written out rather than called so
-   that a byte with its top bit set is a defined thing to ask about, which it
-   is not when a signed char is handed to the library's own. */
-#define MR_ISALPHA(c) (((c) >= 'A' && (c) <= 'Z') || ((c) >= 'a' && (c) <= 'z'))
-
-/* The porting layer's counted case-insensitive compare, which nothing else in
-   the tree calls and no header therefore publishes. */
-extern int ralStrNicmp(int flags, const char *a, const char *b, int n);
-
-/* The consonants a doubled consonant may be made of, which is the whole of
-   the plosives and fricatives as this converter spells them. */
-#define MR_DOUBLES "CSgbhzstkdpf"
-
-/* The synthesiser's own phoneme string, turned back into kana.
- *
- * This is the one method of the class that does not normalise anything: it
- * takes what the synthesiser was told to say and writes what a reader would
- * have written, which is what the caller shows a user. The answer opens with
- * a tag -- a space, up to sixteen letters of the text, a tilde -- and closes
- * with a space.
- *
- * A phoneme string is a run of groups separated by full stops, with a digit
- * or an apostrophe in a group meaning an accent rather than a sound; a `1' is
- * the accent, which comes out as a caret after the kana it fell on --
- * not the tilde that closes the tag, though the two sit together. Within a
- * group `N' is the moraic nasal and `S' the palatal fricative, spelt here as
- * `*' and `C' because that is how the table spells them, and every vowel is
- * followed by an `H' so that a long vowel is two entries rather than one.
- *
- * Reading a group is longest-match-first over three characters: for each
- * length from three down to one, the whole table is walked for an entry of
- * exactly that length that the group starts with. A case-insensitive match
- * counts too, but only when the character after it is an `H' -- that is what
- * lets an `AH' find the table's `a' and leave the `H' to be read as the long
- * mark on the next turn.
- *
- * Nothing matching leaves two ways out, both of them the small tsu: a single
- * consonant left over at the end of a group, or a consonant that a vowel
- * follows which no entry covers. Neither consumes the vowel.
- *
- * Note the group buffer. IBM gives it eighty bytes and tests the count
- * before appending rather than after, so a vowel arriving on the eightieth
- * writes two past the end -- over a pointer that is assigned again before it
- * is read, which is why nothing ever noticed. Ours has the room those two
- * bytes want, so the bytes written are the same and none of them is
- * somewhere else's.
- */
 int32_t mr_convertSPR(void *mr, const char *text, uint32_t n, char **buf,
                       uint32_t *cap)
 {
-    char        tag[19];
-    char        phon[96];
-    char       *q;
-    uint32_t    len = 0;
-    const char *p = text;
-    int32_t     rc = 0;
-    int32_t     nph = 0;
-    int32_t     left = 0;
-    int32_t     take = 0;
-    int32_t     tagLen = 0;
-    int32_t     matched = 0;
-    int32_t     wantAccent = 0;
-    int32_t     overflow = 0;
-    int32_t     flush = 0;
-    uint32_t    i;
-    char        c;
-
-    if (*cap == 0 || text == NULL || n == 0)
-        return 1;
-
-    tag[tagLen++] = ' ';
-    for (i = 0; i < n; i++) {
-        c = text[i];
-        if (ju_IsDBCSLeadByte(c)) {
-            i++;
-            continue;
-        }
-        if (MR_ISALPHA(c)) {
-            tag[tagLen++] = c;
-            if (tagLen > 0x10)
-                break;
-        }
+    if (!text || !n || !*cap) return 1;
+    char tag[18]={' '};
+    uint32_t length=0, letters=1;
+    for (size_t i=0; i<n && letters<17; ++i) {
+        char c=text[i];
+        if (ju_IsDBCSLeadByte(c)) { ++i; continue; }
+        if ((c>='a' && c<='z') || (c>='A' && c<='Z')) tag[letters++]=c;
     }
-    tag[tagLen++] = '~';
-    tag[tagLen] = '\0';
-    rc = mr_appendText(mr, tag, buf, cap, &len);
-    if (rc != 0)
-        return rc;
+    tag[letters++]='~';
+    if (mr_appendTextN(mr,tag,letters,buf,cap,&length)) return 1;
 
-    for (i = 0; i <= n; i++) {
-        c = *p;
-
-        if (i == n || c == '.') {
-            flush = 1;
-        } else if ((c >= '0' && c <= '9') || c == '\'') {
-            if (c == '1')
-                wantAccent = 1;
+    /* Allow the last input position to contribute a vowel plus its length.
+     * The input is counted and need not have an accessible byte at text[n]. */
+    unsigned char phones[82];
+    size_t count=0;
+    int accent=0;
+    for (size_t i=0; i<n; ++i) {
+        unsigned char c=(unsigned char)text[i];
+        if (c=='.') {
+            if (mr_writeGroup(mr,phones,count,&accent,buf,cap,&length)) return 1;
+            count=0;
+        } else if (c=='\'' || (c>='0' && c<='9')) {
+            if (c=='1') accent=1;
         } else {
-            if (nph > 0x50) {
-                overflow = 1;
-                break;
-            }
-            if (c == 'N')
-                c = '*';
-            else if (c == 'S')
-                c = 'C';
-            phon[nph++] = c;
-            if (strchr("AIUEO", c) != NULL)
-                phon[nph++] = 'H';
+            if (count>80) return 1;
+            phones[count++]=c=='N'?'*':c=='S'?'C':c;
+            if (c && strchr("AIUEO",c)) phones[count++]='H';
         }
-
-        if (flush != 0 && nph > 0) {
-            phon[nph] = '\0';
-            left = nph;
-            q    = phon;
-
-            while (left > 0) {
-                int32_t k;
-
-                matched = 0;
-                take    = left > 3 ? 3 : left;
-
-                for (k = take; k > 0; k--) {
-                    int32_t e;
-
-                    for (e = 0; e < MR_KANA_N; e++) {
-                        size_t w = strlen(MR_PHONE(e));
-
-                        if (w != (size_t)k)
-                            continue;
-                        if (strncmp(q, MR_PHONE(e), (size_t)k) != 0) {
-                            if (ralStrNicmp(0, q, MR_PHONE(e), k) != 0)
-                                continue;
-                            if (q[strlen(MR_PHONE(e))] != 'H')
-                                continue;
-                        }
-                        matched = 1;
-                        rc = mr_appendText(mr, MR_KANA(e), buf, cap, &len);
-                        if (rc != 0)
-                            return rc;
-                        if (wantAccent != 0) {
-                            rc = mr_appendText(mr, "^", buf, cap, &len);
-                            if (rc != 0)
-                                return rc;
-                            wantAccent = 0;
-                        }
-                        break;
-                    }
-                    if (matched != 0) {
-                        if (k <= left) {
-                            left -= k;
-                            q    += k;
-                        }
-                        break;
-                    }
-                }
-                if (matched != 0)
-                    continue;
-
-                /* Nothing read it, so it is the small tsu -- either the one
-                   consonant a group ended on, or a consonant and vowel no
-                   entry spells. */
-                if (left == 1 && nph > 1 && strstr(MR_DOUBLES, q) != NULL) {
-                    left--;
-                    rc = mr_appendText(mr, MR_KANA(MR_KANA_SOKUON), buf, cap,
-                                       &len);
-                    if (rc != 0)
-                        return rc;
-                } else if (left >= 2 && strchr(MR_DOUBLES, q[0]) != NULL
-                           && strchr("aiueo", q[1]) != NULL) {
-                    left--;
-                    q++;
-                    rc = mr_appendText(mr, MR_KANA(MR_KANA_SOKUON), buf, cap,
-                                       &len);
-                    if (rc != 0)
-                        return rc;
-                } else {
-                    break;
-                }
-            }
-        }
-        if (flush != 0) {
-            nph   = 0;
-            flush = 0;
-        }
-        p++;
     }
-    if (overflow != 0)
-        return 1;
-    rc = mr_appendText(mr, " ", buf, cap, &len);
-    if (rc != 0)
-        return rc;
-    (*buf)[len] = '\0';
+    if (mr_writeGroup(mr,phones,count,&accent,buf,cap,&length) ||
+        mr_appendText(mr," ",buf,cap,&length)) return 1;
+    (*buf)[length]=0;
     return 0;
 }

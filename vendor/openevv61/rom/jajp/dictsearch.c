@@ -184,6 +184,35 @@ static const uint8_t *jp_read_candidate(const uint8_t *p, const uint8_t *end,
     return p;
 }
 
+/* A lone kanji followed by って may be the stem of a verb taking
+ * the geminated te-form. Look for an eligible inflection among all
+ * analyses of the written character, even if this path chose a noun.
+ * The root lookup is indexed by the two input bytes. */
+int jp_geminating_stem(uint16_t key)
+{
+    if (key < 0x889f || (key > 0x9ffc && key < 0xe040) || key > 0xeaa4) return 0;
+    uint32_t child, span;
+    const uint8_t *end;
+    const uint8_t *p=japanese_word_node(0,0,japanese_words[0].size-1,key,&child,&span,&end);
+    while (p && p<end) {
+        struct jp_candidate row;
+        p=jp_read_candidate(p,end,&row);
+        if (!p) return 0;
+        switch (row.attributes[2]) {
+        case 7: case 8: case 26: /* godan R, W, T */
+        case 30: case 32: case 37: case 46: case 52: case 57: case 73:
+            /* Mixed inflections and ambiguous roots. Six compatibility
+             * exceptions retain the independent particle analysis. */
+            switch (reloq_jp_sjis_pair_to_unicode((uint8_t)(key>>8),(uint8_t)key)) {
+            case u'痺': case u'護': case u'起': case u'還': case u'重': case u'騙':
+                return 0;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
