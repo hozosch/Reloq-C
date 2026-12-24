@@ -243,6 +243,11 @@ static int attested_verb_form(const char *word,size_t n)
  * compounds such as file+table when the stem's verb form is unattested. */
 static int derived_word(const char *word,size_t n)
 {
+    /* A final "ally" can also be the adverb ending of an adjective:
+     * doctoral + ly, antic + ally. Require the adjective so that real
+     * compounds ending in ally, rally or really still reach the splitter. */
+    if(n>=7&&!memcmp(word+n-4,"ally",4)&&
+       (known_stem(word,n-2)||(!memcmp(word+n-6,"ic",2)&&known_stem(word,n-4))))return 1;
     static const char *const endings[]={"abilities","ability","ables","ably","able",
         "ibilities","ibility","ibles","ibly","ible","lessness","lessly","less",
         "fulness","fully","ful","ness"};

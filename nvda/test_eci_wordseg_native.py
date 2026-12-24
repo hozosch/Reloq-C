@@ -54,11 +54,14 @@ def main():
                               'developmental', 'suggestion', 'Jayson', 'Peterson', 'Tilton',
                               'jayson', 'peterson', 'tilton', 'Petersons', 'Petersen',
                               'Coleman', 'Hawkins', 'Huffman', 'Larson', 'Buckley', 'Wiggins', 'Longton')
+                adverbs = ('doctorally', 'polygonally', 'monodically', 'azimuthally',
+                           'octagonally', 'antically', 'epochally')
                 established = ('cupboard', 'Cupboard', 'CUPBOARD', 'cupboards',
                                'breakfast', 'breakfasts', 'raspberry', 'raspberries',
                                'strawberry', 'waistcoat', 'butterfly', 'lighthouse',
                                'biggest', 'Biggest', 'hottest', 'faintest', 'largest', 'happiest',
-                               'suggest', *amir_words, 'switchable', 'Switchable',
+                               'suggest', *adverbs, 'Doctorally', 'ANTICALLY',
+                               *amir_words, 'switchable', 'Switchable',
                                'switchably', 'switchability', 'switchless', 'spellless',
                                'switchlessness', 'happiness', 'paintable', 'deletable',
                                'rollable', 'viewable', 'searchable', 'jumpable', 'parkable')
@@ -71,6 +74,8 @@ def main():
                 derived_sentences = ('This setting is switchable.', 'A searchable list is open.',
                                      'The biggest city had the hottest day.',
                                      'I do not have the faintest idea.',
+                                     'The shapes are arranged polygonally and octagonally.',
+                                     'He danced antically.',
                                      'Jayson and Peterson live in Tilton.',
                                      'Coleman, Hawkins, Huffman, and Wiggins arrived.')
                 sentence_audio = {text: render(engine, [text])[0] for text in derived_sentences}
@@ -98,7 +103,7 @@ def main():
                 for word_seg, camel in ((0, 1), (1, 0), (1, 1)):
                     engine.set_parameter(WORD_SEGMENTATION, word_seg)
                     engine.set_parameter(CAMEL_CASE, camel)
-                    for word in amir_words:
+                    for word in (*amir_words, *adverbs):
                         assert re.findall(r'`\[([^]]+)\]', engine._phonemes_for_probe(word)) == known_phones[word], (dialect, word_seg, camel, word)
                         assert render(engine, [word])[0] == known_audio[word], (dialect, word_seg, camel, word)
                         checks += 1

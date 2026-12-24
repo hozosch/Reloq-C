@@ -42,6 +42,16 @@ int main(void)
         check("happier",NULL,uk);
         check("happiest",NULL,uk);
         check("suggest",NULL,uk);
+        check("doctorally",NULL,uk);
+        check("Polygonally",NULL,uk);
+        check("monodically",NULL,uk);
+        check("azimuthally",NULL,uk);
+        check("octagonally",NULL,uk);
+        check("ANTICALLY",NULL,uk);
+        check("epochally",NULL,uk);
+        check("cityrally","city rally",uk);
+        check("filereally","file really",uk);
+        check("bestally","best ally",uk);
         check("swapfile","swap file",uk);
         check("fileswap","file swap",uk);
         check("filetable","file table",uk);
