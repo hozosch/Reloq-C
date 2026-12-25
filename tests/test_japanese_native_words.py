@@ -30,6 +30,36 @@ KATAKANA = {
 }
 
 
+def check_name_evidence():
+    from generate_japanese_naist import NameEvidence
+    names = NameEvidence()
+
+    def observe(word, kind, role, count=1):
+        for _ in range(count):
+            names.observe([word, '', '', '', '名詞', '固有名詞', kind, role])
+
+    # Neither a direct match nor repeated dictionary readings may vote
+    # in place of distinct neighbours at both ends of a name.
+    observe('美子', '人名', '名')
+    observe('美香', '人名', '名', 10)
+    observe('美緒', '人名', '名')
+    observe('京子', '人名', '名')
+    observe('直子', '人名', '名', 10)
+    assert names.predict('美子') is None
+    observe('明子', '人名', '名')
+    assert names.predict('美子') == 'given'
+    assert names.predict('美') is None and names.predict('美子町') is None
+    # A tie between a place and family name has no winner.
+    for word in ('山口', '山本', '石田', '古田', '大田'):
+        observe(word, '人名', '姓')
+    assert names.predict('山田') == 'family'
+    for word in ('山口', '山本', '石田', '古田', '大田'):
+        observe(word, '地域', '一般')
+    assert names.predict('山田') is None
+    observe('山川', '地域', '一般')
+    assert names.predict('山田') == '地域'
+
+
 def check_boundaries():
     from generate_japanese_naist import lexical_connections, planner_flags, residual_class
     from japanese_naist_components import loan_glides, inflections, counting_forms
@@ -314,6 +344,7 @@ def check_estimator():
 
 
 def check(reference, naist, sanitize):
+    check_name_evidence()
     check_boundaries()
     check_name_alignment()
     check_anchored_characters()
@@ -420,11 +451,11 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags, flag_pairs) == (85729, 113711, 74604)
+    assert (first_flags, second_flags, flag_pairs) == (86947, 113711, 75835)
     assert all(not (p[0] & 7) for p in tables.values())
     assert projected == 90425
     print(f'{projected} records shed unused connection bits')
-    assert source_pos == 109019 and complete == 61325
+    assert source_pos == 110566 and complete == 62880
     print(f'{source_pos} generated word classes, {flag_pairs} flag pairs, {complete} complete profiles')
     assert len(words) == 128587 and total == 136733 and matches == 135702
     assert used == readings and retained == 13246

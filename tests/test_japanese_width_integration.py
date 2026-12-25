@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check release compatibility and the narrow Japanese OW exception."""
+"""Check Japanese compatibility, loan readings and irregular family names."""
 import argparse
 import json
 import re
@@ -113,10 +113,24 @@ def main():
     def is_window(text):
         return 'window' in unicodedata.normalize('NFKC', text).lower()
 
+    families = (('月見里', '山梨', 'ヤマナシ'), ('小鳥遊', '高梨', 'タカナシ'))
     try:
         for tags in (0, 1):
             for core in cores:
                 core.set_parameter(PROCESS_TAGS, tags)
+            for name, ordinary, kana in families:
+                for phrase in ('{}', '{}さん', '{}です。', 'こんにちは、{}さん。',
+                               '私の名前は{}です。', '{}さんに会いました。', '{}太郎さん'):
+                    text = phrase.format(name)
+                    old, new = phones(text)
+                    expected = phones(phrase.format(kana))[1]
+                    check('family_name', [tags, text, new, expected],
+                          bool(new) and new == expected == phones(phrase.format(ordinary))[1],
+                          old != new)
+            for text in ('月見', '月見団子。', '山梨県', '高梨さん', '小鳥が遊ぶ。', '小鳥遊び',
+                         '小鳥遊ぶ', '小鳥遊んだ。', '小鳥遊園地', '小鳥遊具'):
+                old, new = phones(text)
+                check('family_name_boundary', [tags, text], bool(new) and new == old, old != new)
             for text in TEXTS:
                 old, new = phones(text)
                 expected = old.replace('do.0u', 'dO') if is_window(text) else old
@@ -168,6 +182,14 @@ def main():
         for rate in (1, 3, 6):
             for core in cores:
                 core.set_parameter(SAMPLE_RATE, rate)
+            for name, ordinary, kana in families:
+                parts = [EciIndex(1), name[0], EciIndex(2), name[1], EciIndex(3),
+                         name[2], EciIndex(4), 'さんです。', EciIndex(5)]
+                audio, marks = render(candidate, parts)
+                reference, _ = render(candidate, [ordinary + 'さんです。'])
+                check('indexed_family_name', [rate, name], any(audio) and audio == reference
+                      and [i for i, _ in marks] == [1, 2, 3, 4, 5]
+                      and marks[0][1] == 0 and marks[-1][1] == len(audio))
             for text in AUDIO:
                 for indexed in (False, True):
                     def sample(core, value):

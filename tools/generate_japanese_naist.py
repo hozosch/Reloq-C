@@ -8,7 +8,7 @@ from japanese_naist_variants import paired_parts, variant_parts
 from japanese_naist_components import anchored_parts, component_parts, interior_parts
 import argparse
 import csv
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 from pathlib import Path
 import re
@@ -838,6 +838,46 @@ def connection_features(first, second, pos, morae, characters):
     return first & 0xf8, second
 
 
+class NameEvidence:
+    """Estimate the roles of two-kanji compounds from NAIST neighbours.
+
+    Count distinct spellings rather than dictionary analyses. Multiple
+    readings of one name should not give either character extra votes.
+    No selected recipes, compatibility fields or accents enter the model.
+    """
+    def __init__(self):
+        self.observed = defaultdict(set)
+        self.left = defaultdict(Counter)
+        self.right = defaultdict(Counter)
+
+    def observe(self, row):
+        word = row[0]
+        if row[4] != '名詞' or not re.fullmatch('[一-鿿]{2}', word):
+            return
+        role = 'noun'
+        if row[5] == '固有名詞':
+            role = {'姓': 'family', '名': 'given'}.get(row[7], row[6])
+        if role not in self.observed[word]:
+            self.observed[word].add(role)
+            self.left[word[0]][role] += 1
+            self.right[word[1]][role] += 1
+
+    def predict(self, word):
+        if len(word) != 2 or word[0] not in self.left or word[1] not in self.right:
+            return None
+        # Leave the query out, even when it also has a direct analysis.
+        omit = Counter(self.observed.get(word, ()))
+        left, right = self.left[word[0]] - omit, self.right[word[1]] - omit
+        pairs = {role: left[role] * right[role] for role in left.keys() & right.keys()}
+        for role, votes in pairs.items():
+            # Require several distinct neighbours on both sides, a strict
+            # majority of pairings and a majority on at least one edge.
+            if (left[role] >= 2 and right[role] >= 3 and votes * 2 > sum(pairs.values())
+                    and (left[role] * 2 > sum(left.values()) or right[role] * 2 > sum(right.values()))):
+                return role
+        return None
+
+
 def annotate(path, rows, *, strict=False):
     """Derive two flags, class and pitch independently.
 
@@ -853,8 +893,11 @@ def annotate(path, rows, *, strict=False):
     identities = {}
     tags = {}
     components_by_id = {}
+    names = NameEvidence()
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
+            if not strict:
+                names.observe(row)
             if i in ids:
                 tags[i] = row[4:10]
                 components_by_id[i] = row[0], row[12]
@@ -919,6 +962,13 @@ def annotate(path, rows, *, strict=False):
             first, second = lexical_connections(
                 word, len(value)-1, pos, head, compound=len(keys) > 1,
                 conditional=identities.get(seq) in conditionals, flags=(first, second))
+            if len(keys) == 2 and pos in (0, 126):
+                role = names.predict(word)
+                if role in ('given', 'family', '地域'):
+                    # A given name can follow a surname. Family and place
+                    # names can introduce a longer name.
+                    pos = 126
+                    first = 0x20 if role == 'given' else 0x40
             first, second = connection_features(first, second, pos, len(value)-1, len(word))
         result[seq] = word, bytes([first, second, UNSPECIFIED if pos is None else pos]) + value
     return result

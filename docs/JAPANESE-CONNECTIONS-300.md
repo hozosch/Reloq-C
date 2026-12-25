@@ -183,6 +183,50 @@ probe also compares the actual phrase-initial candidates of 327 spellings,
 covering every keyed class. Binary tests look for five exact reference
 sequences in the Linux core and Windows DLL.
 
+## Two-kanji name evidence in dev6
+
+The generator now counts the first and last characters of two-kanji nouns
+in the pinned NAIST-JDIC CSV. Each spelling contributes once per role, even
+if it has several readings. Before classifying a compound we remove all
+contributions from that spelling. The classifier sees neither the selected
+ReLoq candidates nor the historical fields. The application of the prediction
+is limited to two-component nominal analyses. No direct dictionary entry,
+spelling, mora sequence or accent is chosen by this classifier.
+
+For each role the score is the product of the two remaining neighbour
+counts. A decision needs at least two left and three right examples, a
+strict majority of pairs and a majority on at least one side. Given
+names can follow a surname. Family and place names can introduce a
+longer name. Ambiguous cases keep their previous prediction. Each
+disagreement with the existing planner still has an explicit override.
+
+| Generated fields in 136,733 candidates | dev5 | dev6 |
+| --- | ---: | ---: |
+| First attribute | 85,729 | 86,947 |
+| Second attribute | 113,711 | 113,711 |
+| Both attributes | 74,604 | 75,835 |
+| Word class | 109,019 | 110,566 |
+| Complete profile | 61,325 | 62,880 |
+| Compatibility file size in bytes | 649,147 | 638,246 |
+
+This removes a net 2,765 field overrides. Of the first attributes, 1,754
+now match the prediction and 536 need a new override. For word classes
+the counts are 1,740 and 193. These are counts of fields, not independent
+dictionary entries. The selection of spellings, analyses and order still
+uses compatibility data. So do 1,031 inline readings. This improvement
+does not establish the redistribution status of the whole lexicon.
+
+The separate family-name rule uses two project-requested spellings
+and readings, 月見里 (ヤマナシ) and 小鳥遊 (タカナシ). These are whole
+names. They cannot be predicted by the two-kanji classifier. The native
+planner receives the original three characters with a surname reading
+from the kana encoder. The regular spellings 山梨 and 高梨 provide speech
+comparisons, including the accent. 月見里 can also be read Tsukimisato.
+ReLoq defaults to Yamanashi. In 小鳥遊び and 小鳥遊ぶ, the final kanji
+belongs to the following verb. Tests keep these readings separate and
+exercise source indices between all three characters. The two additions
+are outside the historical spelling inventory counted above.
+
 ## Verification
 
 Run the following checks from the repository root with the pinned NAIST

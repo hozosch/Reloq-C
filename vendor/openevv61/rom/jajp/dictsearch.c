@@ -213,6 +213,72 @@ int jp_geminating_stem(uint16_t key)
     return 0;
 }
 
+static int japanese_add_candidate(void *d, int slot, int16_t at, unsigned chars,
+                                  unsigned hira, const struct jp_candidate *candidate)
+{
+    if (slot < 0 || slot >= DS_ENTRY_N) return 0;
+    unsigned len = candidate->length;
+    if (len > KANA_INLINE && DS_OWNER_OF(d)[TA_LONGWORDS] >= TA_LONGWORD_N) return 0;
+    const uint8_t *in = DS_INPUT(d);
+    uint8_t *e = DS_ENTRY_AT(d, slot);
+    DE_W(e, DE_ACCENT) = (int16_t)candidate->accent;
+    DE_B(e, DE_KANALEN) = (uint8_t)len;
+    DE_B(e, DE_CHARS) = (uint8_t)chars;
+    DE_B(e, DE_HIRAGANA) = (uint8_t)hira;
+    DE_B(e, DE_ATTR) = candidate->attributes[0];
+    DE_B(e, DE_ATTR2) = candidate->attributes[1];
+    DE_B(e, DE_POS) = candidate->attributes[2];
+    if (len > KANA_INLINE)
+        ds_SetLongWord(d, (int16_t)len, e, (uint8_t *)candidate->morae);
+    else
+        memcpy(e + DE_KANA, candidate->morae, len);
+    DE_W(e, DE_AT) = at;
+    DE_L(e, DE_MARK) = IC_MARK_AT(in, at);
+    DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
+    DE_L(e, DE_COST) = 0;
+    if (len == hira && len < 4 && !DE_B(e, DE_POS)) DE_B(e, DE_ATTR2) |= 0x41;
+    return 1;
+}
+
+/* Family names whose readings do not follow from the individual kanji.
+ * Offer the complete spelling to the normal planner, preserving source
+ * characters and positions. The kana mark follows the accented mora. */
+static int japanese_family_name(void *d, int slot, int16_t at)
+{
+    const uint8_t *in = DS_INPUT(d);
+    int available = IC_COUNT_AT(in) - at;
+    if (slot < 0 || slot >= DS_ENTRY_N || available < 3 || IC_KIND_AT(in, at) != KIND_KANJI)
+        return 0;
+    const uint8_t *key = (const uint8_t *)IC_CHAR(in, at);
+    uint16_t first = reloq_jp_sjis_pair_to_unicode(key[0], key[1]);
+    if (first != u'月' && first != u'小') return 0;
+    uint16_t middle = reloq_jp_sjis_pair_to_unicode(key[2], key[3]);
+    uint16_t last = reloq_jp_sjis_pair_to_unicode(key[4], key[5]);
+    const uint16_t *kana;
+    if (first == u'月' && middle == u'見' && last == u'里') {
+        kana = u"ヤマ’ナシ";
+    } else if (first == u'小' && middle == u'鳥' && last == u'遊') {
+        /* Keep the verb 遊ぶ and its inflections, including 遊び. */
+        if (available > 3) {
+            switch (reloq_jp_sjis_pair_to_unicode(key[6], key[7])) {
+            case u'ば': case u'び': case u'ぶ': case u'べ': case u'ぼ': case u'ん':
+            case u'園': case u'具': case u'戯':
+                return 0;
+            }
+        }
+        kana = u"タカ’ナシ";
+    } else {
+        return 0;
+    }
+
+    uint8_t reading[KANA_INLINE];
+    int16_t accent;
+    int len = jp_loan_katakana(kana, reading, KANA_INLINE, &accent);
+    if (!len) return 0;
+    struct jp_candidate name = {reading, (unsigned)len, (unsigned)accent, {0x40, 0, 126}};
+    return japanese_add_candidate(d, slot, at, 3, 0, &name);
+}
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
@@ -235,22 +301,10 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             struct jp_candidate candidate;
             p = jp_read_candidate(p, limit, &candidate);
             if (!p) break;
-            uint8_t *e=DS_ENTRY_AT(d,base+written);
-            unsigned len = candidate.length;
-            if(len>9&&(uint8_t)DS_OWNER_OF(d)[TA_LONGWORDS]>=TA_LONGWORD_N)continue;
-            DE_W(e,DE_ACCENT)=candidate.accent;DE_B(e,DE_KANALEN)=len;
-            DE_B(e,DE_CHARS)=(uint8_t)(level+1);DE_B(e,DE_HIRAGANA)=(uint8_t)hira;
-            DE_B(e,DE_ATTR)=candidate.attributes[0];
-            DE_B(e,DE_ATTR2)=candidate.attributes[1];
-            DE_B(e,DE_POS)=candidate.attributes[2];
-            if(len>9)ds_SetLongWord(d,(int16_t)len,e,(uint8_t *)candidate.morae);
-            else memcpy(e+DE_KANA,candidate.morae,len);
-            DE_W(e,DE_AT)=at;DE_L(e,DE_MARK)=IC_MARK_AT(in,at);
-            DE_W(e,DE_OFFSET)=IC_OFFSET_AT(in,at);DE_L(e,DE_COST)=0;
-            if(len==(unsigned)hira&&len<4&&!DE_B(e,DE_POS))DE_B(e,DE_ATTR2)|=0x41;
-            ++written;
+            written += japanese_add_candidate(d, base + written, at, level + 1, hira, &candidate);
         }
     }
+    written += japanese_family_name(d, base + written, at);
     if(!written&&IC_KIND_AT(in,at)==KIND_KANJI)return ds_ErrorDummy(d,base,at);
     return written;
 }
