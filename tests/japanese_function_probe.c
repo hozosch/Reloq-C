@@ -26,6 +26,19 @@ static int run(const char *text, char mode, int bit, int start, int slot)
         ++end;
     }
     *(int16_t *)(input + IC_COUNT) = end;
+    if (mode == 'P') {
+        int count = ds_LookupFuncWordDict(d, slot, start);
+        if (count < 0 || slot + count > DS_ENTRY_N) return 4;
+        for (int j = slot; j < slot + count; ++j) {
+            const uint8_t *e = d + DS_ENTRY + j * DS_ENTRY_SIZE;
+            printf("%u,%u,%u:", e[DE_POS], e[DE_CHARS], e[DE_HIRAGANA]);
+            if (e[DE_KANALEN] > 8) return 5;
+            for (int i = 0; i < e[DE_KANALEN]; ++i) printf("%02x", e[DE_KANA + i]);
+            putchar(' ');
+        }
+        putchar('\n');
+        return 0;
+    }
     uint8_t vector[14];
     memset(vector, bit == -1 ? 255 : 0, sizeof vector);
     if (bit >= 0 && bit < 112) vector[bit / 8] = 128 >> (bit % 8);

@@ -137,17 +137,67 @@ two-byte prefixes, all 140,608 uppercase currency triplets with every
 combination of widths, both size outputs on failure, all single mora
 codes and all pairs, user dictionary inputs and boundary labels.
 
+## Phrase boundaries and word classes in dev5
+
+The planner now chooses a connection cost from the grammatical features
+of both words. A more specific feature normally wins. A vowel stem with
+a nominal use can keep the noun's cost, and a kanji can retain a previous
+choice when it has no applicable feature. A zero cost permits the join.
+A negative cost excludes it. The same rules support scoring a new path and
+checking whether a join is possible without changing its cost.
+
+The rules replace fourteen signed cost tables, two phrase masks and the
+offsets used to look up compound attachment, function word links and break
+preferences. The planner still targets the reference's costs. The new
+implementation and tests do not establish independent provenance for
+those choices.
+
+Phrase-initial verbs, adjectives and copulas have a direct index by
+attachment family and category. The generator derives 37 keyed classes
+from 88 eligible entries. It also supplies the unqualified verb class.
+The two senses of category 9 remain distinct. All 180 class IDs remain
+stable, including the empty rows. The lexical classifier still uses 110
+reference-derived feature records.
+
+| Contents of the compatibility block in bytes | dev4 | dev5 |
+| --- | ---: | ---: |
+| Links, penalties and context vectors | 3,440 | 3,440 |
+| Second copy of the accent prefix | 264 | 0 |
+| Word classes | 720 | 440 |
+| Phrase scoring, masks, links and break weights | 720 | 0 |
+| Total | 5,144 | 3,880 |
+
+The separate 273-byte accent data remains in both versions. Removing its
+duplicate does not change that dependency. The word-class difference
+covers 32 empty rows and 38 generated rows. The source grammar inventory,
+lexical selection, explicit exceptions and remaining reference data
+still need work under [issue 81](https://github.com/hozosch/Reloq-C/issues/81).
+The byte totals describe this one array only.
+
+The phrase probe compares all pairs of 180 dictionary classes, the empty
+mask and every single feature and pair of features. Each pair is tested
+with eight attribute combinations in both scoring modes. This gives
+8,042,896 costs and another 52,560 checks for boundaries, attachments,
+class access, dictionary links and break preferences. The dictionary
+probe also compares the actual phrase-initial candidates of 327 spellings,
+covering every keyed class. Binary tests look for five exact reference
+sequences in the Linux core and Windows DLL.
+
 ## Verification
 
 Run the following checks from the repository root with the pinned NAIST
 CSV and an unchanged 2.7.0 source checkout.
 
 ```sh
+python3 -B tests/test_japanese_phrase_rules.py --reference-source ../release270 --sanitize
+python3 -B tests/test_japanese_functions.py --reference-source ../release270 --sanitize
+python3 -B tests/check_legacy_japanese_phrases_absent.py dev4.so --expect-present
+python3 -B tests/check_legacy_japanese_phrases_absent.py eci/libreloq_eci.so
 python3 -B tests/test_japanese_mora_input.py --reference-source ../release270 --sanitize
 python3 -B tests/test_japanese_native_words.py --reference-source ../release270 --naist naist.csv --sanitize
 python3 -B tests/test_japanese_native_rebuild.py naist.csv
 python3 -B tools/migrate_japanese_words.py --reference-source ../release270 --naist naist.csv --check
-python3 -B nvda/test_eci_japanese_252.py --previous dev3.so --candidate eci/libreloq_eci.so --all-words --jobs 4
+python3 -B nvda/test_eci_japanese_252.py --previous dev4.so --candidate eci/libreloq_eci.so --all-words --jobs 4
 ```
 
 The transition probe exercises each attribute byte in turn across all

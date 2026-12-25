@@ -82,6 +82,51 @@ def readings(words):
     return result
 
 
+def standalone_classes(words):
+    """Build the planner's classes from the categories that can start a phrase.
+
+    Two forms can share a category but attach differently (for instance,
+    category 9 occurs on both a verb and an adjective). Keep the attachment
+    family in the lookup key. Class numbers 128..165 are part of the word
+    format, with the unqualified verb at 151.
+    """
+    families = {'verb': {5, 6, 7, 39}, 'adjective': {38, 40, 41, 42, 43},
+                'copula': {12, 13, 14, 16}}
+    categories = defaultdict(set)
+    for variants in words.values():
+        for key, _, forward, attachment, _, _ in variants:
+            if not forward or not (attachment & 64) or key == 94:
+                continue
+            roles = [role for role, codes in families.items() if (attachment & 63) in codes]
+            if len(roles) != 1:
+                raise ValueError(f'Unknown standalone attachment {attachment}')
+            categories[roles[0]].add(key)
+    output = ['/* Phrase-initial function words. Index by attachment family and category. */']
+    output.append('static const uint8_t jfw_family[64] = {')
+    for family, (name, codes) in enumerate(families.items(), 1):
+        output.append(f'    /* {name} */ ' + ' '.join(f'[{i}]={family},' for i in sorted(codes)))
+    output.append('};')
+    output.append('static const uint8_t jfw_position[][113] = {')
+    groups = []
+    for name in families:
+        output.append(f'    {{ /* {name} */')
+        verb = name == 'verb'
+        for key in sorted(categories[name]):
+            output.append(f'        [{key}]={128 + len(groups)},')
+            groups.append((0, 0x11 if verb else 1, 0 if verb else 0x40, key))
+        output.append('    },')
+        if verb:
+            if len(groups) != 23:
+                raise ValueError('Unexpected number of verb classes')
+            groups.append((0, 0x11, 0, 0))
+    if len(groups) != 38:
+        raise ValueError('Unexpected number of standalone classes')
+    output.extend(['};', 'static const uint8_t jfw_features[][4] = {'])
+    for row in groups:
+        output.append('    {' + ','.join(map(str, row)) + '},')
+    return output + ['};']
+
+
 def generate():
     words = inventory()
     sounds = readings(words)
@@ -128,6 +173,7 @@ def generate():
             if offset is not None:
                 out.append(f'    {{{spelling},{offset},{length},{count}}},')
         out.append('};')
+    out.extend(standalone_classes(words))
     return '\n'.join(out) + '\n'
 
 

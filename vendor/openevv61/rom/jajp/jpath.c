@@ -13,16 +13,9 @@
  * character having cost more than that is thrown away instead of grown, so
  * the number of paths stays in the hundreds rather than the millions.
  *
- * The cost itself is the interesting part, and it comes from two tables IBM
- * shipped in the phrase data rather than from anything computed here. Each
- * entry's part of speech indexes a four-byte "type group" that says what kind
- * of word it is, and JrtJrtCheck takes the type groups of the two words being
- * joined, picks one of fourteen thirty-two byte tables by the left word's
- * bits, and reads the cost out of it by the right word's. CheckAdFlag then
- * adjusts that by the two words' own attribute bytes -- a two-dimensional
- * decision on the two words' classes, which is the bulk of this file. A
- * negative answer from either means the two words may not be adjacent at all,
- * and the path is refused.
+ * The dictionary classifies each candidate by a set of grammatical
+ * features. Connection rules select a cost for the pair and CheckAdFlag
+ * accounts for the two lexical attributes. A negative cost excludes it.
  *
  * The record is IBM's and rom/jajp/jpath.h is the map, checked against the
  * object by `tools/rom/offsets.py jpath'.
@@ -49,38 +42,6 @@
 #define DE_B(e, off) (*((const uint8_t *)(e) + (off)))
 #define DE_W(e, off) (*(const int16_t *)((const uint8_t *)(e) + (off)))
 #define DE_L(e, off) (*(const int32_t *)((const uint8_t *)(e) + (off)))
-
-/* Where the connection costs sit in the phrase data.
- *
- * Fourteen tables of thirty-two signed bytes, one per class of left-hand
- * word, each read by the right-hand word's type-group bit: byte i of the type
- * group and bit 0x80 >> j together index i * 8 + j. The last two are four
- * bytes each rather than thirty-two, and are the masks IsEnd and
- * IsContinuable test a type group against.
- *
- * The block at PD_KANJI is the one exception to the shape: only its first two
- * rows are swept, the top nibble of the third type-group byte is read out of
- * PD_KANJI_TG2 instead, and a right-hand word that is the sentence boundary
- * or is marked takes one of the two single bytes after it. */
-#define PD_TABLE        0x000
-#define PD_TABLE_2      0x020
-#define PD_TABLE_3      0x040
-#define PD_JOSHI        0x060
-#define PD_KANJI        0x080
-#define PD_KANJI_TG2    0x090
-#define PD_KANJI_END    0x098
-#define PD_KANJI_MARK   0x09b
-#define PD_SUFFIX       0x0a0
-#define PD_PREFIX       0x0c0
-#define PD_NUMBER       0x0e0
-#define PD_TAIL         0x100
-#define PD_HEAD         0x120
-#define PD_VERB         0x140
-#define PD_ADJ          0x160
-#define PD_NOUN         0x180
-#define PD_FZK          0x1a0
-#define PD_END_MASK     0x1c0
-#define PD_CONT_MASK    0x1c4
 
 /* How dear a path may get, and how many moras it may run to, before AddPath
    refuses to grow it further. */
@@ -145,9 +106,7 @@ int16_t jp_CheckType(void *jp, const uint8_t *tg)
     return 1;
 }
 
-/* Whether an entry may begin a phrase, and whether it may end or continue
-   one. The two masks the last two test against are IBM's, out of the phrase
-   data rather than out of anything here. */
+/* Prefixes require another word. Suffixes require a preceding one. */
 int32_t jp_IsHead(void *jp, const uint8_t *e)
 {
     (void)jp;
@@ -156,34 +115,16 @@ int32_t jp_IsHead(void *jp, const uint8_t *e)
 
 int32_t jp_IsContinuable(void *jp, const uint8_t *e)
 {
-    int8_t i;
-
     (void)jp;
-    for (i = 0; i < 4; i++) {
-        const uint8_t *pd = dm_GetPhraseDataPtr();
-
-        if (dm_GetTGAt2(DE_B(e, DE_POS), (uint8_t)i) & pd[PD_CONT_MASK + i])
-            return 1;
-    }
-    return 0;
+    const uint8_t *tg = dm_GetTGAt(DE_B(e, DE_POS));
+    return (tg[1] & 0x38) || (tg[2] & 0x33) || (tg[3] & 0x7b);
 }
 
 int32_t jp_IsEnd(void *jp, const uint8_t *e)
 {
-    int8_t i;
-
-    for (i = 0; i < 4; i++) {
-        const uint8_t *pd = dm_GetPhraseDataPtr();
-
-        if (dm_GetTGAt2(DE_B(e, DE_POS), (uint8_t)i) & pd[PD_END_MASK + i])
-            return 0;
-    }
-    /* A word of the plain class that says so in its own attributes does not
-       end a phrase either, which is the one case the mask cannot express. */
-    if (jp_CheckType(jp, dm_GetTGAt(DE_B(e, DE_POS))) == 1
-        && (DE_B(e, DE_ATTR2) & 0x02))
-        return 0;
-    return 1;
+    const uint8_t *tg = dm_GetTGAt(DE_B(e, DE_POS));
+    if (tg[2] & 0x02) return 0;
+    return !(DE_B(e, DE_ATTR2) & 0x02) || jp_CheckType(jp, tg) != 1;
 }
 
 /* How many moras a path runs to, counting one more entry that is not on it
@@ -395,184 +336,144 @@ int16_t jp_CheckAdFlag(void *jp,const uint8_t *lt,const uint8_t *rt,
     return cost+adjust>0?(int16_t)(cost+adjust):0;
 }
 
-/* One sweep of a cost table: the right-hand word's type group read bit by
-   bit, each bit that is set naming one signed byte, and the last one to be
-   named winning. */
-#define SWEEP(pd, base, rows)                                            \
-    do {                                                                 \
-        for (i = 0; i < (rows); i++) {                                   \
-            uint8_t bit = 0x80;                                          \
-            for (j = 0; j < 8; j++, bit = (uint8_t)(bit >> 1))           \
-                if (rt[i] & bit)                                         \
-                    v = (int8_t)(pd)[(base) + i * 8 + j];                \
-        }                                                                \
-    } while (0)
+/* A word may have several readings in the same lexical class. For
+ * joining words, the most specific applicable feature wins. Assemble the
+ * four bytes explicitly so matching also works on big-endian hosts. */
+enum {
+    JF_PROPER = 1, JF_PARTICLE = 2, JF_DEPENDENT = 8, JF_MARKED = 0x10, JF_SENTENCE_END = 0x80,
+    JF_SUFFIX = 0x100, JF_PREFIX = 0x200, JF_VOWEL_STEM = 0x800,
+    JF_KANJI = 0x1000, JF_NOUN = 0x2000, JF_ADJECTIVAL = 0x4000,
+    JF_SURU = 0x80000, JF_INFLECTED = 0x100000, JF_MODIFIER = 0x200000
+};
 
-/* The same, but leaving one place in the table alone once a cost has been
-   found. Two of the fourteen do that, and only for the fifth bit of the third
-   byte. */
-#define SWEEP_KEEP(pd, base)                                             \
-    do {                                                                 \
-        for (i = 0; i < 4; i++) {                                        \
-            uint8_t bit = 0x80;                                          \
-            for (j = 0; j < 8; j++, bit = (uint8_t)(bit >> 1)) {         \
-                if (i == 2 && j == 4 && v > 0)                           \
-                    continue;                                            \
-                if (rt[i] & bit)                                         \
-                    v = (int8_t)(pd)[(base) + i * 8 + j];                \
-            }                                                            \
-        }                                                                \
-    } while (0)
-
-/* And the adjustment pass that follows most of them. When `adjust' is set the
-   adjusted cost is what comes out; when it is not, the adjustment is asked
-   only for its sign and the unadjusted cost is kept. */
-#define ADJUST()                                                         \
-    do {                                                                 \
-        if (adjust) {                                                    \
-            v = jp_CheckAdFlag(jp, lt, rt, la, ra, v);                   \
-        } else if (jp_CheckAdFlag(jp, lt, rt, la, ra, v) < 0) {          \
-            return -1;                                                   \
-        }                                                                \
-    } while (0)
-
-/* What it costs to put the right-hand word after the left-hand one, or minus
- * one if it may not go there at all.
- *
- * The left word's type group picks one of fourteen tables and the right
- * word's reads the cost out of it. The tests are in IBM's order and the first
- * one that matches wins; the last few fall through to each other instead of
- * answering, so a word that matches more than one of those takes the dearest
- * -- or, in the last case but one, the cheaper of two.
- */
-int16_t jp_JrtJrtCheck(void *jp, const uint8_t *lt, const uint8_t *rt,
-                              const uint8_t *la, const uint8_t *ra,
-                              int32_t adjust)
+static uint32_t primary_feature(uint32_t features)
 {
-    const uint8_t *pd = dm_GetPhraseDataPtr();
-    int16_t v = -1;
-    int16_t i, j;
-
-    /* A word that closes what came before it, or is itself closed, may be
-       followed only by the end of the sentence. */
-    if ((lt[3] & 0x44) || (lt[1] & 0x01))
-        return (int16_t)((rt[3] & 0x80) ? 0 : -1);
-    if (rt[1] & 0x01)
-        return -1;
-
-    if (lt[3] & 0x20) {
-        /* The only table whose answer is taken as it stands. */
-        SWEEP(pd, PD_TAIL, 4);
-        return v;
-    }
-    if (lt[3] & 0x08) {
-        SWEEP_KEEP(pd, PD_FZK);
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-    if ((lt[3] & 0x10) && (lt[2] & 0x20)) {
-        for (i = 0; i < 4; i++) {
-            uint8_t bit = 0x80;
-
-            /* Not a test on i, so it either skips the whole sweep or none of
-               it; IBM put it inside the loop all the same. */
-            if ((rt[2] & 0x20) && (rt[3] & 0x10))
-                continue;
-            for (j = 0; j < 8; j++, bit = (uint8_t)(bit >> 1))
-                if (rt[i] & bit)
-                    v = (int8_t)pd[PD_HEAD + i * 8 + j];
-        }
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-    if ((lt[3] & 0x10) && (lt[2] & 0x01)) {
-        SWEEP(pd, PD_VERB, 4);
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-    if (lt[2] & 0x02) {
-        if (lt[3] & 0x01) {
-            SWEEP(pd, PD_ADJ, 4);
-        } else {
-            if (rt[2] & 0x01)
-                return -1;
-            SWEEP(pd, PD_PREFIX, 4);
-        }
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-    if ((lt[2] & 0x01) && !(lt[3] & 0x10)) {
-        if (lt[3] & 0x01)
-            SWEEP(pd, PD_NOUN, 4);
-        else
-            SWEEP(pd, PD_NUMBER, 4);
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-    if ((lt[2] & 0x20) && (lt[3] & 0x02)) {
-        SWEEP(pd, PD_JOSHI, 4);
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-
-    /* From here the tests fall through instead of answering. */
-    if (lt[0] != 0 || (lt[1] & 0xc6) || (lt[2] & 0xc0)) {
-        if (rt[3] & 0x80)
-            return 0;
-        /* IBM's copy of the adjustment pass stands here and cannot fire,
-           since nothing has set a cost yet. */
-        v = -1;
-    }
-    if (lt[1] & 0x30) {
-        SWEEP(pd, PD_TABLE, 4);
-        if (v > 0)
-            ADJUST();
-        if (v > 0)
-            return v;
-    }
-    if ((lt[1] & 0x80) || (lt[2] & 0x20)) {
-        if (lt[3] & 0x01) {
-            SWEEP(pd, PD_TABLE_3, 4);
-        } else {
-            SWEEP_KEEP(pd, PD_TABLE_2);
-        }
-    }
-    if (lt[2] & 0x10) {
-        uint8_t top;
-
-        SWEEP(pd, PD_KANJI, 2);
-        for (j = 0, top = 0x80; j < 4; j++, top = (uint8_t)(top >> 1))
-            if (rt[2] & top)
-                v = (int8_t)pd[PD_KANJI_TG2 + j];
-        if (rt[3] & 0x80)
-            v = (int8_t)pd[PD_KANJI_END];
-        if (rt[3] & 0x10)
-            v = (int8_t)pd[PD_KANJI_MARK];
-        if (v > 0)
-            ADJUST();
-        return v;
-    }
-    if (lt[2] & 0x0c) {
-        SWEEP(pd,PD_SUFFIX,4);
-        if(v>0)ADJUST();
-        return v;
-    }
-
-    /* Nought is a real cost here, where every block above wanted more. */
-    if (v >= 0)
-        ADJUST();
-    return v;
+    return features & (0u - features);
 }
 
-#undef SWEEP
-#undef SWEEP_KEEP
-#undef ADJUST
+static int nominal_target(uint32_t target)
+{
+    return target == JF_NOUN || target == JF_SURU || target == JF_MODIFIER;
+}
+
+/* A stem used as a noun keeps its nominal score in these two contexts.
+ * Remove the stem feature only when the next choice is admissible. */
+static int nominal_join(uint32_t features, int proper, int dependent)
+{
+    uint32_t target = primary_feature(features);
+    if (!proper && target == JF_VOWEL_STEM) {
+        uint32_t next = primary_feature(features ^ target);
+        if (dependent ? next == JF_NOUN : nominal_target(next)) target = next;
+    }
+    if (dependent) {
+        if (target == JF_NOUN || target == JF_PARTICLE || target == JF_PREFIX) return 18;
+        if (target == JF_SUFFIX) return 16;
+        if (target == JF_SENTENCE_END) return 5;
+        return target == JF_DEPENDENT ? 22 : -1;
+    }
+    if (nominal_target(target) || target == JF_PREFIX || target == JF_PARTICLE)
+        return proper ? 20 : 15;
+    if (target == JF_SUFFIX) return proper ? 18 : 12;
+    if (target == JF_SENTENCE_END) return proper ? 5 : 0;
+    if (target == JF_PROPER) return proper ? 20 : 17;
+    return !proper && target == JF_DEPENDENT ? 30 : -1;
+}
+
+/* Cost before lexical preferences. Some classes apply only at a phrase
+ * edge. Leave non-joining features at -1, including an empty target. */
+static int affix_join(uint32_t target, int prefix, int proper)
+{
+    if (prefix) {
+        if (nominal_target(target)) return proper ? 15 : (target == JF_NOUN ? 13 : 14);
+        if (target == JF_SENTENCE_END) return proper ? 5 : 0;
+        if (target == JF_PARTICLE) return proper ? 12 : 17;
+        if (target == JF_PROPER) return proper ? 12 : 20;
+        if (!proper) {
+            if (target == JF_ADJECTIVAL) return 14;
+            if (target == JF_PREFIX || target == JF_MARKED) return 17;
+            if (target == JF_DEPENDENT) return 20;
+        }
+    } else {
+        if (target == JF_NOUN || target == JF_SUFFIX || target == JF_PARTICLE)
+            return proper ? 18 : 16;
+        if (proper && target == JF_SENTENCE_END) return 1;
+        if (!proper && target == JF_PROPER) return 22;
+    }
+    return -1;
+}
+
+static int particle_join(uint32_t target)
+{
+    if (nominal_target(target)) return 20;
+    if (target == JF_PREFIX) return 16;
+    if (target == JF_SUFFIX) return 13;
+    if (target == JF_SENTENCE_END) return 1;
+    if (target == JF_DEPENDENT) return 30;
+    return target == JF_PROPER || target == JF_PARTICLE ? 12 : -1;
+}
+
+static int score_join(void *jp, const uint8_t *lt, const uint8_t *rt,
+                      const uint8_t *la, const uint8_t *ra, int base, int adjust)
+{
+    int score = jp_CheckAdFlag(jp, lt, rt, la, ra, (int16_t)base);
+    return (score < 0 || adjust) ? score : base;
+}
+
+int16_t jp_JrtJrtCheck(void *jp, const uint8_t *lt, const uint8_t *rt,
+                       const uint8_t *la, const uint8_t *ra, int32_t adjust)
+{
+    if ((lt[3] & 0x44) || (lt[1] & 1)) return (rt[3] & JF_SENTENCE_END) ? 0 : -1;
+    if (rt[1] & 1) return -1;
+    uint32_t features = (uint32_t)rt[0] << 24 | (uint32_t)rt[1] << 16 |
+                        (uint32_t)rt[2] << 8 | rt[3];
+    uint32_t target = primary_feature(features);
+    if (lt[3] & 0x20) return target == JF_SENTENCE_END ? 20 : -1;
+    int cost = -1;
+    if (lt[3] & JF_DEPENDENT) {
+        cost = nominal_join(features, 0, 1);
+    } else if ((lt[3] & JF_MARKED) && (lt[2] & 0x20)) {
+        if ((rt[2] & 0x20) && (rt[3] & JF_MARKED)) return -1;
+        if (target == JF_SUFFIX) cost = 12;
+        if (target == JF_SENTENCE_END) cost = 6;
+        if (target == JF_MARKED) cost = 5;
+    } else if ((lt[3] & JF_MARKED) && (lt[2] & 1)) {
+        if (target == JF_SUFFIX) cost = 12;
+    } else if (lt[2] & 3) {
+        int prefix = lt[2] & 2, proper = lt[3] & JF_PROPER;
+        if (prefix && !proper && (rt[2] & 1)) return -1;
+        cost = affix_join(target, prefix, proper);
+    } else if ((lt[2] & 0x20) && (lt[3] & JF_PARTICLE)) {
+        cost = particle_join(target);
+    } else {
+        if ((rt[3] & JF_SENTENCE_END) && (lt[0] || (lt[1] & 0xc6) || (lt[2] & 0xc0)))
+            return 0;
+        if (lt[1] & 0x30) {
+            if (target == JF_SENTENCE_END) cost = 0;
+            if (target >= JF_INFLECTED) {
+                int base = target == JF_INFLECTED ? 12 : 9;
+                cost = score_join(jp, lt, rt, la, ra, base, adjust);
+                if (cost > 0 || (!adjust && cost < 0)) return cost;
+            }
+        }
+        if (features && ((lt[1] & 0x80) || (lt[2] & 0x20)))
+            cost = nominal_join(features, lt[3] & JF_PROPER, 0);
+
+        /* The kanji rule sees only stems and the two boundary features.
+         * If none apply, the preceding nominal interpretation survives. */
+        if (lt[2] & 0x10) {
+            if (features & JF_MARKED) cost = 12;
+            else if (features & JF_SENTENCE_END) cost = 0;
+            else if (features >= JF_KANJI)
+                cost = nominal_target(primary_feature(features & ~(JF_KANJI - 1u))) ? 11 : -1;
+        } else if (lt[2] & 0x0c) {
+            if (features)
+                cost = target == JF_VOWEL_STEM ? 17 : (target == JF_SENTENCE_END ? 0 : -1);
+        } else if (!cost) {
+            return score_join(jp, lt, rt, la, ra, 0, adjust);
+        }
+    }
+    return cost > 0 ? score_join(jp, lt, rt, la, ra, cost, adjust) : cost;
+}
 
 /* ---- growing a path ------------------------------------------------- */
 

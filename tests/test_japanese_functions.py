@@ -44,6 +44,7 @@ def compile_probe(root, output, sanitize=False):
 
 def queries(words):
     for word in words:
+        yield 'P', -1, 1, 3, word
         for mode in 'RFS':
             text = word[::-1] if mode == 'R' else word
             # Full context, no context and every single grammar bit.
@@ -99,6 +100,11 @@ def check_native(reference, sanitize):
             if matches != current.split():
                 raise AssertionError((key, original, current))
         assert observed == invalid
+        # Class 151 is the unqualified verb. All 37 keyed classes must
+        # actually occur in the input passed to the phrase planner.
+        classes = {int(match.split(',')[0]) for query, result in zip(cases, after)
+                   if query[0] == 'P' for match in result.split()}
+        assert classes == set(range(128, 166)) - {151}, classes
         # The reverse reader also has to protect the last result slot
         # when several analyses match the same input character.
         for mode in ('R', 'F', 'S'):

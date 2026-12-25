@@ -17,6 +17,7 @@
 
 #include <stdint.h>
 #include "jprom.h"
+#include "reloq_japanese_phrase.h"
 #include "phrasebuf.h"
 
 #define WP_B(w, off)    (*((uint8_t *)(w) + (off)))
@@ -115,7 +116,7 @@ void ta_SetFWordUkeTypeForLink(void *ta, uint8_t at, uint8_t fzk, uint8_t *uke,
             }
         }
         if (tgL[1] & 0x20) {
-            if (dm_GetPhraseDataPtr()[0x23b + fzk] == 1)
+            if (jp_links_modifier(fzk))
                 uke[at] |= 0x80;
             else
                 uke[at] |= 0x20;

@@ -1,7 +1,8 @@
 # Issue 81 – Japanese integration with ReLoq 2.7.0
 
 [Japanese word connections in 3.0 development](JAPANESE-CONNECTIONS-300.md)
-updates both connection attributes and the complete-profile counts below.
+updates the connection attributes, complete-profile counts and the
+[dev5 grammar inventory](JAPANESE-CONNECTIONS-300.md#phrase-boundaries-and-word-classes-in-dev5).
 
 The [dev85 number reader](JAPANESE-NUMBERS-85.md) and
 [dev86 counter rules](JAPANESE-COUNTERS-86.md) update the numeric data

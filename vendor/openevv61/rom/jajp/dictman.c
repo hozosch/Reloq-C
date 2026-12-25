@@ -10,6 +10,8 @@ struct jfw_entry {
     uint8_t length, variants;
 };
 #include "reloq_japanese_functions.inc"
+_Static_assert(sizeof jfw_features / sizeof *jfw_features == JP_FUNCTION_END - JP_FUNCTION_FIRST,
+               "Japanese function categories must cover their assigned class range");
 
 /* The phrase planner stores a signed 16-bit offset into this pool.
  * Both search directions now share the same origin. */
@@ -78,19 +80,30 @@ uint8_t dm_GetPenaltyAt(uint16_t i)
     return jajp_s_aPenaltyTable[i];
 }
 
-uint8_t dm_GetTGAt2(uint8_t row, uint8_t col)
+/* A standalone function word has already passed the dictionary's
+ * eligibility filter. An unrecognized pair falls back to a plain noun. */
+uint8_t jfw_standalone_class(uint8_t category, uint8_t attachment)
 {
-    return jajp_s_aTGTable[(uint32_t)row * 4 + col];
+    unsigned family = jfw_family[attachment & 63];
+    if (!family || category >= sizeof jfw_position[0]) return 0;
+    return jfw_position[family - 1][category];
 }
 
 const uint8_t *dm_GetTGAt(uint8_t row)
 {
-    return jajp_s_aTGTable + (uint32_t)row * 4;
+    static const uint8_t empty[4] = {0};
+    /* Keep lexical rows in three ranges. The gaps are unassigned
+     * classes or function words whose features come from the grammar. */
+    if (row < 86) return jajp_s_aLexicalClasses + 4 * row;
+    if (row >= 117 && row < 127) return jajp_s_aLexicalClasses + 4 * (86 + row - 117);
+    if (row >= JP_FUNCTION_FIRST && row < JP_FUNCTION_END)
+        return jfw_features[row - JP_FUNCTION_FIRST];
+    if (row >= JP_FUNCTION_END && row < JP_CLASS_COUNT)
+        return jajp_s_aLexicalClasses + 4 * (96 + row - JP_FUNCTION_END);
+    return empty;
 }
 
-/* ---- phrase data --------------------------------------------------- */
-
-const uint8_t *dm_GetPhraseDataPtr(void)
+uint8_t dm_GetTGAt2(uint8_t row, uint8_t col)
 {
-    return jajp_s_aPhraseDataTable;
+    return dm_GetTGAt(row)[col];
 }

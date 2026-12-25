@@ -56,6 +56,8 @@ jobs:
           if ($LASTEXITCODE) {throw 'Japanese comparison failed'}
           python -B nvda/test_eci_punctuation.py --library $dll
           if ($LASTEXITCODE) {throw "Punctuation selection failed"}
+          python -B nvda/test_eci_english_date_time.py --library $dll
+          if ($LASTEXITCODE) {throw "English date and time comparison failed"}
           python -B nvda/test_eci_repeat_counts.py --library $dll
           if ($LASTEXITCODE) {throw 'Repeat counts failed'}
       - uses: actions/upload-artifact@v7

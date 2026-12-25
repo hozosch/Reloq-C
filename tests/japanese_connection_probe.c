@@ -55,8 +55,8 @@ int main(void)
 
     /* Read the generator's first-byte mask and reduced second byte for
      * every grammar row. Check both outcomes of the short hiragana rule. */
-    assert(jajp_s_aTGTable_n==4*180);
-    for(int pos=0;pos<jajp_s_aTGTable_n/4;++pos) {
+    assert(JP_CLASS_COUNT==180);
+    for(int pos=0;pos<JP_CLASS_COUNT;++pos) {
         int kind=jp_CheckType(NULL,dm_GetTGAt((uint8_t)pos));
         assert(kind>=0 && kind<count);
         uint8_t entry[DS_ENTRY_SIZE]={0},word[JS_ATTR+1]={0};

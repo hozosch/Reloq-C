@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_phrase.h"
 #include "phrasetable.h"
 #include "phrasebuf.h"
 #include "intonphrase.h"
@@ -230,10 +231,7 @@ void ptb_ExtKKRPhrase(void *pt, uint8_t *kkr, int16_t tg, uint8_t *other)
     }
 }
 
-/* And the same over the sub-kakari, which is four bytes rather than six and
-   is what a phrase inside a compound carries. The third byte is not built out
-   of bits here at all: it is cleared and then taken whole out of DictMan's
-   own phrase table, one byte a tag. */
+/* Update the attachment features of a phrase inside a compound. */
 void ptb_SetSubUkeType(void *pt, uint8_t *uke, int16_t tg, uint8_t *flag)
 {
     (void)pt;
@@ -253,8 +251,7 @@ void ptb_SetSubUkeType(void *pt, uint8_t *uke, int16_t tg, uint8_t *flag)
         uke[1] |= 0x20;
     if ((tg >= 0x1a && tg <= 0x44) || tg == 0x49 || tg == 0x4a
         || tg == 0x52 || tg == 0x5f || tg == 0x61 || tg == 0x65) {
-        uke[2] = 0;
-        uke[2] |= dm_GetPhraseDataPtr()[0x1c8 + tg];
+        uke[2] = jp_compound_link(tg);
     }
     switch (tg) {
     case 0x4c:
@@ -396,7 +393,7 @@ int16_t ptb_SetUkeTypePhrase(void *pt, uint8_t *uke, void *wp)
                 }
             }
             if (tgL[1] & 0x20) {
-                if (dm_GetPhraseDataPtr()[0x23b + fzk] == 1)
+                if (jp_links_modifier(fzk))
                     uke[at] |= 0x80;
                 else
                     uke[at] |= 0x20;

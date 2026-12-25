@@ -25,6 +25,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "jprom.h"
+#include "reloq_japanese_phrase.h"
 #include "intonphrase.h"
 #include "txtanal.h"
 #include "romanizer.h"
@@ -609,28 +610,18 @@ void ip_RegroupPhrases(void *ip)
  * is: sixty for a full break, ninety for a lesser one, so a lesser break has
  * to fit the target much better to be worth making.
  *
- * The weight is how willing the phrase itself is to be broken after, and comes
- * from the phrase data table at 0x2ae indexed by the phrase's own state, times
- * three, five or six depending on what the phrase is, or a flat sixty, seventy
- * or ninety for the three kinds that carry their own. A weight of nought is
- * raised to one, so a phrase the table refuses is still a candidate rather
- * than an impossibility.
+ * The break weight combines the grammatical state with the phrase group.
+ * A suppressed break keeps a minimum score of one as a last resort.
  *
  * Having marked the best, it calls itself on what is left of the run if that
  * is still over the limit, so one long group comes apart into as many pieces
  * as it needs.
  *
- * Two smaller things. A run of one phrase is not broken; it is marked and the
- * answer is one, which is the only non-zero this returns. And the switch has
- * no default, so IBM's weight is whatever the previous phrase left there --
- * unreachable, since the loop stops before the phrase that closes the group
- * and every kind that can appear inside one has an arm; ours starts at nought
- * so the unreachable case is defined rather than the stack.
+ * A single phrase gets the requested mark without subdivision.
  */
 int16_t ip_PhraseSeparate(void *ip, void *start, void *end, int16_t moras,
                           int16_t limit, int16_t floor_, int16_t mark)
 {
-    const uint8_t *pd;
     void   *p;
     void   *bestp = NULL;
     int16_t n;
@@ -642,8 +633,6 @@ int16_t ip_PhraseSeparate(void *ip, void *start, void *end, int16_t moras,
     int16_t bestrun = 0;
     int16_t weight = 0;
     int16_t fit;
-    int16_t state;
-    uint8_t kind;
     int32_t take;
 
     p = start;
@@ -670,39 +659,7 @@ int16_t ip_PhraseSeparate(void *ip, void *start, void *end, int16_t moras,
 
     for (p = start; p != end; p = PT_NEXT_OF(p)) {
         run = (int16_t)(run + PT_B(p, PT_MORAS));
-        state = (int16_t)(PT_B(p, PT_STATE) & 0x1f);
-        kind = PT_B(p, PT_GROUP);
-        switch (kind) {
-        case 0x00:
-            pd = dm_GetPhraseDataPtr();
-            weight = (int16_t)(pd[0x2ae + state] * 3);
-            break;
-        case 0x01:
-            pd = dm_GetPhraseDataPtr();
-            weight = (int16_t)(pd[0x2ae + state] * 5);
-            break;
-        case 0x02:
-            pd = dm_GetPhraseDataPtr();
-            weight = (int16_t)(pd[0x2ae + state] * 6);
-            break;
-        case 0x03:
-            pd = dm_GetPhraseDataPtr();
-            weight = (int16_t)(pd[0x2ae + state] * 5);
-            break;
-        case 0x04:
-            weight = 0x3c;
-            break;
-        case 0x0a:
-            weight = 0x46;
-            break;
-        case 0x0b:
-            weight = 0x5a;
-            break;
-        default:
-            break;
-        }
-        if (weight == 0)
-            weight = 1;
+        weight = (int16_t)jp_break_weight(PT_B(p, PT_STATE), PT_B(p, PT_GROUP), weight);
 
         if (run <= floor_ || run >= limit) {
             fit = 0;

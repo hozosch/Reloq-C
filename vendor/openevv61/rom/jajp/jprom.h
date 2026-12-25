@@ -91,12 +91,7 @@ extern const ConverterVtbl JRZ_VTBL;
 
 /* ---- the tables ------------------------------------------------------ */
 
-/* Lifted out of IBM's objects by tools/rom/tables.py, which writes both
-   lang/jajp/rom_tables_jajp.c and the header declaring what is in it. Each
-   object's tables are one block there with a pointer per table, because that
-   is how the original had them and its own code does not always stay inside
-   the table it started in. The ones read as sixteen-bit values are cast where
-   they are used; the block is aligned so that the cast is sound. */
+/* Remaining compatibility data for lexical classes, links and accents. */
 #include "rom_tables_jajp.h"
 
 /* ---- RomInstParam ---------------------------------------------------- */
@@ -191,7 +186,6 @@ uint8_t        dm_GetPhrVectorAt(uint16_t i);
 uint8_t        dm_GetPenaltyAt(uint16_t i);
 uint8_t        dm_GetTGAt2(uint8_t row, uint8_t col);
 const uint8_t *dm_GetTGAt(uint8_t row);
-const uint8_t *dm_GetPhraseDataPtr(void);
 
 /* ---- JpnUtil --------------------------------------------------------- */
 

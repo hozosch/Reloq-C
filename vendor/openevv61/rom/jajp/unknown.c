@@ -356,7 +356,7 @@ int16_t ta_GenUnknownPhrase(void *ta, void *a, void *b, int16_t nFzk,
     if (bestLen != 0) {
         uint8_t ok = 0;
 
-        for (i = 0; i < 0xb4; i++) {
+        for (i = 0; i < JP_CLASS_COUNT; i++) {
             if (ok == 1)
                 break;
             ok = 1;

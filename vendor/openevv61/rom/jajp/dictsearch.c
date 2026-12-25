@@ -933,18 +933,9 @@ int16_t ds_FzkSearchUnknown(void *d, uint8_t *vec, uint16_t at, int16_t slot,
     return function_matches(d, vec, at, slot, dict, 1, 0);
 }
 
-/* Every function word that can start at `at', as candidate entries.
- *
- * The vector handed to the search is all ones, which is to say anything at
- * all may precede: this is the pass that finds what is there rather than the
- * one that chooses. What comes back is a row per match, and each becomes a
- * candidate entry here -- the reading copied out, the accent read from its own
- * table, and the part of speech worked out by describing the word in four
- * bytes and finding the row of the phrase-type table that matches.
- *
- * Those four bytes are the whole of what a function word is to the path
- * search: nothing, a fixed one, what its kakari row says about what it
- * attaches to, and the key byte its dictionary record carries. */
+/* Search with every preceding category allowed. The index supplies
+ * the class of each phrase-initial form directly from its attachment
+ * family and category, including categories shared across families. */
 int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at)
 {
     uint8_t       *in = DS_INPUT(d);
@@ -971,8 +962,6 @@ int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at)
         uint8_t       *f;
         int16_t        off;
         const uint8_t *accent;
-        uint8_t        kakari;
-        uint8_t        tg[4];
         int16_t        j;
 
         if (base + i >= DS_ENTRY_N)
@@ -992,27 +981,7 @@ int16_t ds_LookupFuncWordDict(void *d, int16_t base, int16_t at)
         DE_W(e, DE_OFFSET) = IC_OFFSET_AT(in, at);
         DE_L(e, DE_COST) = 3;
 
-        kakari = dm_GetKakariAt((uint16_t)
-                                (((dict[off + FW_KAKARI] - 1) & 0x3f) * 6 + 4));
-
-        for (j = 0; j < 4; j++)
-            tg[j] = 0;
-        tg[1] = 1;
-        tg[3] = FZ_B(f, FZ_KEY);
-        switch (kakari) {
-        case 1:            tg[2] = 0x20; break;
-        case 2: case 4:    tg[2] = 0x40; break;
-        case 8:            tg[1] = (uint8_t)(tg[1] | 0x10); break;
-        default:           break;
-        }
-
-        for (j = 0x80; j < 0xb4; j++)
-            if (tg[0] == dm_GetTGAt2((uint8_t)j, 0)
-                && tg[1] == dm_GetTGAt2((uint8_t)j, 1)
-                && tg[2] == dm_GetTGAt2((uint8_t)j, 2)
-                && tg[3] == dm_GetTGAt2((uint8_t)j, 3))
-                break;
-        DE_B(e, DE_POS) = (uint8_t)j;
+        DE_B(e, DE_POS) = jfw_standalone_class(FZ_B(f, FZ_KEY), dict[off + FW_KAKARI]);
 
         for (j = 0; j < DE_B(e, DE_KANALEN); j++)
             DE_B(e, DE_KANA + j) = dict[off + FW_KANA + j];
