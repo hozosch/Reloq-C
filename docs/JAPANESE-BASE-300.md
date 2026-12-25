@@ -88,7 +88,8 @@ and check terminal fragments separately.
 After that fix, both builds completed all 128,587 standard spellings on
 Linux x64 with the default 11,025 Hz voice. Each input had ECI markers at
 the start and end. The five workers each kept their two engines open for
-their entire sequence. The counts below refer to audio buffers.
+their entire sequence. The counts below describe the first run. They
+measure audio buffers and can vary with the preceding utterances.
 
 | Output | In both indices | Only in standard index |
 | --- | ---: | ---: |
@@ -98,11 +99,32 @@ their entire sequence. The counts below refer to audio buffers.
 | Empty only in standard | 5 | 3 |
 | Empty in both | 6 | 5 |
 
-These inputs include partial stems. A difference can be as small as an
-accent change, and a nonempty result can omit part of a word. The 13,648
-losses include 1,579 spellings that the trial index actually contains.
-Check the interaction of stem selection and grammatical attachment as
-well as missing entries before considering this index for speech.
+A difference can be as small as an accent change, and a nonempty result
+can omit part of a word. Three runs produced 13,648, 13,702 and 13,665
+empty trial buffers for inputs spoken by the standard build. All three
+runs had 57,768 identical nonempty pairs. These are observations, not
+expected counts for a regression test.
+
+The first run included 1,579 losses for spellings present in the trial
+index. Of these, 1,578 also occurred as verb or adjective stems in NAIST.
+Testing their 1,599 full dictionary forms gave 1,093 identical and 506
+different nonempty pairs. The remaining spelling was the suffix 氏.
+Of the other 12,069 losses, 9,861 had no exact spelling in the NAIST CSV.
+
+For a smaller history check, open a fresh Japanese engine and synthesize
+八代集 by itself. Open another and synthesize each spelling below as a
+separate request in order, then synthesize 八代集. Keep the engine open
+between requests and put an ECI index at either end of each request.
+
+```text
+全速力 全選択 全部門 全都銀 全金 全銀連 全限月 全集 全面安 全項目 全駅 兪 八ツ山 八丁ノ湯 八丈支庁 八事
+```
+
+In the trial, the final request produced 28,094 bytes in isolation and
+zero bytes after this sequence. Both standard dev6 and dev7 returned the
+same 23,914 bytes in both cases. The cause of the trial's history
+dependence is still open. Recheck it along with stand-alone stems and
+missing entries before considering a switch to the trial index.
 
 ## Reproduction
 
