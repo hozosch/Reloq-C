@@ -9,9 +9,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_base import consensus, prefer, supported
+from generate_japanese_base import compound_split, consensus, kanji_reading, prefer, supported
 from generate_japanese_extensions import extensions
-from generate_japanese_naist import JP
+from generate_japanese_naist import JP, encode
 
 
 def check_consensus():
@@ -40,6 +40,21 @@ def check_consensus():
             assert best['学校'][1] == result
 
 
+def check_kanji():
+    assert compound_split('カイガ', {'カ', 'カイ'}, {'ガ'}) == ('カイ', 'ガ')
+    assert compound_split('カイガ', {'カ', 'カイ'}, {'ガ', 'イガ'}) is None
+    assert compound_split('カイガ', {'カ'}, {'ガ'}) is None
+    forms = {('カイ', 1, 2): 5, ('エ', 1, 1): 6}
+    kana = dict.fromkeys(('カイ', 'エ'))
+    roman = dict.fromkeys(('エ', 'カイ'))
+    tied = Counter({'エ': 3, 'カイ': 3})
+    for order in (tied, Counter(dict(reversed(tied.items())))):
+        assert kanji_reading({}, order, kana, roman, set()) is None
+        assert kanji_reading(forms, order, kana, roman, set()) == ('カイ', 1, 2)
+    assert kanji_reading(forms, Counter({'エ': 3}), kana, roman, set()) == ('エ', 1, 1)
+    assert kanji_reading(forms, Counter({'エ': 2}), kana, roman, set()) == ('カイ', 1, 2)
+
+
 def isolated(csv, work):
     # No release checkout, active index, selected recipes, overrides, or
     # profiles are available to the generator in this directory.
@@ -48,7 +63,7 @@ def isolated(csv, work):
                          'generate_japanese_native.py', 'generate_japanese_extensions.py',
                          'japanese_native_index.py', 'japanese_naist_components.py',
                          'japanese_naist_variants.py', 'japanese_naist_probe.c'),
-        ROOT / 'data/unicode': ('kJapaneseOn.txt',),
+        ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
              'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
     }
@@ -133,16 +148,26 @@ def differences(words, data):
 
 def check(csv):
     check_consensus()
+    check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         words = isolated(csv, work)
-        assert len(words) == 227746 and sum(map(len, words.values())) == 228708
+        assert len(words) == 231155 and sum(map(len, words.values())) == 232846
         assert {'学校', '駅', '今日', '明日', '開', '聞', '行', 'さん'} <= words.keys()
         # The lower-cost common noun wins over a place name. An ambiguous
         # hiragana word may not swallow the particle in 今日はいい天気.
         assert words['学校'][0][2] == 0 and 'はいい' not in words
         assert words['さん'][0][:4] == bytes([0x60, 0, 119, 7])
         assert len(words['使']) == 2 and words['使'][0][2] == 8
+        # A stem or personal suffix stays first. A complete noun is never
+        # duplicated. Ordinary digits remain with the numeral reader.
+        assert [p[2] for p in words['集']] == [8, 0]
+        assert [p[2] for p in words['氏']] == [119, 0]
+        assert [p[2] for p in words['駅']] == [0]
+        assert not words.keys() & set('一二三四五六七八九')
+        sounds = encode(['シュー', 'ユ', 'ジュー'])
+        for word, reading in (('集', 'シュー'), ('兪', 'ユ'), ('十', 'ジュー')):
+            assert words[word][-1] == bytes([0x18, 0, 0, 1]) + sounds[reading]
         folder = work / 'out'
         # Quoted includes in dictsearch.c must resolve to the new banks.
         shutil.copyfile(JP / 'dictsearch.c', folder / 'dictsearch.c')

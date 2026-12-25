@@ -265,6 +265,27 @@ every candidate, including the 17 previously approved Katakana changes.
 See the [separate word index experiment](JAPANESE-BASE-300.md) for
 selection from NAIST without the compatibility inputs.
 
+## Phrase links and incomplete input in dev8
+
+The planner computes the link to the next phrase, the possible link
+across it and the following pair's link in a single pass. Each phrase
+starts with cleared state, including the last or only phrase. Reusing an
+engine can no longer leave the previous sentence's break marks in that
+slot. An empty continuation after an accepted prefix follows the same
+end-of-input handling as an isolated incomplete stem.
+
+The comparison with 2.7.0 now covers all pairs of boundary values,
+16 representative groups for phrase links and all 19,530 chains of one
+through six phrases over five phrase kinds. The new planner starts with
+deliberately dirty state and must match a fresh reference. The probe
+checks 8,042,896 connection costs and 5,537,812 boundary, attachment and
+dictionary results. The ECI test also checks the spelling mode after an
+incomplete stem. Explicit spelling must still work on the next request.
+
+The [separate word index](JAPANESE-BASE-300.md#standalone-kanji-in-dev8)
+now adds standalone readings from NAIST and Unicode. The standard
+word tables are unchanged from dev7.
+
 ## Verification
 
 Run the following checks from the repository root with the pinned NAIST

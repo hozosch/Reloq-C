@@ -6,6 +6,7 @@ planner defaults supply every candidate. A noun can share its spelling
 with a stem that needs an inflected ending.
 """
 import argparse
+from collections import Counter, defaultdict
 import csv
 import hashlib
 from pathlib import Path
@@ -13,9 +14,11 @@ import re
 
 from generate_japanese_extensions import OUTPUT, generate
 from generate_japanese_naist import (
-    DIGEST, JP, POOL, UNSPECIFIED, annotate, naist_parts, pool, row_class,
+    DIGEST, JP, POOL, UNSPECIFIED, annotate, encode, katakana, lengths,
+    naist_parts, pool, row_class, unihan_chars,
 )
 from generate_japanese_native import INDEX, linked
+from japanese_naist_variants import entries, transcribe
 from japanese_native_index import pack
 
 
@@ -55,6 +58,129 @@ def prefer(best, word, cost, key):
         best[word] = cost, None
 
 
+# Ordinary digits already have standalone readings in the number parser.
+# Place values and indefinite quantities can also occur in spelling mode,
+# where the number parser deliberately declines them.
+DIGITS = '一二三四五六七八九'
+QUANTITIES = '十百千万億兆数何幾'
+NOUN_TYPES = ('一般', 'サ変接続', '形容動詞語幹', '副詞可能')
+
+
+def kanji_forms():
+    """Keep the two Unicode sources separate when comparing preferred forms."""
+    kana, roman, native = defaultdict(dict), defaultdict(dict), defaultdict(set)
+    for char, values in unihan_chars():
+        if not supported(char):
+            continue
+        for reading in values:
+            if re.fullmatch('[ァ-ヶー]+', reading):
+                kana[char][lengths(reading)] = None
+            elif re.fullmatch('[ぁ-ゖ]+', reading):
+                native[char].add(katakana(reading))
+    for char, values in entries('kJapaneseOn'):
+        if not supported(char):
+            continue
+        for value in values:
+            reading = transcribe(value)
+            if reading:
+                roman[char][lengths(reading)] = None
+    return kana, roman, native
+
+
+def compound_split(speech, left, right):
+    """Credit neither character if more than one division is possible."""
+    pairs = [(r, speech[len(r):]) for r in left
+             if speech.startswith(r) and speech[len(r):] in right]
+    return pairs[0] if len(pairs) == 1 else None
+
+
+def kanji_evidence(path, on, native):
+    direct, counts = defaultdict(dict), defaultdict(Counter)
+    seen = set()
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.reader(stream):
+            word, speech = row[0], row[12]
+            if row[4] != '名詞' or len(word) not in (1, 2):
+                continue
+            quantity = len(word) == 1 and word in QUANTITIES and row[5] in ('数', '代名詞')
+            if row[5] not in NOUN_TYPES and not quantity:
+                continue
+            if len(word) == 1:
+                if word not in on and word not in native:
+                    continue
+                if re.fullmatch('[0-9]+/[0-9]+', row[13]) and re.fullmatch('[ァ-ヶー]+', speech):
+                    accent, size = map(int, row[13].split('/'))
+                    if 0 <= accent <= size <= 15:
+                        key, cost = (speech, accent, size), int(row[3])
+                        forms = direct[word]
+                        forms[key] = min(cost, forms.get(key, cost))
+                continue
+            left, right = word
+            if left not in on or right not in on or (word, speech) in seen:
+                continue
+            seen.add((word, speech))
+            pair = compound_split(speech, on[left], on[right])
+            if pair:
+                counts[left][pair[0]] += 1
+                counts[right][pair[1]] += 1
+    return direct, counts
+
+
+def kanji_reading(forms, counts, kana, roman, native):
+    """Return kana, downstep and optional known mora count for a noun."""
+    frequent = counts.most_common(2)
+    winner = None
+    if frequent and (len(frequent) == 1 or frequent[0][1] > frequent[1][1]):
+        winner = frequent[0][0]
+    on = kana.keys() | roman.keys()
+    if forms:
+        ranked = sorted(forms, key=lambda k: (forms[k], k))
+        # Prefer an attested on-reading in common use across compounds
+        # only if the cheapest direct analysis is itself an on-reading.
+        if len(ranked) > 1 and ranked[0][0] in on and winner and counts[winner] >= 3:
+            match = next((k for k in ranked if k[0] == winner), None)
+            if match:
+                return match
+        if len(ranked) == 1 or forms[ranked[0]] < forms[ranked[1]]:
+            return ranked[0]
+    if len(on) == 1:
+        reading = next(iter(on))
+    elif winner:
+        reading = winner
+    elif not counts and len(roman) == 1:
+        reading = next(iter(roman))
+    elif not on and len(native) == 1:
+        reading = next(iter(native))
+    elif kana and next(iter(kana)) == next(iter(roman), None):
+        reading = next(iter(kana))
+    else:
+        return None
+    return reading, 1, None
+
+
+def add_kanji(path, words):
+    kana, roman, native = kanji_forms()
+    on = {c: kana[c].keys() | roman[c].keys() for c in kana.keys() | roman.keys()}
+    direct, counts = kanji_evidence(path, on, native)
+    chosen = {}
+    for c in sorted(on.keys() | native.keys()):
+        if c in DIGITS or any(p[2] in (0, 1, 3, 126) for p in words.get(c, ())):
+            continue
+        reading = kanji_reading(direct[c], counts[c], kana[c], roman[c], native[c])
+        if reading:
+            chosen[c] = reading
+    encoded = encode(kana for kana, _, _ in chosen.values())
+    for c, (speech, accent, size) in chosen.items():
+        sounds = encoded[speech]
+        if not 1 <= len(sounds) <= 15 or UNSPECIFIED in sounds:
+            continue
+        if size is not None and len(sounds) != size:
+            continue
+        # A standalone noun follows any stem or suffix already in the index.
+        profile = bytes([0x18, 0, 0, accent]) + sounds
+        words[c] = words.get(c, ()) + (profile,)
+
+
 def direct_words(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError('Unexpected NAIST-JDIC input')
@@ -77,7 +203,7 @@ def direct_words(path):
             # grammar. Honorifics carry an explicit name-suffix tag.
             if tags[:3] == ['名詞', '接尾', '人名'] and row[14] in ('-1', 'C5'):
                 honorifics.add(key)
-            noun = (tags[0] == '名詞' and tags[1] in ('一般', 'サ変接続', '形容動詞語幹', '副詞可能')
+            noun = (tags[0] == '名詞' and tags[1] in NOUN_TYPES
                     and not re.fullmatch('[ぁ-ゖ]+', word))
             prefer(nouns, word, cost, key if noun or key in honorifics else None)
             if (tags[0] in ('動詞', '形容詞') and tags[1] == '自立'
@@ -118,6 +244,7 @@ def direct_words(path):
             group = words.get(word, ())
             if UNSPECIFIED not in profile and profile not in group:
                 words[word] = (profile,) + group if key.endswith('s') else group + (profile,)
+    add_kanji(path, words)
     return words
 
 

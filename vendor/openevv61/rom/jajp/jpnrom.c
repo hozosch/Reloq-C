@@ -636,6 +636,23 @@ int16_t jrz_GenerateRomajiOutput(void *rz, void *bg, void *ph, char *out,
     return written;
 }
 
+/* The dictionary search can already have seen the opening spelling
+ * tag. When no phrase was spoken, the closing tag is still in the ring.
+ * Process pending spelling changes in order before releasing their text.
+ * Other parameters may be relative and must not be applied twice. */
+static int32_t flush_annotations(void *rz, Annotation *anno, RomInstParam *param)
+{
+    int32_t enabled = rp_isAnnotationsInText(param);
+    if (enabled) {
+        for (int i = 0; i < anno->count; i++) {
+            char *text = anno->text[(anno->head + i) % ANNO_N];
+            if (strncmp(text, "`ts", 3) == 0)
+                rz_GetParameter(rz, text);
+        }
+    }
+    return an_Flush(anno, enabled, (DynaBuf *)RZ_AT(rz, RZ_OUT_AT), 0);
+}
+
 /* ---- the whole answer for one sentence -------------------------------- */
 
 /* Every breath group in the chain written out, one at a time, and each one
@@ -720,8 +737,7 @@ int32_t jrz_GenerateResult(void *rz, int32_t flush)
     if (flush != 0) {
         anno = (Annotation *)*(void **)((uint8_t *)ta + TA_ANNOTATION_AT);
         if (anno->count > 0) {
-            if (an_Flush(anno, rp_isAnnotationsInText(param),
-                         (DynaBuf *)RZ_AT(rz, RZ_OUT_AT), 0) == 0)
+            if (flush_annotations(rz, anno, param) == 0)
                 return 0;   /* IBM's: the working buffer is not freed here */
         }
         ci_outputIndexOrParam(rz, buf, 0x7ffff);
@@ -797,8 +813,7 @@ int32_t jrz_processSentence(void *rz, char **out, int32_t more)
                 }
                 strcpy(buf, "");
             }
-            if (an_Flush(anno, rp_isAnnotationsInText(param),
-                         (DynaBuf *)RZ_AT(rz, RZ_OUT_AT), 0) != 0
+            if (flush_annotations(rz, anno, param) != 0
                 && jrz_SendResult(rz, out) != 0)
                 return 2;
             rp_setError(param, ROM_ERR_MEMORY);
@@ -885,8 +900,7 @@ int32_t jrz_processSentence(void *rz, char **out, int32_t more)
                 break;
             case 3:
                 if (anno->count > 0
-                    && an_Flush(anno, rp_isAnnotationsInText(param),
-                                (DynaBuf *)RZ_AT(rz, RZ_OUT_AT), 0) == 0) {
+                    && flush_annotations(rz, anno, param) == 0) {
                     rp_setError(param, ROM_ERR_MEMORY);
                     return -1;
                 }

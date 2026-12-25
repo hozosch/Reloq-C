@@ -794,9 +794,13 @@ int16_t ta_TextParsing(void *ta)
             return got == -1 ? 1 : -19;
         off = (int16_t)(off + *(uint16_t *)
                         (WP_SLOT((uint8_t *)pb + PB_BUFFER, n) + WP_MORAS));
+        /* A valid prefix can end at a stem without a viable continuation.
+         * Handle it like a stem at the start, keeping the settled prefix.
+         * An empty lookahead has no phrase buffer to copy or rank. */
+        int16_t following = TA_W(ta, TA_USED + buf * 2);
+        if (!following) return -11;
         pb_Copy(pb, buf);
-        *(int16_t *)((uint8_t *)pb + PB_TAIL) =
-            *(int16_t *)((uint8_t *)ta + TA_USED + buf * 2);
+        TA_W(pb, PB_TAIL) = following;
         if (ta_SetPhraseMakeTable(ta, off) != 0)
             return -15;
     }

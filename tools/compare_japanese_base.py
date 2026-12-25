@@ -7,6 +7,7 @@ from pathlib import Path
 
 from audit_japanese_native_sources import records
 from compare_japanese_native import EciIndex, render, voices
+from test_japanese_incomplete_input import check_history
 
 
 def compare(standard, trial, words):
@@ -37,12 +38,15 @@ def main():
     parser.add_argument('trial', type=Path)
     parser.add_argument('trial_index', type=Path, help='japanese_words.inc used in the trial')
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--reverse', action='store_true', help='Visit spellings in reverse order')
     args = parser.parse_args()
     if args.jobs < 1 or args.standard.samefile(args.trial):
         parser.error('Supply two different libraries and a positive worker count')
+    for library in (args.standard, args.trial):
+        check_history(library)
     standard = {word for word, _ in records()}
     trial = {word for word, _ in records(args.trial_index)}
-    words = [(word, word in trial) for word in sorted(standard)]
+    words = [(word, word in trial) for word in sorted(standard, reverse=args.reverse)]
     jobs = min(args.jobs, len(words))
     with multiprocessing.Pool(jobs) as pool:
         counts = sum(pool.starmap(compare, [

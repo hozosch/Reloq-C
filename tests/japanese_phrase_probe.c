@@ -31,6 +31,62 @@ static void check(int value)
     ++checks;
 }
 
+static void check_links(void)
+{
+    phase = "breath boundary";
+    for (left = 0; left < 256; ++left)
+        for (right = 0; right < 256; ++right)
+            for (mode = 0; mode < 3; ++mode) {
+                uint8_t st[3] = {left, right, 7};
+                check(ip_CheckBreathGroup(NULL, st, NULL, mode));
+                for (int i = 0; i < 3; ++i) check(st[i]);
+            }
+
+    phase = "phrase link";
+    static const uint8_t groups[] = {0, 1, 22, 25, 26, 68, 69, 76, 77, 81, 85, 86, 87, 88, 89, 90};
+    for (left = 0; left < 256; ++left)
+        for (right = 0; right < 256; ++right)
+            for (variant = 0; variant < sizeof groups; ++variant)
+                for (mode = 0; mode < 2; ++mode) {
+                    uint8_t l[] = {left, right, variant * 17, (right & 1) ? 0 : left};
+                    uint8_t r[] = {right, right * 79 + variant, left >> 1, 0x40};
+                    check(ip_PhraseParsing(NULL, l, r, groups[variant], mode));
+                    check(r[0]);
+                }
+
+    /* Every chain of 1..6 phrases over the five ordinary and terminal
+     * classes. Give the candidate dirty storage as after a prior request. */
+    _Alignas(void *) static uint8_t ip[IP_ROOM];
+    _Alignas(int32_t) uint8_t rows[6][PT_ROW_SIZE];
+    void *table = rows[0];
+    memcpy(IP_P(ip, IP_TABLE_AT), &table, sizeof table);
+    phase = "phrase states";
+    for (left = 1, right = 5; left <= 6; ++left, right *= 5)
+        for (variant = 0; variant < right; ++variant) {
+            unsigned kinds = variant;
+            memset(rows, 0, sizeof rows);
+            for (unsigned i = 0; i < left; ++i) {
+                uint8_t *p = rows[i];
+                if (i + 1 < left) PT_NEXT_SET(p, rows[i+1]);
+                p[PT_KIND] = kinds % 5;
+                kinds /= 5;
+                p[PT_GROUP] = groups[(variant + i) % sizeof groups];
+                for (int j = 0; j < 4; ++j) {
+                    p[PT_LEFT+j] = variant + i * 17 + j;
+                    p[PT_RIGHT+j] = variant * 29 + i + j * 7;
+                }
+#ifndef REFERENCE
+                memset(p + PT_STATE, 0x81, 3);
+#endif
+            }
+            ip_SetPhraseState(ip);
+            for (unsigned i = 0; i < left; ++i) {
+                for (int j = 0; j < 3; ++j) check(rows[i][PT_STATE+j]);
+                check(rows[i][PT_LEFT]);
+            }
+        }
+}
+
 static void check_groups(void)
 {
     _Alignas(void *) static uint8_t ip[IP_ROOM];
@@ -83,6 +139,7 @@ static void check_groups(void)
 
 static void check_phrases(void)
 {
+    check_links();
     check_groups();
     phase = "phrase boundaries";
     for (left = 0; left < 180; ++left) {

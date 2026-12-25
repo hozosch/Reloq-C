@@ -191,20 +191,6 @@ void ip_InitPhraseTable(void *ip, int16_t n)
     IP_S16(ip, IP_TOP)   = (int16_t)(n - 1);
 }
 
-/* ---- what state each phrase is in ----------------------------------- */
-
-/* One phrase's three state bytes tidied. A phrase marked as continuing but
-   with nothing to continue into is not continuing, and neither is one whose
-   first byte says it stands alone. */
-void ip_CheckPhraseToPhrase(void *ip, uint8_t *st)
-{
-    (void)ip;
-    if (st[1] != 0 && st[2] == 0)
-        st[1] = 0;
-    if (st[0] & 0x10)
-        st[1] = 0;
-}
-
 /* ---- the whole of the prosody --------------------------------------- */
 
 /* Every phrase asked which breath group it belongs to, then the groups
@@ -239,276 +225,105 @@ void ip_ThreePhraseParsing(void *ip, void *table)
     *(int16_t *)((uint8_t *)ta + TA_INTON_FAILED) = (answered < 0) ? -1 : 0;
 }
 
-/* ---- what kind of phrase this is ------------------------------------ */
+/* A link can attach to the next phrase directly or skip an intervening
+ * modifier. The planner stores these two possibilities in the high bits. */
+enum { JP_DIRECT = 0x80, JP_INDIRECT = 0x40, JP_STOP = 0x10 };
 
-/* Seven states become seven numbers, and the numbers are not the states:
-   they are what the pitch table below is indexed by, and IBM's own order.
-   Anything else answers nought, which is what a state of one also answers,
-   so the two are not distinguishable afterwards. */
-int16_t ip_ModifyPType(void *ip, uint8_t type)
+/* Convert the available attachments to a boundary for pitch planning. */
+uint8_t ip_CheckBreathGroup(void *ip, uint8_t *state, uint8_t *right, uint8_t kind)
 {
     (void)ip;
-    switch (type) {
-    case 0:  return 0x14;
-    case 1:  return 0;
-    case 2:  return 1;
-    case 3:  return 2;
-    case 4:  return 0x0a;
-    case 5:  return 3;
-    case 6:  return 0x0b;
-    default: return 0;
-    }
-}
-
-/* Which breath group a phrase belongs to, from the two state bytes in front
- * of it and the one behind.
- *
- * A phrase whose kind is more than one is not in a group at all and its
- * state is cleared. Otherwise the two bytes are read as a pair: whether each
- * is set, and whether each carries its top bit. The one case that needs both
- * is when they agree on the top bit and disagree on everything else, which
- * is a state of its own.
- *
- * The middle argument is IBM's and IBM never reads it. It is kept in the
- * signature because the mangled name says it is there and because the sweep
- * calls this by that name. */
-uint8_t ip_CheckBreathGroup(void *ip, uint8_t *st, uint8_t *right,
-                            uint8_t kind)
-{
-    uint8_t type;
-
     (void)right;
-    if (kind > 1) {
-        int16_t i;
-
-        for (i = 0; i < 3; i++)
-            st[i] = 0;
-    }
-
-    if (st[0] != 0) {
-        if (st[1] == 0)
-            type = (uint8_t)((st[0] & 0x80) ? 1 : 5);
-        else if ((st[0] & 0x80) && (st[1] & 0x80))
-            type = 2;
-        else if (st[0] & 0x80)
-            type = 1;
-        else
-            type = 4;
-    } else if (st[1] != 0) {
-        type = (uint8_t)((st[0] & 0x80) ? 4 : 6);
-    } else {
-        type = 0;
-    }
-
-    if (type == 2 && (st[0] ^ st[1]) != 0)
-        type = 3;
-
-    return (uint8_t)ip_ModifyPType(ip, type);
+    if (kind > 1) memset(state, 0, 3);
+    unsigned adjacent = state[0], across = state[1];
+    if (!adjacent) return across ? 11 : 20;
+    if (!(adjacent & JP_DIRECT)) return across ? 10 : 3;
+    if (!(across & JP_DIRECT)) return 0;
+    return adjacent == across ? 1 : 2;
 }
 
-/* Whether the code at that place in a phrase's reading is a long vowel mark.
-   Five codes are, and IBM asks about each of them separately. */
 int16_t ip_CheckChoon(void *ip, const uint8_t *t, int16_t at)
 {
-    uint8_t c = *((const uint8_t *)t + PT_KANA + at);
-
     (void)ip;
-    return (c == 0xf0 || c == 0xf1 || c == 0xf2 || c == 0xf3 || c == 0xf4)
-           ? 1 : 0;
+    uint8_t code = t[PT_KANA + at];
+    return code >= 0xf0 && code <= 0xf4;
 }
 
-/* ---- three phrases at a time ---------------------------------------- */
+/* Within one class of attachment, the lowest applicable bit has priority.
+ * The two strong classes distinguish pitch transitions at a phrase head. */
+static unsigned link_detail(unsigned features, unsigned group, const uint8_t *left)
+{
+    int compound = group >= 26 && group <= 68;
+    if (features & 4) return JP_STOP | 7;
+    if (features & 0x30) {
+        if (group == 76 || group == 77) return 0;
+        if (!group) return 1;
+        if (compound) return 2;
+        if (group == 22 || group == 81 || group == 86) return 3;
+        return group == 88 || group == 89 ? 4 : 7;
+    }
+    if (left[2] & 0x80) return 15;
+    if (compound) return 8;
+    if (left[3]) return (left[3] & 0x80) ? 14 : 9;
+    if (!group) return 10;
+    if (group == 85 || group == 86) return 11;
+    if (group >= 87 && group <= 89) return 12;
+    return (left[2] & 0x10) ? 13 : 8;
+}
 
-/* Each phrase's three state bytes, decided from the phrase before it and the
- * phrase after. That window of three is what the class is named for: a
- * boundary is not a property of one phrase but of how it sits between its
- * neighbours, so the walk keeps a previous, a current and a next and writes
- * the answer onto the previous one.
- *
- * The first pass does that. The second undoes it wherever a phrase is not the
- * kind that can be in a breath group at all: its own state goes, and so do
- * the last two bytes of the phrase before it.
- */
+uint8_t ip_PhraseParsing(void *ip, uint8_t *left, uint8_t *right, uint8_t group,
+                         int32_t final)
+{
+    (void)ip;
+    if (right[0] == 2) right[0] = 0xe4;
+    if (left[0] == 0x21) return JP_DIRECT | JP_STOP | 7;
+
+    unsigned mask = left[0] & 0xfc;
+    unsigned direct = mask & right[0], indirect = mask & right[1];
+    if (final != 1 && (left[2] & 1) && !(left[1] & right[2])) {
+        indirect = 0;
+        if (direct) return 0;
+    }
+    if (!direct && (left[3] & 0x28) && (right[3] & 0x40)) direct = 0x20;
+
+    unsigned choice = (direct & 0xf4) ? direct : indirect;
+    if (!(choice & 0xf4)) return 0;
+    unsigned flags = (direct ? JP_DIRECT : 0) | (indirect ? JP_INDIRECT : 0);
+    return (uint8_t)(flags | link_detail(choice, group, left));
+}
+
+static uint8_t phrase_link(void *ip, void *from, void *to)
+{
+    return ip_PhraseParsing(ip, PT_P(from, PT_RIGHT), PT_P(to, PT_LEFT),
+                            PT_B(from, PT_GROUP), PT_B(to, PT_KIND) > 1);
+}
+
+/* Carry one adjacent link forward. Write every state in full, even if a
+ * single phrase occupies a slot previously used by a longer sentence. */
 void ip_SetPhraseState(void *ip)
 {
-    uint8_t  st[3];
-    int32_t  odd = 0;
-    void    *prev = IP_TABLE_OF(ip);
-    void    *cur;
-    void    *next;
-    void    *t;
-    int16_t  i;
+    void *first = IP_TABLE_OF(ip);
+    uint8_t adjacent = 0;
+    for (void *p = first, *next; p; p = next) {
+        next = PT_NEXT_OF(p);
+        uint8_t *state = PT_P(p, PT_STATE);
+        memset(state, 0, 3);
+        if (!next) break;
+        if (p == first) adjacent = PT_B(p, PT_KIND) == 1 ? phrase_link(ip, p, next) : 1;
 
-    cur = PT_NEXT_OF(prev);
-    if (cur != NULL) {
-        next = PT_NEXT_OF(cur);
-        if (PT_B(cur, PT_KIND) > 1)
-            odd = 1;
-        if (PT_B(prev, PT_KIND) == 1)
-            st[0] = ip_PhraseParsing(ip, PT_P(prev, PT_RIGHT),
-                                     PT_P(cur, PT_LEFT),
-                                     PT_B(prev, PT_GROUP), odd);
-        else
-            st[0] = 1;
-
-        while (next != NULL) {
-            odd = PT_B(next, PT_KIND) > 1;
-            if (PT_B(cur, PT_KIND) == 1) {
-                st[1] = ip_PhraseParsing(ip, PT_P(prev, PT_RIGHT),
-                                         PT_P(next, PT_LEFT),
-                                         PT_B(prev, PT_GROUP), odd);
-                st[2] = ip_PhraseParsing(ip, PT_P(cur, PT_RIGHT),
-                                         PT_P(next, PT_LEFT),
-                                         PT_B(cur, PT_GROUP), odd);
-            } else {
-                st[1] = 0;
-                st[2] = 0;
-            }
-            odd = 0;
-            ip_CheckPhraseToPhrase(ip, st);
-            for (i = 0; i < 3; i++)
-                PT_B(prev, PT_STATE + i) = st[i];
-            st[0] = st[2];
-
-            prev = cur;
-            cur  = next;
-            next = PT_NEXT_OF(next);
+        void *after = PT_NEXT_OF(next);
+        uint8_t across = 0, following = 0;
+        if (after && PT_B(next, PT_KIND) == 1) {
+            across = phrase_link(ip, p, after);
+            following = phrase_link(ip, next, after);
         }
-
-        st[1] = 0;
-        st[2] = 0;
-        for (i = 0; i < 3; i++)
-            PT_B(prev, PT_STATE + i) = st[i];
-        if (cur != NULL)
-            for (i = 0; i < 3; i++)
-                PT_B(cur, PT_STATE + i) = 0;
-    }
-
-    for (t = IP_TABLE_OF(ip); t != NULL; t = PT_NEXT_OF(t)) {
-        if (PT_B(t, PT_KIND) > 1)
-            for (i = 0; i < 3; i++)
-                PT_B(t, PT_STATE + i) = 0;
-        if (PT_NEXT_OF(t) != NULL
-            && PT_B(PT_NEXT_OF(t), PT_KIND) > 1) {
-            PT_B(t, PT_STATE + 1) = 0;
-            PT_B(t, PT_STATE + 2) = 0;
+        if (PT_B(p, PT_KIND) <= 1) {
+            state[0] = adjacent;
+            if (following && !(adjacent & JP_STOP)) state[1] = across;
+            state[2] = following;
         }
+        adjacent = following;
     }
-}
-
-/* What lies between two phrases, as one byte of flags.
- *
- * The two arguments are the tail of the phrase on the left and the head of
- * the one on the right -- four bytes each, out of PhraseTable's record. What
- * comes back has two halves. The top two bits say whether a boundary belongs
- * here at all, one for each of the two ways of asking: the two heads agreeing
- * in their top six bits, and the left head agreeing with the right one's
- * second byte. The low bits say what kind of boundary, which is chosen from
- * the group number the phrase carries and is IBM's own table of magic
- * numbers rather than anything derivable.
- *
- * `odd' is set when some phrase in the window is not the ordinary kind, and
- * it stands in for the agreement test where that test cannot be trusted.
- */
-uint8_t ip_PhraseParsing(void *ip, uint8_t *l, uint8_t *r, uint8_t group,
-                         int32_t odd)
-{
-    uint8_t out = 0;
-    uint8_t both, mixed;
-    int16_t which;
-
-    (void)ip;
-    if (r[0] == 2)
-        r[0] = 0xe4;
-
-    /* One head is answered outright and nothing else is looked at. */
-    if (l[0] == 0x21) {
-        out = 0x80;
-        out = (uint8_t)(out | 0x10);
-        out = (uint8_t)(out | 0x07);
-        return out;
-    }
-
-    both = (uint8_t)((l[0] & 0xfc) & (r[0] & 0xfc));
-    if (both != 0) {
-        if (l[2] & 0x01) {
-            if ((l[1] & r[2]) != 0 || odd == 1)
-                out = (uint8_t)(out | 0x80);
-        } else {
-            out = (uint8_t)(out | 0x80);
-        }
-    } else if (((l[3] & 0x20) || (l[3] & 0x08)) && (r[3] & 0x40)) {
-        out  = (uint8_t)(out | 0x80);
-        both = 0x20;
-    }
-
-    mixed = (uint8_t)((l[0] & 0xfc) & (r[1] & 0xfc));
-    if (mixed != 0) {
-        if (l[2] & 0x01) {
-            if ((l[1] & r[2]) != 0 || odd == 1)
-                out = (uint8_t)(out | 0x40);
-        } else {
-            out = (uint8_t)(out | 0x40);
-        }
-    }
-
-    which = 0;
-    if (out == 0)
-        return 0;
-
-    /* Which bit agreed decides the kind, and the last one to agree wins. */
-    if (out & 0x40) {
-        if (mixed & 0x80) which = 8;
-        if (mixed & 0x40) which = 7;
-        if (mixed & 0x20) which = 4;
-        if (mixed & 0x10) which = 2;
-        if (mixed & 0x04) which = 9;
-    }
-    if (out & 0x80) {
-        if (both & 0x80) which = 8;
-        if (both & 0x40) which = 7;
-        if (both & 0x20) which = 4;
-        if (both & 0x10) which = 2;
-        if (both & 0x04) which = 9;
-    }
-
-    if (which == 8 || which == 7) {
-        out = (uint8_t)(out | 0x08);
-        if (group < 0x1a || group > 0x44) {
-            if (l[3] != 0)
-                out = (uint8_t)(out | ((l[3] & 0x80) ? 0x06 : 0x01));
-            else if (group == 0)
-                out = (uint8_t)(out | 0x02);
-            else if (group == 0x55 || group == 0x56)
-                out = (uint8_t)(out | 0x03);
-            else if (group >= 0x57 && group <= 0x59)
-                out = (uint8_t)(out | 0x04);
-            else if (l[2] & 0x10)
-                out = (uint8_t)(out | 0x05);
-        }
-        if (l[2] & 0x80)
-            out = (uint8_t)(out | 0x07);
-    } else if (which == 4 || which == 3 || which == 0x0a || which == 2) {
-        if (group == 0x4c || group == 0x4d || which == 0x0a) {
-            /* Nothing: those three take the boundary as it stands. */
-        } else if (group == 0) {
-            out = (uint8_t)(out | 0x01);
-        } else if (group >= 0x1a && group <= 0x44) {
-            out = (uint8_t)(out | 0x02);
-        } else if (group == 0x16 || group == 0x51 || group == 0x56) {
-            out = (uint8_t)(out | 0x03);
-        } else if (group == 0x58 || group == 0x59) {
-            out = (uint8_t)(out | 0x04);
-        } else {
-            out = (uint8_t)(out | 0x07);
-        }
-    } else if (which == 9) {
-        out = (uint8_t)(out | 0x10);
-        out = (uint8_t)(out | 0x07);
-    } else {
-        out = 0;
-    }
-    return out;
 }
 
 /* ---- regrouping ------------------------------------------------------ */

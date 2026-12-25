@@ -1,6 +1,6 @@
 # Japanese word index from public source data
 
-The dev7 generator can build a separate Japanese word index, pronunciation
+The dev8 generator builds a separate Japanese word index, pronunciation
 pool and CP932 extension list from the pinned NAIST-JDIC CSV, Unicode data,
 the project's kana encoder and the planner's class conventions. It has no
 input for a release dictionary, selected recipes, exclusions, accent
@@ -35,6 +35,32 @@ standalone noun. Stems precede nouns, and the word index preserves this
 order. No acoustic table or pronunciation list from the compatibility
 build enters these decisions.
 
+## Standalone kanji in dev8
+
+When a kanji is missing or has only a stem or suffix, look for a
+standalone reading. Keep existing nouns and names intact. Collect the
+katakana readings in Unicode kJapanese and transcribe kJapaneseOn. Use
+the same long vowel convention for both. In NAIST, count a two-kanji
+noun only once per spelling and pronunciation, and only if there is
+exactly one way to divide the pronunciation into those two on-readings.
+
+A direct noun with the lowest unique cost normally supplies the reading
+and accent. When competing analyses include an on-reading as the
+cheapest choice, a unique leader supported by at least three compound
+pronunciations can select another attested form. In the absence of a
+decision, use an unambiguous Unicode on-reading or the unique compound
+leader. Further fallbacks are a single kJapaneseOn form without compound
+evidence, a sole native reading when no on-reading exists, and agreement
+of the first usable forms in both Unicode fields. A Unicode fallback
+uses a provisional first-mora accent. Ambiguity can still leave a gap.
+
+The numeral reader handles digits. Place values and indefinite quantities
+can also need a standalone entry when the engine reads a single character
+in spelling mode. For example, NAIST supplies ジュー for 十. The new
+pass adds 3,409 spellings and 729 further candidates to existing entries.
+The stem of 集 retains its place before the new noun シュー. No specific
+rule for 八代集 is needed.
+
 ## What the tests measure
 
 The generator runs in an isolated directory containing only its declared
@@ -43,26 +69,25 @@ generated tables. Each spelling must return exactly the ordered profiles
 written by the generator. A second probe runs against the standard word
 index only after generation has finished.
 
-There are 227,746 spellings, 228,708 candidates and 190,915 distinct
-profiles including the morae. All 227,746 C lookups agree with the
-generated data. The following comparison counts only the first difference
-per spelling. It is a dictionary comparison, not a listening score.
+The standalone index now has 231,155 spellings, 232,846 candidates
+and 191,113 distinct profiles including the morae. All 231,155 C lookups
+agree with the generated data. Each spelling counts only once below,
+at its first difference. A dictionary match does not measure naturalness.
 
-| Result for a generated spelling | Count |
-| --- | ---: |
-| Additional spelling | 162,717 |
-| Different number of candidates | 4,265 |
-| Different reading in at least one ordered slot | 3,763 |
-| Different accent | 8,492 |
-| Different word class | 3,790 |
-| Different connection attributes | 15,612 |
-| All ordered slots identical | 29,107 |
+| Result for a generated spelling | dev7 | dev8 |
+| --- | ---: | ---: |
+| Additional spelling | 162,717 | 163,031 |
+| Different number of candidates | 4,265 | 4,449 |
+| Different reading in at least one ordered slot | 3,763 | 3,864 |
+| Different accent | 8,492 | 11,259 |
+| Different word class | 3,790 | 3,791 |
+| Different connection attributes | 15,612 | 15,616 |
+| All ordered slots identical | 29,107 | 29,145 |
 
-The two dictionaries share 65,029 spellings. The other 63,558 standard
-spellings have no entry in this experiment. A missing entry can change
-segmentation or cause a word to be skipped. An extra entry can also
-change a known phrase. The experimental tables are kept out of all
-installable packages.
+The two dev8 dictionaries share 68,124 spellings. The other 60,463
+standard spellings have no direct entry in this experiment. Missing
+and additional entries can both change segmentation. The experimental
+tables stay out of all installable packages.
 
 ## Listening comparison
 
@@ -75,7 +100,7 @@ The remaining differences were pitch accents in 電車, 東京都 and ヘルプ.
 This small test guided development, including the treatment of verb
 stems and honorifics. It does not estimate accuracy on unseen text.
 
-## Isolated words
+## Isolated words in dev7
 
 The full comparison exposed an issue with partial readings. In the trial
 build, a word such as まっ向 could leave the small tsu (っ) alone at the
@@ -122,9 +147,51 @@ between requests and put an ECI index at either end of each request.
 
 In the trial, the final request produced 28,094 bytes in isolation and
 zero bytes after this sequence. Both standard dev6 and dev7 returned the
-same 23,914 bytes in both cases. The cause of the trial's history
-dependence is still open. Recheck it along with stand-alone stems and
-missing entries before considering a switch to the trial index.
+same 23,914 bytes in both cases. In dev8, the history check runs on both
+libraries before the corpus comparison.
+
+## Repeated requests in dev8
+
+A stem after a valid prefix could leave an empty continuation. The parser
+now keeps the settled prefix and uses the existing incomplete-input path
+at the end. The phrase planner initializes all three state bytes even for
+a single phrase. The reader also applies pending spelling tags before
+discarding the annotation queue. Otherwise a silent input could leave
+the engine spelling the next English word or suppress a Japanese number.
+
+The experimental build returns 23,804 bytes for 八代集 in isolation, after
+八丈支庁 and 八事, after the 16 inputs above and after their reverse.
+The reading includes the final シュー. The phrase boundary and pitch still
+differ from the 23,914-byte standard result. Both forms with さん still
+match the standard audio. The same 13 of 16 sentence comparisons match.
+
+## Isolated words in dev8
+
+On Linux x64, five workers synthesized the 128,587 standard spellings
+in sorted order at 11,025 Hz with ECI indices around each input. To
+isolate the dictionary change, both experimental builds used the dev8
+planner. The comparison uses the standard audio as a reference. A
+nonempty result alone does not establish a correct or complete reading.
+
+| Audio versus standard | dev7 word tables in trial | dev8 word tables in trial |
+| --- | ---: | ---: |
+| Identical, nonempty | 57,833 | 62,782 |
+| Different, both nonempty | 57,415 | 65,474 |
+| Empty only in trial | 13,320 | 312 |
+| Empty only in standard | 8 | 17 |
+| Empty in both | 11 | 2 |
+
+Of 13,008 restored outputs, 3,000 match the reference audio exactly.
+Another 2,034 previously different outputs now match, while 85 former
+matches changed, including 何で. No previously spoken input became
+silent. Of the 312 remaining losses, 281 are single characters. The
+other 31 include incomplete stems. Partial pronunciations and changes
+in word division, readings and pitch still need review before a switch.
+
+Repeating the dev8 trial in reverse order gave the same sample lengths
+and PCM digests for every spelling. Both runs had 128,273 nonempty
+outputs and 314 silent ones. Two of the latter were also silent in the
+standard build. All start and end indices matched the buffer boundaries.
 
 ## Reproduction
 
@@ -147,3 +214,7 @@ With the trial checkout at `../trial`, run the audio check as follows.
 python3 -B tools/compare_japanese_base.py eci/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so ../base/japanese_words.inc --jobs 5
 ```
+
+Add `--reverse` to change the order. To isolate the dictionary change,
+generate the three previous tables with the dev7 generator and use them
+with the same dev8 C sources in a separate checkout.
