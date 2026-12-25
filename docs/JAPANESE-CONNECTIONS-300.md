@@ -262,6 +262,9 @@ matched and 19 silent results were verified with audio and indices.
 The C lookup test also verifies the order and all effective fields of
 every candidate, including the 17 previously approved Katakana changes.
 
+See the [separate word index experiment](JAPANESE-BASE-300.md) for
+selection from NAIST without the compatibility inputs.
+
 ## Verification
 
 Run the following checks from the repository root with the pinned NAIST

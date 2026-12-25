@@ -144,6 +144,12 @@ The accent and pronunciation pool in vendor/openevv61/rom/jajp/reloq_japanese_na
 and the source sequences in tools/japanese_naist_rows.txt use
 Open JTalk's NAIST-JDIC at revision 462fc38e7520aa89e4d32b2611749208528c901e
 and Unicode 17.0.0 Unihan readings and variant mappings. See data/unicode/README.md.
+The optional comparison tables made by tools/generate_japanese_base.py
+use the same NAIST-JDIC revision and Unicode kJapaneseOn data. The generator
+uses the project's kana encoder and planner conventions. It does not read
+the selected source sequences or the compatibility index. This distinction
+applies only to those comparison tables. The normal packages use the
+compatibility index described below.
 The numeral stems in vendor/openevv61/rom/jajp/reloq_japanese_number_stems.inc
 and the NAIST rows used in reloq_japanese_counters.inc use the same revision.
 See tools/generate_japanese_numbers.py and tools/generate_japanese_counters.py.

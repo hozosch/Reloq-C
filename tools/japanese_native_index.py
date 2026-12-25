@@ -10,14 +10,15 @@ def varint(value):
     return out[::-1]
 
 
-def pack(records):
+def pack(records, *, source_only=False):
     """Build a fresh radix tree from spellings and their ordered candidates.
 
     Only the word list and per-word choices are compatibility inputs. No
     original branch nodes, character codes or storage boundaries are used.
     """
     from generate_japanese_extensions import extensions
-    special = extensions({c for word in records for c in word})
+    available = {c for word in records for c in word}
+    special = extensions(available, expected=None) if source_only else extensions(available)
     levels = [defaultdict(dict) for _ in range(10)]
     for word in records:
         if not 1 <= len(word) <= len(levels):
@@ -67,6 +68,9 @@ def pack(records):
              ' * original-derived. See NOTICE and the Japanese dependency audit. */',
              '#include <stdint.h>', '#include <stddef.h>',
              'struct jp_word_bank {const uint8_t *data;uint32_t size;};']
+    if source_only:
+        lines[:3] = ['/* Direct Japanese words generated from NAIST-JDIC by',
+                     ' * tools/generate_japanese_base.py. See NOTICE. */']
     for page, out in enumerate(pages):
         lines.append(f'static const uint8_t japanese_words_{page}[{len(out)}]={{')
         for start in range(0, len(out), 24):
