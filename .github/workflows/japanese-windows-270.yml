@@ -46,6 +46,8 @@ jobs:
           if ($LASTEXITCODE) {throw "Japanese or Korean number boundary check failed"}
           python -B tests/test_eci_boundaries.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
           if ($LASTEXITCODE) {throw 'Input boundary audio or index mismatch'}
+          python -B tests/test_eci_pronunciation_compat.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
+          if ($LASTEXITCODE) {throw 'Pronunciation, audio or index mismatch'}
           python -B tests/test_eci_repeated_cancel.py --library $dll
           if ($LASTEXITCODE) {throw 'Repeated cancellation or recovery failed'}
           python -B tests/test_japanese_numbers.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll

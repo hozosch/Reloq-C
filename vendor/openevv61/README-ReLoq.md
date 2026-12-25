@@ -1,5 +1,14 @@
 # Private ReLoq 6.1 rule provider
 
+The upstream notice describes the historical provider. ReLoq 3.0 dev6
+removed the two extracted source files for the legacy XML scanner and
+the Klatt renderer from this tree. The shipping build already excluded
+both. Offline comparisons using the optional full provider can specify
+`PARAMETERS_ONLY=0 LEGACY_PROVIDER=/path/to/old/vendor/openevv61` and
+a separate `BUILD` directory. Only that comparison uses the two local
+inputs. No release build needs an earlier checkout. This change does
+not cover the remaining language data or confer distribution rights.
+
 This directory is a C source dependency, pinned to OpenEVV commit
 `d2bc0c68a7769967bb3dfdc86701f69bc53767b4`, with US-English and German 6.1
 rules transcribed from Apple's modules. See `LICENSE`, `NOTICE`, and the

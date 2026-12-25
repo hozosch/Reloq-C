@@ -29,6 +29,7 @@ jobs:
       - name: Audit all ten signed-off packages against the original probes
         run: |
           cmp .github/release.json packages/manifest.json
+          python3 -B tests/check_legacy_xml_absent.py --reference-source release-source
           python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest packages/manifest.json packages > inventory270.json
           if test -f docs/issue81-release-270.json; then
             diff -u docs/issue81-release-270.json inventory270.json
@@ -110,6 +111,7 @@ jobs:
           python3 -B tests/test_eci_french_agreement.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_cjk_numbers.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_boundaries.py --release previous/libreloq_eci.so --candidate "$lib" --extended
+          python3 -B tests/test_eci_pronunciation_compat.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_repeated_cancel.py --library "$lib"
           python3 -B nvda/test_eci_analysis_cancel.py --library "$lib"
           python3 -B nvda/test_eci_phrase_cancellation.py --library "$lib"

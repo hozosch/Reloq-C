@@ -26,6 +26,20 @@ SOURCES := $(filter-out src/klatt/klatt_rates.c src/klatt/klatt_state.c src/klat
 # this separate from their handling, and do not compile the unused scanner's
 # original-derived state tables into the parameters-only provider.
 SOURCES := $(filter-out src/eci/ssml/eci_ssmlfilter.c src/eci/ssml/eci_parserxml.c src/eci/ssml/eci_xmltok.c src/eci/ssml/eci_xmltok_tables.c,$(SOURCES))
+else
+# Only for offline comparisons with an existing older checkout. Never
+# download, copy into the source tree or link these inputs in ReLoq.
+LEGACY_TABLES := src/eci/ssml/eci_xmltok_tables.c src/klatt/klatt_tables.c
+LEGACY_OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(LEGACY_TABLES))
+SOURCES := $(filter-out $(LEGACY_TABLES),$(SOURCES)) $(LEGACY_TABLES)
+ifeq ($(strip $(LEGACY_PROVIDER)),)
+$(LEGACY_OBJECTS):
+	$(error PARAMETERS_ONLY=0 needs LEGACY_PROVIDER pointing to a separate historical provider)
+else
+$(LEGACY_OBJECTS): $(BUILD)/%.o: $(LEGACY_PROVIDER)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_NATIVE) -c $< -o $@
+endif
 endif
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(SOURCES))
 OBJECTS += $(BUILD)/reloq_voice_filter.o

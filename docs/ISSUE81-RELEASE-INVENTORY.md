@@ -277,3 +277,35 @@ git show d402d1693b382d42a275b49edc0364129a01d129:.github/release.json > manifes
 python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest manifest270.json packages270 > inventory270.json
 diff -u docs/issue81-release-270.json inventory270.json
 ```
+
+## 3.0 development, dev6
+
+The upstream notice identifies two extracted C data files for the former
+XML scanner and Klatt renderer. They remained in the source checkout after
+the normal builds stopped using them. Both files have now been removed
+from the development tree. Earlier commits and release archives are
+unchanged. Only the optional full-provider comparison needs an external
+historical checkout. See the [provider notes](../vendor/openevv61/README-ReLoq.md).
+
+The binary guard uses the digest and byte count of each complete sequence
+from the historical inventory. A four-byte search key locates possible
+starts. The verifier checks the full digest, including at unaligned
+positions. The audit job tests each detector with an intact block and a
+one-byte difference, using only the separate 2.7.0 checkout. The eight XML
+and eight renderer tables include no samples from the independent Q14
+helper described above. This is a source cleanup and a check for exact
+copies. It cannot certify independence of language rules or word lists.
+
+The pronunciation check compares phonemes, PCM and ECI indices at 8, 16
+and 48 kHz on Linux and Windows. It covers German compounds, numbers and
+word transitions, both English and French variants and Japanese. The
+development comparison includes approved changes to Japanese Latin
+readings that differ from 2.7.0. No recording or phoneme transcript from
+a reference library is shipped with these fixtures.
+
+```sh
+python3 -B tests/check_legacy_xml_absent.py --reference-source release-source
+python3 -B tests/check_legacy_xml_absent.py eci/libreloq_eci.so --archive vendor/openevv61/build/release/libreloq61.a
+python3 -B tests/test_eci_pronunciation_compat.py --release previous/libreloq_eci.so --candidate eci/libreloq_eci.so
+python3 -B tests/test_eci_pronunciation_compat.py --release dev5/libreloq_eci.so --candidate eci/libreloq_eci.so --development
+```
