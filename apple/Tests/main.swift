@@ -22,11 +22,57 @@ if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--test-ipa" 
     settings.sampleRateHertz = 22050
     settings.numberMode = 1
     settings.digitThreshold = 9
-    let copy = try ReLoqVoicePackage.personalized(source, settings: settings)
-    try copy.write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
+    let reed = ReLoqCatalog.presets[0]
+    var voice = settings.voice(reed)
+    voice.headSize = 23
+    settings.setVoice(voice, for: reed)
+    let fm = FileManager.default
+    let documents = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let empty = try ReLoqVoicePackage.templates(in: documents)
+    guard empty.isEmpty else { exit(1) }
+    let input = documents.appendingPathComponent("ReLoq unsigned.IPA")
+    try source.write(to: input)
+    try Data().write(to: documents.appendingPathComponent("download.zip"))
+    try fm.createDirectory(at: documents.appendingPathComponent("folder.ipa"), withIntermediateDirectories: false)
+    let files = try ReLoqVoicePackage.templates(in: documents)
+    guard files.map({ $0.lastPathComponent }) == [input.lastPathComponent] else { exit(1) }
+    let first = try ReLoqVoicePackage.saveCopy(of: files[0], in: documents, settings: settings)
+    let copy = try Data(contentsOf: first)
+    settings.digitThreshold = 8
+    let second = try ReLoqVoicePackage.saveCopy(of: input, in: documents, settings: settings)
+    guard first.deletingLastPathComponent().lastPathComponent == "Exports",
+          first.lastPathComponent == "ReLoq-my-settings.ipa",
+          second.lastPathComponent == "ReLoq-my-settings-2.ipa",
+          try Data(contentsOf: input) == source, try Data(contentsOf: first) == copy,
+          try Data(contentsOf: second) != copy,
+          try ReLoqVoicePackage.templates(in: documents).count == 1,
+          (try? ReLoqVoicePackage.saveCopy(of: first, in: documents, settings: settings)) == nil
+          else { exit(1) }
+    try fm.copyItem(at: first, to: URL(fileURLWithPath: CommandLine.arguments[3]))
+    try fm.removeItem(at: documents)
+    print("Verified local IPA discovery, two settings exports and original preservation")
     for invalid in [Data(), Data(source.dropLast()), copy] {
         if (try? ReLoqVoicePackage.personalized(invalid, settings: settings)) != nil { exit(1) }
     }
+    exit(0)
+}
+
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--test-embedded" {
+    let profile = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let suite = UUID().uuidString
+    let prefs = UserDefaults(suiteName: suite)!
+    let local = ReLoqSettingsStorage(group: nil, root: nil, defaults: prefs)
+    let shared = ReLoqSettingsStorage(group: "test", root: folder, defaults: prefs)
+    guard let embedded = ReLoqVoicePackage.profile(in: profile),
+          embedded.voice(ReLoqCatalog.presets[0]).headSize == 23,
+          embedded.digitThreshold == 9, !local.save(ReLoqSettings()),
+          local.load(embedded: { embedded }) == embedded,
+          shared.save(ReLoqSettings()), shared.load(embedded: { embedded }) == ReLoqSettings()
+          else { exit(1) }
+    try FileManager.default.removeItem(at: folder)
+    prefs.removePersistentDomain(forName: suite)
+    print("Verified exported Reed settings without an App Group and live settings precedence")
     exit(0)
 }
 

@@ -45,10 +45,10 @@ struct ReLoqSettingsStorage {
 
     private var file: URL? { root?.appendingPathComponent("settings.v1.json") }
 
-    func load() -> ReLoqSettings {
+    func load(embedded: () -> ReLoqSettings? = { ReLoqVoicePackage.bundled }) -> ReLoqSettings {
         if let file = file, let bytes = try? Data(contentsOf: file),
            let value = try? ReLoqSettings.imported(bytes) { return value }
-        if let embedded = ReLoqVoicePackage.bundled { return embedded }
+        if let snapshot = embedded() { return snapshot }
         // Upgrade from 2.6.0 and recover from a missing or invalid file.
         guard let bytes = defaults.data(forKey: key) ?? UserDefaults.standard.data(forKey: key),
               let value = try? ReLoqSettings.imported(bytes) else { return ReLoqSettings() }

@@ -196,6 +196,8 @@ jobs:
           python3 tools/apple/voice_template.py "$ipa"
           "$RUNNER_TEMP/engine-smoke" --test-ipa "$ipa" "$RUNNER_TEMP/test-copy.ipa"
           python3 tools/apple/voice_template.py "$ipa" "$RUNNER_TEMP/test-copy.ipa"
+          unzip -p "$RUNNER_TEMP/test-copy.ipa" 'Payload/ReLoq C.app/PlugIns/ReLoqVoices.appex/ReLoqVoiceSettings.json' > "$RUNNER_TEMP/embedded.json"
+          "$RUNNER_TEMP/engine-smoke" --test-embedded "$RUNNER_TEMP/embedded.json"
           cp -R apple/ReLoq.xcodeproj "$RUNNER_TEMP/dist/"
       - uses: actions/upload-artifact@v7
         with:

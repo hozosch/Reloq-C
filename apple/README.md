@@ -129,13 +129,20 @@ your changes to the common container. Check the App Group on both targets
 first. If your signing service cannot provide one, you can prepare a copy
 of the unsigned release with fixed voice settings on your iPhone or iPad.
 
-1. Install ReLoq 2.6.2 or later, keep the original unsigned IPA in Files
-   and use the app preview to adjust your voice.
-2. Choose **Save IPA with settings** below the warning or under **Back up
-   and restore settings**. Select the fresh unsigned IPA from this release.
-3. Save the new IPA under its own name. Sign it with the ReLoqVoices
-   extension included, then install it. Select the matching ReLoq voice
-   in VoiceOver and compare it with the preview.
+1. Install this build, keeping its original unsigned IPA. If you have the
+   GitHub Actions ZIP, extract it first. Adjust your voice in the preview.
+2. Choose **Save IPA with settings** under the warning or under **Back up
+   and restore settings**. This creates a folder for exports in Files.
+3. In Files, copy the unsigned IPA into **On My iPhone** (or **On My
+   iPad**) → **ReLoq C**. Return to the app, choose **Refresh IPA list**
+   and activate **Create copy from** followed by the filename. This path
+   requires no system picker. Alternatively, **Choose original unsigned
+   IPA** opens the input picker. If only Cancel is available, use the
+   folder method.
+4. VoiceOver announces the new filename. Find it under **ReLoq C** →
+   **Exports** or use **Share**. Each export has a separate name. Sign and
+   install this copy with the ReLoqVoices extension included. Select the
+   same voice and language in VoiceOver and compare with the preview.
 
 The app works locally. The new IPA contains your settings, so keep it
 private and only use a signing method you trust. It does not include
