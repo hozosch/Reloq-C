@@ -621,6 +621,36 @@ static int selected_mark(uint32_t c,const struct reloq_repeat_options *opts)
     return 0;
 }
 
+/* Naming a colon or filtering the dots in a.m. and p.m. can hide a
+ * time from English date recognition after a list of days. In
+ * British English the character command can even end the current input
+ * segment before the minutes arrive. Recognize this case while we still
+ * have the original text, without inspecting any spoken character name. */
+static int filtered_clock_after_comma(const unsigned char *s,size_t n,size_t at,
+    const unsigned char *modes,const struct reloq_repeat_options *opts)
+{
+    size_t before=nr_left(s,at);
+    if(before==at || before<2 || s[before-1]!=',' || !nr_digit(s[before-2]))return 0;
+    unsigned hour=s[at]-'0';
+    size_t i=at+1;
+    if(i<n && nr_digit(s[i]))hour=hour*10+s[i++]-'0';
+    if(hour>24 || i==n)return 0;
+    if(s[i]==':') {
+        if(!selected_mark(':',opts) || n-i<3 || !nr_digit(s[i+1]) || s[i+1]>'5' ||
+           !nr_digit(s[i+2]) || (n-i>3 && nr_digit(s[i+3])))return 0;
+        i+=3;
+    } else {
+        size_t meridiem=nr_right(s,n,i);
+        if(hour>12 || meridiem==i)return 0;
+        i=meridiem;
+        if(n-i<3 || (s[i]!='a' && s[i]!='A' && s[i]!='p' && s[i]!='P') ||
+           s[i+1]!='.' || (s[i+2]!='m' && s[i+2]!='M'))return 0;
+        i+=3;
+        if(i<n && spelling_word_character(s[i]))return 0;
+    }
+    return !modes || !memchr(modes+before-1,1,i-before+1);
+}
+
 /* Return the real boundary to the language after its spoken name.
  * This keeps native pauses, timing overrides, pitch and explicit breaks
  * together. Never turn word connectors and decimal points into breaks. */
@@ -723,6 +753,17 @@ static int admit_into(const unsigned char *text,size_t length,
                     offsets[run.end]=b.n;i=run.end;continue;
                 }
             }
+        }
+        /* Start an ordinary text run before the hour. Map the source
+         * index to the start of the command, as for a spelled character.
+         * The existing punctuation path owns the mark and its pause. */
+        if((dialect>>16)==1 && repeats.punctuation && !mode && !source_spelling &&
+           !native_run && i>=skip_repeats && nr_digit(text[i]) &&
+           filtered_clock_after_comma(text,length,i,modes,&repeats)) {
+            offsets[i]=b.n;
+            if(add(&b,"`ts0 ",5) || add(&b,text+i,1)){rc=-2;goto fail;}
+            offsets[++i]=b.n;
+            continue;
         }
         /* Canonical base+accent composition spans ECI fragment boundaries. */
         while(end<length&&(!modes||modes[end]==mode)) {

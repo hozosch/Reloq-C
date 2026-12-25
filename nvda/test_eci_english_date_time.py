@@ -4,7 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from _reloq_eci_direct import DICTIONARY, DirectEciEngine, EciIndex
+from _reloq_eci_direct import (DICTIONARY, PUNCTUATION, PUNCTUATION_BASE,
+                               DirectEciEngine, EciIndex)
 from test_eci_german_clock_native import render
 
 
@@ -54,7 +55,28 @@ def check(library, dialect, dictionary=None):
         text = "Dec 23, 3:58 PM, Nov 12"
         assert phones(text).rsplit(",", 1)[1] == phones("Dec 23, 3:58 PM, November 12").rsplit(",", 1)[1]
         assert phones(text).rsplit(",", 1)[1] != phones(text, True).rsplit(",", 1)[1]
-        print(f"{hex(dialect)}: {len(clocks)} clocks, month expansion, indices and date lists OK")
+
+        # A spoken colon can arrive as either an inline character reading
+        # or a spelling command. Compare with the same punctuation setting
+        # and a non-date prefix so the clock and its marks have an oracle.
+        for level, symbols in ((1, ""), (2, ""), (3, ""), (4, ""), (5, ":"),
+                               (5, ",:"), (5, "."), (5, ",")):
+            for i, code in enumerate([*map(ord, symbols), 0]):
+                engine.set_parameter(PUNCTUATION_BASE + i, code)
+            engine.set_parameter(PUNCTUATION, level)
+            prefix = phones("December 23,").partition(",")[0]
+            for clock in ("3:58 AM GMT+3:30", "08:05", "12:30", "3 p.m."):
+                text = "Dec 23, " + clock
+                expected = phones("Time, " + clock, True).partition(",")[2]
+                assert expected == phones(text, True).partition(",")[2]
+                actual = phones(text)
+                assert actual == prefix + "," + expected, (hex(dialect), level, symbols, text, actual)
+            if level >= 4:
+                text = "Dec 23, 3:58 AM GMT+3:30"
+                audio, _ = render(engine, [text])
+                split, indices = render(engine, ["Dec 23, ", EciIndex(2), "3:58 AM GMT+3:30"])
+                assert audio == split and len(indices) == 1 and 0 < indices[0][1] < len(audio)
+        print(f"{hex(dialect)}: {len(clocks)} clocks, punctuation, month expansion, indices and date lists OK")
     finally:
         engine.close()
 
