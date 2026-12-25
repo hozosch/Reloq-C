@@ -75,6 +75,35 @@ The remaining differences were pitch accents in 電車, 東京都 and ヘルプ.
 This small test guided development, including the treatment of verb
 stems and honorifics. It does not estimate accuracy on unseen text.
 
+## Isolated words
+
+The full comparison exposed an issue with partial readings. In the trial
+build, a word such as まっ向 could leave the small tsu (っ) alone at the
+end of the phrase list. The planner tried to join it to a nonexistent
+successor and revisited the same phrase indefinitely. The grouping pass
+now advances once per phrase, carrying a pending join only when another
+phrase follows. The phrase tests compare 4,608 regular chains with 2.7.0
+and check terminal fragments separately.
+
+After that fix, both builds completed all 128,587 standard spellings on
+Linux x64 with the default 11,025 Hz voice. Each input had ECI markers at
+the start and end. The five workers each kept their two engines open for
+their entire sequence. The counts below refer to audio buffers.
+
+| Output | In both indices | Only in standard index |
+| --- | ---: | ---: |
+| Identical, nonempty | 49,895 | 7,873 |
+| Different, both nonempty | 13,544 | 43,608 |
+| Empty only in trial | 1,579 | 12,069 |
+| Empty only in standard | 5 | 3 |
+| Empty in both | 6 | 5 |
+
+These inputs include partial stems. A difference can be as small as an
+accent change, and a nonempty result can omit part of a word. The 13,648
+losses include 1,579 spellings that the trial index actually contains.
+Check the interaction of stem selection and grammatical attachment as
+well as missing entries before considering this index for speech.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -90,3 +119,9 @@ For synthesis comparisons use a separate disposable checkout of this
 revision and put the three generated includes in its
 `vendor/openevv61/rom/jajp` directory. Build that copy with the normal
 ECI makefile. Keep the standard checkout and library for comparison.
+With the trial checkout at `../trial`, run the audio check as follows.
+
+```sh
+python3 -B tools/compare_japanese_base.py eci/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so ../base/japanese_words.inc --jobs 5
+```

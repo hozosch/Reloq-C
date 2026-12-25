@@ -7,6 +7,7 @@
 #include <string.h>
 #include "jprom.h"
 #include "dictsearch.h"
+#include "intonphrase.h"
 #ifndef REFERENCE
 #include "reloq_japanese_phrase.h"
 #endif
@@ -30,8 +31,59 @@ static void check(int value)
     ++checks;
 }
 
+static void check_groups(void)
+{
+    _Alignas(void *) static uint8_t ip[IP_ROOM];
+    _Alignas(int32_t) uint8_t rows[6][PT_ROW_SIZE] = {{0}};
+    void *table = rows[0];
+    memcpy(IP_P(ip, IP_TABLE_AT), &table, sizeof table);
+    for (unsigned i = 0; i < 5; ++i)
+        PT_NEXT_SET(rows[i], rows[i+1]);
+
+    phase = "breath groups";
+    static const unsigned breaks[] = {0, 1, 4, 10, 11, 20};
+    /* Vary both boundary levels, group length, pitch state and final
+     * punctuation. Include a small tsu followed by a nonempty phrase. */
+    for (left = 0; left < 6; ++left)
+        for (right = 0; right < 6; ++right)
+            for (variant = 0; variant < 32; ++variant)
+                for (mode = 0; mode < 4; ++mode) {
+                    for (unsigned i = 0; i < 6; ++i) {
+                        rows[i][PT_STATE] = (uint8_t)((i * 3 + variant) % 32);
+                        rows[i][PT_KIND] = (i == 5 && (mode & 1)) ? 3 : 1;
+                        rows[i][PT_MORAS] = i == 0 ? 1 : (i == 2 ? variant : 6);
+                        rows[i][PT_GROUP] = i == 0 ? breaks[left] : (i == 3 ? breaks[right] : 0);
+                        rows[i][PT_KANA] = i == 0 && (mode & 2) ? 0xfd : 0x11;
+                    }
+                    ip_RegroupPhrases(ip);
+                    for (unsigned i = 0; i < 6; ++i) {
+                        check(rows[i][PT_GROUP]);
+                        check(rows[i][PT_KIND]);
+                    }
+                }
+#ifndef REFERENCE
+    /* An isolated sokuon at the tail used to restart the same run forever.
+     * Exercise both a single-row chain and the tail of a longer chain. */
+    for (unsigned i = 0; i < 6; ++i) {
+        rows[i][PT_GROUP] = 20;
+        rows[i][PT_MORAS] = 1;
+        rows[i][PT_KANA] = i == 5 ? 0xfd : 0x11;
+    }
+    ip_RegroupPhrases(ip);
+    for (unsigned i = 0; i < 6; ++i) assert(rows[i][PT_GROUP] == 20);
+    table = rows[5];
+    memcpy(IP_P(ip, IP_TABLE_AT), &table, sizeof table);
+    for (unsigned i = 0; i < 6; ++i) {
+        rows[5][PT_GROUP] = breaks[i];
+        ip_RegroupPhrases(ip);
+        assert(rows[5][PT_GROUP] == breaks[i]);
+    }
+#endif
+}
+
 static void check_phrases(void)
 {
+    check_groups();
     phase = "phrase boundaries";
     for (left = 0; left < 180; ++left) {
         uint8_t entry[DS_ENTRY_SIZE] = {0};

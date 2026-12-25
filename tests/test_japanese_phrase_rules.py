@@ -20,7 +20,8 @@ def build(root, binary, sanitize, reference):
                     '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                     '-Wno-attributes', *('-I'+str(p) for p in dirs),
                     ROOT/'tests/japanese_phrase_probe.c', jp/'jpath.c',
-                    jp/'dictman.c', jp/'rom_tables_jajp.c', '-o', binary], check=True)
+                    jp/'dictman.c', jp/'intonphrase.c', jp/'rom_tables_jajp.c',
+                    '-o', binary], check=True)
 
 
 def check(reference, sanitize):
@@ -28,9 +29,9 @@ def check(reference, sanitize):
         old, new = Path(folder)/'reference', Path(folder)/'candidate'
         build(reference, old, sanitize, True)
         build(ROOT, new, sanitize, False)
-        subprocess.run([old], stdout=output, check=True)
+        subprocess.run([old], stdout=output, check=True, timeout=90)
         output.seek(0)
-        subprocess.run([new], stdin=output, check=True)
+        subprocess.run([new], stdin=output, check=True, timeout=90)
 
 
 if __name__ == '__main__':

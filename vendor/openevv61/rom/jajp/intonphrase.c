@@ -513,84 +513,42 @@ uint8_t ip_PhraseParsing(void *ip, uint8_t *l, uint8_t *r, uint8_t group,
 
 /* ---- regrouping ------------------------------------------------------ */
 
-/* Breath groups that came out too short or too long, put right.
- *
- * Two passes over the same shape. Each walks forward from a phrase until it
- * finds one that closes a group, adding up the moras as it goes, and then
- * asks two questions of the run: too few moras and the group is dissolved
- * into the next, too many and `PhraseSeparate' is asked to break it. What
- * differs between the passes is which marks close a run, what a dissolved
- * run is marked as, and which of the four bounds is used.
- *
- * Those four bounds are locals of IBM's, set to twenty-five, nought,
- * twenty-five and nought, and nothing changes them. The second pass tests
- * against one pair and passes the other to `PhraseSeparate', which cannot
- * matter while all four hold what they hold; it is written out as it stands
- * rather than folded, because folding it would hide the asymmetry.
- *
- * A one-mora run whose reading begins with the code for a long vowel is
- * dissolved as well, however many moras the arithmetic said: a single long
- * vowel is not a breath group.
- */
+/* Plan full breath groups before splitting at the weaker boundaries.
+ * A lone sokuon (small tsu) belongs with the following consonant. If a
+ * partial reading ends there, close the run without looking for a successor.
+ * Each phrase is visited once per pass, including when a break is deferred. */
+static void group_moras(void *ip, int full)
+{
+    enum { BREATH = 0x14, MINOR = 0x0a, LIMIT = 25, SOKUON = 0xfd };
+    void *first = IP_TABLE_OF(ip);
+    unsigned count = 0;
+
+    for (void *p = first, *next; p; p = next) {
+        next = PT_NEXT_OF(p);
+        count += PT_B(p, PT_MORAS);
+        unsigned mark = PT_B(p, PT_GROUP);
+        int boundary = mark == BREATH || (!full && (mark == MINOR || mark == 0x0b));
+
+        /* The split scorer takes a signed 16-bit length. */
+        if (next && count + PT_B(next, PT_MORAS) <= INT16_MAX) {
+            if (!boundary) continue;
+            if (full && count == 1 && PT_B(p, PT_KANA) == SOKUON) {
+                PT_B(p, PT_GROUP) = MINOR;
+                continue;
+            }
+        }
+        if (count > LIMIT)
+            ip_PhraseSeparate(ip, first, p, (int16_t)count, LIMIT, 0,
+                              full ? BREATH : MINOR);
+        first = next;
+        count = 0;
+    }
+}
+
 void ip_RegroupPhrases(void *ip)
 {
-    const int16_t limit1 = 0x19;
-    const int16_t floor1 = 0;
-    const int16_t limit2 = 0x19;
-    const int16_t floor2 = 0;
-    void   *cur;
-    void   *start;
-    void   *back;
-    int16_t moras;
-
-    cur = IP_TABLE_OF(ip);
-    while (cur != NULL) {
-        start = cur;
-        back  = cur;
-        moras = 0;
-        while (PT_NEXT_OF(cur) != NULL && PT_B(cur, PT_GROUP) != 0x14) {
-            moras = (int16_t)(moras + PT_B(cur, PT_MORAS));
-            cur = PT_NEXT_OF(cur);
-        }
-        moras = (int16_t)(moras + PT_B(cur, PT_MORAS));
-
-        if (moras < floor1) {
-            PT_B(cur, PT_GROUP) = 0x0a;
-            cur = back;
-        } else if (moras == 1 && PT_B(cur, PT_KANA) == 0xfd) {
-            PT_B(cur, PT_GROUP) = 0x0a;
-            cur = back;
-        } else {
-            if (moras > limit1)
-                ip_PhraseSeparate(ip, start, cur, moras, limit1, 0, 0x14);
-            cur = PT_NEXT_OF(cur);
-        }
-    }
-
-    cur = IP_TABLE_OF(ip);
-    while (cur != NULL) {
-        start = cur;
-        back  = cur;
-        moras = 0;
-        while (PT_NEXT_OF(cur) != NULL
-               && PT_B(cur, PT_GROUP) != 0x14
-               && PT_B(cur, PT_GROUP) != 0x0a
-               && PT_B(cur, PT_GROUP) != 0x0b) {
-            moras = (int16_t)(moras + PT_B(cur, PT_MORAS));
-            cur = PT_NEXT_OF(cur);
-        }
-        moras = (int16_t)(moras + PT_B(cur, PT_MORAS));
-
-        if (moras < floor2) {
-            PT_B(cur, PT_GROUP) = 4;
-            cur = back;
-        } else {
-            if (moras > limit2)
-                ip_PhraseSeparate(ip, start, cur, moras, limit1, floor1,
-                                  0x0a);
-            cur = PT_NEXT_OF(cur);
-        }
-    }
+    group_moras(ip, 1);
+    group_moras(ip, 0);
 }
 
 /* Where to break a group that came out too long.
