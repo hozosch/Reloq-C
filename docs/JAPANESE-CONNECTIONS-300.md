@@ -227,6 +227,41 @@ belongs to the following verb. Tests keep these readings separate and
 exercise source indices between all three characters. The two additions
 are outside the historical spelling inventory counted above.
 
+## Two-kanji compounds in dev7
+
+The affix predictor now checks the full reading of a short common noun
+against Unicode's kJapaneseOn data. Both characters must be covered.
+For example, the first part of 学校 contracts before the second. 日本
+also has a change of onset after the closure. The predictor recognizes
+long vowels, voicing and the iteration mark 々. If either character lacks
+usable evidence, it keeps the previous proposal. For a known pair it
+proposes both affix permissions only when the two readings fit. This
+changes neither the pronunciation nor the class of a word.
+
+The standard generator applies this test to direct and compound analyses.
+When the proposal differs from the intended permissions the compatibility
+file retains them. No additional dictionary input is needed at runtime.
+
+| Generated fields in 136,733 candidates | dev6 | dev7 |
+| --- | ---: | ---: |
+| First attribute | 86,947 | 90,271 |
+| Both attributes | 75,835 | 79,361 |
+| Complete profile | 62,880 | 65,850 |
+| Compatibility file size in bytes | 638,246 | 617,356 |
+
+5,270 first attributes now match. Another 1,946 need an override, for a
+net reduction of 3,324 fields. The 1,031 inline readings, the selection
+and order of alternatives and the accent exceptions remain. These
+figures measure fields supplied by rules, not distribution rights.
+
+Compared with dev6, 9,526 spellings have a changed prediction or field
+source. Each was read on its own, before の音です。 and before を使います。.
+All 28,578 PCM buffers and ECI positions matched. Across the complete
+128,587 spellings and 2,400 sentence contexts, 130,968 phoneme traces
+matched and 19 silent results were verified with audio and indices.
+The C lookup test also verifies the order and all effective fields of
+every candidate, including the 17 previously approved Katakana changes.
+
 ## Verification
 
 Run the following checks from the repository root with the pinned NAIST

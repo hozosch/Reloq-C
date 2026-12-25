@@ -60,6 +60,25 @@ def check_name_evidence():
     assert names.predict('山田') == '地域'
 
 
+def check_on_readings():
+    from generate_japanese_naist import OnReadings, encode
+    on = OnReadings()
+    sounds = encode('シンブン シン シンブンキ ガッコー ガッコ ニッポン ニチニチ アサヒ アイキ'.split())
+    assert on.matches('新聞', sounds['シンブン'])
+    assert on.matches('愛機', sounds['アイキ'])
+    assert on.matches('学校', sounds['ガッコー'])
+    assert on.matches('日本', sounds['ニッポン'])
+    assert on.matches('日々', sounds['ニチニチ'])
+    assert on.matches('朝日', sounds['アサヒ']) is False
+    assert on.matches('学校', sounds['ガッコ']) is False
+    for text in ['シン', 'シンブンキ']:
+        assert on.matches('新聞', sounds[text]) is False
+    for word in ('', '新', '新聞社', '新聞の', 'かな', '々日'):
+        assert on.matches(word, b'') is None
+    del on.sounds['新']
+    assert on.matches('新聞', sounds['シンブン']) is None
+
+
 def check_boundaries():
     from generate_japanese_naist import lexical_connections, planner_flags, residual_class
     from japanese_naist_components import loan_glides, inflections, counting_forms
@@ -345,6 +364,7 @@ def check_estimator():
 
 def check(reference, naist, sanitize):
     check_name_evidence()
+    check_on_readings()
     check_boundaries()
     check_name_alignment()
     check_anchored_characters()
@@ -451,11 +471,11 @@ def check(reference, naist, sanitize):
             matches += bool(source)
         expected.append(0)
     assert masks == set(range(8))
-    assert (first_flags, second_flags, flag_pairs) == (86947, 113711, 75835)
+    assert (first_flags, second_flags, flag_pairs) == (90271, 113711, 79361)
     assert all(not (p[0] & 7) for p in tables.values())
     assert projected == 90425
     print(f'{projected} records shed unused connection bits')
-    assert source_pos == 110566 and complete == 62880
+    assert source_pos == 110566 and complete == 65850
     print(f'{source_pos} generated word classes, {flag_pairs} flag pairs, {complete} complete profiles')
     assert len(words) == 128587 and total == 136733 and matches == 135702
     assert used == readings and retained == 13246
