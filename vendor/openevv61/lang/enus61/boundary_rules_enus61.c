@@ -45,3 +45,9 @@ int32_t reloq_enus61_copy_token(void *state,int32_t p0,int32_t p1,int32_t p2,int
     (void)p0;
     return reloq61_boundary(state, &boundaries, RELOQ_COPY_TOKEN, (const int32_t[]){p1, p2, p3, p4});
 }
+
+int32_t reloq_enus61_is_valid_date(void *state,int32_t p0,int32_t p1,int32_t p2)
+{
+    (void)p0;
+    return reloq61_boundary(state, &boundaries, RELOQ_ENGLISH_DAY, (const int32_t[]){p1, p2});
+}

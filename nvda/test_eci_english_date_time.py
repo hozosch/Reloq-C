@@ -1,0 +1,78 @@
+"""English date lists must stop at a clock, including after month expansion (#107)."""
+import argparse
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from _reloq_eci_direct import DICTIONARY, DirectEciEngine, EciIndex
+from test_eci_german_clock_native import render
+
+
+def check(library, dialect, dictionary=None):
+    engine = DirectEciEngine(library, dialect=dialect, encoding="utf8", native_voice=True)
+
+    def phones(text, disabled=False):
+        engine.set_parameter(DICTIONARY, int(disabled))
+        result = engine._phonemes_for_probe(text)
+        assert result, (dialect, text)
+        return result
+
+    try:
+        if dictionary:
+            engine.set_dictionary_path(dictionary)
+        # Keep the expanded month and ordinal on the left. The right side
+        # must sound like an ordinary clock, even for a fully spelled month
+        # (which triggers day recognition with either dictionary setting).
+        date = phones("December 23,").partition(",")[0]
+        assert date != phones("Dec 23,", True).partition(",")[0]
+        clocks = ("3:58 AM GMT+3:30", "3:58 AM GMT+3:30.", "03:05", "3:00 pm",
+                  "1:15 PM", "12:30", "23:59", "3:58:43", "8 PM", "3 p.m.", "11 am")
+        for clock in clocks:
+            expected = phones("Dec 23, " + clock, True).partition(",")[2]
+            assert expected and expected == phones("Time, " + clock, True).partition(",")[2]
+            for prefix in ("Dec 23, ", "Dec 23,  ", "December 23, "):
+                text = prefix + clock
+                actual = phones(text)
+                assert actual == date + "," + expected, (hex(dialect), text, actual, expected)
+
+            # No intervening space was already handled as a clock.
+            def speech(gap):
+                return render(engine, [EciIndex(1), "Dec 23," + gap + clock, EciIndex(3)])
+
+            audio, marks = speech(" ")
+            assert audio and (audio, marks) == speech(""), (dialect, clock)
+            split, indices = render(engine, [EciIndex(1), "Dec 23,", EciIndex(2),
+                                             " " + clock, EciIndex(3)])
+            assert audio == split and [i for i, _ in indices] == [1, 2, 3]
+            assert 0 < indices[1][1] < len(audio)
+
+        # A following day can still be an ordinal. Avoid matching the
+        # beginning of a longer word as an AM/PM designator.
+        for suffix in ("24 and 25", "3 amendments", "3: notes", "3:1995"):
+            text = "Dec 23, " + suffix
+            assert phones(text).partition(",")[2] != phones(text, True).partition(",")[2], text
+        text = "Dec 23, 3:58 PM, Nov 12"
+        assert phones(text).rsplit(",", 1)[1] == phones("Dec 23, 3:58 PM, November 12").rsplit(",", 1)[1]
+        assert phones(text).rsplit(",", 1)[1] != phones(text, True).rsplit(",", 1)[1]
+        print(f"{hex(dialect)}: {len(clocks)} clocks, month expansion, indices and date lists OK")
+    finally:
+        engine.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--library", type=Path, required=True)
+    parser.add_argument("--addon", type=Path, help="Also test with the packaged dictionaries")
+    args = parser.parse_args()
+    for language in (0x10000, 0x10001):
+        check(args.library.resolve(), language)
+    if args.addon:
+        with TemporaryDirectory() as tmp, ZipFile(args.addon) as package:
+            root = Path(tmp)
+            for name in package.namelist():
+                path = Path(name)
+                if path.parent.name == "communityDictionaries" and path.suffix == ".dic":
+                    (root / path.name).write_bytes(package.read(name))
+            assert (root / "ENUabbr.dic").is_file()
+            check(args.library.resolve(), 0x10000, root)
+            check(args.library.resolve(), 0x10001, root)

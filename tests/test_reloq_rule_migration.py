@@ -57,6 +57,9 @@ class AuthoredRuleBindings(unittest.TestCase):
                 ids = re.findall(r'\bs\d+\b', symbols.group(1))
                 self.assertEqual([names[key] for key in ids[53:63]], list("0123456789"))
                 self.assertEqual((names[ids[65]], names[ids[72]]), (".", " "))
+                if tag in {"enus61", "engb61"}:
+                    self.assertEqual("".join(names[ids[i]] for i in
+                                             (64, 67, 1, 6, 22, 43, 20, 41)), ",:aApPmM")
                 raw_default = re.search(r'static const uint8_t d1\[\] = \{([^}]+)\}', link)
                 self.assertIsNotNone(raw_default)
                 self.assertEqual(tuple(int(x) for x in re.findall(r'\d+', raw_default.group(1))), layouts[tag])
@@ -250,7 +253,8 @@ class AuthoredRuleBindings(unittest.TestCase):
                        for p in directory.glob(f"delta_rules_c??_{tag}.c")]
             binding = (directory / f"boundary_rules_{tag}.c").read_text(encoding="utf-8")
             self.assertIn(f".separation_count = {4162 if tag == 'kokr61' else 0}", binding)
-            for rule, arity in rules.items():
+            dates = {"is_valid_date": 2} if tag in {"enus61", "engb61"} else {}
+            for rule, arity in (rules | dates).items():
                 with self.subTest(language=tag, rule=rule):
                     name = f"reloq_{tag}_{rule}"
                     self.assertIn(name, entries)

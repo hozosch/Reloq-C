@@ -15,7 +15,8 @@ struct reloq61_boundary_language {
 
 enum reloq61_boundary_action {
     RELOQ_PRECEDES_NUMBER, RELOQ_AFTER_SLASH, RELOQ_MERGE_SPACES,
-    RELOQ_INSERT_SPACE, RELOQ_SEPARATE_TOKENS, RELOQ_COPY_TOKEN
+    RELOQ_INSERT_SPACE, RELOQ_SEPARATE_TOKENS, RELOQ_COPY_TOKEN,
+    RELOQ_ENGLISH_DAY
 };
 int32_t reloq61_boundary(void *state, const struct reloq61_boundary_language *language,
                          enum reloq61_boundary_action action, const int32_t *positions);
