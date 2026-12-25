@@ -1,4 +1,4 @@
-"""English date lists must stop at a clock, including after month expansion (#107)."""
+"""English dates, adjacent clocks and headline uses of the modal may (#107)."""
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,6 +21,29 @@ def check(library, dialect, dictionary=None):
     try:
         if dictionary:
             engine.set_dictionary_path(dictionary)
+        headline = "iPhone 20 May Be Thinner With Bigger Battery and Redesigned MagSafe."
+        for disabled in (False, True):
+            for text in (headline, "Model 1 May Not Be Available", "Article 25 May Have Changed",
+                         "Up to 15 May also have access", "Version 9 May Soon Get an Update",
+                         "Model 20 May Be Tested on 12 May 2026."):
+                ordinary = text.replace(" May ", " may ", 1)
+                assert phones(text, disabled) == phones(ordinary, disabled), (dialect, text)
+            assert phones(headline, disabled) == phones(headline.replace("20 May", "twenty may"), disabled)
+            for text in ("20 May", "20 May 2026", "20 May Meeting", "20 May Before Lunch",
+                         "On 20 May Be Ready", "By 20 May Have Everything Ready",
+                         "20 May\nBe Ready", "20 May Believe", "20 May Supporters"):
+                assert phones(text, disabled) != phones(text.replace("May", "may"), disabled), text
+
+            def title(word):
+                left, right = headline.split("May")
+                return render(engine, [EciIndex(1), left, EciIndex(2), word,
+                                       EciIndex(3), right, EciIndex(4)])
+
+            pcm, indices = title("May")
+            assert any(pcm) and (pcm, indices) == title("may")
+            assert [i for i, _ in indices] == [1, 2, 3, 4]
+            assert 0 < indices[1][1] < indices[2][1] < len(pcm)
+
         # Keep the expanded month and ordinal on the left. The right side
         # must sound like an ordinary clock, even for a fully spelled month
         # (which triggers day recognition with either dictionary setting).
@@ -64,6 +87,7 @@ def check(library, dialect, dictionary=None):
             for i, code in enumerate([*map(ord, symbols), 0]):
                 engine.set_parameter(PUNCTUATION_BASE + i, code)
             engine.set_parameter(PUNCTUATION, level)
+            assert phones(headline) == phones(headline.replace("May", "may"))
             prefix = phones("December 23,").partition(",")[0]
             for clock in ("3:58 AM GMT+3:30", "08:05", "12:30", "3 p.m."):
                 text = "Dec 23, " + clock
@@ -76,7 +100,7 @@ def check(library, dialect, dictionary=None):
                 audio, _ = render(engine, [text])
                 split, indices = render(engine, ["Dec 23, ", EciIndex(2), "3:58 AM GMT+3:30"])
                 assert audio == split and len(indices) == 1 and 0 < indices[0][1] < len(audio)
-        print(f"{hex(dialect)}: {len(clocks)} clocks, punctuation, month expansion, indices and date lists OK")
+        print(f"{hex(dialect)}: {len(clocks)} clocks, modal may, punctuation, indices and date lists OK")
     finally:
         engine.close()
 

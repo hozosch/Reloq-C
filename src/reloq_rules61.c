@@ -1552,6 +1552,52 @@ static int context_chinese_native(const unsigned char *a,size_t n)
     }
     return 1;
 }
+/* A title can capitalize the modal in "Model 20 May Be Thinner".
+ * Look for a bare verb, optionally after an adverb. Keep ambiguous
+ * calendar headings ("20 May Meeting") and explicit dates intact. */
+static int context_modal_may(const unsigned char *a,size_t n,size_t begin)
+{
+    size_t number_end=begin;
+    while(number_end&&(a[number_end-1]==' '||a[number_end-1]=='\t'))--number_end;
+    if(number_end==begin)return 0;
+    size_t number=number_end;
+    while(number&&a[number-1]>='0'&&a[number-1]<='9')--number;
+    if(number==number_end||number_end-number>2||a[number]=='0'||
+       (number_end-number==2&&10*(a[number]-'0')+a[number+1]-'0'>31))return 0;
+    size_t left=number;
+    while(left&&(a[left-1]==' '||a[left-1]=='\t'))--left;
+    size_t word=left;
+    while(word&&context_ascii_word(a[word-1]))--word;
+    static const char *const date_cues[]={
+        "on","by","until","from","since","before","after","dated","for","of","through"
+    };
+    for(size_t j=0;j<sizeof date_cues/sizeof *date_cues;++j)
+        if(context_equal(a+word,left-word,date_cues[j]))return 0;
+
+    size_t end=begin+3;
+    for(int count=0;count<3;++count) {
+        size_t start=end;
+        while(start<n&&(a[start]==' '||a[start]=='\t'))++start;
+        if(start==end)return 0;
+        end=start;
+        while(end<n&&context_ascii_word(a[end]))++end;
+        if(start==end)return 0;
+        const unsigned char *next=a+start;
+        size_t len=end-start;
+        if(context_equal(next,len,"not")||context_equal(next,len,"also")||
+           context_equal(next,len,"soon")||context_equal(next,len,"still"))continue;
+        static const char *const verbs[]={
+            "be","have","get","become","come","include","bring","introduce",
+            "feature","offer","support","need","require","allow","receive",
+            "cost","use","arrive","ship","lose","take","make","add","cause"
+        };
+        for(size_t j=0;j<sizeof verbs/sizeof *verbs;++j)
+            if(context_equal(next,len,verbs[j]))return 1;
+        return 0;
+    }
+    return 0;
+}
+
 static int context_abbreviations_input(unsigned char **text,size_t **source,size_t *length,
     int language,const struct wordseg_marks *marks,int *trusted_tags)
 {
@@ -1573,6 +1619,11 @@ static int context_abbreviations_input(unsigned char **text,size_t **source,size
         if(!context_ascii_word(a[i])||(i&&context_ascii_word(a[i-1]))) {++i;continue;}
         size_t end=i+1;while(end<n&&context_ascii_word(a[end]))++end;
         if(spelling){i=end;continue;}
+        /* This is grammar even with abbreviations disabled. Only change
+         * case, preserving every index and letting the voice stress "may". */
+        if(english&&end-i==3&&!memcmp(a+i,"May",3)&&context_modal_may(a,n,i)&&
+           !context_protected(a,map,n,i,end,marks,options,english,utf8,disabled))
+            (*text)[i]='m';
         /* Wi-Fi is a single compound; the first half is not Wisconsin. */
         if(!disabled&&end-i==2&&
            ((a[i]=='W'&&a[i+1]=='I')||
