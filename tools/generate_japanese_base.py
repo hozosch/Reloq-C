@@ -19,7 +19,8 @@ from generate_japanese_naist import (
 )
 from generate_japanese_native import INDEX, linked
 from japanese_naist_variants import entries, transcribe
-from japanese_native_index import BEFORE_ENDING, ISOLATED, pack
+from japanese_compound_verbs import add_heads
+from japanese_native_index import BEFORE_ENDING, ISOLATED, SCOPED_NAME, pack
 
 
 def supported(word):
@@ -528,9 +529,12 @@ def build(path, output, unidic=None, postal=None):
     if postal is not None:
         from japanese_postal import supplement
         boundaries.update(supplement(words, path, postal, supported))
+    verb_table = add_heads(words, path, supported)
     records, table = compressed_records(words)
     index = pack(records, source_only=True, boundaries=boundaries)
     index += f'#define JP_ISOLATED_READING {ISOLATED}\n#define JP_BEFORE_ENDING {BEFORE_ENDING}\n'
+    index += f'#define JP_SCOPED_NAME {SCOPED_NAME}\n'
+    index += verb_table
     if postal is not None:
         table = '/* Includes Japan Post place names. See NOTICE. */\n' + table
     if unidic is not None:

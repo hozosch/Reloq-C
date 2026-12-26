@@ -14,13 +14,47 @@ from generate_japanese_base import (
     kanji_reading, name_analyses, name_boundary,
     prefer, supported,
 )
-from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, TAIL
+from japanese_compound_verbs import TAILS, permissions, sources
+from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, SCOPED_NAME, TAIL, VERB_HEAD
 from japanese_postal import accent, names, pronunciations, rows as postal_rows
 from japanese_unidic import (
-    compound_boundaries, corroborate, features, reviewed_accent, unanimous, verb_accents,
+    compound_boundaries, corroborate, features, reviewed_accent, scoped_name, unanimous, verb_accents,
 )
 from generate_japanese_extensions import extensions
 from generate_japanese_naist import JP, encode
+
+
+def check_compounds():
+    def verb(stem, reading, kind='自立'):
+        return [stem, '', '', '', '動詞', kind, '*', '*', '五段・ラ行', '連用形', '', '', reading]
+    rows = [verb('降り', 'オリ'), verb('降り', 'フリ'), verb('取り', 'トリ'),
+            verb('取り', 'ドリ', '非自立'), verb('とり', 'トリ'), verb('取り', 'トリ')]
+    for order in (rows, reversed(rows)):
+        heads, _, _ = sources(order, supported)
+        assert heads == {'取り': 'トリ'}
+    bit = TAILS['続ける']
+    assert all(mask & bit for mask in permissions('読み', {}, 2))
+    for written in ('読み続け', '読みつづけ'):
+        assert not any(mask & bit for mask in permissions('読み', {written: ()}, 2))
+
+
+def check_scoped_names():
+    family = ('名詞', '固有名詞', '人名', '姓', 'オカダ', '0,2')
+    place = ('名詞', '固有名詞', '地名', '一般', 'オカタ', '0')
+    first = ['岡田', '', '', '5000', *family[:4], '', '', '', '', 'オカダ', '2/3']
+    other = ['岡田', '', '', '7000', '名詞', '固有名詞', '地域', '一般',
+             '', '', '', '', 'オカタ', '0/3']
+    for rows in ([first, other], [other, first]):
+        assert scoped_name([family], rows)[-2:] == (True, True)
+        assert scoped_name([family, place], rows)[-2:] == (False, True)
+        assert scoped_name([family[:-1] + ('1',)], rows) is None
+        assert scoped_name([place], rows) is None
+    for field, value in ((3, '6000'), (3, '5000'), (5, '一般')):
+        alt = other.copy()
+        alt[field] = value
+        assert scoped_name([family], [first, alt]) is None
+    other[6:8] = ['人名', '姓']
+    assert scoped_name([family, place], [first, other]) is None
 
 
 def check_consensus():
@@ -224,7 +258,7 @@ def isolated(csv, work, unidic, postal=None):
                          'generate_japanese_native.py', 'generate_japanese_extensions.py',
                          'japanese_native_index.py', 'japanese_naist_components.py',
                          'japanese_naist_variants.py', 'japanese_naist_probe.c',
-                         'japanese_unidic.py', 'japanese_postal.py'),
+                         'japanese_unidic.py', 'japanese_postal.py', 'japanese_compound_verbs.py'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
              'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
@@ -319,15 +353,31 @@ def check(csv, unidic, postal=None):
     check_ichidan()
     check_unidic()
     check_verb_accents()
+    check_compounds()
+    check_scoped_names()
     check_consensus()
     check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        words = isolated(csv, work, unidic, postal)
-        expected = (311211, 316218, 24967) if unidic else (236873, 241880, 1215)
+        entries = isolated(csv, work, unidic, postal)
+        expected = (319158, 328477, 26911) if unidic else (244755, 254073, 3122)
         if postal:
-            expected = (314009, 319016, 25343) if unidic else (239676, 244683, 1592)
-        assert (len(words), sum(map(len, words.values()))) == expected[:2]
+            expected = (321956, 331275, 27287) if unidic else (247558, 256876, 3499)
+        counts = len(entries), sum(map(len, entries.values()))
+        assert counts == expected[:2], counts
+        heads = {w: g[-1] for w, g in entries.items() if g[-1][2] == VERB_HEAD}
+        assert len(heads) == 12193 and '降り' not in heads
+        assert heads['読み'][4:] == encode(['ヨミ'])['ヨミ']
+        scoped = {w: g[0][1] for w, g in entries.items() if g[0][2] == SCOPED_NAME}
+        if unidic:
+            assert Counter(scoped.values()) == {1: 22, 2: 23, 3: 21}
+            assert scoped['渋谷'] == 1 and scoped['中川'] == 2 and scoped['岡田'] == 3
+            assert '三次' not in scoped and '上坂' not in scoped
+        else:
+            assert not scoped
+        # The additional head records are private to the compound lookup.
+        words = {w: g[:-1] if w in heads else g for w, g in entries.items()
+                 if w not in heads or len(g) > 1}
         assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
         assert '野市' not in words and len(words['尽く']) == 1
         examples = {'何で': ('ナンデ', 1), '何でも': ('ナンデモ', 1),
@@ -397,6 +447,7 @@ def check(csv, unidic, postal=None):
         sounds = encode(['シュー', 'ユ', 'ジュー'])
         for word, reading in (('集', 'シュー'), ('兪', 'ユ'), ('十', 'ジュー')):
             assert words[word][-1] == bytes([0x18, 0, 0, 1]) + sounds[reading]
+        words = entries
         folder = work / 'out'
         # Quoted includes in dictsearch.c must resolve to the new banks.
         shutil.copyfile(JP / 'dictsearch.c', folder / 'dictsearch.c')
@@ -410,7 +461,7 @@ def check(csv, unidic, postal=None):
         actual = decoded(lookup(folder, payload), storage=storage)
         for word, group in zip(words, actual, strict=True):
             assert group == words[word], word
-        assert storage == {0: expected[2], 29: expected[1] - expected[2]}
+        assert storage == {0: expected[2], 29: expected[1] - expected[2]}, storage
         print(f'{len(words)} standalone C lookups match the direct source')
         counts = differences(words, lookup(JP, payload))
         print('First differences from the standard word index:', dict(counts))

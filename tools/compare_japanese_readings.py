@@ -35,6 +35,46 @@ def contextual_inputs(naist, verbs):
     return [word + ending for word in sorted(stems) for ending in endings]
 
 
+def compound_inputs(fragments):
+    """Probe the inflection boundary, including the control spelling なおす."""
+    heads = ('読み 聞き 話し 書き 作り 食べ 考え 答え 見 出 起き 生き 走り 追い 立ち 調べ 打ち 歩き 働き '
+             '捜し 探し 覚え 笑い 言い 行き 寝 泣き 読み上げ 聴き 書き直し 取り 乗り 見せ 休み 使い '
+             '呼び 飛び 学び 始め').split()
+    forms = [
+        ('続け つづけ 始め はじめ 終え 損ね', 'る れば た。 ます。 ない。', 'れ'),
+        ('終わ', 'る り れば った。 ります。 らない。', ''),
+        ('直 なお 尽く つく', 'す せば した。 します。 さない。', 'せ'),
+    ]
+    return [head + tail + ending for tails, full, short in forms
+            for tail in tails.split() for head in heads
+            for ending in (short if fragments else full).split()]
+
+
+def compound_contexts():
+    """Exercise phrase boundaries and unrelated spellings in running text."""
+    words = [prefix + word + '。' for prefix in ('本を', '昨日から', 'もう一度')
+             for word in compound_inputs(False) if word.endswith(('る', 'す'))]
+    words += ['本を' + stem + ending + '。'
+              for stem in ('読み始め', '読み続け', '読み終え', '読みはじめ', '読みつづけ',
+                           '食べ続け', '話し始め', '書き始め', '見始め', '聞き続け')
+              for ending in ('るといい', 'ればよい', 'てください', 'るな', 'ません',
+                             'たいです', 'よう', 'ました', 'たら', 'られる')]
+    words += ['書き', '書きました。', '書き始めました。', '本を読み続けた。', '聞き直す。',
+              '読み終えれば。', '食べ続ける。', 'メモ書き', 'お触れ書き', '直書き', '後書き',
+              '走り書き', '裏書き', '直後', '聞き取り', '三次', '小金井市', '上野市']
+    words += [name + ending for name in ('渋谷', '中川', '岡田', '岩田', '福田', '佐賀')
+              for ending in ('', 'さん', 'さんは', 'さんが来た。', 'さんぽ', 'の')]
+    return words
+
+
+def lost_matches(counts):
+    """Count previous exact matches or matching sound sequences lost."""
+    same_sounds = ('identical', 'accent only', 'grouping with or without accent')
+    return sum(count for key, count in counts.items()
+               if key[0] == 'transition' and key[1] in same_sounds
+               and (key[2] not in same_sounds or (key[1] == 'identical' and key[2] != key[1])))
+
+
 def difference(old, new):
     """Report one difference per spelling, giving sound changes priority."""
     if not old:
@@ -142,11 +182,21 @@ def main():
                       help='Compare eight inflections for each shared noun and verb stem')
     mode.add_argument('--noun-forms', type=Path, metavar='NAIST',
                       help='Compare the same stems followed by six case or topic particles')
+    mode.add_argument('--compound-verbs', action='store_true',
+                      help='Compare inflected compound verbs including kana variants')
+    mode.add_argument('--compound-fragments', action='store_true',
+                      help='Compare short compound inputs ending in れ or せ separately')
+    mode.add_argument('--compound-contexts', action='store_true',
+                      help='Exercise compounds in phrases and check ambiguous spellings')
+    parser.add_argument('--require-preserved', action='store_true',
+                        help='Keep previous exact matches and previously matching sound sequences')
     parser.add_argument('--check-audio', action='store_true',
                         help='Also render every comparable spelling and require nonzero candidate PCM')
     parser.add_argument('--require-compatible', action='store_true',
                         help='Fail for any difference outside the reviewed changes')
     args = parser.parse_args()
+    if args.require_preserved and not args.previous:
+        parser.error('--require-preserved needs --previous')
     paths = [args.release, args.candidate]
     if args.previous:
         paths.append(args.previous)
@@ -159,7 +209,14 @@ def main():
             raise SystemExit('Native listening examples changed')
         return
     source = args.verb_forms or args.noun_forms
-    words = contextual_inputs(source, args.verb_forms is not None) if source else inventory()
+    if args.compound_verbs or args.compound_fragments:
+        words = compound_inputs(args.compound_fragments)
+    elif args.compound_contexts:
+        words = compound_contexts()
+    elif source:
+        words = contextual_inputs(source, args.verb_forms is not None)
+    else:
+        words = inventory()
     jobs = min(args.jobs, len(words))
     with multiprocessing.Pool(jobs) as pool:
         results = pool.starmap(compare, [(paths, words[i::jobs]) for i in range(jobs)])
@@ -176,6 +233,8 @@ def main():
         print(f'{len(words)-len(missing)}/{len(words)} nonzero candidate buffers with valid indices')
         if missing:
             raise SystemExit(f'First silent inputs: {missing[:10]}')
+    if args.require_preserved and lost_matches(counts):
+        raise SystemExit(f'{lost_matches(counts)} previously matching plans or sound sequences lost')
     if failures and args.require_compatible:
         raise SystemExit(f'First differences: {failures[:10]}')
 

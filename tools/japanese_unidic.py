@@ -13,7 +13,7 @@ import struct
 from generate_japanese_naist import (
     UNSPECIFIED, connection_features, encode, lexical_connections, planner_flags,
 )
-from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, TAIL
+from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, SCOPED_NAME, TAIL
 
 DIGEST = '122c4c91f026bf4b65bbe2dfd8b9f8eeb6ab56d8eb2a7287a68bca75708ba513'
 
@@ -91,6 +91,52 @@ def corroborate(options, groups, naist):
             match.add(w)
     for word in present - match:
         del options[word]
+
+
+def scoped_name(entries, analyses):
+    """Limit a preferred reading to an isolated name or an explicit surname."""
+    if not entries or not analyses or any(r[:2] != ('名詞', '固有名詞') for r in entries):
+        return None
+    if any(row[4:6] != ['名詞', '固有名詞'] for row in analyses):
+        return None
+    lowest = min(int(row[3]) for row in analyses)
+    best = [row for row in analyses if int(row[3]) == lowest]
+    readings = {(row[12], row[13].partition('/')[0]) for row in best}
+    if len(readings) != 1:
+        return None
+    kana, pitch = readings.pop()
+    if not pitch.isdigit() or not re.fullmatch('[ァ-ヶー]{1,30}', kana):
+        return None
+    # The gap is a conservative selection rule for the pinned NAIST
+    # costs. Never choose between closely competing pronunciations.
+    if any(row[12] != kana and int(row[3]) - lowest < 1500 for row in analyses):
+        return None
+    roles = {name_role(row[6], row[7]) for row in best}
+    roles &= {name_role(r[2], r[3]) for r in entries
+              if r[4] == kana and pitch in r[5].split(',')}
+    if not roles:
+        return None
+    isolated = all(r[4] == kana for r in entries)
+    family = ('人名', '姓')
+    surname = (family in roles
+               and all(r[4] == kana for r in entries if r[2:4] == family)
+               and all(row[12] == kana for row in analyses if tuple(row[6:8]) == family))
+    if isolated or surname:
+        return kana, int(pitch), roles, isolated, surname
+
+
+def scoped_names(groups, words, rows, name_boundary):
+    # Collect before corroborate() narrows the name roles. Leave
+    # administrative suffixes available for the postal dictionary.
+    pending = {w: [] for w, entries in groups.items()
+               if w not in words and not name_boundary(w) and w[-1] not in '市町村郡区'
+               and re.fullmatch('[一-鿿々]{2,6}', w)
+               and all(r[:2] == ('名詞', '固有名詞') for r in entries)}
+    for row in rows:
+        if row[0] in pending:
+            pending[row[0]].append(row)
+    return {w: choice for w, analyses in pending.items()
+            if (choice := scoped_name(groups[w], analyses))}
 
 
 def noun(word, kind, sounds, accent, roles):
@@ -202,10 +248,13 @@ def supplement(words, naist, source, supported, name_boundary):
         if choice and not (choice[0] == '固有名詞' and name_boundary(w)):
             options[w] = choice
     with naist.open(encoding='utf-8', newline='') as stream:
+        names = scoped_names(groups, words, csv.reader(stream), name_boundary)
+    with naist.open(encoding='utf-8', newline='') as stream:
         corroborate(options, groups, csv.reader(stream))
     with naist.open(encoding='utf-8', newline='') as stream:
         choices = verb_accents(stems, groups, csv.reader(stream)) | REVIEWED
-    encoded = encode(choice[1] for choice in (*options.values(), *choices.values()))
+    encoded = encode([*(choice[1] for choice in (*options.values(), *choices.values())),
+                      *(choice[0] for choice in names.values())])
     added = set()
     for w, (kind, kana, accent) in options.items():
         sounds = encoded[kana]
@@ -216,4 +265,15 @@ def supplement(words, naist, source, supported, name_boundary):
     for w, choice in choices.items():
         if w in words:
             words[w] = reviewed_accent(words[w], groups[w], choice, encoded[choice[1]])
-    return compound_boundaries(words, added)
+    boundaries = compound_boundaries(words, added)
+    for w, (kana, pitch, roles, isolated, surname) in names.items():
+        sounds = encoded[kana]
+        if w in words or not 1 <= len(sounds) <= 15 or UNSPECIFIED in sounds or pitch > len(sounds):
+            continue
+        profile = noun(w, '固有名詞', sounds, pitch, roles)
+        # Only plain kanji with an unused second connection byte qualify.
+        # The lookup consumes the flags before passing the name on.
+        if profile[1] == 0:
+            flags = int(isolated) | (int(surname) << 1)
+            words[w] = (bytes([profile[0], flags, SCOPED_NAME]) + profile[3:],)
+    return boundaries

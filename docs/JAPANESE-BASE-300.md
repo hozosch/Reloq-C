@@ -504,7 +504,7 @@ trial matches 89. Eight remaining cases differ in pitch alone, four in
 grouping and two in their municipal readings. Keep this experiment
 separate from the production dictionary.
 
-## Shared noun and verb stems
+## Shared noun and verb stems at `c4c0a89`
 
 A word such as 植え付け has a noun reading and an inflected verb
 reading. NAIST gives the verb stem a flat accent and places a downstep
@@ -543,6 +543,82 @@ One uses the stem ツミタテ in
 [積立てられる](https://kotobank.jp/word/%E7%A9%8D%E7%AB%8B%E3%81%A6%E3%82%8B-572497).
 The other three have a long ヨー for the volitional ending よう
 in ぶっ続けよう, 仰せよう and 取りとめよう.
+
+## Compound verbs and names in context
+
+The combined experiment now has 321,956 spellings and 331,275 candidates.
+It still uses only the pinned public inputs and the project's kana encoder.
+The normal build does not enable these candidates.
+
+### Forming a verb
+
+The generator collects independent continuative forms (連用形) from
+NAIST. It skips competing readings such as オリ and フリ for 降り.
+The 12,193 additional records carry a reading and two sets of permissions,
+one for isolated stems and one for inflected words. These records cannot
+produce a word on their own. At lookup time the engine can join one with
+続ける, 始める, 終える, 損ねる, 終わる, 直す or 尽くす. The kana forms
+つづける, はじめる and つくす have their own spellings in NAIST. An
+existing lexical compound takes precedence. The ten-character and
+fifteen-mora limits still apply to the entire candidate.
+
+A short input such as 読み続けれ may include the final レ in the candidate.
+In 読み続ければ the grammar handles the inflection. The bare character 直
+does not suffice for 直す. The two forms of 書き also need different
+treatment. The independent カキ comes from the regular verb 書く in
+書き始めました, while メモ書き and お触れ書き retain the voiced ガキ.
+The masks and pitch patterns are conservative heuristics. The generator
+never reads a comparison result or a 2.7.0 library.
+
+### Restricting ambiguous names
+
+When a spelling has no ordinary entry, the optional UniDic supplement
+can use a reading supported by both dictionaries for the same name role
+and accent. All analyses must be proper names. A competing pronunciation
+less than 1,500 cost units above the preferred NAIST entry vetoes the
+choice. This margin is specific to the pinned data.
+
+Of 66 spellings, 22 are eligible only in isolation (including 渋谷),
+23 only as a surname before さん (including 中川), and 21 in either
+context (including 岡田). An isolated reading requires agreement across
+UniDic pronunciations. Both sources must agree on the surname reading
+before さん. A preceding kanji, a continuation such as さんぽ or an
+administrative suffix can block the match. The name lookup leaves 三次
+alone and keeps the separate rules for 月見里 and 小鳥遊.
+
+### Comparison with 2.7.0
+
+| Input set | Count | Exact at `c4c0a89` | Exact now | Differing sounds before | Differing sounds now |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Comparable dictionary spellings | 128,234 | 72,795 | 73,432 | 28,937 | 28,759 |
+| Inflected compound probes | 2,184 | 1,138 | 1,665 | 320 | 151 |
+| Short inputs ending in れ or せ | 390 | 167 | 236 | 64 | 46 |
+| Phrase and spelling controls | 1,441 | 701 | 1,099 | 229 | 112 |
+
+Exact means that the sounds, accent and grouping agree. All earlier
+exact matches and all previously matching sound sequences survived in
+each set. Of the 637 additional exact dictionary plans, 133 previously
+differed in sounds, 433 in grouping with or without pitch and 71 in
+pitch alone. The remaining 54,802 differences include 22,083 in pitch
+alone and 3,960 in grouping with or without pitch. The sets overlap.
+They are mechanical comparisons and do not estimate accuracy on prose.
+
+Grouping can change where only pitch differed before. In particular,
+2.7.0 separates 取りつく and す in 取りつくす. The trial follows the
+single verb [取り尽くす](https://www.japandict.com/%E5%8F%96%E3%82%8A%E5%B0%BD%E3%81%8F%E3%81%99).
+For all six tested endings, its 16 kHz audio matches the corresponding
+kanji spelling in 2.7.0. In 立ちつづければ the downstep now matches
+2.7.0 while the trial groups the two verbs together.
+
+The earlier 2,430 particle and 3,240 inflection plans are unchanged from
+`c4c0a89`. All 128,234 spellings, all 4,015 new probes and all 5,670
+earlier forms produced nonzero audio with correct index positions.
+The four combinations of optional sources also passed the full C lookup
+test under AddressSanitizer and UndefinedBehaviorSanitizer.
+
+At 11,025, 16,000 and 48,000 Hz, the standard build matches the 103
+listening examples byte for byte and the combined trial matches 89, as
+before.
 
 ## Reproduction
 
@@ -596,16 +672,17 @@ python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
 
 Build the trial as above using these three includes. To reproduce
 the latest comparison, generate the preceding combined trial with both
-supplements at `95ba274`. To repeat the older dev8 comparison, generate
-the dev8 tables at `38764f0`. Use the same engine sources for both
-libraries. Supply the verified 2.7.0 library as the first argument
-for each comparison. The strict check is for the standard build.
+supplements at `c4c0a89`. For the earlier shared-stem comparison use
+`95ba274`. To repeat the older dev8 comparison, generate
+the dev8 tables at `38764f0`. Each trial needs its own matching C lookup.
+The commands use the verified 2.7.0 library as the reference for speech
+quality and the preceding trial for unchanged noun and verb plans.
 
 ```sh
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     eci/libreloq_eci.so --require-compatible
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
-    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so --check-audio
+    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so --require-preserved --check-audio
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --examples
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
@@ -613,4 +690,11 @@ python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     --verb-forms ../naist.csv --check-audio
 python3 -B tools/compare_japanese_readings.py ../prior-trial/eci/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --noun-forms ../naist.csv --require-compatible --check-audio
+python3 -B tools/compare_japanese_readings.py ../prior-trial/eci/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --verb-forms ../naist.csv --require-compatible --check-audio
+for mode in compound-verbs compound-fragments compound-contexts; do
+    python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+        ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so \
+        --"$mode" --require-preserved --check-audio
+done
 ```

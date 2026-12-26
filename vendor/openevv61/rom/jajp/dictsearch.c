@@ -325,24 +325,129 @@ static int jp_block_boundary(const uint8_t *in, int at, int last, unsigned tag)
 #endif
 
 #ifdef JP_ISOLATED_READING
+static int jp_ichidan_ending(uint16_t c)
+{
+    switch (c) {
+    case u'る': case u'ま': case u'な': case u'た': case u'て': case u'よ':
+    case u'ず': case u'さ': case u'ら': case u'ろ': case u'れ': case u'ぬ':
+        return 1;
+    default: return 0;
+    }
+}
+#endif
+
+#ifdef JP_VERB_HEAD
+/* A continuative such as 読み is usable here only with a matching second
+   verb. Form a single entry while preserving the original input offsets.
+   The caller owns the temporary morae until japanese_add_candidate copies them. */
+static int jp_compound_verb(const uint8_t *in, unsigned start, unsigned *chars,
+                            unsigned *hira, struct jp_candidate *row,
+                            uint8_t *speech)
+{
+    int count = IC_COUNT_AT(in);
+    if (count <= 0 || start >= (unsigned)count || *chars > 10) return 0;
+    unsigned end = (unsigned)count, at = start + *chars;
+    if (at >= end) return 0;
+    for (unsigned i = 0; i < sizeof jp_verb_tails / sizeof *jp_verb_tails; ++i) {
+        const struct jp_verb_tail *tail = jp_verb_tails + i;
+        unsigned after = at + tail->chars;
+        if (after > end ||
+            memcmp(IC_CHAR(in, at), tail->text, 2 * tail->chars)) continue;
+        uint16_t next = 0;
+        if (after < end && IC_KIND_AT(in, after) == KIND_HIRAGANA) {
+            const uint8_t *s = (const uint8_t *)IC_CHAR(in, after);
+            next = reloq_jp_sjis_pair_to_unicode(s[0], s[1]);
+        }
+        /* The godan stem alone can be an unrelated kanji, e.g. 直. */
+        if (tail->pos == 21 && !(next >= u'さ' && next <= u'そ' && (next - u'さ') % 2 == 0))
+            continue;
+        if (tail->pos == 7 && !(next >= u'ら' && next <= u'ろ') && next != u'っ')
+            continue;
+        unsigned conditional = start == 0 && tail->pos == 20 && next == u'れ' && after + 1 == end;
+        unsigned clipped = start == 0 && (after + conditional == end ||
+            (tail->pos == 21 && next == u'せ' && after + 1 == end));
+        /* Only the reviewed clipped forms consume a final れ.
+           An imperative in せ needs the complete verb's permission. */
+        int bare = clipped && ((tail->pos == 20 && !conditional) ||
+                     tail->bit == JP_VERB_CONTINUE ||
+                     (tail->bit == JP_VERB_BEGIN && tail->hira == tail->chars));
+        if (conditional && !bare) continue;
+        if (!(row->attributes[bare ? 0 : 1] & tail->bit)) continue;
+        if (tail->pos == 20 && !clipped && !(after < end && jp_ichidan_ending(next))) continue;
+        unsigned n = row->length + tail->length + conditional;
+        if (n > JP_MAX_MORAE || after - start + conditional > 10) continue;
+        memcpy(speech, row->morae, row->length);
+        memcpy(speech + row->length, tail->morae, tail->length);
+        if (conditional) speech[n - 1] = JP_VERB_RE;
+        *chars += tail->chars + conditional;
+        *hira += tail->hira + conditional;
+        unsigned accent = n;
+        if (!clipped && tail->hira < tail->chars) {
+            if (tail->bit == JP_VERB_CONTINUE && row->accent) accent = row->length + 1;
+            if (tail->bit == JP_VERB_BEGIN) accent = 0;
+        }
+        *row = (struct jp_candidate){speech, n, accent, {0x58, 0, tail->pos}};
+        return 1;
+    }
+    return 0;
+}
+#endif
+
+#ifdef JP_ISOLATED_READING
 /* These markers exist only in the independently generated trial. Interpret
    each candidate separately, so a restricted reading can never obscure
    another entry or interrupt the search for a longer spelling. */
 static int jp_context_candidate(const uint8_t *in, int at, int last, struct jp_candidate *row)
 {
+#ifdef JP_AFTER_STEM
+    if (row->attributes[2] == JP_AFTER_STEM) {
+        if (!at) return 0;
+        /* Preserve the voiced suffix in メモ書き and お触れ書き.
+           The independent verb follows a particle or the prefix お. */
+        const uint8_t *prev = (const uint8_t *)IC_CHAR(in, at - 1);
+        switch (reloq_jp_sjis_pair_to_unicode(prev[0], prev[1])) {
+        case u'お': case u'が': case u'を': case u'は': case u'も':
+        case u'に': case u'と': case u'で': return 0;
+        case u'ら':
+            if (at >= 2 && reloq_jp_sjis_pair_to_unicode(prev[-2], prev[-1]) == u'か') return 0;
+            break;
+        }
+        row->attributes[2] = 0;
+    }
+#endif
+#ifdef JP_SCOPED_NAME
+    if (row->attributes[2] == JP_SCOPED_NAME) {
+        /* Bit 0 allows a name alone, bit 1 a surname before さん.
+           Reject a shorter name inside a longer one and words like さんぽ. */
+        int remaining = IC_COUNT_AT(in) - last - 1;
+        if (at && IC_KIND_AT(in, at - 1) == KIND_KANJI) return 0;
+        if (remaining == 0) {
+            if (at || !(row->attributes[1] & 1)) return 0;
+        } else {
+            if (!(row->attributes[1] & 2) || remaining < 2) return 0;
+            const uint8_t *s = (const uint8_t *)IC_CHAR(in, last + 1);
+            if (reloq_jp_sjis_pair_to_unicode(s[0], s[1]) != u'さ' ||
+                reloq_jp_sjis_pair_to_unicode(s[2], s[3]) != u'ん') return 0;
+            if (remaining > 2) {
+                switch (reloq_jp_sjis_pair_to_unicode(s[4], s[5])) {
+                case u'は': case u'の': case u'を': case u'に': case u'も':
+                case u'が': case u'と': case u'へ': case u'で': break;
+                default: return 0;
+                }
+            }
+        }
+        row->attributes[1] = 0;
+        row->attributes[2] = 126;
+    }
+#endif
     if (row->attributes[2] == JP_ISOLATED_READING) {
         if (at || last + 1 != IC_COUNT_AT(in)) return 0;
         row->attributes[2] = 0;
     } else if (row->attributes[2] == JP_BEFORE_ENDING) {
         if (last + 1 >= IC_COUNT_AT(in) || IC_KIND_AT(in, last + 1) != KIND_HIRAGANA) return 0;
         const uint8_t *next = (const uint8_t *)IC_CHAR(in, last + 1);
-        switch (reloq_jp_sjis_pair_to_unicode(next[0], next[1])) {
-        case u'る': case u'ま': case u'な': case u'た': case u'て': case u'よ':
-        case u'ず': case u'さ': case u'ら': case u'ろ': case u'れ': case u'ぬ':
-            row->attributes[2] = 20;
-            break;
-        default: return 0;
-        }
+        if (!jp_ichidan_ending(reloq_jp_sjis_pair_to_unicode(next[0], next[1]))) return 0;
+        row->attributes[2] = 20;
     }
     return 1;
 }
@@ -374,6 +479,15 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             struct jp_candidate candidate;
             p = jp_read_candidate(p, limit, &candidate);
             if (!p) break;
+#ifdef JP_VERB_HEAD
+            if (candidate.attributes[2] == JP_VERB_HEAD) {
+                uint8_t speech[JP_MAX_MORAE];
+                unsigned length = level + 1, kana = hira;
+                if (jp_compound_verb(in, at, &length, &kana, &candidate, speech))
+                    written += japanese_add_candidate(d, base + written, at, length, kana, &candidate);
+                continue;
+            }
+#endif
 #ifdef JP_ISOLATED_READING
             if (!jp_context_candidate(in, at, last, &candidate)) continue;
 #endif

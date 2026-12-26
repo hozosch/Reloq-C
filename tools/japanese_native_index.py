@@ -17,6 +17,9 @@ HEAD, TAIL, PLACE = 0x08, 0x80, 0x88
 # Source-only dictionary markers, consumed before the planner sees a word.
 ISOLATED = 254
 BEFORE_ENDING = 253
+VERB_HEAD = 252
+SCOPED_NAME = 251
+AFTER_STEM = 250
 
 
 def pack(records, *, source_only=False, boundaries=None):

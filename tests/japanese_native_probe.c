@@ -77,6 +77,86 @@ static void check_context_candidates(void)
 }
 #endif
 
+#ifdef JP_VERB_HEAD
+static void check_compound_verbs(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    uint8_t speech[JP_MAX_MORAE], head[] = {23, 24};
+    unsigned chars = 2, hira = 1;
+    struct jp_candidate row = {head, 2, 0, {JP_VERB_CONTINUE, 0, JP_VERB_HEAD}};
+    /* 読み続ける. The grammar retains the final る. */
+    memcpy(IC_CHAR(in, 0), "\x93\xc7\x82\xdd\x91\xb1\x82\xaf\x82\xe9", 10);
+    IC_COUNT_AT(in) = 5;
+    IC_KIND_AT(in, 4) = KIND_HIRAGANA;
+    assert(!jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    row.attributes[1] = JP_VERB_CONTINUE;
+    row.length = JP_MAX_MORAE;
+    assert(!jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    row.length = 2;
+    memcpy(IC_CHAR(in, 4), "\x82\xf0", 2); /* を */
+    assert(!jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    memcpy(IC_CHAR(in, 4), "\x82\xe9", 2);
+    assert(jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    assert(chars == 4 && hira == 2 && row.attributes[2] == 20);
+    assert(row.length == 5 && row.accent == 5 && row.morae == speech);
+    assert(!memcmp(speech, head, sizeof head));
+    /* A clipped conditional 読み続けれ consumes the last mora. */
+    chars = 2;
+    hira = 1;
+    row = (struct jp_candidate){head, 2, 0, {JP_VERB_CONTINUE, 0, JP_VERB_HEAD}};
+    memcpy(IC_CHAR(in, 4), "\x82\xea", 2);
+    IC_COUNT_AT(in) = 3;
+    assert(!jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    IC_COUNT_AT(in) = 5;
+    assert(jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    assert(chars == 5 && hira == 3 && row.length == 6 && speech[5] == JP_VERB_RE);
+    /* 直 must be followed by a valid inflection, e.g. 読み直す. */
+    chars = 2;
+    hira = 1;
+    memcpy(IC_CHAR(in, 2), "\x92\xbc\x82\xb7", 4);
+    IC_KIND_AT(in, 3) = KIND_HIRAGANA;
+    row = (struct jp_candidate){head, 2, 0, {127, 127, JP_VERB_HEAD}};
+    IC_COUNT_AT(in) = 3;
+    assert(!jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    IC_COUNT_AT(in) = 4;
+    assert(jp_compound_verb(in, 0, &chars, &hira, &row, speech));
+    assert(chars == 3 && row.attributes[2] == 21);
+}
+#endif
+
+#ifdef JP_SCOPED_NAME
+static void check_scoped_names(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    struct jp_candidate row = {0};
+    row.attributes[1] = 2;
+    row.attributes[2] = JP_SCOPED_NAME;
+    IC_COUNT_AT(in) = 2;
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    memcpy(IC_CHAR(in, 2), "\x82\xb3\x82\xf1\x82\xdb", 6); /* さんぽ */
+    IC_COUNT_AT(in) = 3;
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    IC_COUNT_AT(in) = 5;
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    memcpy(IC_CHAR(in, 4), "\x82\xcd", 2); /* さんは */
+    assert(jp_context_candidate(in, 0, 1, &row));
+    assert(row.attributes[1] == 0 && row.attributes[2] == 126);
+    row.attributes[1] = 1;
+    row.attributes[2] = JP_SCOPED_NAME;
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    IC_COUNT_AT(in) = 2;
+    assert(jp_context_candidate(in, 0, 1, &row) && row.attributes[2] == 126);
+    row.attributes[2] = JP_AFTER_STEM;
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    IC_COUNT_AT(in) = 4;
+    memcpy(IC_CHAR(in, 0), "\x83\x81\x83\x82\x8f\x91\x82\xab", 8); /* メモ書き */
+    assert(jp_context_candidate(in, 2, 3, &row) && row.attributes[2] == 0);
+    row.attributes[2] = JP_AFTER_STEM;
+    memcpy(IC_CHAR(in, 1), "\x82\xf0", 2); /* を */
+    assert(!jp_context_candidate(in, 2, 3, &row));
+}
+#endif
+
 static void check_limits(void)
 {
     struct jp_candidate row;
@@ -131,6 +211,12 @@ int main(void)
 {
     int count;
     check_limits();
+#ifdef JP_VERB_HEAD
+    check_compound_verbs();
+#endif
+#ifdef JP_SCOPED_NAME
+    check_scoped_names();
+#endif
 #ifdef JP_ISOLATED_READING
     check_context_candidates();
 #endif
