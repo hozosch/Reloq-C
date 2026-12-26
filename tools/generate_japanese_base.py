@@ -244,6 +244,12 @@ def name_analyses(word, entries, profiles):
     return tuple(sorted(costs, key=lambda p: (costs[p], p)))
 
 
+# In the mixed spellings the grammar keeps both initial イ morae
+# separate. In 焼け出される it carries the downstep on the passive
+# ending. Keep the existing nouns and let the grammar form these verbs.
+CONTEXTUAL_VERBS = frozenset(('いい過ぎ', '言いすぎ', '焼け出され'))
+
+
 def ichidan_key(word, entries):
     """Recognize two uses of the same stem, e.g. 食べない and 食べます."""
     # 言いつけ can have a long イ in the verb but separate vowels in
@@ -424,7 +430,8 @@ def direct_words(path):
             if spelling == word and profile[2] == 20 and UNSPECIFIED not in profile:
                 if not existing:
                     words[word] = (profile,)
-                elif all(p[2] in (0, 1, 3) and p[4:] == profile[4:] for p in existing):
+                elif word not in CONTEXTUAL_VERBS and all(
+                        p[2] in (0, 1, 3) and p[4:] == profile[4:] for p in existing):
                     verb = profile[:2] + bytes([BEFORE_ENDING]) + profile[3:]
                     words[word] = (verb,) + existing
     add_kanji(path, words)

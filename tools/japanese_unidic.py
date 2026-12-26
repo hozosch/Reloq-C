@@ -118,7 +118,9 @@ REVIEWED = {
     '振り当て': ('動詞', 'フリアテ', 4), '立てかけ': ('動詞', 'タテカケ', 4),
     '縫い上げ': ('動詞', 'ヌイアゲ', 4), '読み上げ': ('動詞', 'ヨミアゲ', 0),
     '塞き止め': ('動詞', 'セキトメ', 0),
-    '受け入れ': ('動詞', 'ウケイレ', 0), '受け付け': ('動詞', 'ウケツケ', 0),
+    '受け入れ': ('動詞', 'ウケイレ', 0), '受けいれ': ('動詞', 'ウケイレ', 0),
+    '受入れ': ('動詞', 'ウケイレ', 0), '受け付け': ('動詞', 'ウケツケ', 0),
+    '書きつけ': ('動詞', 'カキツケ', 4),
     '受付け': ('動詞', 'ウケツケ', 0), '蒔田': ('固有名詞', 'マキタ', 1),
 }
 
@@ -146,6 +148,30 @@ def reviewed_accent(group, entries, choice, sounds):
     return (p[:3] + bytes([accent]) + sounds,) + group[1:]
 
 
+def verb_accents(stems, groups, rows):
+    """Only take a full verb's accent when both UniDic forms confirm it."""
+    lemmas = defaultdict(set)
+    for row in rows:
+        word = row[0]
+        if (word.endswith('る') and word[:-1] in stems and row[10] == word
+                and row[4:6] == ['動詞', '自立'] and row[8:10] == ['一段', '基本形']):
+            lemmas[word[:-1]].add((row[12], row[13].partition('/')[0]))
+    choices = {}
+    for w, forms in lemmas.items():
+        if len(forms) != 1:
+            continue
+        kana, accent = next(iter(forms))
+        if not kana.endswith('ル') or not accent.isdigit():
+            continue
+        for word, pron in ((w, kana[:-1]), (w + 'る', kana)):
+            evidence = {(r[4], r[5]) for r in groups.get(word, ()) if r[0] == '動詞'}
+            if evidence != {(pron, accent)}:
+                break
+        else:
+            choices[w] = ('動詞', kana[:-1], int(accent))
+    return choices
+
+
 def compound_boundaries(words, added):
     """Mark overlapping AB + C and A + BC without deleting either noun."""
     # Restrict C to productive nominal suffixes. A name or verb in BC
@@ -160,9 +186,11 @@ def compound_boundaries(words, added):
 
 
 def supplement(words, naist, source, supported, name_boundary):
+    stems = {w for w, group in words.items() if group[0][2] == BEFORE_ENDING}
+    needed = stems | {w + 'る' for w in stems} | REVIEWED.keys()
     groups = defaultdict(set)
     for w, entry in features(source):
-        if w in words and w not in REVIEWED:
+        if w in words and w not in needed:
             continue
         if len(w) >= 2 and re.search('[一-鿿]', w) and supported(w):
             groups[w].add(entry)
@@ -175,7 +203,9 @@ def supplement(words, naist, source, supported, name_boundary):
             options[w] = choice
     with naist.open(encoding='utf-8', newline='') as stream:
         corroborate(options, groups, csv.reader(stream))
-    encoded = encode(choice[1] for choice in (*options.values(), *REVIEWED.values()))
+    with naist.open(encoding='utf-8', newline='') as stream:
+        choices = verb_accents(stems, groups, csv.reader(stream)) | REVIEWED
+    encoded = encode(choice[1] for choice in (*options.values(), *choices.values()))
     added = set()
     for w, (kind, kana, accent) in options.items():
         sounds = encoded[kana]
@@ -183,7 +213,7 @@ def supplement(words, naist, source, supported, name_boundary):
             roles = {name_role(r[2], r[3]) for r in groups[w]}
             words[w] = (noun(w, kind, sounds, accent, roles),)
             added.add(w)
-    for w, choice in REVIEWED.items():
+    for w, choice in choices.items():
         if w in words:
             words[w] = reviewed_accent(words[w], groups[w], choice, encoded[choice[1]])
     return compound_boundaries(words, added)

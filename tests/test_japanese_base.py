@@ -16,7 +16,9 @@ from generate_japanese_base import (
 )
 from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, TAIL
 from japanese_postal import accent, names, pronunciations, rows as postal_rows
-from japanese_unidic import compound_boundaries, corroborate, features, reviewed_accent, unanimous
+from japanese_unidic import (
+    compound_boundaries, corroborate, features, reviewed_accent, unanimous, verb_accents,
+)
 from generate_japanese_extensions import extensions
 from generate_japanese_naist import JP, encode
 
@@ -151,6 +153,23 @@ def check_unidic():
             assert 'Unexpected UniDic' in str(error)
         else:
             raise AssertionError('Accepted unrelated UniDic data')
+
+
+def check_verb_accents():
+    row = ['植え付ける', '', '', '', '動詞', '自立', '*', '*', '一段', '基本形',
+           '植え付ける', 'ウエツケル', 'ウエツケル', '4/5']
+    stem = ('動詞', '一般', '*', '*', 'ウエツケ', '4')
+    full = stem[:4] + ('ウエツケル', '4')
+    noun = ('名詞', '普通名詞', '一般', '*', 'ウエツケ', '0')
+    forms = {'植え付け': {stem, noun}, '植え付ける': {full}}
+    stems = {'植え付け'}
+    assert verb_accents(stems, forms, [row]) == {'植え付け': ('動詞', 'ウエツケ', 4)}
+    assert not verb_accents(set(), forms, [row])
+    assert not verb_accents(stems, forms, [row, row[:-1] + ['0/5']])
+    for word, verb in (('植え付け', stem), ('植え付ける', full)):
+        for entries in ({noun}, {verb, verb[:-1] + ('0',)}, {verb[:-1] + ('4,0',)},
+                        {verb[:-2] + ('ウエヅケ', '4')}):
+            assert not verb_accents(stems, {**forms, word: entries}, [row])
 
 
 def check_boundaries():
@@ -299,14 +318,15 @@ def check(csv, unidic, postal=None):
     check_names()
     check_ichidan()
     check_unidic()
+    check_verb_accents()
     check_consensus()
     check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         words = isolated(csv, work, unidic, postal)
-        expected = (311211, 316221, 24978) if unidic else (236873, 241883, 1215)
+        expected = (311211, 316218, 24967) if unidic else (236873, 241880, 1215)
         if postal:
-            expected = (314009, 319019, 25354) if unidic else (239676, 244686, 1592)
+            expected = (314009, 319016, 25343) if unidic else (239676, 244683, 1592)
         assert (len(words), sum(map(len, words.values()))) == expected[:2]
         assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
         assert '野市' not in words and len(words['尽く']) == 1
@@ -327,11 +347,19 @@ def check(csv, unidic, postal=None):
         assert [p[2] for p in words['受け付け']] == [BEFORE_ENDING, 1]
         assert [p[2] for p in words['受け入れ']] == [BEFORE_ENDING, 0]
         assert words['受け入れ'][1][3] == 0
+        assert sum(group[0][2] == BEFORE_ENDING for group in words.values()) == 402
+        for word in ('言いすぎ', 'いい過ぎ', '焼け出され'):
+            assert all(p[2] in (0, 1, 3) for p in words[word])
+        assert words['言い過ぎ'][0][2] == BEFORE_ENDING
         assert words['蒔'][-1][2] == ISOLATED and words['蒔'][0][2] != ISOLATED
         assert all(words[c][-1][2] == ISOLATED for c in '＋＊＆／：＠＄￥〒＝♂♀閠駲')
         assert all(words[w][0][2] == 20 for w in ('分け', '冷め', '覚め', '窶れ', '食べれ'))
         examples.update({'受け入れ': ('ウケイレ', 0 if unidic else 4),
                          '受け付け': ('ウケツケ', 0 if unidic else 4),
+                         '植え付け': ('ウエツケ', 4 if unidic else 0),
+                         '抱き合わせ': ('ダキアワセ', 5 if unidic else 0),
+                         '受入れ': ('ウケイレ', 0 if unidic else 4),
+                         '書きつけ': ('カキツケ', 4 if unidic else 0),
                          '調べ': ('シラベ', 3), '食べれ': ('タベレ', 3), '育てれ': ('ソダテレ', 3),
                          '起きれ': ('オキレ', 3), '聞こえれ': ('キコエレ', 0),
                          '分け': ('ワケ', 2), '冷め': ('サメ', 2), '窶れ': ('ヤツレ', 3),

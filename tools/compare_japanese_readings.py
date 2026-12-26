@@ -24,6 +24,17 @@ def inventory():
             and not extra.intersection(w)]
 
 
+def contextual_inputs(naist, verbs):
+    """Exercise the same spellings in verbal and nominal contexts."""
+    from generate_japanese_base import BEFORE_ENDING, CONTEXTUAL_VERBS, direct_words
+    groups = direct_words(naist)
+    stems = {w for w, profiles in groups.items() if profiles[0][2] == BEFORE_ENDING}
+    stems.update(CONTEXTUAL_VERBS)
+    endings = (('ます。', 'た。', 'る。', 'れば。', 'ない。', 'てください。', 'よう。', 'られる。')
+               if verbs else 'のをにがでも')
+    return [word + ending for word in sorted(stems) for ending in endings]
+
+
 def difference(old, new):
     """Report one difference per spelling, giving sound changes priority."""
     if not old:
@@ -124,8 +135,13 @@ def main():
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--previous', type=Path, help='Also compare an earlier trial')
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--examples', action='store_true',
-                        help='Only compare audio and plans for the native listening examples')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--examples', action='store_true',
+                      help='Only compare audio and plans for the native listening examples')
+    mode.add_argument('--verb-forms', type=Path, metavar='NAIST',
+                      help='Compare eight inflections for each shared noun and verb stem')
+    mode.add_argument('--noun-forms', type=Path, metavar='NAIST',
+                      help='Compare the same stems followed by six case or topic particles')
     parser.add_argument('--check-audio', action='store_true',
                         help='Also render every comparable spelling and require nonzero candidate PCM')
     parser.add_argument('--require-compatible', action='store_true',
@@ -138,11 +154,12 @@ def main():
         parser.error('Supply distinct libraries and a positive worker count')
     if args.examples:
         if args.previous or args.check_audio:
-            parser.error('--previous and --check-audio are for whole-index comparisons only')
+            parser.error('--previous and --check-audio cannot be combined with --examples')
         if examples(*paths) and args.require_compatible:
             raise SystemExit('Native listening examples changed')
         return
-    words = inventory()
+    source = args.verb_forms or args.noun_forms
+    words = contextual_inputs(source, args.verb_forms is not None) if source else inventory()
     jobs = min(args.jobs, len(words))
     with multiprocessing.Pool(jobs) as pool:
         results = pool.starmap(compare, [(paths, words[i::jobs]) for i in range(jobs)])

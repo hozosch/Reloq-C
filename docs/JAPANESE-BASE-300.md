@@ -466,10 +466,10 @@ every candidate with address and undefined behavior sanitizers.
 
 | Inputs | Spellings | Candidates | Distinct profiles | Inline candidates |
 | --- | ---: | ---: | ---: | ---: |
-| NAIST and Unicode | 236,873 | 241,883 | 197,406 | 1,215 |
-| With Japan Post | 239,676 | 244,686 | 200,182 | 1,592 |
-| With UniDic | 311,211 | 316,221 | 243,525 | 24,978 |
-| With both | 314,009 | 319,019 | 246,295 | 25,354 |
+| NAIST and Unicode | 236,873 | 241,880 | 197,405 | 1,215 |
+| With Japan Post | 239,676 | 244,683 | 200,181 | 1,592 |
+| With UniDic | 311,211 | 316,218 | 243,508 | 24,967 |
+| With both | 314,009 | 319,016 | 246,278 | 25,343 |
 
 The Linux x64 comparison used a build of 2.7.0 at `d402d169` and the
 two combined trials. The unchanged standard index matches 128,216
@@ -503,6 +503,46 @@ in all 103 listening cases. The earlier trial matches 54, and the new
 trial matches 89. Eight remaining cases differ in pitch alone, four in
 grouping and two in their municipal readings. Keep this experiment
 separate from the production dictionary.
+
+## Shared noun and verb stems
+
+A word such as 植え付け has a noun reading and an inflected verb
+reading. NAIST gives the verb stem a flat accent and places a downstep
+on ケ in the full form 植え付ける. In the combined trial, prefer the
+accent of the full verb when UniDic gives exactly that accent for both
+the stem and the full verb. Check both readings, keep the noun intact
+and leave ambiguous cases to the existing rules. The separately
+reviewed UniDic choices include flat 受けいれ and 受入れ and accent 4
+for 書きつけ. In 人馴れる both sources support accent 4 even though
+2.7.0 uses a flat reading.
+
+The comparison uses 405 spellings. 402 have an additional candidate
+before an ending. For いい過ぎ and 言いすぎ the grammar keeps both initial
+vowels separate, while 言い過ぎ keeps a long vowel. In 焼け出される
+the grammar keeps the downstep on レ. In all three exceptional cases
+the noun stays in the index.
+
+For each spelling, compare six following particles and eight inflections.
+These are mechanical probes of the boundary, so some combinations
+are unlikely in running text. All 2,430 particle cases have the same
+plan as the previous combined trial at `95ba274`. All 5,670 inputs
+produced nonzero audio with the expected start and end indices.
+
+| Verb plans against 2.7.0 | At 95ba274 | At 2a3f94f | New trial |
+| --- | ---: | ---: | ---: |
+| Identical | 214 | 1,840 | 2,024 |
+| Accent only | 78 | 472 | 331 |
+| Grouping with or without accent | 1,885 | 403 | 376 |
+| Different sounds | 1,063 | 525 | 509 |
+
+Of the 214 previous matches, 147 still match, 58 differ in grouping
+with or without an accent change and nine differ in sound. Five forms
+now use the voiced reading in
+[義務付ける](https://kotobank.jp/word/%E7%BE%A9%E5%8B%99%E4%BB%98%E3%81%91%E3%82%8B-475797).
+One uses the stem ツミタテ in
+[積立てられる](https://kotobank.jp/word/%E7%A9%8D%E7%AB%8B%E3%81%A6%E3%82%8B-572497).
+The other three have a long ヨー for the volitional ending よう
+in ぶっ続けよう, 仰せよう and 取りとめよう.
 
 ## Reproduction
 
@@ -568,4 +608,9 @@ python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so --check-audio
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --examples
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so \
+    --verb-forms ../naist.csv --check-audio
+python3 -B tools/compare_japanese_readings.py ../prior-trial/eci/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --noun-forms ../naist.csv --require-compatible --check-audio
 ```
