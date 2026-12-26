@@ -277,7 +277,7 @@ The development workflow rejects further differences, including
 pitch-only changes. The standard and supplemental dictionaries share
 the rest of the speech engine.
 
-The new experiment restores 7,298 full matches and loses 206, a net
+The experiment at `a7f6478` restores 7,298 full matches and loses 206, a net
 gain of 7,092. Of the 206, 126 differ only in pitch, 7 in grouping
 and 73 in sounds. The experiment also changes 401 previously matching
 sound sequences if prior pitch and grouping differences are ignored.
@@ -292,7 +292,7 @@ plans at 11,025, 16,000 and 48,000 Hz. The standard build matches all
 phrase boundary. The eight isolated examples 何で, 快便, 相沢, 電車,
 高梨さん, 上野市, 八代集 and 下水管 now match 2.7.0 byte for byte.
 
-## Overlapping compounds and place names in dev9
+## Overlapping compounds and place names at 565ea13
 
 For the optional UniDic build, an added two-kanji noun can overlap the
 last kanji of an existing noun and a productive suffix. For example, 約書
@@ -355,12 +355,66 @@ municipality. Other uses of the same spelling can still be ambiguous.
 | 鮫川村 | サメカワムラ | サメガワムラ |
 | 鮭川村 | サケカワムラ | サケガワムラ |
 
-The expanded 43-example check compares the plan, PCM and index positions
+At `565ea13`, the expanded 43-example check compares the plan, PCM and index positions
 at 11,025, 16,000 and 48,000 Hz. The standard build matches all 43 at each
 rate. The combined trial matches 34. For example, 契約書 matches when
 spoken alone, but 契約書を読みます。 still differs in pitch. The trial also
 retains a pitch difference for 七飯町. Its 町 now sounds like チョー.
 The trial is still unsuitable for replacing the standard dictionary.
+
+## Ichidan verbs
+
+The NAIST rows for 食べ in 食べない and 食べます share a spelling, reading and
+accent. The generator previously lost the stem because the planner could
+encode only one of the two grammatical forms individually. Recover the
+existing verb profile when both rows agree and there is no competing
+analysis. Require a kanji, a final i- or e-row kana and a dictionary form
+ending in る. This excludes する and ずる entries that share the 一段 label.
+Keep existing entries and defer 言いつけ and 言い付け because the initial
+vowels can separate after お.
+
+In the UniDic experiment, use the attested verb accents for 振り当て,
+立てかけ, 縫い上げ, 読み上げ and 塞き止め. Check the pronunciation, verb
+class and accent evidence before changing the pitch. A noun with the same
+spelling cannot supply a verb accent. For example, UniDic gives both 0
+and 4 for the verb 読み上げ. The flat choice also restores 読み上げる.
+
+| Inputs after adding 1,993 stems | Spellings | Candidates | Distinct profiles | Inline candidates |
+| --- | ---: | ---: | ---: | ---: |
+| NAIST and Unicode | 236,516 | 241,096 | 196,799 | 997 |
+| With Japan Post | 239,319 | 243,899 | 199,575 | 1,374 |
+| With UniDic | 310,854 | 315,434 | 242,916 | 24,758 |
+| With both | 313,652 | 318,232 | 245,686 | 25,134 |
+
+| Against 2.7.0 | Before the stems (565ea13) | With the stems |
+| --- | ---: | ---: |
+| Identical plan | 71,016 | 71,803 |
+| Pitch only | 22,666 | 22,851 |
+| Grouping, with or without pitch | 4,386 | 4,270 |
+| Different sound sequence | 29,910 | 29,061 |
+| Silent | 254 | 247 |
+| Audio without a phoneme trace | 2 | 2 |
+
+The additional 787 exact matches include 565 changes in sound sequence,
+207 in grouping, nine in pitch and six previously silent inputs. No
+previously identical plan or sound sequence was lost in this step.
+Of the 22,851 differences in pitch alone, 148 previously had different
+sounds. The seventh previously silent input, the fragment 噎せ返, is
+now audible but differs from the reference.
+
+The final trial retains all 69,827 complete matches from `a7f6478` and
+adds 1,976. Its seven new sound differences on previously matching sound
+sequences are the geographic readings above. There are still 29,061
+different sound sequences in the whole comparison. Keep this generator
+separate from the production dictionary.
+
+The 60 listening cases now include the isolated stem, finite forms and
+connected speech. At each of the three rates, the standard build matches
+60/60 and the combined trial matches 49/60, including ご飯を食べます。,
+読み上げる。 and 聞こえる。 Of the remaining eleven cases, six differ in
+pitch only, three in grouping and two in their municipal readings.
+A broader experiment picking a default on-reading for ambiguous single
+characters changed the sounds in 惹き付け and 蒔絵師. It is excluded.
 
 ## Reproduction
 
@@ -412,9 +466,11 @@ python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
     --postal ../KEN_ALL.CSV --output-dir ../base-combined
 ```
 
-Build the trial as above using these three includes. For the previous
-trial, generate the dev8 tables at commit `38764f0`. Use the same engine
-sources for both. Supply the verified 2.7.0 library as the first argument
+Build the trial as above using these three includes. To measure only the
+change in verb handling, generate the preceding combined trial with both
+supplements at `565ea13`. To repeat the older dev8 comparison, generate
+the dev8 tables at `38764f0`. Use the same engine sources for both
+libraries. Supply the verified 2.7.0 library as the first argument
 for each comparison. The strict check is for the standard build.
 
 ```sh

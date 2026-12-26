@@ -10,7 +10,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_base import (
-    compound_split, consensus, kanji_reading, name_analyses, name_boundary, prefer, supported,
+    compound_split, consensus, ichidan_key, kanji_reading, name_analyses, name_boundary,
+    prefer, supported,
 )
 from japanese_native_index import HEAD, TAIL
 from japanese_postal import accent, names, pronunciations, rows as postal_rows
@@ -77,6 +78,17 @@ def check_names():
     assert name_boundary('お米') and not name_boundary('鈴木')
 
 
+def check_ichidan():
+    pair = [('1', '未然形', 'タベ', '2/2'), ('2', '連用形', 'タベ', '2/2')]
+    for rows in (pair, pair[::-1]):
+        assert ichidan_key('食べ', rows) == '1'
+        assert ichidan_key('食べ', rows[:1]) is None
+        for other in (('3', '未然形', 'タベ', '0/2'), ('4', '連用形', 'タマ', '2/2')):
+            assert ichidan_key('食べ', [*rows, other]) is None
+    assert ichidan_key('言いつけ', [('1', '未然形', 'イーツケ', '4/4'),
+                               ('2', '連用形', 'イーツケ', '4/4')]) is None
+
+
 def check_unidic():
     # These tests also run in CI without a second dictionary.
     family = ('名詞', '固有名詞', '人名', '姓', 'タカナシ', '2')
@@ -95,6 +107,14 @@ def check_unidic():
         assert result == (bytes([24, 0, 0, int(pitch == 1)]) + sounds,)
     assert reviewed_accent(group, [rail], ('普通名詞', 'デンシャ', 1), sounds[::-1]) == group
     assert reviewed_accent(group, [place], choice, sounds) == group
+    stem = (bytes([0x58, 0, 20, 4, 1, 2, 3, 4]),)
+    verb = ('動詞', '一般', '*', '*', 'ヨミアゲ', '0,4')
+    noun = ('名詞', '普通名詞', '一般', '*', 'ヨミアゲ', '0')
+    read = ('動詞', 'ヨミアゲ', 0)
+    assert reviewed_accent(stem, [verb, noun], read, stem[0][4:]) == (
+        bytes([0x58, 0, 20, 0, 1, 2, 3, 4]),)
+    for entries in ([noun], [noun, verb[:-1] + ('4',)], [verb, verb[:-2] + ('ヨリアゲ', '0,4')]):
+        assert reviewed_accent(stem, entries, read, stem[0][4:]) == stem
     row = ['高梨', '', '', '', '名詞', '固有名詞', '人名', '姓', *([''] * 4), 'タカナシ', '2/4']
     for i, value in ((4, '動詞'), (5, '一般'), (6, '地域'), (12, 'コーナシ'), (13, '1/4')):
         conflict = row.copy()
@@ -258,15 +278,16 @@ def check(csv, unidic, postal=None):
     check_boundaries()
     check_postal()
     check_names()
+    check_ichidan()
     check_unidic()
     check_consensus()
     check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         words = isolated(csv, work, unidic, postal)
-        expected = (308861, 313441, 24279) if unidic else (234523, 239103, 520)
+        expected = (310854, 315434, 24758) if unidic else (236516, 241096, 997)
         if postal:
-            expected = (311659, 316239, 24655) if unidic else (237326, 241906, 897)
+            expected = (313652, 318232, 25134) if unidic else (239319, 243899, 1374)
         assert (len(words), sum(map(len, words.values()))) == expected[:2]
         assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
         assert '野市' not in words and len(words['尽く']) == 1
@@ -275,6 +296,14 @@ def check(csv, unidic, postal=None):
         examples.update({'三代集': ('サンダイシュー', 3), '八代集': ('ハチダイシュー', 3),
                          '上野市': ('ウエノシ', 3), '中野市': ('ナカノシ', 3),
                          '東京都': ('トーキョート', 3), '下水管': ('ゲスイカン', 0)})
+        assert '言いつけ' not in words and '言い付け' not in words
+        assert words['食べ'][0][2] == 20 and words['読み上げ'][0][2] == 20
+        examples.update({'食べ': ('タベ', 2), '聞こえ': ('キコエ', 0), '噎せ': ('ムセ', 2),
+                         '読み上げ': ('ヨミアゲ', 0 if unidic else 4),
+                         '塞き止め': ('セキトメ', 0 if unidic else 4),
+                         '振り当て': ('フリアテ', 4 if unidic else 0),
+                         '立てかけ': ('タテカケ', 4 if unidic else 0),
+                         '縫い上げ': ('ヌイアゲ', 4 if unidic else 0)})
         if unidic:
             assert 'お米' not in words and '三代' not in words
             examples.update({'相沢': ('アイザワ', 0), '快便': ('カイベン', 0),

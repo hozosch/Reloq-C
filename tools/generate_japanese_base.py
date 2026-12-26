@@ -233,6 +233,19 @@ def name_analyses(word, entries, profiles):
     return tuple(sorted(costs, key=lambda p: (costs[p], p)))
 
 
+def ichidan_key(word, entries):
+    """Recognize two uses of the same stem, e.g. 食べない and 食べます."""
+    # 言いつけ can have a long イ in the verb but separate vowels in
+    # お言いつけ. Keep both spellings with the existing contextual path.
+    if word in ('言いつけ', '言い付け') or not entries:
+        return None
+    if {form for _, form, _, _ in entries} != {'未然形', '連用形'}:
+        return None
+    if len({(kana, pitch) for _, _, kana, pitch in entries}) != 1:
+        return None
+    return next(key for key, form, _, _ in entries if form == '未然形')
+
+
 def direct_words(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError('Unexpected NAIST-JDIC input')
@@ -242,6 +255,8 @@ def direct_words(path):
     names = defaultdict(list)
     excluded = set()
     adverbs = {}
+    ichidan = defaultdict(list)
+    other_forms = set()
     pieces = {piece for recipe in COMPOUNDS for piece in recipe}
     keys = {}
     with path.open(encoding='utf-8', newline='') as stream:
@@ -259,6 +274,14 @@ def direct_words(path):
                     names[word].append((i, cost))
                 else:
                     excluded.add(word)
+                # Require an i/e ending. Some entries tagged 一段 actually
+                # end in する or ずる and need a different conjugation.
+                if word[-1] in 'いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ':
+                    if (tags[:2] == ['動詞', '自立'] and tags[4] == '一段'
+                            and tags[5] in ('未然形', '連用形') and row[10] == word + 'る'):
+                        ichidan[word].append((key, tags[5], row[12], row[13]))
+                    else:
+                        other_forms.add(word)
                 if tags[0] == '副詞':
                     adverbs[key] = word
             if row_class(tags):
@@ -354,6 +377,16 @@ def direct_words(path):
         word, profile = profiles[seq]
         if UNSPECIFIED not in profile:
             words.setdefault(word, (profile,))
+    # The irrealis form already has a stem profile, whereas the identical
+    # continuative form cannot be encoded on its own. Neither is a noun.
+    for word, group in ichidan.items():
+        if word in words or word in other_forms:
+            continue
+        key = ichidan_key(word, group)
+        if key and (key,) in profiles:
+            spelling, profile = profiles[key,]
+            if spelling == word and profile[2] == 20 and UNSPECIFIED not in profile:
+                words[word] = (profile,)
     add_kanji(path, words)
     return words
 

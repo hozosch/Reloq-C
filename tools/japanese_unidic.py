@@ -113,7 +113,12 @@ def noun(word, kind, sounds, accent, roles):
 
 # Reviewed choices among independently documented accents. UniDic lists
 # both 0 and 1 for 電車, and 2 for both the name and place 高梨.
-REVIEWED = {'電車': ('普通名詞', 'デンシャ', 1), '高梨': ('固有名詞', 'タカナシ', 2)}
+REVIEWED = {
+    '電車': ('普通名詞', 'デンシャ', 1), '高梨': ('固有名詞', 'タカナシ', 2),
+    '振り当て': ('動詞', 'フリアテ', 4), '立てかけ': ('動詞', 'タテカケ', 4),
+    '縫い上げ': ('動詞', 'ヌイアゲ', 4), '読み上げ': ('動詞', 'ヨミアゲ', 0),
+    '塞き止め': ('動詞', 'セキトメ', 0),
+}
 
 
 def reviewed_accent(group, entries, choice, sounds):
@@ -122,10 +127,15 @@ def reviewed_accent(group, entries, choice, sounds):
     if len(group) != 1 or not entries or not 0 <= accent <= len(sounds):
         return group
     p, = group
-    if p[2] != (126 if kind == '固有名詞' else 0) or p[4:] != sounds:
+    if p[2] != {'普通名詞': 0, '固有名詞': 126, '動詞': 20}[kind] or p[4:] != sounds:
         return group
-    if not all(r[:2] == ('名詞', kind) and r[4] == kana and str(accent) in r[5].split(',')
-               for r in entries):
+    if kind == '動詞':
+        # The independent noun 読み上げ has its own accent. Only the
+        # verb rows can support a change to an ichidan stem.
+        entries = [r for r in entries if r[0] == '動詞']
+    elif any(r[:2] != ('名詞', kind) for r in entries):
+        return group
+    if not entries or not all(r[4] == kana and str(accent) in r[5].split(',') for r in entries):
         return group
     return (p[:3] + bytes([accent]) + sounds,)
 
