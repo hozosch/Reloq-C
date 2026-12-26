@@ -48,7 +48,20 @@ def word_forms(word):
         yield ''.join(chr(ord(c) + 0xfee0) for c in form)
 
 
+# Changes in the independent word bank must be reviewed before they
+# can reach the default engine. Keep both pitch and segmentation under
+# test, also after number, name and particle handling.
+NATIVE_READINGS = (
+    '何で', '何でも', '快便', '電車', '高梨', '八代集', 'ヘルプ',
+    '上野市', '中野市', '鈴木', '田中', '相沢', '東京都', 'お米', '三代集', '下水管',
+)
+NATIVE_SENTENCES = (
+    '何ですか。', '何で来たの。', '何でもいいです。', '駅から学校まで電車で行きます。',
+    '東京都に住んでいます。', 'ヘルプを表示します。', '高梨さんに会いました。',
+    '鈴木さんと田中さんです。', '八代集を読みます。', '上野市に行きます。', '下水管の工事',
+)
 WORDS = (
+    *NATIVE_READINGS,
     'kaki', 'Kaki', 'KAKI', 'kupa', 'manu', 'nono', 'motorola', 'kikaku',
     'kibako', 'tomato', 'siro', 'banda', 'babinda', 'BANBINDO', 'kanban',
     'motora', 'niniko', 'sakana', 'minato', 'kikukaku', 'キーボード',
@@ -69,11 +82,12 @@ WORDS = (
     'a=b', 'a_b', 'a*b', 'a|b', 'a~b', 'C:\\Windows',
     '"hello"', "'hello'", 'hello!', 'hello?', '（日本語）',
 )
-TEXTS = tuple(dict.fromkeys(
+TEXTS = NATIVE_SENTENCES + tuple(dict.fromkeys(
     text for word in WORDS
     for text in (word, word + 'の音です。', 'これは' + word + 'を使います。')
 ))
 AUDIO = (
+    *NATIVE_READINGS, *NATIVE_SENTENCES,
     'kikakuの音です。', 'babindaを使います。', 'kupa', 'kanban',
     'ABC', 'NVDA', 'ジェット', 'きゃきゅきょ', 'テュデュフュ', 'ぎゅうにゅう',
     'hello', 'Hello', 'HELLO', 'Ｈｅｌｌｏ', 'hello world', 'helloの音です。',

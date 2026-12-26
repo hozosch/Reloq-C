@@ -9,7 +9,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from generate_japanese_base import compound_split, consensus, kanji_reading, prefer, supported
+from generate_japanese_base import (
+    compound_split, consensus, kanji_reading, name_analyses, name_boundary, prefer, supported,
+)
+from japanese_unidic import corroborate, features, reviewed_accent, unanimous
 from generate_japanese_extensions import extensions
 from generate_japanese_naist import JP, encode
 
@@ -55,14 +58,69 @@ def check_kanji():
     assert kanji_reading(forms, Counter({'エ': 2}), kana, roman, set()) == ('カイ', 1, 2)
 
 
-def isolated(csv, work):
+def check_names():
+    a = bytes([0x40, 0, 126, 0, 1, 2, 3])
+    b = bytes([0x20]) + a[1:]
+    rows = [(1, 10), (2, 9), (3, 5)]
+    profiles = {('1',): ('鈴木', a), ('2',): ('鈴木', b), ('3',): ('鈴木', a)}
+    for order in (rows, rows[::-1]):
+        assert name_analyses('鈴木', order, profiles) == (a, b)
+        assert not name_analyses('鈴木', order + [(4, 1)], profiles)
+        for i in (2, 3, 4):
+            other = bytearray(b)
+            other[i] += 1
+            invalid = {**profiles, ('2',): ('鈴木', bytes(other))}
+            assert not name_analyses('鈴木', order, invalid)
+    assert name_boundary('野市') and not name_boundary('上野市')
+    assert name_boundary('お米') and not name_boundary('鈴木')
+
+
+def check_unidic():
+    # These tests also run in CI without a second dictionary.
+    family = ('名詞', '固有名詞', '人名', '姓', 'タカナシ', '2')
+    place = ('名詞', '固有名詞', '地名', '一般', 'タカナシ', '2')
+    choice = ('固有名詞', 'タカナシ', 2)
+    assert unanimous([family, place]) == choice
+    for other in (place[:-1] + ('1',), place[:-2] + ('コーナシ', '2'),
+                  ('動詞', *place[1:]), ('名詞', '普通名詞', *place[2:])):
+        assert unanimous([family, other]) is None
+    rail = ('名詞', '普通名詞', '一般', '*', 'デンシャ', '0,1')
+    assert unanimous([rail]) is None
+    sounds = bytes([1, 2, 3])
+    group = (bytes([24, 0, 0, 0]) + sounds,)
+    for pitch in (0, 1, 2):
+        result = reviewed_accent(group, [rail], ('普通名詞', 'デンシャ', pitch), sounds)
+        assert result == (bytes([24, 0, 0, int(pitch == 1)]) + sounds,)
+    assert reviewed_accent(group, [rail], ('普通名詞', 'デンシャ', 1), sounds[::-1]) == group
+    assert reviewed_accent(group, [place], choice, sounds) == group
+    row = ['高梨', '', '', '', '名詞', '固有名詞', '人名', '姓', *([''] * 4), 'タカナシ', '2/4']
+    for i, value in ((4, '動詞'), (5, '一般'), (6, '地域'), (12, 'コーナシ'), (13, '1/4')):
+        conflict = row.copy()
+        conflict[i] = value
+        for rows in ([conflict], [row, conflict], [conflict, row], []):
+            options = {'高梨': choice}
+            corroborate(options, {'高梨': {family}}, rows)
+            assert bool(options) == (not rows or row in rows)
+    with tempfile.TemporaryDirectory() as tmp:
+        wrong = Path(tmp) / 'sys.dic'
+        wrong.write_bytes(b'unknown')
+        try:
+            next(features(wrong))
+        except ValueError as error:
+            assert 'Unexpected UniDic' in str(error)
+        else:
+            raise AssertionError('Accepted unrelated UniDic data')
+
+
+def isolated(csv, work, unidic):
     # No release checkout, active index, selected recipes, overrides, or
     # profiles are available to the generator in this directory.
     inputs = {
         ROOT / 'tools': ('generate_japanese_base.py', 'generate_japanese_naist.py',
                          'generate_japanese_native.py', 'generate_japanese_extensions.py',
                          'japanese_native_index.py', 'japanese_naist_components.py',
-                         'japanese_naist_variants.py', 'japanese_naist_probe.c'),
+                         'japanese_naist_variants.py', 'japanese_naist_probe.c',
+                         'japanese_unidic.py'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
              'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
@@ -77,12 +135,15 @@ def isolated(csv, work):
 import sys
 sys.path.insert(0, 'tools')
 from generate_japanese_base import build
-words = build(Path(sys.argv[1]), Path('out'))
+words = build(Path(sys.argv[1]), Path('out'), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
 with open('words.tsv', 'w', encoding='utf-8') as stream:
     for word, group in sorted(words.items()):
         print(word, *(profile.hex() for profile in group), file=stream)
 """
-    subprocess.run([sys.executable, '-B', '-I', '-c', script, csv.resolve()], cwd=work, check=True)
+    args = [sys.executable, '-B', '-I', '-c', script, csv.resolve()]
+    if unidic is not None:
+        args.append(unidic.resolve())
+    subprocess.run(args, cwd=work, check=True)
     words = {}
     with (work / 'words.tsv').open(encoding='utf-8') as stream:
         for line in stream:
@@ -108,16 +169,18 @@ def lookup(folder, payload):
     return output[65536:]
 
 
-def decoded(data, *, standalone=False):
+def decoded(data, *, storage=None):
     offset = 0
     while offset < len(data):
         rows = []
         while data[offset]:
             size = data[offset]
-            if standalone:
+            if storage is not None:
                 # The probe reports 1 + 4*7 when the source supplies
                 # all three flags, pitch and morae in the shared pool.
-                assert data[offset+1] == 29
+                # Inline entries use 0. No partial overrides are valid.
+                assert data[offset+1] in (0, 29)
+                storage[data[offset+1]] += 1
             rows.append(data[offset+3:offset+6] + data[offset+2:offset+3]
                         + data[offset+6:offset+6+size])
             offset += size + 6
@@ -146,13 +209,29 @@ def differences(words, data):
     return counts
 
 
-def check(csv):
+def check(csv, unidic):
+    check_names()
+    check_unidic()
     check_consensus()
     check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        words = isolated(csv, work)
-        assert len(words) == 231155 and sum(map(len, words.values())) == 232846
+        words = isolated(csv, work, unidic)
+        expected = (308861, 313441, 24279) if unidic else (234523, 239103, 520)
+        assert (len(words), sum(map(len, words.values()))) == expected[:2]
+        assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
+        assert '野市' not in words and len(words['尽く']) == 1
+        examples = {'何で': ('ナンデ', 1), '何でも': ('ナンデモ', 1),
+                    '電車': ('デンシャ', 1 if unidic else 0), '高梨': ('タカナシ', 2 if unidic else 0)}
+        examples.update({'三代集': ('サンダイシュー', 3), '八代集': ('ハチダイシュー', 3),
+                         '上野市': ('ウエノシ', 3), '中野市': ('ナカノシ', 3),
+                         '東京都': ('トーキョート', 3), '下水管': ('ゲスイカン', 0)})
+        if unidic:
+            assert 'お米' not in words and '三代' not in words
+            examples.update({'相沢': ('アイザワ', 0), '快便': ('カイベン', 0)})
+        kana = encode(s for s, _ in examples.values())
+        for word, (reading, accent) in examples.items():
+            assert words[word][0][3:] == bytes([accent]) + kana[reading], word
         assert {'学校', '駅', '今日', '明日', '開', '聞', '行', 'さん'} <= words.keys()
         # The lower-cost common noun wins over a place name. An ambiguous
         # hiragana word may not swallow the particle in 今日はいい天気.
@@ -161,7 +240,9 @@ def check(csv):
         assert len(words['使']) == 2 and words['使'][0][2] == 8
         # A stem or personal suffix stays first. A complete noun is never
         # duplicated. Ordinary digits remain with the numeral reader.
-        assert [p[2] for p in words['集']] == [8, 0]
+        assert [p[2] for p in words['集']] == [8, 7, 19, 0]
+        assert [p[2] for p in words['会']] == [21, 8, 0]
+        assert words['会'][1][4:] == encode(['ア'])['ア']
         assert [p[2] for p in words['氏']] == [119, 0]
         assert [p[2] for p in words['駅']] == [0]
         assert not words.keys() & set('一二三四五六七八九')
@@ -177,9 +258,11 @@ def check(csv):
             payload.append(len(word))
             for c in word:
                 payload.extend(special[c].to_bytes(2, 'big') if c in special else c.encode('cp932'))
-        actual = decoded(lookup(folder, payload), standalone=True)
+        storage = Counter()
+        actual = decoded(lookup(folder, payload), storage=storage)
         for word, group in zip(words, actual, strict=True):
             assert group == words[word], word
+        assert storage == {0: expected[2], 29: expected[1] - expected[2]}
         print(f'{len(words)} standalone C lookups match the direct source')
         counts = differences(words, lookup(JP, payload))
         print('First differences from the standard word index:', dict(counts))
@@ -189,4 +272,6 @@ def check(csv):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('csv', type=Path)
-    check(parser.parse_args().csv)
+    parser.add_argument('--unidic', type=Path)
+    args = parser.parse_args()
+    check(args.csv, args.unidic)

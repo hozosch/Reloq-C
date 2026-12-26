@@ -1,0 +1,156 @@
+"""Optional UniDic 2.1.2 input for the standalone Japanese dictionary.
+
+Only the offline generator reads this file. The BSD notice for the data
+in unidic-lite 1.0.8 is reproduced in NOTICE.
+"""
+from collections import defaultdict
+import csv
+import hashlib
+import mmap
+import re
+import struct
+
+from generate_japanese_naist import (
+    UNSPECIFIED, connection_features, encode, lexical_connections, planner_flags,
+)
+
+DIGEST = '122c4c91f026bf4b65bbe2dfd8b9f8eeb6ab56d8eb2a7287a68bca75708ba513'
+
+
+def features(path):
+    """Read the UTF-8 feature block of this exact MeCab system dictionary."""
+    with path.open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        if hashlib.sha256(data).hexdigest() != DIGEST:
+            raise ValueError('Unexpected UniDic sys.dic')
+        # The header precedes the double array, token records and features.
+        header = struct.Struct('<10I32s')
+        fields = header.unpack_from(data)
+        start = header.size + fields[6] + fields[7]
+        if start + fields[8] != len(data):
+            raise ValueError('Unexpected UniDic feature block')
+        for _ in range(fields[3]):
+            end = data.find(b'\0', start)
+            if end <= start:
+                raise ValueError('Missing UniDic record')
+            text = data[start:end].decode('utf-8')
+            row = next(csv.reader([text])) if '"' in text else text.split(',')
+            if len(row) != 26:
+                raise ValueError('Unexpected UniDic column count')
+            # See dicrc for orth, part of speech, pron and aType.
+            yield row[8], (*row[:4], row[9], row[23])
+            start = end + 1
+        if start != len(data):
+            raise ValueError('Unconsumed UniDic records')
+
+
+def unanimous(entries):
+    """Require one noun class, pronunciation and single downstep."""
+    if not entries or any(r[0] != '名詞' or r[1] not in ('普通名詞', '固有名詞')
+                          for r in entries):
+        return None
+    options = {(r[1], r[4], r[5]) for r in entries}
+    if len(options) != 1:
+        return None
+    kind, kana, pitch = options.pop()
+    if not re.fullmatch('[ァ-ヶー]{1,30}', kana) or not pitch.isdigit():
+        return None
+    return kind, kana, int(pitch)
+
+
+def name_role(role, detail):
+    if role == '人名' and detail in ('姓', '名'):
+        return role, detail
+    if role in ('地域', '地名'):
+        return '地域', '一般'
+    return '一般', '*'
+
+
+def corroborate(options, groups, naist):
+    """Where NAIST has entries, require agreement including the name role."""
+    present, match = set(), set()
+    roles = defaultdict(set)
+    for row in naist:
+        w = row[0]
+        if w not in options:
+            continue
+        present.add(w)
+        kind, kana, accent = options[w]
+        if (row[4] != '名詞' or (row[5] == '固有名詞') != (kind == '固有名詞')
+                or row[12] != kana or row[13].partition('/')[0] != str(accent)):
+            continue
+        if kind == '固有名詞':
+            roles[w].add(name_role(row[6], row[7]))
+        else:
+            match.add(w)
+    for w, shared in roles.items():
+        # A place and a family name may happen to sound alike. Keep only
+        # attested connections, e.g. do not import a surname for 三代.
+        groups[w] = {r for r in groups[w] if name_role(r[2], r[3]) in shared}
+        if groups[w]:
+            match.add(w)
+    for word in present - match:
+        del options[word]
+
+
+def noun(word, kind, sounds, accent, entries):
+    """Map the noun to the planner's existing connection rules."""
+    if kind == '固有名詞':
+        roles = {name_role(r[2], r[3]) for r in entries}
+        # Only the connection attributes depend on this priority.
+        order = [('人名', '姓'), ('人名', '名'), ('地域', '一般'), ('一般', '*')]
+        head = ['名詞', '固有名詞', *min(roles, key=order.index), '*', '*']
+        pos = 126
+    else:
+        pos = 0
+        head = ['名詞', '一般', '*', '*', '*', '*']
+    n = len(sounds)
+    flags = planner_flags(word, n, pos, head)
+    flags = lexical_connections(word, n, pos, head, compound=False, conditional=False,
+                                flags=flags)
+    x, y = connection_features(*flags, pos, n, len(word))
+    return bytes([x, y, pos, accent]) + sounds
+
+
+# Reviewed choices among independently documented accents. UniDic lists
+# both 0 and 1 for 電車, and 2 for both the name and place 高梨.
+REVIEWED = {'電車': ('普通名詞', 'デンシャ', 1), '高梨': ('固有名詞', 'タカナシ', 2)}
+
+
+def reviewed_accent(group, entries, choice, sounds):
+    """No changes to morae, other analyses, word class or connection flags."""
+    kind, kana, accent = choice
+    if len(group) != 1 or not entries or not 0 <= accent <= len(sounds):
+        return group
+    p, = group
+    if p[2] != (126 if kind == '固有名詞' else 0) or p[4:] != sounds:
+        return group
+    if not all(r[:2] == ('名詞', kind) and r[4] == kana and str(accent) in r[5].split(',')
+               for r in entries):
+        return group
+    return (p[:3] + bytes([accent]) + sounds,)
+
+
+def supplement(words, naist, source, supported, name_boundary):
+    groups = defaultdict(set)
+    for w, entry in features(source):
+        if w in words and w not in REVIEWED:
+            continue
+        if len(w) >= 2 and re.search('[一-鿿]', w) and supported(w):
+            groups[w].add(entry)
+    options = {}
+    for w, entries in groups.items():
+        if w in words:
+            continue
+        choice = unanimous(entries)
+        if choice and not (choice[0] == '固有名詞' and name_boundary(w)):
+            options[w] = choice
+    with naist.open(encoding='utf-8', newline='') as stream:
+        corroborate(options, groups, csv.reader(stream))
+    encoded = encode(choice[1] for choice in (*options.values(), *REVIEWED.values()))
+    for w, (kind, kana, accent) in options.items():
+        sounds = encoded[kana]
+        if 1 <= len(sounds) <= 15 and UNSPECIFIED not in sounds and accent <= len(sounds):
+            words[w] = (noun(w, kind, sounds, accent, groups[w]),)
+    for w, choice in REVIEWED.items():
+        if w in words:
+            words[w] = reviewed_accent(words[w], groups[w], choice, encoded[choice[1]])

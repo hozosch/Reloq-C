@@ -1,8 +1,8 @@
 """Build a direct Japanese word index from public inputs alone.
 
 This is a candidate for comparison, never the default shipping dictionary.
-The pinned NAIST CSV, Unicode data and the project's kana encoder and
-planner defaults supply every candidate. A noun can share its spelling
+Use the pinned NAIST CSV, Unicode data, optionally UniDic, and the
+project's kana encoder and planner defaults. A noun can share its spelling
 with a stem that needs an inflected ending.
 """
 import argparse
@@ -14,7 +14,7 @@ import re
 
 from generate_japanese_extensions import OUTPUT, generate
 from generate_japanese_naist import (
-    DIGEST, JP, POOL, UNSPECIFIED, annotate, encode, katakana, lengths,
+    ACCENT_PREFIX, DIGEST, JP, POOL, UNSPECIFIED, annotate, compose, encode, katakana, lengths,
     naist_parts, pool, row_class, unihan_chars,
 )
 from generate_japanese_native import INDEX, linked
@@ -181,12 +181,69 @@ def add_kanji(path, words):
         words[c] = words.get(c, ()) + (profile,)
 
 
+# Only join independently attested words. Each item must have a matching
+# surface, noun subtype and spoken form in the pinned NAIST input.
+GENERATION = ('代', '接尾', 'ダイ')
+COLLECTION = ('集', '接尾', 'シュー')
+CITY = ('市', '接尾', 'シ')
+COMPOUNDS = (
+    (('八', '数', 'ハチ'), GENERATION, COLLECTION),
+    (('三', '数', 'サン'), GENERATION, COLLECTION),
+    (('上野', '固有名詞', 'ウエノ'), CITY),
+    (('中野', '固有名詞', 'ナカノ'), CITY),
+    (('東京', '固有名詞', 'トーキョー'), ('都', '接尾', 'ト')),
+    (('下水', '一般', 'ゲスイ'), ('管', '接尾', 'カン')),
+)
+
+
+def compound_readings(keys, parts):
+    for recipe in COMPOUNDS:
+        seq = tuple(keys[piece][1] for piece in recipe)
+        word, value = compose(seq, parts)
+        # A C3 boundary falls on the preceding syllable. Neither the
+        # second half of a long vowel nor the イ of ダイ takes the downstep.
+        previous = recipe[-2]
+        if parts[seq[-1]].join == 'C3' and (previous == GENERATION or previous[2].endswith('ー')):
+            value = bytes([value[0] - 1]) + value[1:]
+        yield seq, (word, value)
+
+
+def name_boundary(word):
+    # A two-kanji name ending in an administrative suffix can consume
+    # a neighbouring place name, e.g. 野市 inside 上野市.
+    # An honorific plus a noun (お米) must not become a given name.
+    return word[0] in 'おご' or (len(word) == 2 and word[-1] in '市町村郡県区州')
+
+
+def name_analyses(word, entries, profiles):
+    """Retain distinct name roles only when every row agrees on sound and pitch."""
+    costs = {}
+    pronunciation = None
+    for i, cost in entries:
+        analysis = profiles.get((str(i),))
+        if not analysis:
+            return ()
+        spelling, profile = analysis
+        if spelling != word or profile[2] != 126 or UNSPECIFIED in profile:
+            return ()
+        if pronunciation is not None and pronunciation != profile[3:]:
+            return ()
+        pronunciation = profile[3:]
+        costs[profile] = min(cost, costs.get(profile, cost))
+    return tuple(sorted(costs, key=lambda p: (costs[p], p)))
+
+
 def direct_words(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError('Unexpected NAIST-JDIC input')
     rows, eligible = [], set()
-    nouns, stems, stem_ids = {}, {}, {}
+    nouns, stems, stem_ids, verbs = {}, {}, {}, {}
     honorifics = set()
+    names = defaultdict(list)
+    excluded = set()
+    adverbs = {}
+    pieces = {piece for recipe in COMPOUNDS for piece in recipe}
+    keys = {}
     with path.open(encoding='utf-8', newline='') as stream:
         for i, row in enumerate(csv.reader(stream), 1):
             word, cost, tags = row[0], int(row[3]), row[4:10]
@@ -194,6 +251,16 @@ def direct_words(path):
                 continue
             key = str(i)
             rows.append((i, word))
+            component = word, tags[1], row[12]
+            if tags[0] == '名詞' and component in pieces:
+                prefer(keys, component, cost, key)
+            if len(word) >= 2 and re.search('[一-鿿]', word):
+                if tags[:2] == ['名詞', '固有名詞']:
+                    names[word].append((i, cost))
+                else:
+                    excluded.add(word)
+                if tags[0] == '副詞':
+                    adverbs[key] = word
             if row_class(tags):
                 eligible.add(key)
             # A common noun may also occur as a name (学校). Consider
@@ -214,11 +281,28 @@ def direct_words(path):
                 identity = word, row_class(tags, stem=True), row[12], row[13]
                 stem = stem_ids.setdefault(identity, key + 's')
                 prefer(stems, word[:-1], cost, stem)
+                if tags[0] == '動詞':
+                    prefer(verbs, (word[:-1], identity[1]), cost, stem)
     for best in (nouns, stems):
         eligible.update(key for _, key in best.values() if key)
-    parts = naist_parts(path, selected=eligible)
-    analyses = {}
+    # Distinct conjugations take different endings. The cheapest
+    # analysis of 会す cannot stand in for the stem of 会う in 会います.
+    alternatives = defaultdict(list)
+    for (word, _), (cost, key) in verbs.items():
+        first = stems[word][1]
+        if key and first and key != first:
+            eligible.add(key)
+            alternatives[word].append((cost, key))
+    # An adverb cannot displace an existing inflecting stem (尽く).
+    eligible.update(key for key, word in adverbs.items() if word not in stems)
+    if pieces != keys.keys() or any(not key for _, key in keys.values()):
+        raise ValueError('Ambiguous or missing NAIST compound component')
+    parts = naist_parts(path, selected=eligible | {key for _, key in keys.values()})
+    compounds = dict(compound_readings(keys, parts))
+    analyses = compounds.copy()
     for key, part in parts.items():
+        if key not in eligible:
+            continue
         accent = part.accent
         if key.endswith('s') and accent == UNSPECIFIED:
             # The removed final kana had carried the downstep.
@@ -244,29 +328,76 @@ def direct_words(path):
             group = words.get(word, ())
             if UNSPECIFIED not in profile and profile not in group:
                 words[word] = (profile,) + group if key.endswith('s') else group + (profile,)
+    for word, choices in alternatives.items():
+        first = profiles.get((stems[word][1],))
+        group = words.get(word, ())
+        if not first or not group or group[0] != first[1]:
+            continue
+        additions = []
+        for cost, key in choices:
+            if (key,) not in profiles:
+                continue
+            spelling, profile = profiles[key,]
+            if spelling != word:
+                raise ValueError(f'Unexpected stem for NAIST key {key}')
+            if UNSPECIFIED not in profile and profile not in group:
+                additions.append((cost, profile))
+        # Keep the original first choice and leave any standalone noun last.
+        words[word] = group[:1] + tuple(p for _, p in sorted(additions)) + group[1:]
+    for word, group in names.items():
+        if word in words or word in excluded or name_boundary(word):
+            continue
+        choices = name_analyses(word, group, profiles)
+        if choices:
+            words[word] = choices
+    for seq in compounds:
+        word, profile = profiles[seq]
+        if UNSPECIFIED not in profile:
+            words.setdefault(word, (profile,))
     add_kanji(path, words)
     return words
 
 
-def build(path, output):
+def compressed_records(words):
+    """Use the existing inline format when a mora bank runs out of IDs."""
+    uses = Counter(p for group in words.values() for p in group)
+    counts, shared = Counter(), {}
+    # Reuse the most frequent entries first. Break ties deterministically.
+    for p in sorted(uses, key=lambda p: (-uses[p], p)):
+        n = len(p) - 4
+        if counts[n] < ACCENT_PREFIX * 255:
+            shared[p] = ('', p)
+            counts[n] += 1
+    ids, table = pool(shared, max_morae=15)
+
+    def store(p):
+        if p in ids:
+            return linked(p, '--------', ids)
+        return bytes([len(p)-4, p[3]]) + p[:3] + p[4:]
+
+    records = {w: b''.join(map(store, group)) for w, group in words.items()}
+    inline = sum(count for p, count in uses.items() if p not in ids)
+    print(f'{len(words)} spellings, {sum(uses.values())} candidates, '
+          f'{len(uses)} distinct profiles, {len(ids)} shared, {inline} inline candidates')
+    return records, table
+
+
+def build(path, output, unidic=None):
     # Never overwrite existing tables, including those in a working checkout.
     if output.resolve() == JP.resolve() or output.exists():
         raise ValueError('Use a new directory for the standalone Japanese index')
     words = direct_words(path)
-    # Direct CSV rows have up to 15 morae. The 16 and 17 mora banks
-    # are used only by the multi-row compatibility generator.
-    tagged = {(word, i): (word, profile) for word, group in words.items()
-              for i, profile in enumerate(group)}
-    ids, table = pool(tagged, max_morae=15)
-    records = {w: b''.join(linked(p, '--------', ids) for p in group)
-               for w, group in words.items()}
+    if unidic is not None:
+        from japanese_unidic import supplement
+        supplement(words, path, unidic, supported, name_boundary)
+    records, table = compressed_records(words)
     index = pack(records, source_only=True)
+    if unidic is not None:
+        table = '/* Includes UniDic 2.1.2 data. See NOTICE. */\n' + table
     extra = generate({c for word in words for c in word}, expected=None)
     output.mkdir(parents=True)
     for name, contents in ((POOL.name, table), (INDEX, index), (OUTPUT.name, extra)):
         (output / name).write_text(contents, encoding='ascii', newline='\n')
-    print(f'{len(words)} spellings, {len(tagged)} candidates, '
-          f'{len(ids)} distinct profiles with readings')
     return words
 
 
@@ -274,5 +405,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('csv', type=Path)
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--unidic', type=Path, help='Optional UniDic 2.1.2 sys.dic')
     args = parser.parse_args()
-    build(args.csv, args.output_dir)
+    build(args.csv, args.output_dir, args.unidic)

@@ -129,6 +129,10 @@ jobs:
           python3 -B nvda/test_eci_pause_release_native.py --library "$lib"
           python3 -B nvda/test_eci_sayall_pause.py --library "$lib"
           python3 -B nvda/test_eci_declination_cjk.py --library "$lib" --reference previous/libreloq_eci.so
+      - name: Check Japanese word readings and pitch against 2.7.0
+        run: |
+          python3 -B tools/compare_japanese_readings.py previous/libreloq_eci.so \
+            eci/libreloq_eci.so --require-compatible --jobs 4
       - uses: actions/upload-artifact@v7
         if: always()
         with:

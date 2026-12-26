@@ -1,10 +1,11 @@
 # Japanese word index from public source data
 
-The dev8 generator builds a separate Japanese word index, pronunciation
+The dev8 generator built a separate Japanese word index, pronunciation
 pool and CP932 extension list from the pinned NAIST-JDIC CSV, Unicode data,
-the project's kana encoder and the planner's class conventions. It has no
+the project's kana encoder and the planner's class conventions. It had no
 input for a release dictionary, selected recipes, exclusions, accent
-overrides or an engine transcript. It writes only to a new directory.
+overrides or an engine transcript. The current generator adds an optional
+second public dictionary and reviewed compound rules. It writes only to a new directory.
 
 The [normal build](JAPANESE-CONNECTIONS-300.md#two-kanji-compounds-in-dev7)
 still uses the standard dictionary. Both builds share the rest of the
@@ -193,6 +194,103 @@ and PCM digests for every spelling. Both runs had 128,273 nonempty
 outputs and 314 silent ones. Two of the latter were also silent in the
 standard build. All start and end indices matched the buffer boundaries.
 
+## Comparing readings with 2.7.0 after dev8
+
+Keep the 2.7.0 sounds, grouping and pitch in the standard build unless
+there is specific evidence for a more appropriate pronunciation in
+context. A second accepted variant alone does not justify a change.
+The new tables remain experimental. The release library is a test
+reference only. The generator never reads it, its outputs or the
+standard index.
+
+The standalone generator now accepts kanji adverbs such as 何で and
+何でも. It can keep several name roles when all NAIST entries agree on
+the pronunciation and accent. A lower-cost stem keeps its priority,
+followed by other unambiguous conjugation classes and finally the noun.
+For example, 会す and 会う need different stems for 会. This restores
+the verb reading in 高梨さんに会いました。 while keeping the standalone
+noun. New name candidates cannot take the honorific in お米 or match
+a short name ending in an administrative suffix such as 野市 within 上野市.
+
+Six reviewed compounds use independently attested spellings and readings.
+Their components must match the pinned NAIST noun entries. The planner
+uses the NAIST C3 connection for [三代集](https://kotobank.jp/word/三代集-70993),
+[八代集](https://kotobank.jp/word/八代集-114801),
+[上野市](https://kotobank.jp/word/上野市-438702),
+[中野市](https://kotobank.jp/word/中野市-107793) and
+[東京都](https://kotobank.jp/word/東京都-103308).
+The downstep moves back one mora for the second half of ダイ or a
+long vowel. [下水管](https://kotobank.jp/word/下水管-490083) uses the C4
+flat pattern. See the [compound accent rules](https://www.gavo.t.u-tokyo.ac.jp/~mine/japanese/media2009/2009-12-08.pdf#page=36)
+and [Tokyo University of Foreign Studies on morae and accent](https://www.coelang.tufs.ac.jp/mt/ja/pmod/practical/03-01-01.php).
+These accents are predictions from the components.
+
+### Optional second source
+
+The optional UniDic input supplies missing multicharacter nouns containing
+kanji. All analyses must agree on noun type, pronunciation and a single
+accent. If NAIST lists the spelling, a matching analysis must also support
+the choice, including the name role. This distinguishes 相沢 as a surname
+from a place-only analysis of 三代. Either source can veto an uncertain
+addition. No new runtime or network dependency is required.
+
+Two separately reviewed cases can change only the accent of an existing
+single analysis. For 電車, UniDic lists both 0 and 1. Keep the attested
+first-mora downstep. For 高梨, the place and surname both have accent 2
+in UniDic. The generator checks the noun type, encoded pronunciation and
+accent evidence before changing either entry. A difference in the
+reading or the absence of the requested accent blocks the change.
+
+| Standalone inputs | Spellings | Ordered candidates | Distinct profiles | Inline candidates |
+| --- | ---: | ---: | ---: | ---: |
+| NAIST and Unicode | 234,523 | 239,103 | 195,757 | 520 |
+| With UniDic | 308,861 | 313,441 | 241,872 | 24,279 |
+
+Each mora length has 60,690 available shared identifiers. The most
+frequent profiles take priority and the rest use the existing inline
+record format. Neither path uses partial overrides. The isolated test
+checks all decoded records in order, including inline entries.
+
+### Separate sounds, pitch and phrase boundaries
+
+The new comparison runs against the released Linux x64 2.7.0 library
+using the standard index only to enumerate spellings. Of 128,587 entries,
+exclude six overlong records unsafe in the old decoder, 19 incomplete
+or silent inputs, 326 spellings with extension kanji and two unsupported
+currency symbols. This also excludes partially decoded inputs. Earlier
+comparisons using the dev8 library as reference have a different scope.
+
+| Result for 128,234 spellings | Standard dev8 | Standalone dev8 | New standalone with UniDic |
+| --- | ---: | ---: | ---: |
+| Same speech plan | 128,216 | 62,735 | 69,827 |
+| Only pitch differs | 0 | 23,286 | 23,354 |
+| Same sounds, different grouping, possibly also pitch | 0 | 4,365 | 4,393 |
+| Different sound sequence | 18 | 37,581 | 30,404 |
+| Silent | 0 | 265 | 254 |
+| Audio without a phoneme trace | 0 | 2 | 2 |
+
+The standard differences are the 17 reviewed katakana revisions and
+the previously approved long vowel in full-width ｇｒｏｗｎ－ｕｐ. The
+native migration tests separately check the 17 revised sequences.
+The development workflow rejects further differences, including
+pitch-only changes. The standard and supplemental dictionaries share
+the rest of the speech engine.
+
+The new experiment restores 7,298 full matches and loses 206, a net
+gain of 7,092. Of the 206, 126 differ only in pitch, 7 in grouping
+and 73 in sounds. The experiment also changes 401 previously matching
+sound sequences if prior pitch and grouping differences are ignored.
+Two symbols, ♀ and ♂, produce audio but no trial phoneme trace.
+Treat these separately from silence. None of these counts establishes
+the linguistic correctness of a reading.
+
+The listening check compares PCM and index positions as well as speech
+plans at 11,025, 16,000 and 48,000 Hz. The standard build matches all
+28 selected cases. The new trial matches 25 at each rate. ヘルプ and
+ヘルプを表示します。 still differ in accent, and お米 has an additional
+phrase boundary. The eight isolated examples 何で, 快便, 相沢, 電車,
+高梨さん, 上野市, 八代集 and 下水管 now match 2.7.0 byte for byte.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -218,3 +316,29 @@ python3 -B tools/compare_japanese_base.py eci/libreloq_eci.so \
 Add `--reverse` to change the order. To isolate the dictionary change,
 generate the three previous tables with the dev7 generator and use them
 with the same dev8 C sources in a separate checkout.
+
+To reproduce the new trial, obtain the optional system dictionary from
+[unidic-lite 1.0.8](https://pypi.org/project/unidic-lite/1.0.8/).
+The generator verifies the SHA-256 digest of `unidic_lite/dicdir/sys.dic`
+before parsing its UTF-8 features. See NOTICE for the data terms.
+There is no need to install MeCab or import the package.
+
+```sh
+python3 -B tests/test_japanese_base.py ../naist.csv --unidic ../sys.dic
+python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
+    --output-dir ../base-unidic
+```
+
+Build the trial as above using these three includes. For the previous
+trial, generate the dev8 tables at commit `38764f0`. Use the same engine
+sources for both. Supply the verified 2.7.0 library as the first argument
+for each comparison. The strict check is for the standard build.
+
+```sh
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    eci/libreloq_eci.so --require-compatible
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --previous ../dev8-trial/eci/libreloq_eci.so
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --examples
+```
