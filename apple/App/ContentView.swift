@@ -34,7 +34,11 @@ struct ContentView: View {
                 if !store.shared {
                     Section("Live VoiceOver settings unavailable") {
                         if ReLoqSettings.appGroup == nil {
+                            #if os(iOS)
+                            Text(ReLoqAppGroups.installed.message)
+                            #else
                             Text("ReLoq cannot find a shared settings folder. Include the ReLoqVoices extension and sign both targets with the same App Group.")
+                            #endif
                         } else {
                             Text("ReLoq cannot write to the shared settings folder. Only the preview reflects your changes.")
                         }

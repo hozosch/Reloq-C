@@ -210,6 +210,8 @@ jobs:
           python3 tools/apple/live_ipa.py \
             "$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app" \
             "$RUNNER_TEMP/ReLoq-C-iOS-live.ipa"
+          unzip -q "$RUNNER_TEMP/ReLoq-C-iOS-live.ipa" -d "$RUNNER_TEMP/installed-live"
+          "$RUNNER_TEMP/engine-smoke" --test-live-ipa "$RUNNER_TEMP/installed-live/Payload/ReLoq C.app"
       - uses: actions/upload-artifact@v7
         with:
           name: reloq-ios-live

@@ -15,6 +15,19 @@ func check(_ condition: Bool, _ message: String) {
     }
 }
 
+// Use the actual packaged Info.plist files in addition to the synthetic
+// installations below. Only the system's folder lookup is simulated.
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--test-live-ipa" {
+    let app = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+    let voice = app.appendingPathComponent("PlugIns/ReLoqVoices.appex", isDirectory: true)
+    for target in [app, voice] {
+        let result = ReLoqAppGroups.resolve(bundle: target) { $0 == "group.org.reloq.tts.apple" ? app : nil }
+        guard result.selection?.0 == "group.org.reloq.tts.apple" else { exit(1) }
+    }
+    print("Both installed bundle paths resolve the live IPA's App Group request")
+    exit(0)
+}
+
 if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--test-ipa" {
     let source = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
     var settings = ReLoqSettings()
@@ -102,9 +115,15 @@ func verifyGroupSelection() throws {
     let app = base.appendingPathComponent("ReLoq C.app")
     let voice = app.appendingPathComponent("PlugIns/ReLoqVoices.appex")
     try fm.createDirectory(at: voice, withIntermediateDirectories: true)
-    func install(_ target: URL, alternate: [String] = [], profile: [String]? = nil) throws {
-        let info: [String: Any] = ["CFBundleIdentifier": target == app ? "org.new" : "org.new.voices",
+    func install(_ target: URL, alternate: Any = [String](), profile: Any? = nil) throws {
+        var info: [String: Any] = ["CFBundleIdentifier": target == app ? "org.new" : "org.new.voices",
                                    "ReLoqAppGroup": "group.old", "ALTAppGroups": alternate]
+        if target != app {
+            info["NSExtension"] = [
+                "NSExtensionPointIdentifier": "com.apple.AudioUnit",
+                "NSExtensionAttributes": ["AudioComponents": [["manufacturer": "Rloq", "subtype": "rlqc"]]]
+            ] as [String: Any]
+        }
         try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
             .write(to: target.appendingPathComponent("Info.plist"))
         let file = target.appendingPathComponent("embedded.mobileprovision")
@@ -123,7 +142,9 @@ func verifyGroupSelection() throws {
             let selected = ReLoqAppGroups.resolve(bundle: target) { group in
                 allowed.contains(group) ? base : nil
             }
-            check(selected?.0 == expected, message + " in " + target.pathExtension)
+            check(selected.selection?.0 == expected, message + " in " + target.pathExtension)
+            let status = selected.details + selected.message
+            check(!status.contains("group.") && !status.contains(base.path), "no private metadata in status")
         }
     }
     try install(app)
@@ -140,6 +161,16 @@ func verifyGroupSelection() throws {
     expect(["group.private", "group.voice"], nil, "disjoint profiles")
     try install(voice, profile: ["group.custom", "group.private"])
     expect(["group.private", "group.custom"], nil, "ambiguous unrelated groups")
+    expect(["group.private"], "group.private", "one granted group in broader profiles")
+    expect(["group.custom"], "group.custom", "one granted group, different sort order")
+    let rejected = ReLoqAppGroups.resolve(bundle: app) { _ in nil }
+    check(rejected.details.contains("Folders checked 2, available 0"), "diagnose inaccessible groups")
+    try install(app, profile: "group.renamed")
+    try install(voice, profile: "group.renamed")
+    expect(["group.renamed"], "group.renamed", "single group string")
+    try install(app, alternate: ["group.extra", "group.installed"])
+    try install(voice, alternate: ["group.installed", "group.extra"])
+    expect(["group.installed"], "group.installed", "many installer hints, one grant")
     try install(app)
     try install(voice, profile: ["group.new.TEAM", "group.*", "group.", "group.a/b", "group.$(ID)"])
     expect(["group.new.TEAM"], "group.new.TEAM", "only provider has a profile")
@@ -147,8 +178,21 @@ func verifyGroupSelection() throws {
     expect(["group.org.new"], "group.org.new", "malformed profile")
     try install(voice, alternate: ["group.installer"])
     expect(["group.installer"], "group.installer", "only provider has installer metadata")
-    try fm.removeItem(at: voice)
-    check(ReLoqAppGroups.candidates(bundle: app).isEmpty, "no extension installed")
+    try install(voice, alternate: "group.renamed")
+    let other = voice.deletingLastPathComponent().appendingPathComponent("Widget.appex")
+    try fm.createDirectory(at: other, withIntermediateDirectories: false)
+    let moved = voice.deletingLastPathComponent().appendingPathComponent("Renamed.appex")
+    try fm.moveItem(at: voice, to: moved)
+    for target in [app, moved] {
+        let result = ReLoqAppGroups.resolve(bundle: target) { $0 == "group.renamed" ? base : nil }
+        check(result.selection?.0 == "group.renamed", "find the renamed ReLoq audio unit")
+    }
+    try fm.removeItem(at: moved)
+    let missing = ReLoqAppGroups.resolve(bundle: app) { _ in
+        check(false, "do not probe folders for a missing provider")
+        return base
+    }
+    check(missing.selection == nil && missing.details.contains("missing"), "no extension installed")
     print("Verified App Group selection for both targets")
 }
 try verifyGroupSelection()

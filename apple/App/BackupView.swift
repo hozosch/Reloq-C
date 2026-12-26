@@ -6,6 +6,9 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(iOS)
+import UIKit
+#endif
 
 struct SettingsDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
@@ -42,7 +45,14 @@ struct BackupView: View {
                 if store.shared {
                     Text("ReLoq saved your settings in shared storage. Choose the same voice and language in VoiceOver, then move focus to hear the next utterance.")
                 } else {
-                    Text("Shared storage is unavailable. An exported IPA contains a fixed copy of your settings.")
+                    Text(ReLoqSettings.appGroup == nil ? ReLoqAppGroups.installed.message
+                         : "The shared folder is available but saving the settings failed.")
+                }
+                Text(ReLoqAppGroups.installed.details)
+                Button("Copy sharing status") {
+                    let result = ReLoqAppGroups.installed
+                    let status = store.shared ? "Saved." : "Not saved to shared storage."
+                    UIPasteboard.general.string = [result.message, result.details, status].joined(separator: " ")
                 }
             }
             #endif

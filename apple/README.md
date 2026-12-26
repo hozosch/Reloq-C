@@ -182,13 +182,22 @@ identifier and, where available, the group names in their own embedded
 provisioning profiles. These are local hints only. Profile formats can
 change. The system must grant access to the chosen container. If two
 profiles list different groups, only a group present in both qualifies.
-Settings and pronunciation dictionaries use the same selected group.
+If a profile lists several candidates, ReLoq asks iOS which folders
+are available. It can select a single accessible fallback even when
+other groups appear in both profiles. It never picks arbitrarily between
+unrelated accessible folders. A renamed voice extension is identified
+by its ReLoq audio component. Settings and pronunciation dictionaries
+use the same selected group.
 Thanks to [Quinton's ReLoq Apple project](https://github.com/Quinton1110/ReLoq-Apple)
 for pointing to installer metadata and the importance of declaring the
 group in both signatures.
 
 Under **Back up and restore settings**, the sharing status indicates
-whether the app saved its settings to shared storage. Only a listening
+whether the app saved its settings to shared storage. **Copy sharing
+status** copies only the outcome and counts, never identifiers, file paths,
+profile contents or voice settings. An unknown count means the profile
+was unavailable or unreadable. Zero means no explicit group was found
+in the profile. A folder count reports access from the app. Only a listening
 test can confirm that VoiceOver reads them. If a changed setting is heard
 on the next item, no export, re-signing, reinstall or restart is needed
 for subsequent edits. A live settings file also takes precedence over

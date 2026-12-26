@@ -12,9 +12,7 @@ struct ReLoqSettingsStorage {
 
     static func live() -> Self {
         #if os(iOS)
-        if let (group, url) = ReLoqAppGroups.resolve(bundle: Bundle.main.bundleURL, container: {
-            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
-        }) {
+        if let (group, url) = ReLoqAppGroups.installed.selection {
             return shared(group, container: url)
         }
         #elseif os(macOS)
