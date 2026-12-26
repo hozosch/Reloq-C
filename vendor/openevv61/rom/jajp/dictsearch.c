@@ -77,8 +77,11 @@ static const char ENG_ROMAN_MARK[] = "\xfa\x56";
    is immutable. Latin words use a separate generated index. */
 static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
     uint32_t span,uint16_t key,uint32_t *child,uint32_t *child_span,
-    const uint8_t **limit)
+    const uint8_t **limit, unsigned *tag)
 {
+#ifndef JP_COMPOUND_HEAD
+    (void)tag;
+#endif
     if(level>=10||span<2)return NULL;
     const struct jp_word_bank *bank=japanese_words+level;
     if(!bank->data||offset>bank->size||span>bank->size-offset)return NULL;
@@ -100,6 +103,10 @@ static const uint8_t *japanese_word_node(unsigned level,uint32_t offset,
         unsigned here=(unsigned)data[node+1]*256+data[node+2];
         if(here==key) {
             size_t at=node+3;unsigned counts=data[at++];
+#ifdef JP_COMPOUND_HEAD
+            if (tag) *tag = counts & 0x88;
+            counts &= 0x77;
+#endif
             unsigned a=counts>>4,b=counts&15;
             if(a>4||b>4||at+a+b>span)return NULL;
             *child=0;*child_span=0;
@@ -193,7 +200,7 @@ int jp_geminating_stem(uint16_t key)
     if (key < 0x889f || (key > 0x9ffc && key < 0xe040) || key > 0xeaa4) return 0;
     uint32_t child, span;
     const uint8_t *end;
-    const uint8_t *p=japanese_word_node(0,0,japanese_words[0].size-1,key,&child,&span,&end);
+    const uint8_t *p=japanese_word_node(0,0,japanese_words[0].size-1,key,&child,&span,&end,NULL);
     while (p && p<end) {
         struct jp_candidate row;
         p=jp_read_candidate(p,end,&row);
@@ -279,6 +286,44 @@ static int japanese_family_name(void *d, int slot, int16_t at)
     return japanese_add_candidate(d, slot, at, 3, 0, &name);
 }
 
+#ifdef JP_COMPOUND_HEAD
+/* The standalone dictionary can offer a new two-kanji noun BC inside
+   an established AB + suffix C (契約 + 書). Reject only that terminal.
+   The search can still extend BC to a longer word. */
+static int jp_overlaps_head(uint16_t first, uint16_t middle)
+{
+    uint32_t offset, span;
+    const uint8_t *end;
+    unsigned tag;
+    if (!japanese_word_node(0, 0, japanese_words[0].size - 1, first,
+                            &offset, &span, &end, NULL) || !span) return 0;
+    const uint8_t *p = japanese_word_node(1, offset, span, middle, &offset, &span, &end, &tag);
+    return p && p < end && tag == JP_COMPOUND_HEAD;
+}
+
+static int jp_block_boundary(const uint8_t *in, int at, int last, unsigned tag)
+{
+    if ((tag != JP_COMPOUND_TAIL && tag != JP_PLACE_NAME) || at < 1 ||
+        IC_KIND_AT(in, at - 1) != KIND_KANJI) return 0;
+    uint16_t prev = ju_MakeUshort(IC_CHAR(in, at - 1));
+    if (tag == JP_PLACE_NAME) {
+        /* Do not extract a shorter town from 小野田市. Allow addresses
+           following 都 道 府 県 市 区 郡 町 村. */
+        switch (prev) {
+        case 0x9373: case 0x93b9: case 0x957b: case 0x8ca7: case 0x8e73:
+        case 0x8be6: case 0x8c53: case 0x92ac: case 0x91ba:
+            return 0;
+        default:
+            return 1;
+        }
+    }
+    return last == at + 1 && IC_KIND_AT(in, at) == KIND_KANJI &&
+           IC_KIND_AT(in, last) == KIND_KANJI &&
+           (last + 1 == IC_COUNT_AT(in) || IC_KIND_AT(in, last + 1) != KIND_KANJI) &&
+           jp_overlaps_head(prev, ju_MakeUshort(IC_CHAR(in, at)));
+}
+#endif
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
@@ -287,7 +332,8 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
         int16_t last=(int16_t)(at+level);
         uint16_t key=ju_MakeUshort(IC_CHAR(in,last));
         const uint8_t *limit;
-        const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span,&limit);
+        unsigned tag = 0;
+        const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span,&limit,&tag);
         if(!p)break;
         hira+=IC_KIND_AT(in,last)==KIND_HIRAGANA;
         if(last+1<IC_COUNT_AT(in)) {
@@ -296,6 +342,9 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             int32_t kind=IC_KIND_AT(in,last),next=IC_KIND_AT(in,last+1);
             if((kind==KIND_KATAKANA||kind==KIND_CHOON)&&next==KIND_CHOON)continue;
         }
+#ifdef JP_COMPOUND_HEAD
+        if (p < limit && jp_block_boundary(in, at, last, tag)) continue;
+#endif
         while (p < limit) {
             if(base+written>=DS_ENTRY_N)return written;
             struct jp_candidate candidate;

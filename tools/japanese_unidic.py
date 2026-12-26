@@ -13,6 +13,7 @@ import struct
 from generate_japanese_naist import (
     UNSPECIFIED, connection_features, encode, lexical_connections, planner_flags,
 )
+from japanese_native_index import HEAD, TAIL
 
 DIGEST = '122c4c91f026bf4b65bbe2dfd8b9f8eeb6ab56d8eb2a7287a68bca75708ba513'
 
@@ -92,10 +93,9 @@ def corroborate(options, groups, naist):
         del options[word]
 
 
-def noun(word, kind, sounds, accent, entries):
+def noun(word, kind, sounds, accent, roles):
     """Map the noun to the planner's existing connection rules."""
     if kind == '固有名詞':
-        roles = {name_role(r[2], r[3]) for r in entries}
         # Only the connection attributes depend on this priority.
         order = [('人名', '姓'), ('人名', '名'), ('地域', '一般'), ('一般', '*')]
         head = ['名詞', '固有名詞', *min(roles, key=order.index), '*', '*']
@@ -130,6 +130,19 @@ def reviewed_accent(group, entries, choice, sounds):
     return (p[:3] + bytes([accent]) + sounds,)
 
 
+def compound_boundaries(words, added):
+    """Mark overlapping AB + C and A + BC without deleting either noun."""
+    # Restrict C to productive nominal suffixes. A name or verb in BC
+    # must not suppress a reading, nor may BC itself displace another AB.
+    tails = {w for w in added if re.fullmatch('[一-鿿][化性製法系糖書管差画層表痛]', w)
+             and words[w][0][2] == 0}
+    middle = {w[0] for w in tails}
+    heads = {w for w, group in words.items() if len(w) == 2 and w[1] in middle
+             and w not in added and re.fullmatch('[一-鿿]{2}', w)
+             and any(p[2] in (0, 1, 3) for p in group)}
+    return dict.fromkeys(heads, HEAD) | dict.fromkeys(tails, TAIL)
+
+
 def supplement(words, naist, source, supported, name_boundary):
     groups = defaultdict(set)
     for w, entry in features(source):
@@ -147,10 +160,14 @@ def supplement(words, naist, source, supported, name_boundary):
     with naist.open(encoding='utf-8', newline='') as stream:
         corroborate(options, groups, csv.reader(stream))
     encoded = encode(choice[1] for choice in (*options.values(), *REVIEWED.values()))
+    added = set()
     for w, (kind, kana, accent) in options.items():
         sounds = encoded[kana]
         if 1 <= len(sounds) <= 15 and UNSPECIFIED not in sounds and accent <= len(sounds):
-            words[w] = (noun(w, kind, sounds, accent, groups[w]),)
+            roles = {name_role(r[2], r[3]) for r in groups[w]}
+            words[w] = (noun(w, kind, sounds, accent, roles),)
+            added.add(w)
     for w, choice in REVIEWED.items():
         if w in words:
             words[w] = reviewed_accent(words[w], groups[w], choice, encoded[choice[1]])
+    return compound_boundaries(words, added)

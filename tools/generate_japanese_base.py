@@ -1,7 +1,7 @@
 """Build a direct Japanese word index from public inputs alone.
 
 This is a candidate for comparison, never the default shipping dictionary.
-Use the pinned NAIST CSV, Unicode data, optionally UniDic, and the
+Use the pinned NAIST CSV, Unicode data, optionally UniDic and Japan Post, and the
 project's kana encoder and planner defaults. A noun can share its spelling
 with a stem that needs an inflected ending.
 """
@@ -382,16 +382,22 @@ def compressed_records(words):
     return records, table
 
 
-def build(path, output, unidic=None):
+def build(path, output, unidic=None, postal=None):
     # Never overwrite existing tables, including those in a working checkout.
     if output.resolve() == JP.resolve() or output.exists():
         raise ValueError('Use a new directory for the standalone Japanese index')
     words = direct_words(path)
+    boundaries = {}
     if unidic is not None:
         from japanese_unidic import supplement
-        supplement(words, path, unidic, supported, name_boundary)
+        boundaries.update(supplement(words, path, unidic, supported, name_boundary))
+    if postal is not None:
+        from japanese_postal import supplement
+        boundaries.update(supplement(words, path, postal, supported))
     records, table = compressed_records(words)
-    index = pack(records, source_only=True)
+    index = pack(records, source_only=True, boundaries=boundaries)
+    if postal is not None:
+        table = '/* Includes Japan Post place names. See NOTICE. */\n' + table
     if unidic is not None:
         table = '/* Includes UniDic 2.1.2 data. See NOTICE. */\n' + table
     extra = generate({c for word in words for c in word}, expected=None)
@@ -406,5 +412,6 @@ if __name__ == '__main__':
     parser.add_argument('csv', type=Path)
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--unidic', type=Path, help='Optional UniDic 2.1.2 sys.dic')
+    parser.add_argument('--postal', type=Path, help='Optional Japan Post KEN_ALL.CSV')
     args = parser.parse_args()
-    build(args.csv, args.output_dir, args.unidic)
+    build(args.csv, args.output_dir, args.unidic, args.postal)

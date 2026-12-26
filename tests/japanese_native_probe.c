@@ -3,6 +3,52 @@
 #include <stdio.h>
 #include "dictsearch.c"
 
+#ifdef JP_COMPOUND_HEAD
+static unsigned boundary(const char *text, unsigned n)
+{
+    uint32_t offset = 0, span = japanese_words[0].size - 1;
+    const uint8_t *end;
+    unsigned tag = 0;
+    for (unsigned i = 0; i < n; ++i) {
+        const uint8_t *p = japanese_word_node(i, offset, span, ju_MakeUshort(text + 2*i),
+                                              &offset, &span, &end, &tag);
+        if (!p || (i + 1 == n && p == end)) return 0;
+    }
+    return tag;
+}
+
+static void check_boundaries(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    for (int i = 0; i < 4; ++i) IC_KIND_AT(in, i) = KIND_KANJI;
+    /* 契約書, including the stand-alone reading of 約書. */
+    memcpy(IC_CHAR(in, 0), "\x8c\x5f\x96\xf1\x8f\x91", 6);
+    IC_COUNT_AT(in) = 3;
+    unsigned tag = boundary(IC_CHAR(in, 1), 2);
+    if (tag == JP_COMPOUND_TAIL) {
+        assert(boundary(IC_CHAR(in, 0), 2) == JP_COMPOUND_HEAD);
+        assert(jp_block_boundary(in, 1, 2, tag));
+        assert(!jp_block_boundary(in, 0, 1, tag));
+        IC_COUNT_AT(in) = 4;
+        assert(!jp_block_boundary(in, 1, 2, tag));
+        IC_KIND_AT(in, 3) = KIND_HIRAGANA;
+        assert(jp_block_boundary(in, 1, 2, tag));
+    }
+    /* 小野田市 vs. 野田市 after a prefecture. */
+    memcpy(IC_CHAR(in, 0), "\x8f\xac\x96\xec\x93\x63\x8e\x73", 8);
+    IC_COUNT_AT(in) = 4;
+    IC_KIND_AT(in, 3) = KIND_KANJI;
+    unsigned place = boundary(IC_CHAR(in, 1), 3);
+    if (place == JP_PLACE_NAME) {
+        assert(jp_block_boundary(in, 1, 3, place));
+        assert(!jp_block_boundary(in, 0, 2, place));
+        memcpy(IC_CHAR(in, 0), "\x8c\xa7", 2);
+        assert(!jp_block_boundary(in, 1, 3, place));
+    }
+    assert(place == JP_PLACE_NAME || tag == JP_COMPOUND_TAIL);
+}
+#endif
+
 static void check_limits(void)
 {
     struct jp_candidate row;
@@ -48,15 +94,18 @@ static void check_limits(void)
     assert(!jp_read_candidate(short_inline, short_inline+sizeof short_inline, &row));
     const uint8_t *end;
     uint32_t child, span;
-    assert(!japanese_word_node(0,0,japanese_words[0].size+1,0,&child,&span,&end));
-    assert(!japanese_word_node(0,0x20000,4,0,&child,&span,&end));
-    assert(!japanese_word_node(10,0,4,0,&child,&span,&end));
+    assert(!japanese_word_node(0,0,japanese_words[0].size+1,0,&child,&span,&end,NULL));
+    assert(!japanese_word_node(0,0x20000,4,0,&child,&span,&end,NULL));
+    assert(!japanese_word_node(10,0,4,0,&child,&span,&end,NULL));
 }
 
 int main(void)
 {
     int count;
     check_limits();
+#ifdef JP_COMPOUND_HEAD
+    check_boundaries();
+#endif
     for (unsigned key=0; key<=65535; ++key)
         putchar(jp_geminating_stem((uint16_t)key));
     while ((count = getchar()) != EOF) {
@@ -67,7 +116,7 @@ int main(void)
         const uint8_t *p = NULL, *end = NULL;
         for (int level = 0; level < count; ++level) {
             uint16_t key = (uint16_t)(256u*text[2*level] + text[2*level+1]);
-            p = japanese_word_node(level,offset,span,key,&offset,&span,&end);
+            p = japanese_word_node(level,offset,span,key,&offset,&span,&end,NULL);
             if (!p) break;
         }
         while (p && p < end) {

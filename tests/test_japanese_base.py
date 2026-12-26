@@ -12,7 +12,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_base import (
     compound_split, consensus, kanji_reading, name_analyses, name_boundary, prefer, supported,
 )
-from japanese_unidic import corroborate, features, reviewed_accent, unanimous
+from japanese_native_index import HEAD, TAIL
+from japanese_postal import accent, names, pronunciations, rows as postal_rows
+from japanese_unidic import compound_boundaries, corroborate, features, reviewed_accent, unanimous
 from generate_japanese_extensions import extensions
 from generate_japanese_naist import JP, encode
 
@@ -112,7 +114,51 @@ def check_unidic():
             raise AssertionError('Accepted unrelated UniDic data')
 
 
-def isolated(csv, work, unidic):
+def check_boundaries():
+    common = (bytes([24, 0, 0]),)
+    name = (bytes([0, 0, 126]),)
+    words = {'契約': common, '約書': common, '契機': common, '白糖': name,
+             '光学': common, '学系': common, '学力': common}
+    assert compound_boundaries(words, {'約書', '白糖', '学系', '学力'}) == {
+        '契約': HEAD, '約書': TAIL, '光学': HEAD, '学系': TAIL}
+    assert compound_boundaries(words, set()) == {}
+
+
+def check_postal():
+    def row(word, kana, area='', other=''):
+        return ['', '', '', '', kana, other, '', word, area]
+
+    records = [row('亀田郡七飯町', 'ｶﾒﾀﾞｸﾞﾝﾅﾅｴﾁｮｳ'), row('二戸郡一戸町', 'ニノヘグンイチノヘマチ'),
+               row('三島郡', 'ミシマグン'), row('三島郡', 'サントウグン'),
+               row('三宅町', 'ミヤケチョウ', '三宅町', 'ミヤケマチ'),
+               row('帯広市', 'オビヒロシ', '八千代町', 'ヤチヨチョウ'),
+               row('野市', 'ノイチ'), row('仮名郡町', 'カナグングンマチ')]
+    for order in (records, reversed(records)):
+        options = dict(names(order, supported))
+        assert options['亀田郡'] == ('カメダ', 'グン')
+        assert options['七飯町'] == ('ナナエ', 'チョウ')
+        assert options['一戸町'] == ('イチノヘ', 'マチ')
+        assert options['帯広市'] == ('オビヒロ', 'シ')
+        assert not options.keys() & {'三島郡', '三宅町', '八千代町', '野市', '仮名郡'}
+    data = [['山ノ内', '', '', '', '名詞', '固有名詞', '地域', '', '', '', '', 'ヤマノウチ', 'ヤマノウチ']]
+    result = dict(pronunciations({'山ノ内町': ('ヤマノウチ', 'マチ'),
+                                  '小金井市': ('コガネイ', 'シ'), '七飯町': ('ナナエ', 'チョウ')}, data))
+    assert result == {'山ノ内町': ('ヤマノウチ', 'マチ'), '小金井市': ('コガネイ', 'シ'),
+                      '七飯町': ('ナナエ', 'チョー')}
+    assert accent('カワカミ', 4, '村') == 0 and accent('ゲンカイ', 4, '町') == 3
+    assert accent('オビヒロ', 4, '市') == 4 and accent('スントー', 4, '郡') == 3
+    with tempfile.TemporaryDirectory() as tmp:
+        wrong = Path(tmp) / 'KEN_ALL.CSV'
+        wrong.write_bytes(b'unknown')
+        try:
+            next(postal_rows(wrong))
+        except ValueError as error:
+            assert 'Japan Post' in str(error)
+        else:
+            raise AssertionError('Accepted unrelated place names')
+
+
+def isolated(csv, work, unidic, postal=None):
     # No release checkout, active index, selected recipes, overrides, or
     # profiles are available to the generator in this directory.
     inputs = {
@@ -120,7 +166,7 @@ def isolated(csv, work, unidic):
                          'generate_japanese_native.py', 'generate_japanese_extensions.py',
                          'japanese_native_index.py', 'japanese_naist_components.py',
                          'japanese_naist_variants.py', 'japanese_naist_probe.c',
-                         'japanese_unidic.py'),
+                         'japanese_unidic.py', 'japanese_postal.py'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
              'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
@@ -135,14 +181,13 @@ def isolated(csv, work, unidic):
 import sys
 sys.path.insert(0, 'tools')
 from generate_japanese_base import build
-words = build(Path(sys.argv[1]), Path('out'), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+words = build(Path(sys.argv[1]), Path('out'), *(Path(p) if p else None for p in sys.argv[2:]))
 with open('words.tsv', 'w', encoding='utf-8') as stream:
     for word, group in sorted(words.items()):
         print(word, *(profile.hex() for profile in group), file=stream)
 """
     args = [sys.executable, '-B', '-I', '-c', script, csv.resolve()]
-    if unidic is not None:
-        args.append(unidic.resolve())
+    args.extend(p.resolve() if p else '' for p in (unidic, postal))
     subprocess.run(args, cwd=work, check=True)
     words = {}
     with (work / 'words.tsv').open(encoding='utf-8') as stream:
@@ -163,7 +208,7 @@ def lookup(folder, payload):
                         '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                         '-Wno-attributes', *('-I'+str(p) for p in dirs),
                         ROOT/'tests/japanese_native_probe.c', JP/'reloq_japanese_encoding.c',
-                        '-o', binary], check=True)
+                        JP/'jpnutil.c', '-o', binary], check=True)
         output = subprocess.run([binary], input=payload, stdout=subprocess.PIPE, check=True).stdout
     # The first block is the probe's separate index of geminating stems.
     return output[65536:]
@@ -209,15 +254,19 @@ def differences(words, data):
     return counts
 
 
-def check(csv, unidic):
+def check(csv, unidic, postal=None):
+    check_boundaries()
+    check_postal()
     check_names()
     check_unidic()
     check_consensus()
     check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        words = isolated(csv, work, unidic)
+        words = isolated(csv, work, unidic, postal)
         expected = (308861, 313441, 24279) if unidic else (234523, 239103, 520)
+        if postal:
+            expected = (311659, 316239, 24655) if unidic else (237326, 241906, 897)
         assert (len(words), sum(map(len, words.values()))) == expected[:2]
         assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
         assert '野市' not in words and len(words['尽く']) == 1
@@ -228,7 +277,16 @@ def check(csv, unidic):
                          '東京都': ('トーキョート', 3), '下水管': ('ゲスイカン', 0)})
         if unidic:
             assert 'お米' not in words and '三代' not in words
-            examples.update({'相沢': ('アイザワ', 0), '快便': ('カイベン', 0)})
+            examples.update({'相沢': ('アイザワ', 0), '快便': ('カイベン', 0),
+                             '右図': ('ウズ', 1), '生っ粋': ('キッスイ', 0)})
+        if postal:
+            assert not words.keys() & {'三島郡', '三宅町'}
+            examples.update({'七飯町': ('ナナエチョー', 3), '一戸町': ('イチノヘマチ', 4),
+                             '小金井市': ('コガネイシ', 4), '帯広市': ('オビヒロシ', 4),
+                             '大和村': ('ヤマトソン', 0), '川上村': ('カワカミムラ', 0),
+                             '玄海町': ('ゲンカイチョー', 3), '西桂町': ('ニシカツラチョー', 5),
+                             '豊浦町': ('トヨウラチョー', 4), '鮫川村': ('サメガワムラ', 0),
+                             '鮭川村': ('サケガワムラ', 0)})
         kana = encode(s for s, _ in examples.values())
         for word, (reading, accent) in examples.items():
             assert words[word][0][3:] == bytes([accent]) + kana[reading], word
@@ -273,5 +331,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('csv', type=Path)
     parser.add_argument('--unidic', type=Path)
+    parser.add_argument('--postal', type=Path)
     args = parser.parse_args()
-    check(args.csv, args.unidic)
+    check(args.csv, args.unidic, args.postal)

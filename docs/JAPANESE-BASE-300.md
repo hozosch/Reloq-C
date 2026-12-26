@@ -5,7 +5,8 @@ pool and CP932 extension list from the pinned NAIST-JDIC CSV, Unicode data,
 the project's kana encoder and the planner's class conventions. It had no
 input for a release dictionary, selected recipes, exclusions, accent
 overrides or an engine transcript. The current generator adds an optional
-second public dictionary and reviewed compound rules. It writes only to a new directory.
+second public dictionary, geographic names and reviewed compound rules.
+It writes only to a new directory.
 
 The [normal build](JAPANESE-CONNECTIONS-300.md#two-kanji-compounds-in-dev7)
 still uses the standard dictionary. Both builds share the rest of the
@@ -291,6 +292,76 @@ plans at 11,025, 16,000 and 48,000 Hz. The standard build matches all
 phrase boundary. The eight isolated examples 何で, 快便, 相沢, 電車,
 高梨さん, 上野市, 八代集 and 下水管 now match 2.7.0 byte for byte.
 
+## Overlapping compounds and place names in dev9
+
+For the optional UniDic build, an added two-kanji noun can overlap the
+last kanji of an existing noun and a productive suffix. For example, 約書
+can take 約 out of 契約書. Mark established heads and supplementary tails
+in the two unused high bits of the child and span length fields. At the end
+of a kanji run, suppress just the overlapping candidate when a marked head
+exists. Separate occurrences of the tail and longer words remain available.
+The standard index and the NAIST-only build set neither bit and do not
+compile this selection rule.
+
+The optional `--postal` source is Japan Post's
+[KEN_ALL data](https://www.post.japanpost.jp/zipcode/dl/readme.html).
+Use the original CP932 [snapshot](https://github.com/tranvansang/jp-postal/blob/1040ec38ec5ca38d306bba56f1f1ab861b379e5b/KEN_ALL.CSV).
+The generator verifies its SHA-256 digest before parsing. It reads
+municipalities and districts, splitting 郡 only where both the written
+form and kana have a unique boundary. A competing locality can veto a
+reading. Localities alone never supply a word. 三島郡 and 三宅町 remain
+unresolved. Existing entries have priority. A postal entry cannot start
+inside another kanji name except after an administrative suffix, so
+小野田市 remains intact and 北海道帯広市 can still contain 帯広市.
+
+The postal source supplies kana. Pitch is estimated separately using
+NAIST geographical suffix connections. Preserve vowel sequences from a
+matching place stem where possible. Defer 姫路市, 御坊市, 敦賀市 and 豊中市
+while the case for changing their flat readings remains unclear.
+No postcodes enter the generated tables. Both supplements are optional
+offline inputs. The standard build continues to use its original index.
+
+| Independent inputs | Spellings | Candidates | Distinct profiles | Inline candidates |
+| --- | ---: | ---: | ---: | ---: |
+| NAIST, Unicode and Japan Post | 237,326 | 241,906 | 198,533 | 897 |
+| NAIST, Unicode, UniDic and Japan Post | 311,659 | 316,239 | 244,642 | 24,655 |
+
+The combined trial adds 2,798 spellings to the UniDic experiment.
+The isolated generator and the C decoder agree on every candidate,
+including its class, connection attributes, pitch and morae.
+
+| Against 2.7.0, same 128,234 spellings | Earlier UniDic trial at a7f6478 | Combined trial |
+| --- | ---: | ---: |
+| Identical plan | 69,827 | 71,016 |
+| Pitch only | 23,354 | 22,666 |
+| Grouping, with or without pitch | 4,393 | 4,386 |
+| Different sound sequence | 30,404 | 29,910 |
+| Silent | 254 | 254 |
+| Audio without a phoneme trace | 2 | 2 |
+
+The new boundaries restore 42 complete matches and the place names
+restore another 1,147. No previous full match is lost. Ignoring pitch
+and grouping, 501 sound sequences return to the reference. Seven leave
+it. For these seven, Japan Post supports a different reading of the
+municipality. Other uses of the same spelling can still be ambiguous.
+
+| Place | Reading in 2.7.0 | Municipality in the postal source |
+| --- | --- | --- |
+| 大和村 | ダイワムラ | ヤマトソン |
+| 川上村 | カワウエムラ | カワカミムラ |
+| 玄海町 | ゲンカイマチ | ゲンカイチョウ |
+| 西桂町 | ニシカツラマチ | ニシカツラチョウ |
+| 豊浦町 | トヨウラマチ | トヨウラチョウ |
+| 鮫川村 | サメカワムラ | サメガワムラ |
+| 鮭川村 | サケカワムラ | サケガワムラ |
+
+The expanded 43-example check compares the plan, PCM and index positions
+at 11,025, 16,000 and 48,000 Hz. The standard build matches all 43 at each
+rate. The combined trial matches 34. For example, 契約書 matches when
+spoken alone, but 契約書を読みます。 still differs in pitch. The trial also
+retains a pitch difference for 七飯町. Its 町 now sounds like チョー.
+The trial is still unsuitable for replacing the standard dictionary.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -317,7 +388,7 @@ Add `--reverse` to change the order. To isolate the dictionary change,
 generate the three previous tables with the dev7 generator and use them
 with the same dev8 C sources in a separate checkout.
 
-To reproduce the new trial, obtain the optional system dictionary from
+To reproduce the UniDic trial, obtain the optional system dictionary from
 [unidic-lite 1.0.8](https://pypi.org/project/unidic-lite/1.0.8/).
 The generator verifies the SHA-256 digest of `unidic_lite/dicdir/sys.dic`
 before parsing its UTF-8 features. See NOTICE for the data terms.
@@ -327,6 +398,18 @@ There is no need to install MeCab or import the package.
 python3 -B tests/test_japanese_base.py ../naist.csv --unidic ../sys.dic
 python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
     --output-dir ../base-unidic
+```
+
+For the combined trial, pass the same pinned system dictionary and the
+CP932 postal snapshot to both commands. For the postal-only supplement,
+omit `--unidic ../sys.dic`. Build each set of includes with the matching
+C sources. To compare with the previous UniDic experiment, use the
+generator at `a7f6478` for the previous library.
+
+```sh
+python3 -B tests/test_japanese_base.py ../naist.csv --unidic ../sys.dic --postal ../KEN_ALL.CSV
+python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
+    --postal ../KEN_ALL.CSV --output-dir ../base-combined
 ```
 
 Build the trial as above using these three includes. For the previous

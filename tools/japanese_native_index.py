@@ -10,13 +10,21 @@ def varint(value):
     return out[::-1]
 
 
-def pack(records, *, source_only=False):
+# Counts of child and span bytes fit in three bits apiece. The high bit
+# of each nibble is available to the optional standalone index only.
+HEAD, TAIL, PLACE = 0x08, 0x80, 0x88
+
+
+def pack(records, *, source_only=False, boundaries=None):
     """Build a fresh radix tree from spellings and their ordered candidates.
 
     Only the word list and per-word choices are compatibility inputs. No
     original branch nodes, character codes or storage boundaries are used.
     """
     from generate_japanese_extensions import extensions
+    if boundaries and (not source_only or boundaries.keys() - records.keys()
+                       or set(boundaries.values()) - {HEAD, TAIL, PLACE}):
+        raise ValueError('Invalid standalone word boundaries')
     available = {c for word in records for c in word}
     special = extensions(available, expected=None) if source_only else extensions(available)
     levels = [defaultdict(dict) for _ in range(10)]
@@ -56,7 +64,8 @@ def pack(records, *, source_only=False):
                         raise ValueError(f'Index too large at {word}')
                 out.append(255)
                 out.extend(key)
-                out.append(len(child)*16 + len(span))
+                tag = boundaries.get(word, 0) if boundaries else 0
+                out.append(tag | len(child) << 4 | len(span))
                 out.extend(child)
                 out.extend(span)
                 out.extend(records.get(word, b''))
@@ -71,6 +80,9 @@ def pack(records, *, source_only=False):
     if source_only:
         lines[:3] = ['/* Direct Japanese words generated from NAIST-JDIC by',
                      ' * tools/generate_japanese_base.py. See NOTICE. */']
+    if boundaries:
+        lines.extend([f'#define JP_COMPOUND_HEAD {HEAD}', f'#define JP_COMPOUND_TAIL {TAIL}',
+                      f'#define JP_PLACE_NAME {PLACE}'])
     for page, out in enumerate(pages):
         lines.append(f'static const uint8_t japanese_words_{page}[{len(out)}]={{')
         for start in range(0, len(out), 24):

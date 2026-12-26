@@ -321,6 +321,13 @@ from Unicode CLDR 48.2 under the Unicode License v3. See the accompanying
 Unicode license and https://github.com/unicode-org/cldr/tree/release-48-2/common.
 Regenerate with tools/catalan_symbols.py.
 
+The optional --postal input of tools/generate_japanese_base.py uses
+municipal and district readings from Japan Post's KEN_ALL.CSV.
+The data description and terms are available at
+https://www.post.japanpost.jp/zipcode/dl/readme.html
+See docs/JAPANESE-BASE-300.md for the pinned snapshot, filters and
+accent estimates. No postal data is included in the standard packages.
+
 The optional standalone Japanese dictionary experiment can use UniDic
 2.1.2 from unidic-lite 1.0.8 (https://pypi.org/project/unidic-lite/1.0.8/).
 The following BSD terms apply to those data. The standard engine does
