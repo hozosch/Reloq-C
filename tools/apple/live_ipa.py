@@ -47,8 +47,10 @@ def build(source, destination):
                             str(bundle)], check=True)
         for bundle in (app / EXTENSION, app):
             subprocess.run(['codesign', '--verify', '--strict', str(bundle)], check=True)
-            data = subprocess.check_output(['codesign', '-d', '--entitlements', '-', str(bundle)])
-            if plistlib.loads(data) != entitlements:
+            # The default display format on current macOS is human-readable.
+            data = subprocess.check_output(['codesign', '-d', '--entitlements', '-', '--xml',
+                                            str(bundle)])
+            if plistlib.loads(data, fmt=plistlib.FMT_XML) != entitlements:
                 raise ValueError(f'Unexpected App Group request for {bundle.name}')
         subprocess.run(['zip', '-qry', str(destination.resolve()), 'Payload'], cwd=root, check=True)
     with zipfile.ZipFile(destination) as ipa:
