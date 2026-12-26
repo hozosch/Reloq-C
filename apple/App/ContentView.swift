@@ -28,14 +28,18 @@ struct ContentView: View {
             Form {
                 Section {
                     Text("ReLoq C speaks offline with the classic Eloquence character. Choose it as a "
-                         + "system voice for VoiceOver and Spoken Content; the settings here apply to "
-                         + "every ReLoq voice.")
+                         + "system voice for VoiceOver and Spoken Content.")
                 }
 
                 if !store.shared {
                     Section("Live VoiceOver settings unavailable") {
-                        Text("ReLoq can save changes locally but cannot share them with the system voice. Check that the app and ReLoqVoices extension are signed with the same App Group.")
+                        if ReLoqSettings.appGroup == nil {
+                            Text("ReLoq cannot find a shared settings folder. Include the ReLoqVoices extension and sign both targets with the same App Group.")
+                        } else {
+                            Text("ReLoq cannot write to the shared settings folder. Only the preview reflects your changes.")
+                        }
                         #if os(iOS)
+                        Text("If your installer cannot provide a shared group, you can export a fixed copy of your settings.")
                         NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
                         #endif
                     }

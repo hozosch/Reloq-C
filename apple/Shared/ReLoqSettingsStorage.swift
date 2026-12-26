@@ -10,37 +10,26 @@ struct ReLoqSettingsStorage {
     let defaults: UserDefaults
     private let key = "settings.v1"
 
-    static func candidates(configured: String?, appIdentifier: String?) -> [String] {
-        var ids = [String]()
-        if let configured = configured, !configured.isEmpty, !configured.contains("$(") {
-            ids.append(configured)
-        }
-        // Some signing tools replace the bundle identifiers but leave the
-        // custom Info.plist value unchanged. Only use an authorized container.
-        if let id = appIdentifier, !id.isEmpty, !id.contains("$("), !ids.contains("group." + id) {
-            ids.append("group." + id)
-        }
-        return ids
-    }
-
     static func live() -> Self {
-        #if os(macOS) || os(iOS)
-        let configured = Bundle.main.object(forInfoDictionaryKey: "ReLoqAppGroup") as? String
-        var appID: String?
         #if os(iOS)
-        let url = Bundle.main.bundleURL
-        appID = url.pathExtension == "appex"
-            ? Bundle(url: url.deletingLastPathComponent().deletingLastPathComponent())?.bundleIdentifier
-            : Bundle.main.bundleIdentifier
-        #endif
-        for id in candidates(configured: configured, appIdentifier: appID) {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) {
-                let root = container.appendingPathComponent("Library/Application Support/ReLoq", isDirectory: true)
-                return Self(group: id, root: root, defaults: UserDefaults(suiteName: id) ?? .standard)
-            }
+        if let (group, url) = ReLoqAppGroups.resolve(bundle: Bundle.main.bundleURL, container: {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
+        }) {
+            return shared(group, container: url)
+        }
+        #elseif os(macOS)
+        if let id = Bundle.main.object(forInfoDictionaryKey: "ReLoqAppGroup") as? String,
+           !id.isEmpty, !id.contains("$("),
+           let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) {
+            return shared(id, container: url)
         }
         #endif
         return Self(group: nil, root: nil, defaults: .standard)
+    }
+
+    private static func shared(_ group: String, container: URL) -> Self {
+        let root = container.appendingPathComponent("Library/Application Support/ReLoq", isDirectory: true)
+        return Self(group: group, root: root, defaults: UserDefaults(suiteName: group) ?? .standard)
     }
 
     private var file: URL? { root?.appendingPathComponent("settings.v1.json") }

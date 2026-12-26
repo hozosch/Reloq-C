@@ -81,10 +81,77 @@ if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--test-embed
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--read-settings" {
     let store = ReLoqSettingsStorage(group: nil, root: URL(fileURLWithPath: CommandLine.arguments[2]),
                                       defaults: UserDefaults(suiteName: UUID().uuidString)!)
-    let data = try! store.load().exported()
-    FileHandle.standardOutput.write(data)
+    // Keep this provider alive across edits. A fixed IPA snapshot must
+    // yield to every live revision, including a reset to factory defaults.
+    var embedded = ReLoqSettings()
+    embedded.digitThreshold = 9
+    while readLine() != nil {
+        var data = try JSONEncoder().encode(store.load(embedded: { embedded }))
+        data.append(10)
+        FileHandle.standardOutput.write(data)
+    }
     exit(0)
 }
+
+// Build a synthetic installation. These fixtures contain only public names,
+// never a developer's real provisioning profile.
+func verifyGroupSelection() throws {
+    let fm = FileManager.default
+    let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: base) }
+    let app = base.appendingPathComponent("ReLoq C.app")
+    let voice = app.appendingPathComponent("PlugIns/ReLoqVoices.appex")
+    try fm.createDirectory(at: voice, withIntermediateDirectories: true)
+    func install(_ target: URL, alternate: [String] = [], profile: [String]? = nil) throws {
+        let info: [String: Any] = ["CFBundleIdentifier": target == app ? "org.new" : "org.new.voices",
+                                   "ReLoqAppGroup": "group.old", "ALTAppGroups": alternate]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            .write(to: target.appendingPathComponent("Info.plist"))
+        let file = target.appendingPathComponent("embedded.mobileprovision")
+        if let profile = profile {
+            let value = ["Entitlements": ["com.apple.security.application-groups": profile]]
+            var data = Data([0, 0xff, 1])
+            data.append(try PropertyListSerialization.data(fromPropertyList: value, format: .xml, options: 0))
+            data.append(contentsOf: [0xff, 0])
+            try data.write(to: file)
+        } else {
+            try? fm.removeItem(at: file)
+        }
+    }
+    func expect(_ allowed: [String], _ expected: String?, _ message: String) {
+        for target in [app, voice] {
+            let selected = ReLoqAppGroups.resolve(bundle: target) { group in
+                allowed.contains(group) ? base : nil
+            }
+            check(selected?.0 == expected, message + " in " + target.pathExtension)
+        }
+    }
+    try install(app)
+    try install(voice)
+    expect(["group.old", "group.org.new"], "group.old", "existing group")
+    expect(["group.org.new"], "group.org.new", "renamed app fallback")
+    try install(app, alternate: ["group.other", "group.old.TEAM"])
+    expect(["group.other", "group.old.TEAM"], "group.old.TEAM", "host-only installer metadata")
+    try install(app, alternate: ["group.stale"], profile: ["group.private", "group.custom"])
+    try install(voice, profile: ["group.custom", "group.voice"])
+    expect(["group.private", "group.custom", "group.stale"], "group.custom", "shared signed group")
+    expect([], nil, "no accessible container")
+    try install(voice, profile: ["group.voice"])
+    expect(["group.private", "group.voice"], nil, "disjoint profiles")
+    try install(voice, profile: ["group.custom", "group.private"])
+    expect(["group.private", "group.custom"], nil, "ambiguous unrelated groups")
+    try install(app)
+    try install(voice, profile: ["group.new.TEAM", "group.*", "group.", "group.a/b", "group.$(ID)"])
+    expect(["group.new.TEAM"], "group.new.TEAM", "only provider has a profile")
+    try Data("<plist><dict>".utf8).write(to: voice.appendingPathComponent("embedded.mobileprovision"))
+    expect(["group.org.new"], "group.org.new", "malformed profile")
+    try install(voice, alternate: ["group.installer"])
+    expect(["group.installer"], "group.installer", "only provider has installer metadata")
+    try fm.removeItem(at: voice)
+    check(ReLoqAppGroups.candidates(bundle: app).isEmpty, "no extension installed")
+    print("Verified App Group selection for both targets")
+}
+try verifyGroupSelection()
 
 func verifySharedSettings() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -96,21 +163,30 @@ func verifySharedSettings() throws {
     }
     let store = ReLoqSettingsStorage(group: "group.test", root: dir, defaults: prefs)
     let local = ReLoqSettingsStorage(group: nil, root: nil, defaults: prefs)
-    check(ReLoqSettingsStorage.candidates(configured: "group.old", appIdentifier: "org.test")
-        == ["group.old", "group.org.test"], "re-signed app group candidate")
     prefs.set(Data("{\"pauseMode\":1}".utf8), forKey: "settings.v1")
     check(store.load().pauseMode == 1 && store.load().repeatCounts == 0, "legacy settings upgrade")
-    func providerRead() throws -> ReLoqSettings {
-        let task = Process(), pipe = Pipe()
-        task.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
-        task.arguments = ["--read-settings", dir.path]
-        task.standardOutput = pipe
-        try task.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    let task = Process(), requests = Pipe(), responses = Pipe()
+    task.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+    task.arguments = ["--read-settings", dir.path]
+    task.standardInput = requests
+    task.standardOutput = responses
+    try task.run()
+    defer {
+        requests.fileHandleForWriting.closeFile()
         task.waitUntilExit()
         check(task.terminationStatus == 0, "settings reader process")
+    }
+    func providerRead() throws -> ReLoqSettings {
+        requests.fileHandleForWriting.write(Data([10]))
+        var data = Data()
+        while data.last != 10 {
+            let part = responses.fileHandleForReading.availableData
+            guard !part.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            data.append(part)
+        }
         return try ReLoqSettings.imported(data)
     }
+    check(try providerRead().digitThreshold == 9, "embedded fallback before first publication")
     var value = ReLoqSettings()
     let reed = ReLoqCatalog.presets[0]
     var voice = value.voice(reed)
@@ -129,6 +205,13 @@ func verifySharedSettings() throws {
     check(store.save(value), "publish settings")
     let reader = try providerRead()
     check(reader == value && reader.voice(reed) == voice, "provider sees all settings")
+    voice.headSize = 85
+    voice.breathiness = 10
+    value.setVoice(voice, for: reed)
+    value.sampleRateHertz = 22050
+    value.pauseMode = 0
+    check(store.save(value), "publish a second live edit")
+    check(try providerRead() == value, "running provider reads the new settings")
     check(store.save(ReLoqSettings()), "publish reset")
     check(try providerRead() == ReLoqSettings(), "provider sees reset")
     try Data("invalid".utf8).write(to: dir.appendingPathComponent("settings.v1.json"))

@@ -37,6 +37,15 @@ struct BackupView: View {
 
     var body: some View {
         Form {
+            #if os(iOS)
+            Section("Live VoiceOver settings") {
+                if store.shared {
+                    Text("ReLoq saved your settings in shared storage. Choose the same voice and language in VoiceOver, then move focus to hear the next utterance.")
+                } else {
+                    Text("Shared storage is unavailable. An exported IPA contains a fixed copy of your settings.")
+                }
+            }
+            #endif
             Section {
                 Button("Export settings") {
                     do {

@@ -35,8 +35,9 @@ same App Group as described under [Signing](#signing).
 
 ## Settings
 
-The ReLoq C app has the same settings as the Android app. Changes are saved
-immediately, and the next utterance uses them.
+ReLoq saves changes immediately. With a shared App Group, the voice
+extension reads them on its next speech request, even if it is already
+running. The preview also works when sharing is unavailable.
 
 - **Voice settings**
   - Speed follows VoiceOver and apps, with an optional rate boost, or is
@@ -164,12 +165,34 @@ Copy `Local.xcconfig.example` to `Local.xcconfig` and set:
 Then run `xcodegen generate` again. Check that the signing profiles for
 both targets include the shared App Group.
 
-When re-signing an IPA, include the extension. Keep the same authorized
-App Group in both profiles and in both ReLoqAppGroup plist values. If the
-signer replaces the app ID, the app and extension also try group.<new app ID>
-when the configured container is unavailable. ReLoq displays a warning
-on the home screen if the app cannot publish its settings. A successful
-preview alone cannot verify the extension's permissions.
+### Testing live settings after signing on iOS
+
+For development builds, use **ReLoq-C-iOS-live.ipa** from the separate
+**reloq-ios-live** artifact. Its temporary ad-hoc signatures advertise
+the same App Group request on both targets so an installer can detect it.
+Sign and install it once with the voice extension included. The installer
+and signing account still need to authorize a shared group. This build
+contains no provisioning profile, certificate or personalized settings.
+The unsigned IPA in **reloq-apple-apps** remains the input for the optional
+settings export.
+
+If the signing tool renames the group, both targets now check their
+installed Info.plist files for ReLoqAppGroup and ALTAppGroups, the app
+identifier and, where available, the group names in their own embedded
+provisioning profiles. These are local hints only. Profile formats can
+change. The system must grant access to the chosen container. If two
+profiles list different groups, only a group present in both qualifies.
+Settings and pronunciation dictionaries use the same selected group.
+Thanks to [Quinton's ReLoq Apple project](https://github.com/Quinton1110/ReLoq-Apple)
+for pointing to installer metadata and the importance of declaring the
+group in both signatures.
+
+Under **Back up and restore settings**, the sharing status indicates
+whether the app saved its settings to shared storage. Only a listening
+test can confirm that VoiceOver reads them. If a changed setting is heard
+on the next item, no export, re-signing, reinstall or restart is needed
+for subsequent edits. A live settings file also takes precedence over
+any older fixed settings in the extension.
 
 For a VoiceOver check after upgrading, open ReLoq once. Choose the same
 language and preset in the app and VoiceOver, for example American English
@@ -184,12 +207,15 @@ signing method and whether the app displays the sharing warning.
 `.github/workflows/apple-app.yml` builds the core for every Apple platform
 and runs the native ECI smoke test and a Swift engine and SSML smoke test on
 macOS. It then builds the apps for macOS, iOS devices and the iOS Simulator,
-and uploads three things:
+and uploads the standard **reloq-apple-apps** artifact containing:
 
 - `ReLoq-C-macOS.zip`: the macOS app, ad-hoc signed.
 - `ReLoq-C-iOS-unsigned.ipa`: an unsigned iOS app for re-signing with your
   own certificate, for example with a sideloading tool.
 - The generated `ReLoq.xcodeproj`.
+
+The separate **reloq-ios-live** artifact contains the IPA prepared for
+installers that detect App Groups from signatures.
 
 ## Layout
 

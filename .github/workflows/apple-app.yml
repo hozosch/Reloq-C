@@ -205,3 +205,15 @@ jobs:
           path: ${{ runner.temp }}/dist
           if-no-files-found: error
           retention-days: 14
+      - name: Prepare the iOS App Group request for re-signing
+        run: |
+          python3 tools/apple/live_ipa.py \
+            "$RUNNER_TEMP/dd-ios/Build/Products/Release-iphoneos/ReLoq C.app" \
+            "$RUNNER_TEMP/ReLoq-C-iOS-live.ipa"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reloq-ios-live
+          path: ${{ runner.temp }}/ReLoq-C-iOS-live.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
