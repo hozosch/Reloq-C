@@ -14,6 +14,10 @@ def varint(value):
 # of each nibble is available to the optional standalone index only.
 HEAD, TAIL, PLACE = 0x08, 0x80, 0x88
 
+# Source-only dictionary markers, consumed before the planner sees a word.
+ISOLATED = 254
+BEFORE_ENDING = 253
+
 
 def pack(records, *, source_only=False, boundaries=None):
     """Build a fresh radix tree from spellings and their ordered candidates.

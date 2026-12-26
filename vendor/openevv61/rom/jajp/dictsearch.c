@@ -324,6 +324,30 @@ static int jp_block_boundary(const uint8_t *in, int at, int last, unsigned tag)
 }
 #endif
 
+#ifdef JP_ISOLATED_READING
+/* These markers exist only in the independently generated trial. Interpret
+   each candidate separately, so a restricted reading can never obscure
+   another entry or interrupt the search for a longer spelling. */
+static int jp_context_candidate(const uint8_t *in, int at, int last, struct jp_candidate *row)
+{
+    if (row->attributes[2] == JP_ISOLATED_READING) {
+        if (at || last + 1 != IC_COUNT_AT(in)) return 0;
+        row->attributes[2] = 0;
+    } else if (row->attributes[2] == JP_BEFORE_ENDING) {
+        if (last + 1 >= IC_COUNT_AT(in) || IC_KIND_AT(in, last + 1) != KIND_HIRAGANA) return 0;
+        const uint8_t *next = (const uint8_t *)IC_CHAR(in, last + 1);
+        switch (reloq_jp_sjis_pair_to_unicode(next[0], next[1])) {
+        case u'る': case u'ま': case u'な': case u'た': case u'て': case u'よ':
+        case u'ず': case u'さ': case u'ら': case u'ろ': case u'れ': case u'ぬ':
+            row->attributes[2] = 20;
+            break;
+        default: return 0;
+        }
+    }
+    return 1;
+}
+#endif
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
@@ -350,6 +374,9 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             struct jp_candidate candidate;
             p = jp_read_candidate(p, limit, &candidate);
             if (!p) break;
+#ifdef JP_ISOLATED_READING
+            if (!jp_context_candidate(in, at, last, &candidate)) continue;
+#endif
             written += japanese_add_candidate(d, base + written, at, level + 1, hira, &candidate);
         }
     }

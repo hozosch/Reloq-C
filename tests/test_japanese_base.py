@@ -10,10 +10,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from generate_japanese_base import (
-    compound_split, consensus, ichidan_key, kanji_reading, name_analyses, name_boundary,
+    compound_split, consensus, ichidan_alternative, ichidan_key, isolated_reading,
+    kanji_reading, name_analyses, name_boundary,
     prefer, supported,
 )
-from japanese_native_index import HEAD, TAIL
+from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, TAIL
 from japanese_postal import accent, names, pronunciations, rows as postal_rows
 from japanese_unidic import compound_boundaries, corroborate, features, reviewed_accent, unanimous
 from generate_japanese_extensions import extensions
@@ -53,6 +54,9 @@ def check_kanji():
     forms = {('カイ', 1, 2): 5, ('エ', 1, 1): 6}
     kana = dict.fromkeys(('カイ', 'エ'))
     roman = dict.fromkeys(('エ', 'カイ'))
+    assert isolated_reading(kana, roman) == 'エ'
+    assert isolated_reading({'オ': None}, roman) is None
+    assert isolated_reading(kana, {}) is None
     tied = Counter({'エ': 3, 'カイ': 3})
     for order in (tied, Counter(dict(reversed(tied.items())))):
         assert kanji_reading({}, order, kana, roman, set()) is None
@@ -79,6 +83,15 @@ def check_names():
 
 
 def check_ichidan():
+    noun = ['名詞', '一般', '*', '*', '*', '*']
+    dependent = ['動詞', '非自立', '*', '*', '一段', '連用形']
+    conditional = ['動詞', '自立', '*', '*', '一段', '仮定形']
+    assert ichidan_alternative(noun, 'シラベ', 'シラベ')
+    assert not ichidan_alternative(noun, 'ヒラケ', 'アケ')
+    assert ichidan_alternative(dependent, 'ザメ', 'サメ')
+    assert ichidan_alternative(conditional, 'ヤツレレ', 'ヤツレ')
+    assert not ichidan_alternative(conditional, 'ヤツレ', 'ヤツレ')
+    assert not ichidan_alternative(conditional, 'ミレ', 'ミ')
     pair = [('1', '未然形', 'タベ', '2/2'), ('2', '連用形', 'タベ', '2/2')]
     for rows in (pair, pair[::-1]):
         assert ichidan_key('食べ', rows) == '1'
@@ -113,6 +126,12 @@ def check_unidic():
     read = ('動詞', 'ヨミアゲ', 0)
     assert reviewed_accent(stem, [verb, noun], read, stem[0][4:]) == (
         bytes([0x58, 0, 20, 0, 1, 2, 3, 4]),)
+    bound = (bytes([0x58, 0, BEFORE_ENDING, 4, 1, 2, 3, 4]),)
+    nominal = (bytes([24, 0, 0, 2, 1, 2, 3, 4]),)
+    assert reviewed_accent(bound + nominal, [verb, noun], read, stem[0][4:]) == (
+        bytes([0x58, 0, BEFORE_ENDING, 0, 1, 2, 3, 4]), *nominal)
+    assert reviewed_accent(bound + nominal, [noun], read, stem[0][4:]) == bound + nominal
+    assert reviewed_accent(nominal + bound, [verb], read, stem[0][4:]) == nominal + bound
     for entries in ([noun], [noun, verb[:-1] + ('4',)], [verb, verb[:-2] + ('ヨリアゲ', '0,4')]):
         assert reviewed_accent(stem, entries, read, stem[0][4:]) == stem
     row = ['高梨', '', '', '', '名詞', '固有名詞', '人名', '姓', *([''] * 4), 'タカナシ', '2/4']
@@ -285,9 +304,9 @@ def check(csv, unidic, postal=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         words = isolated(csv, work, unidic, postal)
-        expected = (310854, 315434, 24758) if unidic else (236516, 241096, 997)
+        expected = (311211, 316221, 24978) if unidic else (236873, 241883, 1215)
         if postal:
-            expected = (313652, 318232, 25134) if unidic else (239319, 243899, 1374)
+            expected = (314009, 319019, 25354) if unidic else (239676, 244686, 1592)
         assert (len(words), sum(map(len, words.values()))) == expected[:2]
         assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
         assert '野市' not in words and len(words['尽く']) == 1
@@ -304,6 +323,20 @@ def check(csv, unidic, postal=None):
                          '振り当て': ('フリアテ', 4 if unidic else 0),
                          '立てかけ': ('タテカケ', 4 if unidic else 0),
                          '縫い上げ': ('ヌイアゲ', 4 if unidic else 0)})
+        assert [p[2] for p in words['調べ']] == [BEFORE_ENDING, 0]
+        assert [p[2] for p in words['受け付け']] == [BEFORE_ENDING, 1]
+        assert [p[2] for p in words['受け入れ']] == [BEFORE_ENDING, 0]
+        assert words['受け入れ'][1][3] == 0
+        assert words['蒔'][-1][2] == ISOLATED and words['蒔'][0][2] != ISOLATED
+        assert all(words[c][-1][2] == ISOLATED for c in '＋＊＆／：＠＄￥〒＝♂♀閠駲')
+        assert all(words[w][0][2] == 20 for w in ('分け', '冷め', '覚め', '窶れ', '食べれ'))
+        examples.update({'受け入れ': ('ウケイレ', 0 if unidic else 4),
+                         '受け付け': ('ウケツケ', 0 if unidic else 4),
+                         '調べ': ('シラベ', 3), '食べれ': ('タベレ', 3), '育てれ': ('ソダテレ', 3),
+                         '起きれ': ('オキレ', 3), '聞こえれ': ('キコエレ', 0),
+                         '分け': ('ワケ', 2), '冷め': ('サメ', 2), '窶れ': ('ヤツレ', 3),
+                         '蒔田': ('マキタ', 1 if unidic else 0), '乞食': ('コジキ', 3),
+                         '〒': ('ユービンバンゴー', 5), '＋': ('プラス', 0), '／': ('スラッシュ', 2)})
         if unidic:
             assert 'お米' not in words and '三代' not in words
             examples.update({'相沢': ('アイザワ', 0), '快便': ('カイベン', 0),

@@ -13,7 +13,7 @@ import struct
 from generate_japanese_naist import (
     UNSPECIFIED, connection_features, encode, lexical_connections, planner_flags,
 )
-from japanese_native_index import HEAD, TAIL
+from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, TAIL
 
 DIGEST = '122c4c91f026bf4b65bbe2dfd8b9f8eeb6ab56d8eb2a7287a68bca75708ba513'
 
@@ -118,16 +118,22 @@ REVIEWED = {
     '振り当て': ('動詞', 'フリアテ', 4), '立てかけ': ('動詞', 'タテカケ', 4),
     '縫い上げ': ('動詞', 'ヌイアゲ', 4), '読み上げ': ('動詞', 'ヨミアゲ', 0),
     '塞き止め': ('動詞', 'セキトメ', 0),
+    '受け入れ': ('動詞', 'ウケイレ', 0), '受け付け': ('動詞', 'ウケツケ', 0),
+    '受付け': ('動詞', 'ウケツケ', 0), '蒔田': ('固有名詞', 'マキタ', 1),
 }
 
 
 def reviewed_accent(group, entries, choice, sounds):
     """No changes to morae, other analyses, word class or connection flags."""
     kind, kana, accent = choice
-    if len(group) != 1 or not entries or not 0 <= accent <= len(sounds):
+    if not group or not entries or not 0 <= accent <= len(sounds):
         return group
-    p, = group
-    if p[2] != {'普通名詞': 0, '固有名詞': 126, '動詞': 20}[kind] or p[4:] != sounds:
+    p = group[0]
+    if len(group) > 1 and not (kind == '動詞' and p[2] == BEFORE_ENDING
+                               and all(q[2] in (0, 1, 3) and q[4:] == sounds for q in group[1:])):
+        return group
+    classes = {'普通名詞': (0,), '固有名詞': (126, ISOLATED), '動詞': (20, BEFORE_ENDING)}
+    if p[2] not in classes[kind] or p[4:] != sounds:
         return group
     if kind == '動詞':
         # The independent noun 読み上げ has its own accent. Only the
@@ -137,7 +143,7 @@ def reviewed_accent(group, entries, choice, sounds):
         return group
     if not entries or not all(r[4] == kana and str(accent) in r[5].split(',') for r in entries):
         return group
-    return (p[:3] + bytes([accent]) + sounds,)
+    return (p[:3] + bytes([accent]) + sounds,) + group[1:]
 
 
 def compound_boundaries(words, added):

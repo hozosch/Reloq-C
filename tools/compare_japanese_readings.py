@@ -82,6 +82,19 @@ def compare(paths, words):
     return totals, failures
 
 
+def missing_audio(candidate, words):
+    """Render in a separate session, independent of the phoneme probe."""
+    missing = []
+    with voices(candidate) as (core,):
+        for word in words:
+            audio, marks = render(core, [EciIndex(1), word, EciIndex(2)])
+            if marks != [(1, 0), (2, len(audio))] or len(audio) % 2:
+                raise ValueError(f'Invalid audio or index positions for {word}')
+            if not audio or not audio.strip(b'\0'):
+                missing.append(word)
+    return missing
+
+
 def examples(release, candidate):
     """Compare actual samples, including the end index, as well as plans."""
     texts = (*NATIVE_READINGS, *NATIVE_SENTENCES, '高梨さん')
@@ -113,6 +126,8 @@ def main():
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--examples', action='store_true',
                         help='Only compare audio and plans for the native listening examples')
+    parser.add_argument('--check-audio', action='store_true',
+                        help='Also render every comparable spelling and require nonzero candidate PCM')
     parser.add_argument('--require-compatible', action='store_true',
                         help='Fail for any difference outside the reviewed changes')
     args = parser.parse_args()
@@ -122,8 +137,8 @@ def main():
     if args.jobs < 1 or len({p.resolve() for p in paths}) != len(paths):
         parser.error('Supply distinct libraries and a positive worker count')
     if args.examples:
-        if args.previous:
-            parser.error('--previous is for whole-index comparisons only')
+        if args.previous or args.check_audio:
+            parser.error('--previous and --check-audio are for whole-index comparisons only')
         if examples(*paths) and args.require_compatible:
             raise SystemExit('Native listening examples changed')
         return
@@ -137,6 +152,13 @@ def main():
     for key, n in sorted(counts.items()):
         print(' / '.join(key), n)
     print(f'{len(failures)} differences outside the reviewed changes')
+    if args.check_audio:
+        with multiprocessing.Pool(jobs) as pool:
+            batches = pool.starmap(missing_audio, [(args.candidate, words[i::jobs]) for i in range(jobs)])
+        missing = sorted(w for batch in batches for w in batch)
+        print(f'{len(words)-len(missing)}/{len(words)} nonzero candidate buffers with valid indices')
+        if missing:
+            raise SystemExit(f'First silent inputs: {missing[:10]}')
     if failures and args.require_compatible:
         raise SystemExit(f'First differences: {failures[:10]}')
 

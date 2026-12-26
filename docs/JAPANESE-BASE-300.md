@@ -416,6 +416,94 @@ pitch only, three in grouping and two in their municipal readings.
 A broader experiment picking a default on-reading for ambiguous single
 characters changed the sounds in 惹き付け and 蒔絵師. It is excluded.
 
+## Reading isolated characters and inflected verbs after 95ba274
+
+The experimental generator now distinguishes a character spoken on its
+own from the same character inside a word. When the compound evidence is
+inconclusive, it selects the first on-reading in the Unicode kJapaneseOn
+order that also occurs in kJapanese. Order is a deterministic tie break.
+It does not establish a preferred reading for an unknown word or name.
+The fallback has no internal downstep. An unrestricted fallback changed
+the readings of 惹き付け and 蒔絵師 in the earlier experiment.
+
+The trial also includes individual readings for eight uncommon characters.
+The choices follow [喰](https://www.kanjipedia.jp/kanji/0001719300),
+[岾](https://kanji.jitenon.jp/kanjil/5995),
+[椢](https://kanji.jitenon.jp/kanjil/5685),
+[蟐](https://ja.wiktionary.org/wiki/%E8%9F%90),
+[襾](https://kanji.jitenon.jp/kanjim/6034),
+[駲](https://kanji.jitenon.jp/kanjil/5698),
+[鵈](https://kanji.jitenon.jp/kanjil/5695) and
+[閠](https://kanjitisiki.com/jis2/2-3/904.html).
+For symbols the generator uses ReLoq's notation names and NAIST entries.
+For a clipped verb like 捩じ込 it takes the reading of the full verb
+捩じ込む in NAIST and removes the ending. The spelling 捌口 uses the
+reading of はけ口. 塞止 uses the two on-readings ソク and シ.
+These choices only apply when the spelling covers the entire input.
+They do not change punctuation handling inside a sentence.
+
+The NAIST analysis of an independent verb may coexist with a dependent
+verb or a noun. For example, 冷め has an independent reading サメ.
+For 窶れ the conditional of the shorter written form has an extra レ.
+Keep the agreed stem of 窶れる. Where a noun already exists, preserve
+its pitch when spoken alone or before a particle. Offer the extra stem
+only before a possible inflection. This restores 調べます while keeping
+調べを聞く. UniDic supplies the flat alternative for the verbs 受け入れ,
+受け付け and 受付け. It also supplies accent 1 for the surname 蒔田.
+
+Class 20 moves the downstep one mora earlier when speaking the bare
+conditional form. A penultimate downstep on 食べれ therefore needs a
+final position in its input profile. Retain the source positions for
+flat forms, short bases such as 出れ and the reviewed earlier accents
+in 打ち明けれ, 湛えれ and 育てれ.
+
+The generator uses two private word classes only in the trial index.
+The C lookup converts them to noun (0) or verb (20) for eligible input
+and skips the individual candidate otherwise. All other candidates and
+longer spellings remain available. The standard tables define neither
+marker. The standalone C probe checks the two boundaries and decodes
+every candidate with address and undefined behavior sanitizers.
+
+| Inputs | Spellings | Candidates | Distinct profiles | Inline candidates |
+| --- | ---: | ---: | ---: | ---: |
+| NAIST and Unicode | 236,873 | 241,883 | 197,406 | 1,215 |
+| With Japan Post | 239,676 | 244,686 | 200,182 | 1,592 |
+| With UniDic | 311,211 | 316,221 | 243,525 | 24,978 |
+| With both | 314,009 | 319,019 | 246,295 | 25,354 |
+
+The Linux x64 comparison used a build of 2.7.0 at `d402d169` and the
+two combined trials. The unchanged standard index matches 128,216
+plans and keeps the 18 previously reviewed differences.
+
+| Result for 128,234 spellings against 2.7.0 | Trial at 95ba274 | New trial |
+| --- | ---: | ---: |
+| Identical | 71,803 | 72,795 |
+| Accent only | 22,851 | 22,141 |
+| Grouping with or without accent | 4,270 | 4,361 |
+| Different sounds | 29,061 | 28,937 |
+| Silent | 247 | 0 |
+| Audio without a phoneme trace | 2 | 0 |
+
+993 additional plans match in full. One earlier full match and one
+earlier accent-only difference changed their sounds. The changes are
+intentional. The fragment 涸れかか starts with
+[カレ](https://www.kanjipedia.jp/kotoba/0002061400) and 縺れ込 with
+[モツレ](https://www.kanjipedia.jp/kotoba/0007314000).
+For both full verbs 涸れかかる and 縺れ込む the plans now match 2.7.0.
+
+A separate render of every comparable input produced nonzero PCM with
+the expected start and end indices. All 247 previously silent inputs
+also passed in forward and reverse order at 11,025, 16,000 and 48,000 Hz.
+141 of those now have the complete 2.7.0 plan and 106 have different
+sounds. Both ♀ and ♂ now have a matching plan. A nonzero buffer only
+confirms that speech was produced. It cannot certify the reading.
+
+At each of the same three rates the standard build matches the reference
+in all 103 listening cases. The earlier trial matches 54, and the new
+trial matches 89. Eight remaining cases differ in pitch alone, four in
+grouping and two in their municipal readings. Keep this experiment
+separate from the production dictionary.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -466,9 +554,9 @@ python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
     --postal ../KEN_ALL.CSV --output-dir ../base-combined
 ```
 
-Build the trial as above using these three includes. To measure only the
-change in verb handling, generate the preceding combined trial with both
-supplements at `565ea13`. To repeat the older dev8 comparison, generate
+Build the trial as above using these three includes. To reproduce
+the latest comparison, generate the preceding combined trial with both
+supplements at `95ba274`. To repeat the older dev8 comparison, generate
 the dev8 tables at `38764f0`. Use the same engine sources for both
 libraries. Supply the verified 2.7.0 library as the first argument
 for each comparison. The strict check is for the standard build.
@@ -477,7 +565,7 @@ for each comparison. The strict check is for the standard build.
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     eci/libreloq_eci.so --require-compatible
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
-    ../trial/eci/libreloq_eci.so --previous ../dev8-trial/eci/libreloq_eci.so
+    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so --check-audio
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --examples
 ```

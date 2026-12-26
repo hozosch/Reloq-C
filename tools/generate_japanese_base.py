@@ -15,11 +15,11 @@ import re
 from generate_japanese_extensions import OUTPUT, generate
 from generate_japanese_naist import (
     ACCENT_PREFIX, DIGEST, JP, POOL, UNSPECIFIED, annotate, compose, encode, katakana, lengths,
-    naist_parts, pool, row_class, unihan_chars,
+    naist_parts, pool, row_class, unihan_chars, written_parts,
 )
 from generate_japanese_native import INDEX, linked
 from japanese_naist_variants import entries, transcribe
-from japanese_native_index import pack
+from japanese_native_index import BEFORE_ENDING, ISOLATED, pack
 
 
 def supported(word):
@@ -158,17 +158,27 @@ def kanji_reading(forms, counts, kana, roman, native):
     return reading, 1, None
 
 
+def isolated_reading(kana, roman):
+    """Use a stable on-reading attested in both Unicode fields for spelling."""
+    return next((r for r in roman if r in kana), None)
+
+
 def add_kanji(path, words):
     kana, roman, native = kanji_forms()
     on = {c: kana[c].keys() | roman[c].keys() for c in kana.keys() | roman.keys()}
     direct, counts = kanji_evidence(path, on, native)
-    chosen = {}
+    chosen, isolated = {}, set()
     for c in sorted(on.keys() | native.keys()):
         if c in DIGITS or any(p[2] in (0, 1, 3, 126) for p in words.get(c, ())):
             continue
         reading = kanji_reading(direct[c], counts[c], kana[c], roman[c], native[c])
         if reading:
             chosen[c] = reading
+        else:
+            speech = isolated_reading(kana[c], roman[c])
+            if speech:
+                chosen[c] = speech, 0, None
+                isolated.add(c)
     encoded = encode(kana for kana, _, _ in chosen.values())
     for c, (speech, accent, size) in chosen.items():
         sounds = encoded[speech]
@@ -177,7 +187,8 @@ def add_kanji(path, words):
         if size is not None and len(sounds) != size:
             continue
         # A standalone noun follows any stem or suffix already in the index.
-        profile = bytes([0x18, 0, 0, accent]) + sounds
+        pos = ISOLATED if c in isolated else 0
+        profile = bytes([0x18, 0, pos, accent]) + sounds
         words[c] = words.get(c, ()) + (profile,)
 
 
@@ -246,6 +257,17 @@ def ichidan_key(word, entries):
     return next(key for key, form, _, _ in entries if form == '未然形')
 
 
+def ichidan_alternative(tags, speech, reading):
+    """Distinguish dependent verb forms from competing standalone readings."""
+    # A conditional of a spelling without the final れ (e.g. 窶る)
+    # supplies an extra レ. It is not a competing stem of 窶れる.
+    if tags[:2] == ['動詞', '自立'] and tags[4:] == ['一段', '仮定形']:
+        return reading.endswith('レ') and speech == reading + 'レ'
+    if tags[:2] == ['動詞', '非自立'] and tags[4] == '一段':
+        return tags[5] in ('未然形', '連用形')
+    return tags[0] == '名詞' and tags[1] in (*NOUN_TYPES, '接尾') and speech == reading
+
+
 def direct_words(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
         raise ValueError('Unexpected NAIST-JDIC input')
@@ -256,7 +278,8 @@ def direct_words(path):
     excluded = set()
     adverbs = {}
     ichidan = defaultdict(list)
-    other_forms = set()
+    other_forms = defaultdict(list)
+    conditionals = set()
     pieces = {piece for recipe in COMPOUNDS for piece in recipe}
     keys = {}
     with path.open(encoding='utf-8', newline='') as stream:
@@ -274,6 +297,10 @@ def direct_words(path):
                     names[word].append((i, cost))
                 else:
                     excluded.add(word)
+                if (tags[:2] == ['動詞', '自立'] and tags[4:] == ['一段', '仮定形']
+                        and word.endswith('れ') and row[10] == word[:-1] + 'る'
+                        and row[12].endswith('レ')):
+                    conditionals.add(key)
                 # Require an i/e ending. Some entries tagged 一段 actually
                 # end in する or ずる and need a different conjugation.
                 if word[-1] in 'いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ':
@@ -281,7 +308,7 @@ def direct_words(path):
                             and tags[5] in ('未然形', '連用形') and row[10] == word + 'る'):
                         ichidan[word].append((key, tags[5], row[12], row[13]))
                     else:
-                        other_forms.add(word)
+                        other_forms[word].append((tags, row[12]))
                 if tags[0] == '副詞':
                     adverbs[key] = word
             if row_class(tags):
@@ -327,6 +354,14 @@ def direct_words(path):
         if key not in eligible:
             continue
         accent = part.accent
+        # Class 20 moves a final downstep back one mora. Encode the
+        # conditional レ as part of the stem so 食べれ retains ベ.
+        # Leave short bases such as 出れ and three reviewed earlier
+        # downsteps alone. This is separate from the accent of the noun.
+        if (key in conditionals and 0 < accent == len(part.morae) - 1
+                and part.surface not in ('打ち明けれ', '湛えれ', '育てれ')
+                and len(part.surface) > 2):
+            accent += 1
         if key.endswith('s') and accent == UNSPECIFIED:
             # The removed final kana had carried the downstep.
             accent = len(part.morae)
@@ -377,18 +412,76 @@ def direct_words(path):
         word, profile = profiles[seq]
         if UNSPECIFIED not in profile:
             words.setdefault(word, (profile,))
-    # The irrealis form already has a stem profile, whereas the identical
-    # continuative form cannot be encoded on its own. Neither is a noun.
+    # The irrealis form has a stem profile, the continuative does not.
+    # An existing noun keeps its own reading outside an inflection.
     for word, group in ichidan.items():
-        if word in words or word in other_forms:
+        existing = words.get(word, ())
+        if not all(ichidan_alternative(t, y, group[0][2]) for t, y in other_forms.get(word, ())):
             continue
         key = ichidan_key(word, group)
         if key and (key,) in profiles:
             spelling, profile = profiles[key,]
             if spelling == word and profile[2] == 20 and UNSPECIFIED not in profile:
-                words[word] = (profile,)
+                if not existing:
+                    words[word] = (profile,)
+                elif all(p[2] in (0, 1, 3) and p[4:] == profile[4:] for p in existing):
+                    verb = profile[:2] + bytes([BEFORE_ENDING]) + profile[3:]
+                    words[word] = (verb,) + existing
     add_kanji(path, words)
     return words
+
+
+def isolated_words(path, words):
+    """Provide cursor readings without introducing new compound candidates."""
+    # Use ReLoq's notation names. The remaining symbols have an explicit
+    # katakana reading in NAIST. Keep fullwidth punctuation isolated.
+    pitch = {'：': 0, '／': 2, '￥': 1, '＄': 1, '＊': 0, '＆': 0, '＋': 0}
+    def add(word, sounds, accent):
+        if not 1 <= len(sounds) <= 15 or UNSPECIFIED in sounds or not 0 <= accent <= len(sounds):
+            raise ValueError(f'Invalid isolated reading for {word}')
+        profile = bytes([0x18, 0, ISOLATED, accent]) + sounds
+        words[word] = words.get(word, ()) + (profile,)
+
+    for part in written_parts(surfaces=pitch).values():
+        add(part.surface, part.morae, pitch[part.surface])
+
+    # Reviewed readings of uncommon forms without a shared on-reading.
+    # See the source notes in docs/JAPANESE-BASE-300.md.
+    extra = {'喰': 'クー', '岾': 'ヤマ', '椢': 'クヌギ', '蟐': 'ジョー',
+             '襾': 'ア', '駲': 'シュー', '鵈': 'トビ', '閠': 'ジュン'}
+    # For a clipped form select the corresponding complete word from
+    # NAIST and remove only the final inflection, never the kanji's vowel.
+    labels = {
+        '＠': ('＠', 'アット'), '〒': ('〒', 'ユービンバンゴー'), '＝': ('＝', 'イコール'),
+        '♀': ('♀', 'メス'), '♂': ('♂', 'オス'), '乞食': ('乞食', 'コジキ'),
+        '蒔田': ('蒔田', 'マキタ'), '捌口': ('はけ口', 'ハケグチ'),
+        '捌か': ('捌か', 'サバカ'), '塞げ': ('塞げ', 'フサゲ'),
+        '塞が': ('塞が', 'フサガ'), '喰ら': ('喰らう', 'クラウ'),
+        '捩じ': ('捩じる', 'ネジル'), '捩じ切': ('捩じ切る', 'ネジキル'),
+        '捩じ合': ('捩じ合う', 'ネジアウ'), '捩じ込': ('捩じ込む', 'ネジコム'),
+    }
+    selected = set(labels.values())
+    readings = {}
+    with path.open(encoding='utf-8', newline='') as stream:
+        for row in csv.reader(stream):
+            pair = row[0], row[12]
+            if pair in selected:
+                readings[pair] = int(row[13].split('/')[0])
+    if readings.keys() != selected:
+        raise ValueError('Missing source for an isolated reading')
+    encoded = encode([*extra.values(), *(kana for _, kana in selected), 'ソクシ'])
+    for word, kana in extra.items():
+        add(word, encoded[kana], 0)
+    # A two-kanji fragment with no okurigana. Read both on-readings.
+    add('塞止', encoded['ソクシ'], 0)
+    for word, (surface, kana) in labels.items():
+        sounds = encoded[kana]
+        if surface != word and surface.startswith(word):
+            if surface[:-1] != word or kana[-1] != katakana(surface[-1]):
+                raise ValueError(f'Unexpected inflection for {word}')
+            sounds = sounds[:-1]
+        accent = 0 if word == '＠' else readings[surface, kana]
+        add(word, sounds, min(len(sounds), accent))
 
 
 def compressed_records(words):
@@ -419,8 +512,9 @@ def build(path, output, unidic=None, postal=None):
     # Never overwrite existing tables, including those in a working checkout.
     if output.resolve() == JP.resolve() or output.exists():
         raise ValueError('Use a new directory for the standalone Japanese index')
-    words = direct_words(path)
     boundaries = {}
+    words = direct_words(path)
+    isolated_words(path, words)
     if unidic is not None:
         from japanese_unidic import supplement
         boundaries.update(supplement(words, path, unidic, supported, name_boundary))
@@ -429,6 +523,7 @@ def build(path, output, unidic=None, postal=None):
         boundaries.update(supplement(words, path, postal, supported))
     records, table = compressed_records(words)
     index = pack(records, source_only=True, boundaries=boundaries)
+    index += f'#define JP_ISOLATED_READING {ISOLATED}\n#define JP_BEFORE_ENDING {BEFORE_ENDING}\n'
     if postal is not None:
         table = '/* Includes Japan Post place names. See NOTICE. */\n' + table
     if unidic is not None:

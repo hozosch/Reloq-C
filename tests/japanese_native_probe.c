@@ -49,6 +49,34 @@ static void check_boundaries(void)
 }
 #endif
 
+#ifdef JP_ISOLATED_READING
+static void check_context_candidates(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    struct jp_candidate row = {0};
+    IC_COUNT_AT(in) = 3;
+    row.attributes[2] = JP_ISOLATED_READING;
+    assert(!jp_context_candidate(in, 0, 0, &row));
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    assert(!jp_context_candidate(in, 1, 2, &row));
+    assert(jp_context_candidate(in, 0, 2, &row) && row.attributes[2] == 0);
+    row.attributes[2] = JP_BEFORE_ENDING;
+    assert(!jp_context_candidate(in, 0, 2, &row));
+    IC_KIND_AT(in, 2) = KIND_KANJI;
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    IC_KIND_AT(in, 2) = KIND_HIRAGANA;
+    memcpy(IC_CHAR(in, 2), "\x82\xf0", 2); /* を in 調べを */
+    assert(!jp_context_candidate(in, 0, 1, &row));
+    memcpy(IC_CHAR(in, 2), "\x82\xe9", 2); /* る in 調べる */
+    assert(jp_context_candidate(in, 0, 1, &row) && row.attributes[2] == 20);
+    IC_COUNT_AT(in) = 1;
+    row.attributes[2] = JP_ISOLATED_READING;
+    assert(jp_context_candidate(in, 0, 0, &row) && row.attributes[2] == 0);
+    row.attributes[2] = 126;
+    assert(jp_context_candidate(in, 0, 0, &row) && row.attributes[2] == 126);
+}
+#endif
+
 static void check_limits(void)
 {
     struct jp_candidate row;
@@ -103,6 +131,9 @@ int main(void)
 {
     int count;
     check_limits();
+#ifdef JP_ISOLATED_READING
+    check_context_candidates();
+#endif
 #ifdef JP_COMPOUND_HEAD
     check_boundaries();
 #endif
