@@ -17,6 +17,8 @@ import zipfile
 import shutil
 import tempfile
 import sys
+import time
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nvda"))
@@ -176,7 +178,16 @@ def _build_dictionary_fetch(request, timeout):
     location = urlsplit(request.full_url)
     if token and location.scheme == "https" and location.netloc == "api.github.com":
         request.add_unredirected_header("Authorization", "Bearer " + token)
-    return urlopen(request, timeout=timeout)
+    # A busy GitHub backend can return 503 even for a verified, current
+    # snapshot. Retry the same read without substituting a cached head.
+    for delay in (2, 5, None):
+        try:
+            return urlopen(request, timeout=timeout)
+        except HTTPError as error:
+            if delay is None or error.code not in (502, 503, 504):
+                raise
+            error.close()
+            time.sleep(delay)
 
 
 def refresh_community_dictionaries() -> None:
