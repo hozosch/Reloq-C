@@ -36,4 +36,35 @@ final class SettingsStore: ObservableObject {
         let stored = ReLoqSettings.load()
         if stored != settings { settings = stored }
     }
+
+    #if os(iOS)
+    var liveFolders: [ReLoqLiveFolder] {
+        let result = ReLoqAppGroups.installed
+        return result.selection == nil ? result.alternatives : []
+    }
+
+    var selectedFolder: String? {
+        ReLoqLiveFolder.selected(in: liveFolders, defaults: .standard)?.id
+    }
+
+    func chooseFolder(_ id: String?) throws {
+        do {
+            try ReLoqLiveFolder.choose(id, in: liveFolders, settings: settings, defaults: .standard)
+            shared = id != nil
+        } catch {
+            shared = settings.save()
+            throw error
+        }
+    }
+
+    var liveStatus: String {
+        if shared {
+            return selectedFolder == nil ? "Shared folder found." : "Saved in the selected folder."
+        }
+        if selectedFolder != nil || ReLoqSettings.appGroup != nil {
+            return "The shared folder is available but saving the settings failed."
+        }
+        return ReLoqAppGroups.installed.message
+    }
+    #endif
 }

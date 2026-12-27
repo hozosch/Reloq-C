@@ -91,6 +91,11 @@ if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--test-embed
 
 // Launch a second process with its own preferences. The provider must
 // see the entire app snapshot and must not depend on a cached suite.
+func simulatedFolders(in root: URL) -> [ReLoqLiveFolder] {
+    (1...5).map { ReLoqLiveFolder(id: "group.test.\($0)",
+        container: root.appendingPathComponent(String($0)), appID: "org.test") }
+}
+
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--read-settings" {
     let store = ReLoqSettingsStorage(group: nil, root: URL(fileURLWithPath: CommandLine.arguments[2]),
                                       defaults: UserDefaults(suiteName: UUID().uuidString)!)
@@ -98,8 +103,12 @@ if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--read-setti
     // yield to every live revision, including a reset to factory defaults.
     var embedded = ReLoqSettings()
     embedded.digitThreshold = 9
-    while readLine() != nil {
-        var data = try JSONEncoder().encode(store.load(embedded: { embedded }))
+    let multiple = ReLoqAppGroups.Resolution(selection: nil, message: "", details: "",
+        alternatives: simulatedFolders(in: store.root!))
+    while let command = readLine() {
+        let current = command == "multiple"
+            ? ReLoqSettingsStorage.resolve(multiple, voice: true, defaults: store.defaults) : store
+        var data = try JSONEncoder().encode(current.load(embedded: { embedded }))
         data.append(10)
         FileHandle.standardOutput.write(data)
     }
@@ -165,6 +174,58 @@ func verifyGroupSelection() throws {
     expect(["group.custom"], "group.custom", "one granted group, different sort order")
     let rejected = ReLoqAppGroups.resolve(bundle: app) { _ in nil }
     check(rejected.details.contains("Folders checked 2, available 0"), "diagnose inaccessible groups")
+
+    // FlareStore 1.6.0 report in #93. All five folders open in the app,
+    // the voice profile is absent and the extension may already be alive.
+    let groups = (1...5).map { "group.other.\($0)" }
+    try install(app, profile: Array(groups.reversed()))
+    try install(voice)
+    func folder(_ id: String) -> URL { base.appendingPathComponent(id) }
+    let host = ReLoqAppGroups.resolve(bundle: app, container: folder)
+    let reader = ReLoqAppGroups.resolve(bundle: voice, container: folder)
+    let limited = ReLoqAppGroups.resolve(bundle: voice) { $0 == groups[3] ? folder($0) : nil }
+    check(host.selection == nil && host.alternatives.map(\.id) == groups, "stable order, no automatic choice")
+    check(host.details.contains("in app 5, in extension unknown")
+          && host.details.contains("Folders checked 5, available 5"), "reported five-folder status")
+    let appSuite = UUID().uuidString, voiceSuite = UUID().uuidString
+    let prefs = UserDefaults(suiteName: appSuite)!, otherPrefs = UserDefaults(suiteName: voiceSuite)!
+    defer {
+        prefs.removePersistentDomain(forName: appSuite)
+        otherPrefs.removePersistentDomain(forName: voiceSuite)
+    }
+    func provider(_ result: ReLoqAppGroups.Resolution) -> ReLoqSettingsStorage {
+        ReLoqSettingsStorage.resolve(result, voice: true, defaults: otherPrefs)
+    }
+    func writer() -> ReLoqSettingsStorage {
+        ReLoqSettingsStorage.resolve(host, voice: false, defaults: prefs)
+    }
+    var value = ReLoqSettings()
+    check(!writer().save(value) && provider(reader).root == nil, "local until a choice")
+    check(groups.allSatisfy { !fm.fileExists(atPath: folder($0).path) }, "no probe writes")
+    do {
+        try ReLoqLiveFolder.choose("group.invalid", in: host.alternatives, settings: value, defaults: prefs)
+        check(false, "unknown folder rejected")
+    } catch { }
+    try ReLoqLiveFolder.choose(groups[3], in: host.alternatives, settings: value, defaults: prefs)
+    check(writer().group == nil && writer().root != nil, "fallback shares settings only")
+    for size in [25, 85, 65] {
+        let reed = ReLoqCatalog.presets[0]
+        var preset = value.voice(reed)
+        preset.headSize = size
+        value.setVoice(preset, for: reed)
+        check(writer().save(value), "save changed head size")
+        check(provider(reader).load() == value && provider(limited).load() == value,
+              "running voice reads the chosen folder on the next request")
+    }
+    check(groups.filter { fm.fileExists(atPath: folder($0).path) } == [groups[3]], "publish to one folder")
+    check(otherPrefs.data(forKey: "settings.v1") == nil, "voice does not write")
+    try ReLoqLiveFolder.choose(groups[0], in: host.alternatives, settings: value, defaults: prefs)
+    check(!host.alternatives[3].isPublished && provider(reader).load() == value, "change without restart")
+    check(provider(reader).root == writer().root, "host and provider paths agree")
+    try ReLoqLiveFolder.choose(nil, in: host.alternatives, settings: value, defaults: prefs)
+    check(writer().root == nil && provider(reader).root == nil && writer().load() == value,
+          "disconnect keeps settings local")
+    check(!host.alternatives.contains(where: { $0.isPublished }), "no remaining publication")
     try install(app, profile: "group.renamed")
     try install(voice, profile: "group.renamed")
     expect(["group.renamed"], "group.renamed", "single group string")
@@ -220,8 +281,8 @@ func verifySharedSettings() throws {
         task.waitUntilExit()
         check(task.terminationStatus == 0, "settings reader process")
     }
-    func providerRead() throws -> ReLoqSettings {
-        requests.fileHandleForWriting.write(Data([10]))
+    func providerRead(_ command: String = "") throws -> ReLoqSettings {
+        requests.fileHandleForWriting.write(Data((command + "\n").utf8))
         var data = Data()
         while data.last != 10 {
             let part = responses.fileHandleForReading.availableData
@@ -260,6 +321,18 @@ func verifySharedSettings() throws {
     check(try providerRead() == ReLoqSettings(), "provider sees reset")
     try Data("invalid".utf8).write(to: dir.appendingPathComponent("settings.v1.json"))
     check(store.load() == ReLoqSettings(), "damaged snapshot uses suite")
+    let folders = simulatedFolders(in: dir)
+    check(try providerRead("multiple").digitThreshold == 9, "no implicit folder before choice")
+    for item in [folders[0], folders[4]] {
+        try ReLoqLiveFolder.choose(item.id, in: folders, settings: value, defaults: prefs)
+        check(try providerRead("multiple") == value, "running provider found selected folder")
+        voice.headSize = 25
+        value.setVoice(voice, for: reed)
+        check(item.storage(defaults: prefs).save(value), "publish a live edit to chosen folder")
+        check(try providerRead("multiple") == value, "live edit after folder change")
+    }
+    try ReLoqLiveFolder.choose(nil, in: folders, settings: value, defaults: prefs)
+    check(try providerRead("multiple").digitThreshold == 9, "unpublished settings use embedded values")
 }
 try verifySharedSettings()
 

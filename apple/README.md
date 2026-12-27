@@ -184,10 +184,26 @@ change. The system must grant access to the chosen container. If two
 profiles list different groups, only a group present in both qualifies.
 If a profile lists several candidates, ReLoq asks iOS which folders
 are available. It can select a single accessible fallback even when
-other groups appear in both profiles. It never picks arbitrarily between
-unrelated accessible folders. A renamed voice extension is identified
+other groups appear in both profiles. A renamed voice extension is identified
 by its ReLoq audio component. Settings and pronunciation dictionaries
-use the same selected group.
+use the same group when the installer identifies one unambiguous group.
+
+If several other folders are available, open **Choose a shared folder**
+on the main screen or under **Back up and restore settings**. Choose
+one group you trust. Folder 1 is the first accessible fallback in
+alphabetical order. Other apps with access to that group can read and
+modify the shared voice settings. The choice is saved privately on the
+device. ReLoq publishes only one settings file under a directory for this
+app ID. Personal dictionaries and suite defaults stay out of that folder.
+The voice reads the published file on each speech request, even if it
+started before you made the choice. It does not need write access.
+
+To check the connection, change **Head size** for the selected voice
+and move VoiceOver focus. A successful save confirms only that the app
+can write. If the voice does not change, try another trusted folder.
+Changing folders removes the previous publication. **Stop sharing settings**
+removes the shared file and keeps your settings in the app. You can
+change settings without reinstalling or exporting another IPA.
 Thanks to [Quinton's ReLoq Apple project](https://github.com/Quinton1110/ReLoq-Apple)
 for pointing to installer metadata and the importance of declaring the
 group in both signatures.

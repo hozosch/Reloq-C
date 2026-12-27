@@ -290,7 +290,11 @@ struct ReLoqSettings: Codable, Equatable {
 
     // MARK: Storage
 
+    #if os(iOS)
+    static var storage: ReLoqSettingsStorage { ReLoqSettingsStorage.live() }
+    #else
     static let storage = ReLoqSettingsStorage.live()
+    #endif
     static var appGroup: String? { storage.group }
 
     static func load() -> ReLoqSettings {

@@ -45,14 +45,16 @@ struct BackupView: View {
                 if store.shared {
                     Text("ReLoq saved your settings in shared storage. Choose the same voice and language in VoiceOver, then move focus to hear the next utterance.")
                 } else {
-                    Text(ReLoqSettings.appGroup == nil ? ReLoqAppGroups.installed.message
-                         : "The shared folder is available but saving the settings failed.")
+                    Text(store.liveStatus)
+                }
+                if !store.liveFolders.isEmpty {
+                    NavigationLink("Choose a shared folder") { LiveFolderView(store: store) }
                 }
                 Text(ReLoqAppGroups.installed.details)
                 Button("Copy sharing status") {
-                    let result = ReLoqAppGroups.installed
                     let status = store.shared ? "Saved." : "Not saved to shared storage."
-                    UIPasteboard.general.string = [result.message, result.details, status].joined(separator: " ")
+                    UIPasteboard.general.string = [store.liveStatus, ReLoqAppGroups.installed.details, status]
+                        .joined(separator: " ")
                 }
             }
             #endif
@@ -111,3 +113,48 @@ struct BackupView: View {
         }
     }
 }
+
+#if os(iOS)
+struct LiveFolderView: View {
+    @ObservedObject var store: SettingsStore
+    @State private var status = ""
+
+    var body: some View {
+        List {
+            Section {
+                Text("Choose one App Group that you trust. Apps with access to that folder can read and change your voice settings. Your personal dictionaries stay out of this folder.")
+                Text("Start with folder 1 if you trust it. After saving, change Head size and move VoiceOver focus. If the voice stays the same, try another folder. You can return here under Back up and restore settings.")
+            }
+            Section("Shared folders") {
+                ForEach(Array(store.liveFolders.enumerated()), id: \.element.id) { index, folder in
+                    Button {
+                        select(folder.id, number: index + 1)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text("Folder \(index + 1) of \(store.liveFolders.count)")
+                            Text(verbatim: folder.id).font(.footnote)
+                        }
+                    }
+                    .accessibilityAddTraits(store.selectedFolder == folder.id ? .isSelected : [])
+                }
+                if store.selectedFolder != nil {
+                    Button("Stop sharing settings") { select(nil, number: 0) }
+                }
+                if !status.isEmpty { Text(status) }
+            }
+        }
+        .navigationTitle("Live VoiceOver settings")
+    }
+
+    private func select(_ id: String?, number: Int) {
+        do {
+            try store.chooseFolder(id)
+            status = id == nil ? "Settings are now saved only in this app."
+                : "Saved to folder \(number). Change Head size to test the VoiceOver voice."
+        } catch {
+            status = "Could not switch folders. Check the selection or choose another folder."
+        }
+        announce(status)
+    }
+}
+#endif

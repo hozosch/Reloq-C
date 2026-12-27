@@ -10,6 +10,9 @@ enum ReLoqAppGroups {
         let selection: (String, URL)?
         let message: String
         let details: String
+        // Only the app can opt into a fallback. The extension gets the
+        // same candidate paths, possibly in a different order or subset.
+        var alternatives: [ReLoqLiveFolder] = []
     }
 
     #if os(iOS)
@@ -149,12 +152,20 @@ enum ReLoqAppGroups {
         let pool = common.isEmpty ? alternate : common
         let remaining = pool.subtracting(preferred).sorted().compactMap(probe)
         let details = counts + " Folders checked \(checked), available \(remaining.count)."
+        // An installer can grant the app five groups and the voice just
+        // one. Include that one in the reader's search as well. Never use
+        // an untrusted bundle identifier as a path component.
+        var folders = [ReLoqLiveFolder]()
+        if let appID, valid("group." + appID) {
+            folders = remaining.map { ReLoqLiveFolder(id: $0.0, container: $0.1, appID: appID) }
+        }
         if remaining.count == 1 {
-            return Resolution(selection: remaining.first, message: "Shared folder found.", details: details)
+            return Resolution(selection: remaining.first, message: "Shared folder found.",
+                              details: details, alternatives: folders)
         }
         let message = remaining.isEmpty
             ? "iOS did not open a shared folder. Check that the signed app and voice extension both request the same authorized App Group."
-            : "Several folders are available. Assign one shared App Group to ReLoq and its voice extension."
-        return Resolution(selection: nil, message: message, details: details)
+            : "Several folders are available. Choose one for live VoiceOver settings."
+        return Resolution(selection: nil, message: message, details: details, alternatives: folders)
     }
 }

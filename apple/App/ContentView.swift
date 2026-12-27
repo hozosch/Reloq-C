@@ -33,18 +33,20 @@ struct ContentView: View {
 
                 if !store.shared {
                     Section("Live VoiceOver settings unavailable") {
+                        #if os(iOS)
+                        Text(store.liveStatus)
+                        if !store.liveFolders.isEmpty {
+                            NavigationLink("Choose a shared folder") { LiveFolderView(store: store) }
+                        } else {
+                            Text("If your installer cannot provide a shared group, you can export a fixed copy of your settings.")
+                            NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
+                        }
+                        #else
                         if ReLoqSettings.appGroup == nil {
-                            #if os(iOS)
-                            Text(ReLoqAppGroups.installed.message)
-                            #else
                             Text("ReLoq cannot find a shared settings folder. Include the ReLoqVoices extension and sign both targets with the same App Group.")
-                            #endif
                         } else {
                             Text("ReLoq cannot write to the shared settings folder. Only the preview reflects your changes.")
                         }
-                        #if os(iOS)
-                        Text("If your installer cannot provide a shared group, you can export a fixed copy of your settings.")
-                        NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
                         #endif
                     }
                 }
