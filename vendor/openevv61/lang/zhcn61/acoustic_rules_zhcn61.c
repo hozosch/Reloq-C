@@ -1,6 +1,7 @@
 /* Native anatomy endpoints use the common bounded C arithmetic. */
 #include "reloq61_scalar_state.h"
 #include "reloq61_acoustic_output.h"
+#include "reloq61_spr_output.h"
 #include "delta_rules_zhcn61.h"
 #include "reloq61_rule_calls_zhcn61.h"
 #include "reloq_voice_filter.h"
@@ -40,8 +41,28 @@ int32_t reloq_zhcn61_chi_word_stress_tone(void *state,int32_t p0,int32_t p1)
     return reloq_scalar_finish(state,0);
 }
 
+/* Mandarin /s/ can put its entire noise source on band four. Copy its
+ * own target to band three only when the smaller voice cannot play it.
+ * The /s/ in an affricate already has lower bands. Both scripts use
+ * this planner. */
+static int16_t sibilant_band(void *state,int16_t stream,int16_t value)
+{
+    if(stream!=24||value!=0)return value;
+    const unsigned char *fields=(const unsigned char *)state+DG_BASE;
+    int16_t rate,gender,head;
+    memcpy(&rate,fields+3130,2);memcpy(&gender,fields+3132,2);
+    memcpy(&head,fields+3134,2);
+    if(reloq_voice_native_poles(gender,head,rate)!=3)return value;
+    int32_t at;memcpy(&at,fields+712,4);
+    struct reloq61_spr_phone phone;
+    if(!reloq61_spr_phone_at(state,at,&phone)||reloq61_spr_feature(state,&phone,0)!=13)
+        return value;
+    int16_t fourth;memcpy(&fourth,fields+2866,2);
+    return fourth>0?fourth:value;
+}
+
 int32_t reloq_zhcn61_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
-{(void)p0;return reloq61_append_acoustic_interval(state,p1,p2,p3,p4);}
+{(void)p0;return reloq61_append_filtered_interval(state,p1,p2,p3,p4,sibilant_band);}
 
 int32_t reloq_zhcn61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4,int32_t p5,int32_t p6,int32_t p7,int32_t p8,int32_t p9,int32_t p10,int32_t p11)
 {

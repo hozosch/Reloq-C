@@ -2,6 +2,18 @@
 #define RELOQ_VOICE_FILTER_H
 #include <stdint.h>
 
+/* The acoustic planner and the output stage must agree about the last
+ * usable noise band. At 8 kHz the voiced path may temporarily blend in
+ * a fourth pole, but the reduced frication bank still ends at three. */
+static inline int reloq_voice_small_head_limit(int female)
+{return female ? 40 : 30;}
+
+static inline unsigned reloq_voice_native_poles(int female,int head,int rate)
+{
+    unsigned poles=head<=reloq_voice_small_head_limit(female)?4u:5u;
+    return rate==8000?poles-1:poles;
+}
+
 /* A scalar endpoint operation, before interpolation. The text/phone planner
  * supplies the two upper-pole ownership bits; the filter needs no language
  * machine, token arena, callback, allocation or saved instruction state. */

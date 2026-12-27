@@ -1,4 +1,5 @@
 #include "reloq_headsize_blend.h"
+#include "reloq_voice_filter.h"
 #include <math.h>
 
 static float transition(int head,int boundary)
@@ -11,7 +12,7 @@ static float transition(int head,int boundary)
 unsigned reloq_headsize_reference_formants(int gender,int head,float rate)
 {
     if(rate<16000)return 0;
-    int boundary=gender?40:30;
+    int boundary=reloq_voice_small_head_limit(gender);
     return head>boundary||transition(head,boundary)>0?5u:4u;
 }
 
@@ -44,7 +45,7 @@ float reloq_headsize_blend(int gender,int head,float rate,float c[62])
     const float male_band=rate>=11025&&!gender?transition(head,40):0;
     if(male_band>0)c[20]*=expf(-logf(8.0f)*(1-male_band));
     if(rate==8000&&gender)return 0;
-    const int boundary=gender?40:30;
+    const int boundary=reloq_voice_small_head_limit(gender);
     float bypass=transition(head,boundary);
     if(bypass<=0)return 0;
     if(rate==8000 && !gender && c[2]>0 && c[31]>0 &&

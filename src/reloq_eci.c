@@ -17,6 +17,7 @@
 #include "reloq_german_voice.h"
 #include "reloq_german_voice_defaults.h"
 #include "reloq_headsize_blend.h"
+#include "reloq_voice_filter.h"
 #include "reloq_german_text.h"
 #include "reloq_session.h"
 #include "reloq_english_voice.h"
@@ -581,8 +582,10 @@ static int synthesize_generic(struct reloq_eci_engine *e,
     if(settings.gender!=e->gender || settings.head_size_plus_one!=e->head_size+1) {
         int head=settings.head_size_plus_one-1,gender=settings.gender;
         long source=gender?(head<30?5:3):4;
-        if(e->sample_rate_code==0 && head<=(gender?40:30) && !(gender && head<30))source=7;
-        unsigned reference=sample_hz(e->sample_rate_code)>=16000?(head<=(gender?40:30)?4u:5u):0;
+        int rate=sample_hz(e->sample_rate_code);
+        unsigned poles=reloq_voice_native_poles(gender,head,rate);
+        if(poles==3 && !(gender && head<30))source=7;
+        unsigned reference=rate>=16000?poles:0;
         if(reloq_session_source_levels(e->text_session,source,gender?-3:-5,6,gender?-7:0,reference))reset=1;
     }
     struct reloq_wordseg_options wordseg=reloq_wordseg_scope((struct reloq_wordseg_options){
@@ -737,7 +740,7 @@ static struct reloq_session *make_text_session(int gender,int head,int rate)
         c.reference_formants=reloq_headsize_reference_formants(gender,head,c.sample_rate);
     }
     if(gender) {c.source_offset=head<30?5:3;c.av_trim=-3;c.af_trim=-7;}
-    if(c.sample_rate==8000 && head<=(gender?40:30) && !(gender && head<30))
+    if(reloq_voice_native_poles(gender,head,(int)c.sample_rate)==3 && !(gender && head<30))
         c.source_offset=7;
     c.max_frame_samples = MAX_FRAME_SAMPLES;
     return reloq_session_create(&c);

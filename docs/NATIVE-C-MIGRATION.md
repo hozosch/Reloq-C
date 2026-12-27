@@ -489,15 +489,20 @@ wrapper gives traced and direct calls the same entry point. The minimum
 duration and the underlying duration track are still provider interfaces.
 
 All 13 adapters use the shared six-band frication writer. Each keeps its own
-excitation rule. German still supplies the third-pole targets for small male
-voices at 8 kHz and the consonantal r in *vierund*. The eleven remaining
+excitation rule. German supplies the third-pole targets for small voices
+at 8 kHz and the consonantal r in *vierund*. The eleven remaining
 adapters also use the existing interval writer. This step removes another
 26 generated functions. It does not replace the acoustic tables.
 
 The German timing cases in `tests/test_eci_pronunciation_compat.py` put an
 index inside every pair from 00 to 99. They also cover both acoustic clocks,
 the seven rates, the 8 kHz head-size threshold, final vowels and connected
-numbers. An independent energy check catches an inaudible initial s.
+numbers. The sibilant tests cover German, US English and both Mandarin
+variants. They check the onset separately from the vowel and verify that
+changing the voice inside an utterance preserves timing. All languages
+use the same head-size limits. When a word-level tag reduces the number
+of available bands, the renderer uses the nearest active upper band only
+if the lower bands and the bypass would otherwise be silent.
 
 ## Incremental work
 

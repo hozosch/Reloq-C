@@ -160,10 +160,11 @@ def check_german_timing(engines):
     # different durations in German, since the unit is pronounced first.
     count = 0
 
-    def indexed(left, right, rate):
+    def indexed(left, right, rate, restored=False):
         parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
         a, b = [render_limited(core, parts, rate) for core in engines]
-        if (not any(a[0]) or a != b or [i for i, _ in a[1]] != [1, 2, 3]
+        if (not any(b[0]) or len(a[0]) != len(b[0]) or a[1] != b[1] or
+                (a[0] != b[0]) != restored or [i for i, _ in a[1]] != [1, 2, 3]
                 or a[1][0][1] != 0 or a[1][-1][1] != len(a[0])):
             raise AssertionError(("German timing", left, right, rate, a[1], b[1]))
 
@@ -200,7 +201,8 @@ def check_german_timing(engines):
     # Exercise the third frication pole at the 8 kHz threshold, including
     # the adjacent, unaffected heads, then check every higher rate.
     profiles = [(0, 0, h, clock) for h in (29, 30, 31) for clock in (0, 1)]
-    profiles += [(0, 1, 30, 1), (1, 0, 30, 0), (2, 1, 39, 1), (3, 0, 50, 0),
+    profiles += [(0, 1, h, 1) for h in (29, 30, 40, 41)]
+    profiles += [(1, 0, 30, 0), (2, 1, 39, 1), (3, 0, 50, 0),
                  (4, 0, 40, 0), (5, 1, 41, 1), (6, 1, 50, 0)]
     samples = (
         ("eins von ", "zwei, eins für zwei."),
@@ -219,7 +221,9 @@ def check_german_timing(engines):
                                  (NATIVE_SPEED, 160 if clock else 75)):
                 core.set_parameter(param, value)
         for left, right in samples:
-            indexed(left, right, rate)
+            # Every sample here contains /s/ or /z/. The repaired
+            # profile must differ in PCM only, with identical timing.
+            indexed(left, right, rate, rate == 0 and gender == 1 and 30 <= head <= 40)
             count += 1
         if rate == 0 and not gender and head <= 30:
             # Check audibility independently of reference identity.
@@ -230,10 +234,78 @@ def check_german_timing(engines):
     print(f"German number and acoustic timing: {count} checks")
 
 
+def check_sibilants(engines, language):
+    targets = {
+        0x40000: ("`[.1sA]", "`[.1zA]", "Zeit."),
+        0x10000: ("Sue.",),
+        0x60000: ("四",),
+        0x60001: ("四",),
+    }
+    if language not in targets:
+        return 0
+    count = 0
+
+    def compare_audio(parts, rate, changed):
+        (old, before), (new, after) = [render_limited(c, parts, rate) for c in engines]
+        if (not any(new) or len(old) != len(new) or before != after or
+                [i for i, _ in after] != [p.value for p in parts if isinstance(p, EciIndex)] or
+                (old != new) != changed):
+            raise AssertionError(("sibilant", hex(language), parts, rate, changed, before, after))
+        return array("h", old), array("h", new)
+
+    def onset_variation(samples):
+        return sum(abs(x - y) for x, y in zip(samples[:400], samples[1:401]))
+
+    # At 8 kHz the two models have different cutoffs. The German child
+    # already had its own working /s/ and /z/ before the repair.
+    for gender, heads in ((0, (0, 25, 30, 31, 50)), (1, (0, 29, *range(30, 42), 50))):
+        for head in heads:
+            for c in engines:
+                for key, value in ((GENDER, gender), (HEAD_SIZE, head), (NATIVE_VOLUME, 30),
+                                   (NATIVE_SPEED, 55), (SAMPLE_RATE, 0), (ORIGINAL_ACOUSTIC_CLOCK, 0)):
+                    c.set_parameter(key, value)
+            fixed = gender == 1 and head <= 40 and (
+                (language == 0x40000 and head >= 30) or language in (0x60000, 0x60001))
+            for word in targets[language]:
+                old, new = compare_audio([EciIndex(1), word, EciIndex(2)], 0, fixed)
+                # The first 50 ms precede the vowel. For voiced /z/ a
+                # surviving voice bar alone would pass a simple peak test.
+                if word != "`[.1zA]":
+                    if max(map(abs, new[:400])) < 10 or (fixed and any(old[:400])):
+                        raise AssertionError(("initial noise", word, gender, head))
+                elif fixed and onset_variation(new) <= onset_variation(old):
+                    raise AssertionError(("voiced frication", word, head))
+                count += 1
+            if language == 0x40000 and fixed:
+                for other in ("Mama.", "Schaf.", "`[.1tA]", "`[.1dA]", "`[.1fA]"):
+                    compare_audio([other, EciIndex(1)], 0, False)
+                    count += 1
+
+    # Start with a full bank and shrink it on the next word. An English
+    # index is at the onset. A German index can precede the sentence pause.
+    if language in (0x10000, 0x40000):
+        for rate in range(7):
+            for c in engines:
+                c.set_parameter(GENDER, 0)
+                c.set_parameter(HEAD_SIZE, 50)
+                c.set_parameter(SAMPLE_RATE, rate)
+            for tag in ("`vh20 ", "`vg1 `vh35 "):
+                parts = ["Mama. ", tag, EciIndex(1), targets[language][0],
+                         EciIndex(2), " `vg0 `vh50 Mama.", EciIndex(3)]
+                old, new = compare_audio(parts, rate, rate < 2)
+                if rate < 2:
+                    first = next(i for i, (a, b) in enumerate(zip(old, new)) if a != b)
+                    end = first + (400 if rate == 0 else 551)
+                    if any(old[first:end]) or max(map(abs, new[first:end])) < 10:
+                        raise AssertionError(("inline noise", language, tag, rate))
+                count += 1
+    return count
+
+
 def compare(release, candidate, development):
     if release.samefile(candidate):
         raise ValueError("Supply two different ECI builds")
-    analyses = waveforms = 0
+    analyses = waveforms = sibilants = 0
     for language, cases in DIALECTS.items():
         with ExitStack() as stack:
             engines = []
@@ -280,6 +352,8 @@ def compare(release, candidate, development):
                     waveforms += 1
             if language == 0x40000:
                 check_german_timing(engines)
+            sibilants += check_sibilants(engines, language)
+    print(f"Head size and sibilants: {sibilants} checks")
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")
 
 

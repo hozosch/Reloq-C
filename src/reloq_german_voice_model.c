@@ -1,5 +1,6 @@
 #include "reloq_german_voice_model.h"
 #include "reloq_german_obstruent_tract.h"
+#include "reloq_voice_filter.h"
 #include <math.h>
 
 typedef enum reloq_german_phone Phone;
@@ -23,8 +24,7 @@ unsigned reloq_german_voice_model_formants(const struct reloq_german_voice_model
     if(m && m->sample_rate>=44100)return 8;
     if(m && m->sample_rate>=32000)return 7;
     if(m && m->sample_rate>=16000)return 6;
-    unsigned base=m && m->head_size<=(m->gender?40:30)?4:5;
-    return m && m->sample_rate==8000?base-1:base;
+    return m?reloq_voice_native_poles(m->gender,m->head_size,(int)m->sample_rate):5u;
 }
 
 /* Observed source controls, model defaults and anatomy filters. The filters
@@ -74,7 +74,7 @@ int32_t reloq_german_voice_model_target(const struct reloq_german_voice_model *m
 {
     if(!m || (!m->gender && m->head_size==50 && !m->roughness && !m->breathiness && m->sample_rate!=8000))return value;
     const int female=m->gender,b=m->breathiness;
-    unsigned measured=m->sample_rate>=16000?(unsigned)(m->head_size<=(female?40:30)?4:5):reloq_german_voice_model_formants(m);
+    unsigned measured=reloq_voice_native_poles(female,m->head_size,(int)m->sample_rate);
     Phone p=n?n->phone:P(NONE);
     if(p==P(r)&&n->same_syllable_left&&vowel(n->left_phone))p=P(R);
     const int small=female && m->head_size<30;

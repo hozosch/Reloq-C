@@ -2946,6 +2946,26 @@ static void word_voice_frame(const struct rule_plan *s,const struct rule_span *f
         if(m->breathiness==100)c[2]=0;
     }
 }
+/* A word-level voice tag can shrink the bank after the language has
+ * planned its frication. Preserve the nearest nonzero upper band only
+ * if all audible bands and the independent bypass would otherwise be
+ * silent. The voicing, envelope and filter timing stay in the same frame. */
+static void word_frication(const struct rule_plan *s,const struct reloq_german_voice_model *m,
+                           struct reloq_core_noise_frame *noise)
+{
+    if(m->sample_rate>11025||noise->af_level<=0||noise->bypass_level!=0||
+       (m->gender==s->base_voice[0]&&m->head_size==s->base_voice[1]))return;
+    unsigned active=noise->max_fricative_formants?(unsigned)noise->max_fricative_formants:
+        (unsigned)noise->tract.highest_formant;
+    unsigned planned=reloq_voice_native_poles(s->base_voice[0],s->base_voice[1],(int)m->sample_rate);
+    if(!active||active>=planned)return;
+    for(unsigned i=0;i<active;++i)if(noise->af_levels[i])return;
+    for(unsigned i=active;i<planned;++i) {
+        if(noise->af_levels[i]<=0)continue;
+        noise->af_levels[active-1]=noise->af_levels[i];
+        break;
+    }
+}
 static double pitch_ratio(int target,int native_baseline)
 {
     double baseline=reloq_voice_pitch_f0_scale(native_baseline);
@@ -3231,7 +3251,8 @@ static int render_until(struct rule_plan *s,int64_t limit)
             p->model=voice->model;
             int head=p->model.head_size,gender=p->model.gender;
             long source=gender?(head<30?5:3):4;
-            if(p->model.sample_rate==8000&&head<=(gender?40:30)&&!(gender&&head<30))source=7;
+            if(reloq_voice_native_poles(gender,head,(int)p->model.sample_rate)==3&&
+               !(gender&&head<30))source=7;
             unsigned reference=reloq_headsize_reference_formants(gender,head,p->model.sample_rate);
             if(reloq_session_source_levels(s->session,source,gender?-3:-5,6,gender?-7:0,reference)) {
                 p->result=RELOQ_DE_UTTERANCE_INVALID;return 1;
@@ -3255,6 +3276,7 @@ static int render_until(struct rule_plan *s,int64_t limit)
             frame.voice_level_adjustment=reloq_headsize_8k_voice_adjustment(
                 p->model.gender,p->model.head_size,p->model.sample_rate);
         }
+        word_frication(s,&p->model,&frame.noise);
         frame.noise.s_frication=controls[8]>0&&(controls[38]>controls[37]+10||controls[39]>controls[37]+10);
         if(s->retracted_filter) {
             /* Castilian and Greek share an acoustic core. Their /s/ can have

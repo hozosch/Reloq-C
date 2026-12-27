@@ -34,6 +34,12 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev16
+
+Bei 8 kHz bleibt das Reibegeräusch des stimmlosen und des stimmhaften s auch bei weiblichen Stimmen mit Kopfgröße 30 bis 40 erhalten. Das gilt auch für das s im deutschen z wie in „Zeit“. Unter 30 behält das Kindermodell seine eigene Abstimmung. Bei männlichen Stimmen greift die bisherige Korrektur bis einschließlich 30.
+
+Bei einem Wechsel der Stimme oder Kopfgröße innerhalb der Äußerung prüft die gemeinsame Ausgabe bei 8 und 11,025 kHz, ob das Reibegeräusch verloren ginge. Nur dann übernimmt der höchste verfügbare Kanal den Pegel des nächsthöheren belegten Kanals. Die Lautdauer und die Position der Lesemarken bleiben erhalten.
+
 ## Stand 3.0.0-dev15
 
 Die deutschen Einträge für „samt“ und „Touch“ enthalten direkt das stimmhafte s und das kurze a. Die nachträglichen Lautkorrekturen entfallen. „Tatsch“ behält sein langes a. Die Grundlesung von „plus“, „+“ und „±“ verwendet auch ohne Gemeinschaftswörterbuch das kurze u. Eigene Aussprachen und ausdrücklich eingegebene Lautschrift haben Vorrang.
