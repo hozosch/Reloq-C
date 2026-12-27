@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
-from _reloq_eci_direct import GENDER, HEAD_SIZE, NATIVE_VOLUME, ORIGINAL_ACOUSTIC_CLOCK
+from _reloq_eci_direct import GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING, ORIGINAL_ACOUSTIC_CLOCK
 from test_eci_german_clock_native import phonemes
 from test_eci_german_overlay_case import lexicon
 
@@ -174,6 +174,25 @@ def check_german_timing(engines):
     for n in range(100):
         indexed(str(n // 10), str(n % 10), 3)
         count += 1
+
+    # Check single digits and teens as cardinals, as ordinals and in
+    # dates. Put an index before the point and between the two digits.
+    modes = [core.get_parameter(NUMBER_READING) for core in engines]
+    for mode in range(3):
+        for core in engines:
+            core.set_parameter(NUMBER_READING, mode)
+        for n in range(20):
+            digits = str(n)
+            for left, right in ((digits, " von 20"), ("Der " + digits, ". Tag."),
+                                ("Am " + digits[:1], digits[1:] + ". Mai.")):
+                text = left + right
+                old, new = [phonemes(core, text) for core in engines]
+                if not new or old != new:
+                    raise AssertionError(("German number", mode, text, old, new))
+                indexed(left, right, 3)
+                count += 1
+    for core, mode in zip(engines, modes):
+        core.set_parameter(NUMBER_READING, mode)
 
     # Reading back generated phonemes must preserve the unit-to-und
     # transition. The release had an extra onset in the SPR for 49.

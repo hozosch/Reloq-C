@@ -179,6 +179,8 @@ class AuthoredRuleBindings(unittest.TestCase):
             if tag == "dede61":
                 rules["add_ger_point_digits"] = ("number", 3)
                 rules["convert_ger_double"] = ("number", 3)
+                rules["convert_ger_single_digit"] = ("number", 3)
+                rules["convert_ger_teens"] = ("number", 3)
                 rules["distribute_nucdur"] = ("segment", 1)
                 # The timing rule must also run when tracing dispatches the call.
                 calls = (PROVIDER / "lang" / tag / f"reloq61_rule_calls_{tag}.h").read_text(encoding="utf-8")

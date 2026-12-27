@@ -34,6 +34,12 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev17
+
+Die deutschen Regeln für einzelne Ziffern und die Zahlen von 10 bis 19 stehen jetzt mit den übrigen zweistelligen Zahlen im gemeinsamen deutschen Zahlenmodul. Einzelne Ziffern verwenden weiterhin die hinterlegten Zeichennamen. Bei Ordnungszahlen bleiben unter anderem „erste“, „dritte“, „siebte“ und „achte“ erhalten. Von 10 bis 19 steht die Endung „te“ vor der Grenze zum Punkt. Die bisherige Kontexterkennung entscheidet weiterhin, ob es sich um eine Ordnungszahl handelt.
+
+Für alle drei Zahlenmodi prüfen wir die Lautfolgen, die Audioausgabe und die Lesemarken gegen 2.7.0. Zu den Beispielen gehören „16 von 20“, „Der 17. Tag“ und „Am 18. Mai“.
+
 ## Stand 3.0.0-dev16
 
 Bei 8 kHz bleibt das Reibegeräusch des stimmlosen und des stimmhaften s auch bei weiblichen Stimmen mit Kopfgröße 30 bis 40 erhalten. Das gilt auch für das s im deutschen z wie in „Zeit“. Unter 30 behält das Kindermodell seine eigene Abstimmung. Bei männlichen Stimmen greift die bisherige Korrektur bis einschließlich 30.

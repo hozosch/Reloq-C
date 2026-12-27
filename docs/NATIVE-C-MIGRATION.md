@@ -477,10 +477,15 @@ descriptors and checks that regeneration keeps the authored functions.
 
 ## German number formation, syllable timing and frication
 
-The German pair reader now forms the unit plus *und* and the tens part in
-the original input span. It handles exact tens without a unit and delegates
-the teens and leading zero cases to the existing readers. Its old 17 stored
-fragments were removed. The other symbol numbers stay stable.
+The German pair reader forms the unit plus *und* and the tens part in
+the original input span. The number module also handles single digits,
+leading zeroes and 10 through 19. It uses the character names for ordinary
+single digits and supplies the irregular ordinal stems, including *erste*,
+*dritte*, *siebte* and *achte*. For 10 through 19 it appends *te* before
+the tracked end. The existing language rules still identify ordinals and
+handle their grammatical context. The 17 stored fragments for the tens
+and 20 more entries for the other two rules have been removed. The other
+symbol numbers stay stable.
 
 German now distributes the target duration across a syllable in C. Timing
 for connected *zweiund* and *dreiund* is part of this calculation, before
@@ -495,7 +500,9 @@ adapters also use the existing interval writer. This step removes another
 26 generated functions. It does not replace the acoustic tables.
 
 The German timing cases in `tests/test_eci_pronunciation_compat.py` put an
-index inside every pair from 00 to 99. They also cover both acoustic clocks,
+index inside every pair from 00 to 99. They compare speech, phonemes and
+indices for 0 to 19 in all three number modes, including dates and ordinals.
+They also cover both acoustic clocks,
 the seven rates, the 8 kHz head-size threshold, final vowels and connected
 numbers. The sibilant tests cover German, US English and both Mandarin
 variants. They check the onset separately from the vowel and verify that

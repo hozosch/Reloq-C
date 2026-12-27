@@ -52,7 +52,8 @@ enum {
     INPUT = 1, NAME = 0, CLASS = 3, DIGIT = 2,
     ZERO = 53, COMMA = 64, PERIOD = 65,
     NUMBER_MODE = 1370, NUMBER_DONE = 1398,
-    CHARACTER_MODE = 1582, SEPARATOR_NAME = 1630
+    CHARACTER_MODE = 1582, ORDINAL_MODE = 1594, ORDINAL_DONE = 1606,
+    SEPARATOR_NAME = 1630, NUMBER_TOKEN = 2264, ORDINAL_FLAG = 9
 };
 
 static void select_mode(delta_state *d, unsigned field, unsigned source)
@@ -96,18 +97,24 @@ static int read_fraction(delta_state *d, struct number_span *f)
     return 0;
 }
 
-/* Spell the two parts directly into the input stream. Use the same
- * alphabet as the reader so ü and ß stay one input character each. */
+/* Use the reader's alphabet so ü and ß stay one input character each. */
+static int encode_word(const char *word, uint8_t *codes, size_t capacity)
+{
+    size_t n = 0;
+    for (; *word; ++word) {
+        const unsigned char *p = memchr(alphabet, (unsigned char)*word, sizeof alphabet);
+        if (!p || n == capacity) return -1;
+        codes[n++] = (uint8_t)(p - alphabet);
+    }
+    return (int)n;
+}
+
 static int write_part(delta_state *d, const delta_loc *begin, const delta_loc *end,
                       const char *word)
 {
     uint8_t codes[12];
-    size_t n = 0;
-    for (; *word; ++word) {
-        const unsigned char *p = memchr(alphabet, (unsigned char)*word, sizeof alphabet);
-        if (!p || n == sizeof codes) return 94;
-        codes[n++] = (uint8_t)(p - alphabet);
-    }
+    int n = encode_word(word, codes, sizeof codes);
+    if (n < 0) return 94;
     delta_token left = {.value = begin->value}, right = {.value = end->value};
     lpta_rpta_loadp(d, &left, &right);
     if (n) return insert_2pt_s(d, INPUT, (uint8_t)n, codes, 0) ? 94 : 0;
@@ -115,6 +122,72 @@ static int write_part(delta_state *d, const delta_loc *begin, const delta_loc *e
     right.value = end->value;
     lpta_loadp(d, &right);
     delete_1pt(d, INPUT);
+    return 0;
+}
+
+/* The date and ordinal recognizer tracks the point separately from the
+ * last digit. Keep both positions until all letters have been inserted. */
+static int ordinal(delta_state *d, struct number_span *f)
+{
+    return !reloq_call_dede61_test_for_ger_ordinal(d, EVV_REF(d), EVV_REF(&f->start),
+                                                   EVV_REF(&f->end), EVV_REF(&f->middle));
+}
+
+static void finish_ordinal(delta_state *d, struct number_span *f)
+{
+    unsigned char *fields = (unsigned char *)d + DG_BASE;
+    int16_t mode, expected;
+    memcpy(&mode, fields + CHARACTER_MODE, sizeof mode);
+    memcpy(&expected, fields + ORDINAL_MODE, sizeof expected);
+    if (mode == expected) return;
+    f->end.value = f->middle.value;
+    delta_loc *token = (delta_loc *)(fields + NUMBER_TOKEN);
+    npush_s(d, 1);
+    token->field = ORDINAL_FLAG;
+    npop(d, token);
+}
+
+/* Cardinals still use the language's digit names. Ordinal stems include
+ * the ending -e, with the inflection supplied by the surrounding text. */
+static int read_unit(delta_state *d, struct number_span *f)
+{
+    static const char *const forms[] = {
+        NULL, "erste", "zweite", "dritte", "vierte", "f\374nfte",
+        "sechste", "siebte", "achte", "neunte"
+    };
+    if (!ordinal(d, f))
+        return reloq_call_dede61_ger_char_name(d, EVV_REF(d), EVV_REF(&f->start), EVV_REF(&f->end));
+    int32_t at = f->start.value;
+    unsigned unit = (unsigned)(input_next(d, &at) - '0');
+    if (unit > 9) return 94;
+    if (forms[unit] && write_part(d, &f->start, &f->end, forms[unit])) return 94;
+    finish_ordinal(d, f);
+    return 0;
+}
+
+static int read_teen(delta_state *d, struct number_span *f)
+{
+    static const char *const forms[] = {
+        "zehn", "elf", "zw\366lf", "dreizehn", "vierzehn",
+        "f\374nfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"
+    };
+    int32_t at = f->start.value;
+    if (input_next(d, &at) != '1') return 94;
+    unsigned unit = (unsigned)(input_next(d, &at) - '0');
+    if (unit > 9 || write_part(d, &f->start, &f->end, forms[unit])) return 94;
+    if (reloq_call_dede61_insert_space(d, EVV_REF(d), EVV_REF(&f->start))) return 94;
+    if (ordinal(d, f)) {
+        /* Insert the two letters before the tracked end. The point and
+         * any reading index at that boundary remain separate. */
+        uint8_t suffix[2];
+        if (encode_word("te", suffix, sizeof suffix) != 2) return 94;
+        delta_token right = {.value = f->end.value};
+        rpta_loadp(d, &right);
+        if (!vrange_l(d, &d->rpta, &d->lpta, INPUT, 0) ||
+            !ins_tokens_s(d, INPUT, suffix, sizeof suffix, 0)) return 94;
+        finish_ordinal(d, f);
+        select_mode(d, CHARACTER_MODE, ORDINAL_DONE);
+    }
     return 0;
 }
 
@@ -185,4 +258,16 @@ int32_t reloq_dede61_convert_ger_double(void *state,int32_t p0,int32_t p1,int32_
 {
     (void)p0;
     return expand_number(state, p1, p2, read_pair);
+}
+
+int32_t reloq_dede61_convert_ger_single_digit(void *state,int32_t p0,int32_t p1,int32_t p2)
+{
+    (void)p0;
+    return expand_number(state, p1, p2, read_unit);
+}
+
+int32_t reloq_dede61_convert_ger_teens(void *state,int32_t p0,int32_t p1,int32_t p2)
+{
+    (void)p0;
+    return expand_number(state, p1, p2, read_teen);
 }
