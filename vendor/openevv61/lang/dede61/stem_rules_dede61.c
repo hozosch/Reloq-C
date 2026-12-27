@@ -539,54 +539,49 @@ static int previous_phone(delta_state *d,const struct reloq61_spr_phone *p,
     return previous->after!=0;
 }
 
-/* Phonetic input can represent the same connected number sequence in a
- * single SPR group. Keep its stress while matching the text path's onset. */
-static int phonetic_connected_number_onset(delta_state *d,const struct reloq61_spr_phone *u)
+/* SPR has no separate flag for a glottal onset. Match the phones just
+ * before /Unt/. At this point /aj/ and /oj/ are still single phones.
+ * The established joins after zwei, drei and sieben can span groups.
+ * The neun join and the onsets after five, six and eight are internal
+ * to a compound. In particular, keep "neun und vierzig" separate. */
+static void phonetic_number_onset(delta_state *d,const struct reloq61_spr_phone *u,
+                                  size_t preceding)
 {
-    if(reloq61_spr_feature(d,u,0)!=36||reloq61_spr_feature(d,u,15)!=2)return 0;
+    static const struct {
+        uint8_t onset, length, within_word, reversed[5];
+    } units[]={
+        {0,3,0,{44,8,17}},     /* zwei */
+        {0,3,0,{44,15,4}},     /* drei */
+        {0,5,0,{22,43,2,28,10}}, /* sieben */
+        {0,3,1,{22,46,22}},    /* neun */
+        {2,4,1,{7,22,40,7}},   /* fünf */
+        {2,4,1,{9,5,31,10}},   /* sechs */
+        {2,3,1,{3,14,34}}      /* acht */
+    };
+    unsigned onset=reloq61_spr_feature(d,u,15);
+    if(onset!=0&&onset!=2)return;
     struct reloq61_spr_phone n,t;
     if(!reloq61_spr_phone_at(d,u->after,&n)||reloq61_spr_feature(d,&n,0)!=22||
-       !reloq61_spr_phone_at(d,n.after,&t)||reloq61_spr_feature(d,&t,0)!=3)return 0;
-    struct reloq61_spr_phone glide,liquid,start;
-    /* At stem repair the diphthong is one /aj/ phone; the acoustic
-     * planner expands it into A and J only later. */
-    if(previous_phone(d,u,&glide)&&reloq61_spr_feature(d,&glide,0)==44&&
-       previous_phone(d,&glide,&liquid)&&previous_phone(d,&liquid,&start)) {
-        unsigned name=reloq61_spr_feature(d,&liquid,0),first=reloq61_spr_feature(d,&start,0);
-        if((name==15&&first==4)||(name==8&&first==17))return 1;
+       !reloq61_spr_phone_at(d,n.after,&t)||reloq61_spr_feature(d,&t,0)!=3)return;
+    int32_t left=left_of(u);
+    delta_vars *v=EVV_AT(delta_vars *,d->vars);
+    int boundary=*EVV_AT(const int32_t *,left+(v->fence_base+4)*4)&1;
+    for(size_t i=0;i<sizeof units/sizeof *units;++i) {
+        if(onset==units[i].onset)continue;
+        if(units[i].within_word&&(boundary||preceding<units[i].length))continue;
+        struct reloq61_spr_phone current=*u,previous;
+        size_t j=0;
+        while(j<units[i].length&&previous_phone(d,&current,&previous)&&
+              reloq61_spr_feature(d,&previous,0)==units[i].reversed[j]) {
+            current=previous;
+            ++j;
+        }
+        if(j==units[i].length) {
+            uint8_t value=units[i].onset;
+            vmark(d,2,15,left,u->after,&value);
+            return;
+        }
     }
-    static const unsigned reverse[]={22,43,2,28,10};
-    int32_t at=left_of(u);
-    for(size_t i=0;i<sizeof reverse/sizeof *reverse;++i) {
-        int32_t node=vgetsc(d,1,0,at,2);
-        while(node&&(*EVV_AT(const int32_t *,node)&2))node=vgetsc(d,1,0,node,2);
-        if(!node)return 0;
-        struct reloq61_spr_phone p={node,EVV_AT(const int32_t *,node)[1]&~3};
-        if(reloq61_spr_feature(d,&p,0)!=reverse[i])return 0;
-        at=left_of(&p);
-    }
-    return 1;
-}
-/* For five, six and eight the approved connected-number reading does have
- * an onset on und. The generated SPR has no separate onset notation, so
- * recover it from the exact preceding unit when that SPR is read back. */
-static int phonetic_number_und_glottal(delta_state *d,const struct reloq61_spr_phone *u)
-{
-    if(reloq61_spr_feature(d,u,0)!=36||reloq61_spr_feature(d,u,15)!=0)return 0;
-    int32_t left=left_of(u);delta_vars *v=EVV_AT(delta_vars *,d->vars);
-    if(*EVV_AT(const int32_t *,left+(v->fence_base+4)*4)&1)return 0;
-    struct reloq61_spr_phone n,t;
-    if(!reloq61_spr_phone_at(d,u->after,&n)||reloq61_spr_feature(d,&n,0)!=22||
-       !reloq61_spr_phone_at(d,n.after,&t)||reloq61_spr_feature(d,&t,0)!=3)return 0;
-    static const unsigned char paths[][4]={{7,22,40,7},{9,5,31,10},{3,14,34,0}};
-    static const size_t sizes[]={4,4,3};
-    for(size_t i=0;i<sizeof sizes/sizeof *sizes;++i) {
-        struct reloq61_spr_phone current=*u,previous;size_t j=0;
-        while(j<sizes[i]&&previous_phone(d,&current,&previous)&&
-              reloq61_spr_feature(d,&previous,0)==paths[i][j]) {current=previous;++j;}
-        if(j==sizes[i])return 1;
-    }
-    return 0;
 }
 /* Preserve native text vowel quantity for equivalent explicit phonemes.
  * Stress belongs to the syllable onset, so propagate it to later phones. */
@@ -625,13 +620,7 @@ static void phonetic_quantity(delta_state *d,int32_t begin,int32_t end)
         int hiatus=previous_vowel&&begins_syllable(d,p);
         int full=(current_stress==2&&(same_right||(primary_before&&!primary_after))) ||
                  (current_stress==0&&same_right&&!hiatus);
-        if(phonetic_connected_number_onset(d,p)) {
-            uint8_t no_onset=0;
-            vmark(d,2,15,left_of(p),p->after,&no_onset);
-        } else if(phonetic_number_und_glottal(d,p)) {
-            uint8_t onset=2;
-            vmark(d,2,15,left_of(p),p->after,&onset);
-        }
+        if(id==36)phonetic_number_onset(d,p,i);
         if(id==34&&symbol=='a'&&!reloq61_spr_feature(d,p,14))
             put_phone(d,p,33);
         else if(full&&length==2&&(id==28||id==30||id==35||id==37||id==39||id==41)) {

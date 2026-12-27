@@ -42,6 +42,8 @@ Die Prüfungen in `tests/test_eci_pronunciation_compat.py` vergleichen unter and
 
 Die deutsche Zahlenregel bildet die zweistelligen Zahlen jetzt direkt aus Einer und Zehner. Die verlängerte Lautfolge in „zweiund“ und „dreiund“ wird vor der Anpassung an Betonung und Tempo in der Silbe berücksichtigt. Die Prüfungen umfassen alle Ziffernpaare von 00 bis 99, „eins von zwei“, das r in „vierund“, die Übergänge vor „achtzig“ und die Leseposition innerhalb der Zahl.
 
+Beim Vorlesen der erzeugten Lautschrift von „49“ entfällt der zusätzliche Glottisschlag vor „und“. Die getrennte Wortfolge „neun und vierzig“ bleibt unverändert. Für 20 bis 99 vergleichen wir Ziffern, ausgeschriebene Zahlwörter und Lautschrift mit der Audioausgabe der Ziffern in 2.7.0.
+
 Die gemeinsame Ausgabe der Reibelaute verwendet weiterhin die deutsche Abstimmung für s und z bei 8 kHz und kleinen Kopfgrößen. Für den Übergang von Kopfgröße 30 zu 31 prüfen wir die Audioausgabe in beiden Akustiktakten. Zusätzlich prüfen wir den Pegel des anlautenden s in den ersten 50 Millisekunden.
 
 ## Weitere Sprachen und Oberfläche

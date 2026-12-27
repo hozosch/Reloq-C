@@ -174,6 +174,29 @@ def check_german_timing(engines):
         indexed(str(n // 10), str(n % 10), 3)
         count += 1
 
+    # Reading back generated phonemes must preserve the unit-to-und
+    # transition. The release had an extra onset in the SPR for 49.
+    previous, current = engines
+    units = ("", "einund", "zweiund", "dreiund", "vierund", "fünfund",
+             "sechsund", "siebenund", "achtund", "neunund")
+    tens = ("zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig",
+            "siebzig", "achtzig", "neunzig")
+    for n in range(20, 100):
+        written = units[n % 10] + tens[n // 10 - 2]
+        spr = phonemes(current, str(n))
+        if not spr or spr != phonemes(current, written):
+            raise AssertionError((n, written, spr))
+        expected = render_limited(previous, [str(n), EciIndex(1)], 3)
+        for text in (str(n), written, spr):
+            if render_limited(current, [text, EciIndex(1)], 3) != expected:
+                raise AssertionError(("German number", n, text))
+        count += 1
+    for text in ("neun und vierzig", "sieben und acht", "zwei und drei"):
+        spr = phonemes(current, text)
+        if render_limited(previous, [spr], 3) != render_limited(current, [spr], 3):
+            raise AssertionError(("Separate words", text, spr))
+        count += 1
+
     # Exercise the third frication pole at the 8 kHz threshold, including
     # the adjacent, unaffected heads, then check every higher rate.
     profiles = [(0, 0, h, clock) for h in (29, 30, 31) for clock in (0, 1)]
