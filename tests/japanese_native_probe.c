@@ -150,6 +150,23 @@ static void check_compound_nouns(void)
     IC_COUNT_AT(in) = 2;
     assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
 
+    /* 風邪薬 has グスリ. The suffix carries the accent. */
+    memcpy(IC_CHAR(in, 0), "\x95\x97\x8e\xd7\x96\xf2", 6);
+    IC_COUNT_AT(in) = 3;
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(!hira && row.length == 5 && row.accent == 3);
+    assert(speech[2] == jp_mora(JP_G, JP_U) && speech[4] == jp_mora(JP_R, JP_I));
+
+    /* 宇宙人 and 申立人 take different readings of the same ending. */
+    memcpy(IC_CHAR(in, 0), "\x89\x46\x92\x88\x90\x6c", 6);
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(row.length == 5 && speech[3] == jp_mora(JP_J, JP_I));
+    memcpy(IC_CHAR(in, 0), "\x90\x5c\x97\xa7\x90\x6c", 6);
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(row.length >= 2 && speech[row.length-2] == jp_mora(JP_N, JP_I));
+    memcpy(IC_CHAR(in, 0), "\x8d\xc5\x8d\x82\x92\x6c", 6);
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+
     /* 洋食器 ends in 食器. Do not lose the doubled consonant. */
     memcpy(IC_CHAR(in, 0), "\x97\x6d\x90\x48\x8a\xed", 6);
     IC_COUNT_AT(in) = 3;

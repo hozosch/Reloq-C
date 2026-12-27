@@ -122,6 +122,9 @@ static int jp_noun_overlap(const uint8_t *in, int end, uint16_t last)
 {
     switch (last) {
     case u'下': case u'剤': case u'品': case u'器': case u'度': case u'所':
+    case u'性': case u'国': case u'体': case u'人': case u'地': case u'日':
+    case u'家': case u'橋': case u'語': case u'業': case u'店':
+    case u'社': case u'車': case u'員':
     case u'林': case u'線': case u'量': case u'金': {
         struct jp_candidate other;
         return jp_noun_root(in, end-2, end, 0, &other);
@@ -143,7 +146,8 @@ static const struct jp_noun_affix *jp_noun_ending(const uint8_t *in, int at, int
         }
     }
     if (!suffix || jp_noun_overlap(in, end, last)) return NULL;
-    if (cls == 126 && last != u'港' && last != u'様' && last != u'線' && last != u'林')
+    if (cls == 126 && last != u'店' && last != u'口' && last != u'橋' &&
+        last != u'港' && last != u'様' && last != u'線' && last != u'林')
         return NULL;
     if (last == u'下' && cls != 1) return NULL;
     int stop = end - 1;
@@ -152,6 +156,73 @@ static const struct jp_noun_affix *jp_noun_ending(const uint8_t *in, int at, int
     if ((last == u'費' && jp_noun_pair(in, at, stop, u"措置")) ||
         (last == u'量' && jp_noun_pair(in, at, stop, u"拠出")) ||
         (last == u'度' && jp_noun_pair(in, at, stop, u"寄与"))) return NULL;
+    uint16_t prev = jp_noun_char(in, end-2);
+    switch (last) {
+    case u'人':
+        /* Contracting parties and office holders usually take ニン.
+           Origin, residence and group membership can take ジン. */
+        if (jp_noun_pair(in, at, stop, u"日出 色目")) return NULL;
+        if (jp_noun_pair(in, at, stop, u"国際 宇宙 企業 金融 移住 在留 帰化 越境 放送 職業 "
+                                      u"文化 社会 経済 財界")) return &jp_noun_jin;
+        break;
+    case u'橋':
+        /* Named bridges generally use バシ, bridge types use キョー. */
+        if (jp_noun_pair(in, at, stop, u"小天 鹿浜")) return NULL;
+        if (cls == 1 || prev == u'道' || jp_noun_pair(in, at, stop, u"天然 空中 道路 関門 蓬莱"))
+            return &jp_noun_bridge;
+        break;
+    case u'口':
+        if (prev == u'人' || prev == u'気') return NULL;
+        if (jp_noun_pair(in, at, stop, u"下水 取水 汚水 子宮 噴射")) return &jp_noun_opening;
+        break;
+    case u'家':
+        if (prev == u'爵' || prev == u'宮' || jp_noun_pair(in, stop-2, stop, u"太子"))
+            return &jp_noun_family;
+        if (jp_noun_pair(in, at, stop, u"陰陽 有職 男色")) return NULL;
+        break;
+    case u'車':
+        if (jp_noun_pair(in, at, stop, u"摩擦")) return &jp_noun_wheel;
+        break;
+    case u'地':
+        /* Fabric uses ジ, unlike geographical チ. */
+        if (jp_noun_pair(in, at, stop, u"木綿 浴衣 生絹 毛織 深雪")) return NULL;
+        break;
+    case u'日':
+        if (jp_noun_pair(in, at, stop, u"稼働 営業")) return &jp_noun_interval;
+        if (jp_noun_pair(in, at, stop, u"受注 恒星")) return NULL;
+        break;
+    case u'薬':
+        if (jp_noun_pair(in, at, stop, u"風邪 世帯 胃腸 頭痛")) return &jp_noun_medicine;
+        break;
+    case u'室':
+        if (jp_noun_char(in, at) == u'御') return NULL;
+        break;
+    case u'語':
+        if (prev == u'物' || jp_noun_pair(in, at, stop, u"頭字")) return NULL;
+        break;
+    case u'社':
+        if (jp_noun_pair(in, at, stop, u"攻玉 木耳")) return NULL;
+        break;
+    case u'店':
+        if (stop - at == 3 && jp_noun_char(in, at) == u'小' &&
+            jp_noun_pair(in, at+1, stop, u"間物")) return NULL;
+        break;
+    case u'力':
+        if (prev == u'応' || jp_noun_pair(in, at, stop, u"神通 誓願 念仏")) return NULL;
+        break;
+    case u'体':
+        if (jp_noun_pair(in, at, stop, u"硝子")) return NULL;
+        break;
+    case u'値':
+        if (jp_noun_pair(in, at, stop, u"最高 最安 小売")) return NULL;
+        break;
+    case u'国':
+        if (jp_noun_pair(in, at, stop, u"赤道")) return NULL;
+        break;
+    case u'集':
+        if (jp_noun_pair(in, at, stop, u"古今 宝物 山家 拾玉 水沫")) return NULL;
+        break;
+    }
     if (last == u'者') {
         /* Descriptions of character normally take モノ. Roles take シャ. */
         if (jp_noun_pair(in, at, stop, u"修行 修験 意見")) return NULL;
@@ -174,6 +245,7 @@ static unsigned jp_suffix_accent(const uint8_t *in, int at, int end,
                                  const struct jp_noun_affix *suffix,
                                  const struct jp_candidate *root)
 {
+    if (suffix == &jp_noun_medicine) return root->length + 1;
     /* Some nouns keep the accent on the stem before 剤. This also
        affects the break between a following particle and a predicate. */
     if (suffix->flat && (suffix->letter != u'剤' ||
@@ -230,6 +302,11 @@ static int jp_compound_noun(const uint8_t *in, int at, int known, struct jp_cand
                 break;
             default: return 0;
             }
+        } else if (first == u'各' || first == u'現') {
+            if (root.accent || root.attributes[2] || known > at+1) return 0;
+            pitch = 1;
+        } else if (first == u'未' || first == u'諸' || first == u'主') {
+            pitch = 2;
         } else if (first == u'元') {
             /* Former office or title. Leave other uses of 元 alone. */
             switch (jp_noun_char(in, end-1)) {
@@ -243,7 +320,7 @@ static int jp_compound_noun(const uint8_t *in, int at, int known, struct jp_cand
         } else {
             if (first == u'ご' && jp_noun_pair(in, at+1, end, u"教示 住居 用件")) return 0;
             pitch = root.accent == 1 ? 2 : 0;
-            if (jp_noun_pair(in, at+1, end, u"名前 電話 仕事 時間 値段 名刺 指導 支援 返事 夫人")) pitch = 2;
+            if (jp_noun_pair(in, at+1, end, u"茶碗 名前 電話 仕事 時間 値段 名刺 指導 支援 返事 夫人")) pitch = 2;
             if (jp_noun_pair(in, at+1, end, u"住所 住職")) pitch = 0;
         }
         memcpy(speech, prefix->speech, prefix->length);
@@ -256,6 +333,10 @@ static int jp_compound_noun(const uint8_t *in, int at, int known, struct jp_cand
         pitch = jp_suffix_accent(in, at, end, suffix, &root);
         memcpy(speech, root.morae, root.length);
         memcpy(speech + root.length, suffix->speech, suffix->length);
+        /* Coalesce the repeated /i/ of e.g. 組合 + 員 into a long vowel. */
+        if (suffix->letter == u'員' && root.length && speech[root.length-1] % 8 == JP_I &&
+            jp_noun_pair(in, at, end-1, u"組合 修理 巡視 従事"))
+            speech[root.length] = jp_length(JP_I);
     }
     unsigned n = root.length + (suffix ? suffix->length : prefix->length);
     *out = (struct jp_candidate){speech, n, pitch, {0, 0, 0}};

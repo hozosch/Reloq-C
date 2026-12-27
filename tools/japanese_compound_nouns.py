@@ -5,19 +5,34 @@ from generate_japanese_naist import UNSPECIFIED, encode
 
 # Each of these readings must occur in the pinned NAIST input as an affix,
 # even where the standalone noun has a quite different pronunciation.
-PREFIXES = {'お': 'オ', 'ご': 'ゴ', '元': 'モト'}
+PREFIXES = {'お': 'オ', 'ご': 'ゴ', '元': 'モト', '各': 'カク', '未': 'ミ',
+            '諸': 'ショ', '現': 'ゲン', '主': 'シュ'}
 FINAL = {'港': 'コー', '者': 'シャ', '器': 'キ', '率': 'リツ', '費': 'ヒ',
          '機': 'キ', '量': 'リョー', '権': 'ケン', '料': 'リョー', '筋': 'スジ',
-         '度': 'ド', '林': 'リン', '額': 'ガク', '数': 'スー', '様': 'サマ'}
+         '度': 'ド', '林': 'リン', '額': 'ガク', '数': 'スー', '様': 'サマ',
+         '値': 'チ', '国': 'コク', '店': 'テン', '日': 'ビ', '力': 'リョク',
+         '員': 'イン', '室': 'シツ', '業': 'ギョー', '社': 'シャ', '地': 'チ',
+         '車': 'シャ', '類': 'ルイ', '会': 'カイ', '感': 'カン', '薬': 'ヤク',
+         '集': 'シュー', '口': 'グチ', '橋': 'バシ'}
 FLAT = {'剤': 'ザイ', '線': 'セン', '金': 'キン', '下': 'カ', '品': 'ヒン',
-        '台': 'ダイ', '所': 'ショ'}
-ALTERNATIVES = {'mono': ('者', 'モノ'), 'kin': ('筋', 'キン'), 'jo': ('所', 'ジョ')}
+        '台': 'ダイ', '所': 'ショ', '家': 'カ', '体': 'タイ', '性': 'セー',
+        '版': 'バン', '人': 'ニン', '語': 'ゴ'}
+# Alternate suffixes can have a different accent pattern from the main
+# reading of the same kanji. The third field selects a flat compound.
+ALTERNATIVES = {
+    'mono': ('者', 'モノ', True), 'kin': ('筋', 'キン', False),
+    'jo': ('所', 'ジョ', True), 'jin': ('人', 'ジン', False),
+    'bridge': ('橋', 'キョー', True), 'family': ('家', 'ケ', False),
+    'opening': ('口', 'コー', False), 'medicine': ('薬', 'グスリ', False),
+    'wheel': ('車', 'グルマ', False), 'interval': ('日', 'ニチ', False),
+}
 
 
 def validate(rows):
     missing = {('名詞接続', w, y) for w, y in PREFIXES.items()}
-    for pairs in (FINAL.items(), FLAT.items(), ALTERNATIVES.values()):
+    for pairs in (FINAL.items(), FLAT.items()):
         missing.update(('接尾', w, y) for w, y in pairs)
+    missing.update(('接尾', w, y) for w, y, _ in ALTERNATIVES.values())
     for row in rows:
         kind, word, kana = row[5], row[0], row[12]
         if (row[4], kind) not in (('名詞', '接尾'), ('接頭詞', '名詞接続')):
@@ -33,7 +48,7 @@ def affix_table(path):
     with path.open(encoding='utf-8', newline='') as stream:
         validate(csv.reader(stream))
     codes = encode([*PREFIXES.values(), *FINAL.values(), *FLAT.values(),
-                    *(y for _, y in ALTERNATIVES.values())])
+                    *(y for _, y, _ in ALTERNATIVES.values())])
 
     def record(w, y, flat):
         sounds = codes[y]
@@ -48,7 +63,7 @@ def affix_table(path):
         lines.append('static const struct jp_noun_affix jp_noun_' + name + '[] = {')
         lines.extend('    ' + record(w, y, w in FLAT) + ',' for w, y in entries.items())
         lines.append('};')
-    for name, (w, y) in ALTERNATIVES.items():
+    for name, (w, y, flat) in ALTERNATIVES.items():
         lines.append(f'static const struct jp_noun_affix jp_noun_{name} = '
-                     + record(w, y, w != '筋') + ';')
+                     + record(w, y, flat) + ';')
     return '\n'.join(lines + [''])

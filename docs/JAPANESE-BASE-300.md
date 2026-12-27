@@ -779,6 +779,48 @@ are お米, お言いつけ and お言い付け. The dedicated speech test check
 25 restored requests and 19 controls at each rate. The default library
 retains all 103 matches at each rate.
 
+## Additional productive nouns after `e156ea3`
+
+The direct index now checks five more prefixes and 24 more suffixes
+against the pinned NAIST input. The table stores separate readings and
+accent patterns for ambiguous endings. For example, 申立人 takes ニン,
+宇宙人 takes ジン, 浦安橋 takes バシ and 鉄道橋 takes キョー. A complete
+dictionary entry still wins. The composer checks for competing nouns
+such as 物語 before treating the last kanji as a suffix. It can also
+leave the earlier analysis in place for ambiguous roots such as 最高
+before 値. The generator needs no reference speech or extracted plans.
+These rules remain confined to the source-built trial.
+
+| 128,234 spellings against 2.7.0 | At `e156ea3` | Extended trial |
+| --- | ---: | ---: |
+| Identical sounds, accent and grouping | 76,453 | 77,132 |
+| Accent only | 21,145 | 20,941 |
+| Grouping, with or without accent | 3,258 | 3,258 |
+| Different sound sequence | 27,378 | 26,903 |
+
+Of the 771 changed plans, 415 recovered both the sound sequence and
+prosody, and 264 recovered the accent. Another 60 recovered the sound
+sequence with an accent difference. The remaining 32 still differ from
+the reference, 19 in accent and 13 in sound. The latter include 未発足,
+甲板員 and 礼拝室. They need a separate reading review. All previous
+complete matches and matching sound sequences survived. All 128,234
+requests produced nonzero audio with valid indices.
+
+The new `--changed-contexts` check uses only the spellings that differ
+between consecutive trials. For the 771 above it tested 3,084 phrases,
+covering Xを, Xです。, Xがある。 and このXの. Of these, 2,698 matched
+2.7.0 completely. No previous complete match or matching sequence of
+sounds was lost. お茶碗がある。 now matches including the accent and
+grouping. The 53 earlier grouping cases in 剤, 線 and 台 remain open.
+
+The fixed 1,875 noun requests gained nine complete matches, reaching
+1,506. All 5,670 earlier noun and verb forms and 2,574 verb compounds
+and fragments retained their plans. The dedicated speech test against
+`2f998db` now covers 53 restored forms and 26 unchanged controls,
+checking PCM, plans and indices at 11,025, 16,000 and 48,000 Hz.
+The trial still matches 93 of the 103 listening examples at each rate.
+The default build matches all 103.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -854,6 +896,18 @@ python3 -B tests/test_japanese_compound_nouns.py ../previous/libreloq_eci.so \
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so \
     --noun-compounds --require-preserved --check-audio
+```
+
+To reproduce the second noun comparison, build the full trial at
+`e156ea3` in `first-nouns`. Use the same input snapshots as above. The
+second pass automatically selects the changed spellings and checks
+their phrases. To restrict both passes to the fixed noun suite add
+`--noun-compounds`.
+
+```sh
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --previous ../first-nouns/eci/libreloq_eci.so \
+    --changed-contexts --require-preserved --check-audio
 ```
 
 For the earlier compound verb comparison use `c4c0a89` as the prior trial.

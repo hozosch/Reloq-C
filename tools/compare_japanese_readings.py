@@ -150,8 +150,14 @@ def reviewed(word, old, new):
     return False
 
 
-def compare(paths, words):
-    totals, failures = Counter(), []
+def changed_contexts(words):
+    """Check particles and grouping on every spelling the trial actually changed."""
+    return list(dict.fromkeys(text for w in sorted(words)
+                              for text in (w + 'を', w + 'です。', w + 'がある。', 'この' + w + 'の')))
+
+
+def compare(paths, words, collect_changes=False):
+    totals, failures, changed = Counter(), [], []
     with voices(*paths) as cores:
         for word in words:
             old, new, *previous = [reading(core, word) for core in cores]
@@ -162,10 +168,12 @@ def compare(paths, words):
             if result != 'identical' and not reviewed(word, old, new):
                 failures.append((word, result))
             if previous:
+                if collect_changes and previous[0] != new:
+                    changed.append(word)
                 prior = difference(old, previous[0])
                 totals['previous', prior] += 1
                 totals['transition', prior, result] += 1
-    return totals, failures
+    return totals, failures, changed
 
 
 def missing_audio(candidate, words):
@@ -225,6 +233,8 @@ def main():
                       help='Check compound nouns, honorifics and particles in context')
     mode.add_argument('--compound-contexts', action='store_true',
                       help='Exercise compounds in phrases and check ambiguous spellings')
+    parser.add_argument('--changed-contexts', action='store_true',
+                        help='Also check four phrases per changed spelling against --previous')
     parser.add_argument('--require-preserved', action='store_true',
                         help='Keep previous exact matches and previously matching sound sequences')
     parser.add_argument('--check-audio', action='store_true',
@@ -232,6 +242,8 @@ def main():
     parser.add_argument('--require-compatible', action='store_true',
                         help='Fail for any difference outside the reviewed changes')
     args = parser.parse_args()
+    if args.changed_contexts and (not args.previous or args.examples):
+        parser.error('--changed-contexts needs --previous and a spelling comparison')
     if args.require_preserved and not args.previous:
         parser.error('--require-preserved needs --previous')
     paths = [args.release, args.candidate]
@@ -256,11 +268,20 @@ def main():
         words = contextual_inputs(source, args.verb_forms is not None)
     else:
         words = inventory()
+    changed = check_inputs(paths, words, args, args.changed_contexts)
+    if args.changed_contexts:
+        phrases = changed_contexts(changed)
+        print(f'{len(changed)} changed spellings, {len(phrases)} distinct phrases')
+        if phrases:
+            check_inputs(paths, phrases, args, False)
+
+
+def check_inputs(paths, words, args, collect_changes):
     jobs = min(args.jobs, len(words))
     with multiprocessing.Pool(jobs) as pool:
-        results = pool.starmap(compare, [(paths, words[i::jobs]) for i in range(jobs)])
-    counts = sum((c for c, _ in results), Counter())
-    failures = sorted(pair for _, batch in results for pair in batch)
+        results = pool.starmap(compare, [(paths, words[i::jobs], collect_changes) for i in range(jobs)])
+    counts = sum((c for c, _, _ in results), Counter())
+    failures = sorted(pair for _, batch, _ in results for pair in batch)
     print(f'{len(words)} comparable spellings')
     for key, n in sorted(counts.items()):
         print(' / '.join(key), n)
@@ -276,6 +297,7 @@ def main():
         raise SystemExit(f'{lost_matches(counts)} previously matching plans or sound sequences lost')
     if failures and args.require_compatible:
         raise SystemExit(f'First differences: {failures[:10]}')
+    return [word for _, _, group in results for word in group]
 
 
 if __name__ == '__main__':
