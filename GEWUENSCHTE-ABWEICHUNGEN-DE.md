@@ -40,6 +40,10 @@ Die deutschen Einträge für „samt“ und „Touch“ enthalten direkt das sti
 
 Die Prüfungen in `tests/test_eci_pronunciation_compat.py` vergleichen unter anderem „Touchscreen“ und „Touch-Screen“ mit einer Lesemarke vor „Screen“. Sie prüfen die tatsächliche Audioausgabe und den Zeitpunkt der Marke bei allen sieben Abtastraten. `tests/test_eci_decimal_ranges.py` prüft die ziffernweise Nachkommalesung und die Ausnahmen für Geldbeträge in allen drei Zahlenmodi.
 
+Die deutsche Zahlenregel bildet die zweistelligen Zahlen jetzt direkt aus Einer und Zehner. Die verlängerte Lautfolge in „zweiund“ und „dreiund“ wird vor der Anpassung an Betonung und Tempo in der Silbe berücksichtigt. Die Prüfungen umfassen alle Ziffernpaare von 00 bis 99, „eins von zwei“, das r in „vierund“, die Übergänge vor „achtzig“ und die Leseposition innerhalb der Zahl.
+
+Die gemeinsame Ausgabe der Reibelaute verwendet weiterhin die deutsche Abstimmung für s und z bei 8 kHz und kleinen Kopfgrößen. Für den Übergang von Kopfgröße 30 zu 31 prüfen wir die Audioausgabe in beiden Akustiktakten. Zusätzlich prüfen wir den Pegel des anlautenden s in den ersten 50 Millisekunden.
+
 ## Weitere Sprachen und Oberfläche
 
 - Auch US-Englisch behält die gewünschte aufsteigende Endkontur bei allen erkannten Frageklassen, einschließlich W- und Alternativfragen; bei aktivierter Melodie setzt sie erst am Frageende ein. Belege und ursprüngliche Kontrollen: ARBEITSSTAND-0.2.111-DE.md und reference-apple/behavior-0.2.111.

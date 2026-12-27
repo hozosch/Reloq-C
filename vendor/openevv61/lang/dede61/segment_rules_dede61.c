@@ -3,6 +3,9 @@
 #include "reloq61_spr_output.h"
 #include "reloq61.h"
 #include <string.h>
+#include "delta_rules_dede61.h"
+#include "reloq61_rule_calls_dede61.h"
+#include "reloq61_duration_math.h"
 extern int16_t reloq_dede61_filter_endpoint(void *,int16_t,int16_t);
 extern int reloq_dede61_final_text_a(void *);
 extern int reloq61_german_affricate_markers(void *);
@@ -303,24 +306,118 @@ static int connected_number_aj_context(delta_state *d,const struct reloq61_spr_p
        reloq61_spr_feature(d,&ts,14)==2)return 2;
     return 0;
 }
-/* The native nucleus distributor runs when the following U is current.
- * Restore the earlier connected-word nucleus length before it distributes
- * time across A and J; changing either segment alone only redistributes time. */
-void reloq_dede61_adjust_connected_number_nucleus(void *state)
+/* The first part of zweiund/dreiund needs time for both halves of
+ * the diphthong. Include it in the target before focus and rate scaling,
+ * for every entry into the German syllable timing rule. */
+static int32_t connected_nucleus(delta_state *d,int32_t target)
 {
-    delta_state *d=state;int32_t at,duration;
+    int32_t at;
     memcpy(&at,(const unsigned char *)d+DG_BASE+712,sizeof at);
     struct reloq61_spr_phone u,j;
-    if(!reloq61_spr_phone_at(d,at,&u)||reloq61_spr_feature(d,&u,0)!=36||
-       !prior_phone(d,&u,&j))return;
+    if(target<=0||!reloq61_spr_phone_at(d,at,&u)||reloq61_spr_feature(d,&u,0)!=36||
+       !prior_phone(d,&u,&j))return target;
     int context=connected_number_aj_context(d,&j);
     int32_t bonus=context==1?230000:context==2?140000:0;
-    if(!bonus)return;
-    memcpy(&duration,(const unsigned char *)d+DG_BASE+2696,sizeof duration);
-    if(duration<=0||duration>INT32_MAX-bonus)return;
-    duration+=bonus;
-    memcpy((unsigned char *)d+DG_BASE+2696,&duration,sizeof duration);
+    return target<=INT32_MAX-bonus?target+bonus:target;
 }
+
+/* The duration track uses whole milliseconds. The target uses 1/10000
+ * ms. Keep fractional time until the final division. */
+enum { PHONES=2, MILLISECONDS=8, TICKS_PER_MS=10000 };
+static void timing_range(delta_state *d,const delta_loc *a,const delta_loc *b)
+{
+    delta_token first={.value=a->value},last={.value=b->value};
+    lpta_rpta_loadp(d,&first,&last);
+}
+static int measure_ms(delta_state *d,const delta_loc *a,const delta_loc *b)
+{
+    delta_loc ms={.kind=DK_SHORT2};
+    timing_range(d,a,b);
+    dur_expr(d,MILLISECONDS,&ms);
+    return ms.field;
+}
+static int16_t whole_ms(int64_t ticks)
+{
+    return (int16_t)((ticks+(ticks>0?1:-1))/TICKS_PER_MS);
+}
+
+/* Reserve the existing consonants and any already timed vowel components.
+ * Give the available time to the first phone of the nucleus. If the
+ * surrounding phones exhaust the target, scale the span proportionally
+ * and make space for the shortest permitted vowel. */
+static int plan_nucleus(delta_state *d)
+{
+    unsigned char *g=(unsigned char *)d+DG_BASE;
+    /* Sync and fixed-point locations start four bytes before their values. */
+    delta_loc *nucleus=(delta_loc *)(g+264-4),*nucleus_end=(delta_loc *)(g+272-4);
+    delta_loc *left=(delta_loc *)(g+280-4),*right=(delta_loc *)(g+288-4);
+    delta_loc *split=(delta_loc *)(g+layout.phone_boundary-4);
+    delta_loc *target=(delta_loc *)(g+2696-4);
+    int16_t minimum;
+    int32_t speed;
+    memcpy(&minimum,g+layout.minimum,sizeof minimum);
+    memcpy(&speed,g+layout.speed_before,sizeof speed);
+    int outside=measure_ms(d,left,nucleus);
+    outside+=measure_ms(d,nucleus_end,right);
+    delta_token first={.value=nucleus->value};
+    lpta_loadp(d,&first);
+    if(!setscan_r(d,PHONES)&&!advance_tok(d))
+        split->value=EVV_AT(delta_vars *,d->vars)->scan_ptr;
+    int total=measure_ms(d,left,right);
+    target->value=connected_nucleus(d,target->value);
+    reloq_call_dede61_stretch_focus(d,EVV_REF(d),EVV_REF(target));
+    target->value=delta_scale_percent(target->value,speed);
+    delta_loc vowel={.kind=DK_SHORT2,.field=minimum};
+    if(target->value<(int32_t)total*TICKS_PER_MS&&total>0) {
+        /* Round the compression ratio to 1/10000 of one percent. */
+        int32_t ratio=delta_muldiv(target->value,100,total,1);
+        int32_t scaled=delta_muldiv(total,ratio,100,1);
+        delta_loc ms={.kind=DK_SHORT2,.field=whole_ms(scaled)};
+        timing_range(d,left,right);
+        if(dur_ass61(d,MILLISECONDS,&ms,0))return 94;
+        ms.field=(int16_t)(measure_ms(d,left,right)-minimum);
+        timing_range(d,left,right);
+        if(dur_ass61(d,MILLISECONDS,&ms,0))return 94;
+    } else {
+        delta_token last={.value=nucleus_end->value};
+        lpta_loadp(d,&first);
+        int has_timing=1;
+        if(!setscan_r(d,MILLISECONDS)) {
+            lpta_loadp(d,&last);
+            has_timing=test_ptr(d)!=0;
+        }
+        if(has_timing)outside+=measure_ms(d,nucleus,nucleus_end);
+        vowel.field=whole_ms((int64_t)target->value-outside*TICKS_PER_MS);
+    }
+    timing_range(d,nucleus,split);
+    if(insert_2ptv(d,MILLISECONDS,&vowel,0))return 94;
+    reloq_call_dede61_apply_min_durs(d,EVV_REF(d),EVV_REF(left),EVV_REF(right));
+    return 0;
+}
+
+int32_t reloq_dede61_distribute_nucdur(void *state,int32_t p0)
+{
+    (void)p0;
+    delta_state *d=state;
+    if(!d||!d->vars||deltaErrorThrown(d))return 94;
+    delta_rule_block *scope=evv_frame_push(sizeof *scope);
+    if(!scope)return 94;
+    memset(scope,0,sizeof *scope);
+    volatile int entered=0,status=94;
+    if(EVV_LAND_SAVE((intptr_t)scope->landing))goto done;
+    if(ventproc(d,&scope->rec,scope->fence[0],scope->fence[1],
+                scope->fence[2],scope->landing))goto done;
+    entered=1;
+    fence(d,0,NULL);
+    EVV_AT(delta_vars *,d->vars)->testing=0;
+    status=plan_nucleus(d);
+done:
+    if(entered&&vretproc(d,status?94:1))status=94;
+    evv_land_forget((uintptr_t)scope,(uintptr_t)scope+sizeof *scope);
+    evv_frame_pop(scope);
+    return status;
+}
+
 static int32_t german_duration(void *state,int16_t kind,int32_t value,int32_t left,int32_t right)
 {
     delta_state *d=state;int32_t pos;

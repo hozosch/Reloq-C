@@ -1,5 +1,8 @@
 /* Native anatomy endpoints use the common bounded C arithmetic. */
 #include "reloq61_scalar_state.h"
+#include "reloq61_acoustic_output.h"
+#include "delta_rules_zhcn61.h"
+#include "reloq61_rule_calls_zhcn61.h"
 #include "reloq_voice_filter.h"
 int32_t reloq_zhcn61_run_filters(void *state,int32_t p0,int32_t p1,int32_t p2)
 {
@@ -35,4 +38,14 @@ int32_t reloq_zhcn61_chi_word_stress_tone(void *state,int32_t p0,int32_t p1)
         value=(int)((int64_t)value*percent[stress]/100);
     EVV_AT(delta_loc *,p1)->field=(int16_t)value;
     return reloq_scalar_finish(state,0);
+}
+
+int32_t reloq_zhcn61_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
+{(void)p0;return reloq61_append_acoustic_interval(state,p1,p2,p3,p4);}
+
+int32_t reloq_zhcn61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4,int32_t p5,int32_t p6,int32_t p7,int32_t p8,int32_t p9,int32_t p10,int32_t p11)
+{
+    const int32_t bands[]={p1,p2,p3,p4,p5,p6};
+    if(reloq61_frication_bands(state,958,bands,p8,p9,NULL))return 94;
+    return reloq_call_zhcn61_doAF(state,p0,p7,p8,p9,p10,p11);
 }

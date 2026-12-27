@@ -1,11 +1,13 @@
 """Listening-test fixtures for the 3.0 transition. No stored speech or reference phoneme data."""
 import argparse
+from array import array
 from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
+from _reloq_eci_direct import GENDER, HEAD_SIZE, NATIVE_VOLUME, ORIGINAL_ACOUSTIC_CLOCK
 from test_eci_german_clock_native import phonemes
 from test_eci_german_overlay_case import lexicon
 
@@ -153,6 +155,58 @@ def check_german_defaults(candidate):
     print(f"German defaults: {count} pronunciation, index and dictionary checks")
 
 
+def check_german_timing(engines):
+    # Split the digits before expansion. The two sides can have quite
+    # different durations in German, since the unit is pronounced first.
+    count = 0
+
+    def indexed(left, right, rate):
+        parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
+        a, b = [render_limited(core, parts, rate) for core in engines]
+        if (not any(a[0]) or a != b or [i for i, _ in a[1]] != [1, 2, 3]
+                or a[1][0][1] != 0 or a[1][-1][1] != len(a[0])):
+            raise AssertionError(("German timing", left, right, rate, a[1], b[1]))
+
+    for core in engines:
+        core.set_parameter(SAMPLE_RATE, 3)
+        core.set_parameter(NATIVE_SPEED, 95)
+    for n in range(100):
+        indexed(str(n // 10), str(n % 10), 3)
+        count += 1
+
+    # Exercise the third frication pole at the 8 kHz threshold, including
+    # the adjacent, unaffected heads, then check every higher rate.
+    profiles = [(0, 0, h, clock) for h in (29, 30, 31) for clock in (0, 1)]
+    profiles += [(0, 1, 30, 1), (1, 0, 30, 0), (2, 1, 39, 1), (3, 0, 50, 0),
+                 (4, 0, 40, 0), (5, 1, 41, 1), (6, 1, 50, 0)]
+    samples = (
+        ("eins von ", "zwei, eins für zwei."),
+        ("zweiundvierzig ", "und dreiundvierzig."),
+        ("vierundsechzig ", "und x64-Zweig."),
+        ("fünfundachtzig ", "und sechsundachtzig."),
+        ("siebenundzwanzig ", "und neunundzwanzig."),
+        ("Wasser, Susi, ", "Smiley, Snob, Zeit."),
+        ("Richtig. ", "Hörbücher und Reise."),
+        ("Amerika, ", "Europa und Asien."),
+    )
+    for rate, gender, head, clock in profiles:
+        for core in engines:
+            for param, value in ((SAMPLE_RATE, rate), (GENDER, gender), (HEAD_SIZE, head),
+                                 (ORIGINAL_ACOUSTIC_CLOCK, clock), (NATIVE_VOLUME, 30),
+                                 (NATIVE_SPEED, 160 if clock else 75)):
+                core.set_parameter(param, value)
+        for left, right in samples:
+            indexed(left, right, rate)
+            count += 1
+        if rate == 0 and not gender and head <= 30:
+            # Check audibility independently of reference identity.
+            pcm, _ = render_limited(engines[1], ["`[.1sA]"], rate)
+            if max(map(abs, array("h", pcm[:800]))) <= 20:
+                raise AssertionError(("silent initial s", head, clock))
+            count += 1
+    print(f"German number and acoustic timing: {count} checks")
+
+
 def compare(release, candidate, development):
     if release.samefile(candidate):
         raise ValueError("Supply two different ECI builds")
@@ -201,6 +255,8 @@ def compare(release, candidate, development):
                         raise AssertionError((hex(language), left, right, rate, speed, len(audio),
                                               marks, len(actual[0]), actual[1]))
                     waveforms += 1
+            if language == 0x40000:
+                check_german_timing(engines)
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")
 
 

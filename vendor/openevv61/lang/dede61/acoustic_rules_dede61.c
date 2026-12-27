@@ -1,7 +1,9 @@
 /* Shared, direct C acoustic queue submission. */
 #include <stdint.h>
-#include "reloq61_scalar_state.h"
 #include "reloq61_acoustic_output.h"
+#include "delta_rules_dede61.h"
+#include "reloq61_rule_calls_dede61.h"
+#include "reloq61_scalar_state.h"
 #include "reloq61_spr_output.h"
 #include "reloq_voice_filter.h"
 #include "reloq61_german_final.h"
@@ -393,4 +395,11 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
         reloq61_submit_interval(state,stream.field,value,left.field==-1?begin:end,end);
     }
     return reloq_scalar_finish(state,0);
+}
+
+int32_t reloq_dede61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4,int32_t p5,int32_t p6,int32_t p7,int32_t p8,int32_t p9,int32_t p10,int32_t p11)
+{
+    const int32_t bands[]={p1,p2,p3,p4,p5,p6};
+    if(reloq61_frication_bands(state,950,bands,p8,p9,consonant_r_source))return 94;
+    return reloq_call_dede61_doAF(state,p0,p7,p8,p9,p10,p11);
 }

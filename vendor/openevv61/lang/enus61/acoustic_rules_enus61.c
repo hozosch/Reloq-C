@@ -1,11 +1,12 @@
 /* Shared, direct C acoustic queue submission. */
 #include <stdint.h>
-extern int32_t reloq61_append_acoustic_interval(void *,int32_t,int32_t,int32_t,int32_t);
+#include "reloq61_acoustic_output.h"
+#include "delta_rules_enus61.h"
+#include "reloq61_rule_calls_enus61.h"
 int32_t reloq_enus61_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {(void)p0;return reloq61_append_acoustic_interval(state,p1,p2,p3,p4);}
 
 #include "reloq61_scalar_state.h"
-#include "reloq61_acoustic_output.h"
 #include "reloq_voice_filter.h"
 
 /* The active typed model can change through inline controls. Reading its
@@ -77,4 +78,11 @@ int32_t reloq_enus61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
         reloq61_submit_interval(state,stream.field,value,left.field==-1?begin:end,end);
     }
     return reloq_scalar_finish(state,0);
+}
+
+int32_t reloq_enus61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4,int32_t p5,int32_t p6,int32_t p7,int32_t p8,int32_t p9,int32_t p10,int32_t p11)
+{
+    const int32_t bands[]={p1,p2,p3,p4,p5,p6};
+    if(reloq61_frication_bands(state,1046,bands,p8,p9,NULL))return 94;
+    return reloq_call_enus61_doAF(state,p0,p7,p8,p9,p10,p11);
 }

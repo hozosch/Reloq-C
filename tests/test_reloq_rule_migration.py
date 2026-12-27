@@ -167,15 +167,22 @@ class AuthoredRuleBindings(unittest.TestCase):
                 if tag != "zhcn61":
                     self.assertIn(f"reloq61_record_last_accent(state,{field})", records)
 
-    def test_record_and_fraction_rules_survive_regeneration(self):
+    def test_record_number_and_acoustic_rules_survive_regeneration(self):
         for tag in MATH_TAGS:
             rules = {"space": ("input", 3), "inside_orig_inp_token": ("input", 2),
                      "mark_uppercase": ("input", 3), "in_syllable": ("record", 4),
-                     "test_stress_annot": ("record", 3)}
+                     "test_stress_annot": ("record", 3),
+                     "addStreamArraySsVal": ("acoustic", 5),
+                     "do_fric_amps": ("acoustic", 12)}
             if tag != "zhcn61":
                 rules["find_most_stressed_syll"] = ("record", 1)
             if tag == "dede61":
                 rules["add_ger_point_digits"] = ("number", 3)
+                rules["convert_ger_double"] = ("number", 3)
+                rules["distribute_nucdur"] = ("segment", 1)
+                # The timing rule must also run when tracing dispatches the call.
+                calls = (PROVIDER / "lang" / tag / f"reloq61_rule_calls_{tag}.h").read_text(encoding="utf-8")
+                self.assertNotIn("adjust_connected_number_nucleus", calls)
             directory = PROVIDER / "lang" / tag
             authored = scalar_rules.authored_names(tag)
             sources = [p.read_text(encoding="utf-8")
@@ -196,6 +203,27 @@ class AuthoredRuleBindings(unittest.TestCase):
                         taiwan = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
                         self.assertEqual(sum(p.read_text(encoding="utf-8").count(
                             f"return {name}(state,") for p in taiwan), 1)
+
+    def test_frication_bands_follow_the_voice_layout(self):
+        for tag in MATH_TAGS:
+            with self.subTest(language=tag):
+                directory = PROVIDER / "lang" / tag
+                unit = (directory / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
+                fields = dict(re.findall(r'#define DG_s(\d+)\s+\(DG_BASE \+\s*(\d+)\)', unit))
+                first = int(fields["67"])
+                self.assertEqual([int(fields[str(i)]) for i in range(67, 73)],
+                                 list(range(first, first + 24, 4)))
+                acoustic = (directory / f"acoustic_rules_{tag}.c").read_text(encoding="utf-8")
+                self.assertIn(f"reloq61_frication_bands(state,{first},bands,", acoustic)
+
+    def test_german_number_slots_are_retired(self):
+        directory = PROVIDER / "lang" / "dede61"
+        symbols = (directory / "delta_rules_dede61.c").read_text(encoding="utf-8")
+        offsets = re.findall(r'dede61_evv_authored_data \+ (\d+)', symbols)
+        self.assertEqual(offsets[2256:2273], ["0"] * 17)
+        for path in directory.glob("delta_rules_c??_dede61.c"):
+            used = set(map(int, re.findall(r'delta_sym_ref\[(\d+)\]', path.read_text(encoding="utf-8"))))
+            self.assertFalse(used.intersection(range(2256, 2273)), path)
 
     def test_chinese_token_mode_keeps_its_syllable_rule(self):
         # Unlike the other variants, this mode counts syllables, not words.

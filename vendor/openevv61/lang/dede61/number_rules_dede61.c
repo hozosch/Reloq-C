@@ -4,11 +4,12 @@
 #include "reloq61_rule_calls_dede61.h"
 #include <string.h>
 
+static const unsigned char alphabet[]={
+#include "reloq61_german_alphabet.inc"
+};
+
 static int input_next(delta_state *d,int32_t *at)
 {
-    static const unsigned char alphabet[]={
-#include "reloq61_german_alphabet.inc"
-    };
     if(!*at)return -1;
     int32_t node=vgetsc(d,0,0,*at,1);
     for(unsigned steps=0;node&&(*EVV_AT(int32_t *,node)&2)&&steps<16;++steps)
@@ -40,11 +41,10 @@ static int individual_digits(delta_state *d,int32_t after)
     return letter(c);
 }
 
-/* These three boundaries must follow the input as the name of the
- * separator and the words for the digits replace their source records. */
-struct fraction {
+/* Register all three boundaries so they follow the text as it expands. */
+struct number_span {
     delta_rule_block scope;
-    delta_loc separator, digits, end;
+    delta_loc start, middle, end;
     int status;
 };
 
@@ -61,17 +61,17 @@ static void select_mode(delta_state *d, unsigned field, unsigned source)
     memcpy(globals + field, globals + source, sizeof(int16_t));
 }
 
-static int read_fraction(delta_state *d, struct fraction *f)
+static int read_fraction(delta_state *d, struct number_span *f)
 {
     delta_vars *v = EVV_AT(delta_vars *, d->vars);
-    delta_token start = {.value = f->separator.value};
+    delta_token start = {.value = f->start.value};
     lpta_loadp(d, &start);
     if (setscan_r(d, INPUT)) return 94;
     int comma = !testFldeq(d, INPUT, NAME, COMMA);
     if (!comma && testFldeq(d, INPUT, NAME, PERIOD)) return 94;
     if (advance_tok(d)) return 94;
 
-    f->digits.value = v->scan_ptr;
+    f->middle.value = v->scan_ptr;
     int leading_zero = !testFldeq(d, INPUT, NAME, ZERO);
     size_t count = 0;
     while (!testFldeq(d, INPUT, CLASS, DIGIT)) {
@@ -85,9 +85,9 @@ static int read_fraction(delta_state *d, struct fraction *f)
     /* Only a two-digit quantity without a leading zero can use the tens
      * reader. A comma in an ordinary decimal always spells the digits. */
     int pair = count == 2 && !leading_zero && (!comma || !individual_digits(d, f->end.value));
-    int32_t owner = EVV_REF(d), digits = EVV_REF(&f->digits), end = EVV_REF(&f->end);
+    int32_t owner = EVV_REF(d), digits = EVV_REF(&f->middle), end = EVV_REF(&f->end);
     select_mode(d, CHARACTER_MODE, SEPARATOR_NAME);
-    reloq_call_dede61_ger_char_name(d, owner, EVV_REF(&f->separator), digits);
+    reloq_call_dede61_ger_char_name(d, owner, EVV_REF(&f->start), digits);
     if (pair)
         reloq_call_dede61_convert_ger_double(d, owner, digits, end);
     else
@@ -96,12 +96,62 @@ static int read_fraction(delta_state *d, struct fraction *f)
     return 0;
 }
 
-int32_t reloq_dede61_add_ger_point_digits(void *state,int32_t p0,int32_t p1,int32_t p2)
+/* Spell the two parts directly into the input stream. Use the same
+ * alphabet as the reader so ü and ß stay one input character each. */
+static int write_part(delta_state *d, const delta_loc *begin, const delta_loc *end,
+                      const char *word)
 {
-    (void)p0;
-    delta_state *d = state;
+    uint8_t codes[12];
+    size_t n = 0;
+    for (; *word; ++word) {
+        const unsigned char *p = memchr(alphabet, (unsigned char)*word, sizeof alphabet);
+        if (!p || n == sizeof codes) return 94;
+        codes[n++] = (uint8_t)(p - alphabet);
+    }
+    delta_token left = {.value = begin->value}, right = {.value = end->value};
+    lpta_rpta_loadp(d, &left, &right);
+    if (n) return insert_2pt_s(d, INPUT, (uint8_t)n, codes, 0) ? 94 : 0;
+    if (delete_2pt(d, INPUT, 0)) return 94;
+    right.value = end->value;
+    lpta_loadp(d, &right);
+    delete_1pt(d, INPUT);
+    return 0;
+}
+
+static int read_pair(delta_state *d, struct number_span *f)
+{
+    static const char *const prefix[] = {
+        "", "einund", "zweiund", "dreiund", "vierund", "f\374nfund",
+        "sechsund", "siebenund", "achtund", "neunund"
+    };
+    static const char *const tens[] = {
+        "zwanzig", "drei\337ig", "vierzig", "f\374nfzig",
+        "sechzig", "siebzig", "achtzig", "neunzig"
+    };
+    int32_t at = f->start.value;
+    int high = input_next(d, &at) - '0';
+    f->middle.value = at;
+    int low = input_next(d, &at) - '0';
+    if ((unsigned)high > 9 || (unsigned)low > 9) return 94;
+    int32_t owner = EVV_REF(d), start = EVV_REF(&f->start), end = EVV_REF(&f->end);
+    if (high == 1) return reloq_call_dede61_convert_ger_teens(d, owner, start, end);
+    if (high == 0) {
+        if (reloq_call_dede61_convert_ger_single_digit(d, owner, EVV_REF(&f->middle), end))
+            return 94;
+    } else {
+        /* German says the unit first. Keep each side of the source
+         * boundary separate so indices survive the reversed word order. */
+        if (write_part(d, &f->middle, &f->end, tens[high-2]) ||
+            write_part(d, &f->start, &f->middle, prefix[low])) return 94;
+    }
+    return reloq_call_dede61_insert_space(d, owner, start);
+}
+
+static int32_t expand_number(delta_state *d, int32_t p1, int32_t p2,
+                             int (*read)(delta_state *, struct number_span *))
+{
     if (!d || !d->vars || !p1 || !p2 || deltaErrorThrown(d)) return 94;
-    struct fraction *f = evv_frame_push(sizeof *f);
+    struct number_span *f = evv_frame_push(sizeof *f);
     if (!f) return 94;
     memset(f, 0, sizeof *f);
     f->status = 94;
@@ -110,12 +160,12 @@ int32_t reloq_dede61_add_ger_point_digits(void *state,int32_t p0,int32_t p1,int3
     if (ventproc(d, &f->scope.rec, f->scope.fence[0], f->scope.fence[1],
                  f->scope.fence[2], f->scope.landing)) goto done;
     entered = 1;
-    if (get_parm(d, &f->separator, EVV_AT(delta_loc *, p1), DK_SYNC) ||
+    if (get_parm(d, &f->start, EVV_AT(delta_loc *, p1), DK_SYNC) ||
         get_parm(d, &f->end, EVV_AT(delta_loc *, p2), DK_SYNC)) goto done;
-    push_ptr_init(d, &f->digits);
+    push_ptr_init(d, &f->middle);
     fence(d, 0, NULL);
     EVV_AT(delta_vars *, d->vars)->testing = 0;
-    f->status = read_fraction(d, f);
+    f->status = read(d, f);
     if (!f->status) EVV_AT(delta_loc *, p2)->value = f->end.value;
 done:
     if (entered && vretproc(d, f->status ? 94 : 1)) f->status = 94;
@@ -123,4 +173,16 @@ done:
     evv_land_forget((uintptr_t)f, (uintptr_t)f + sizeof *f);
     evv_frame_pop(f);
     return status;
+}
+
+int32_t reloq_dede61_add_ger_point_digits(void *state,int32_t p0,int32_t p1,int32_t p2)
+{
+    (void)p0;
+    return expand_number(state, p1, p2, read_fraction);
+}
+
+int32_t reloq_dede61_convert_ger_double(void *state,int32_t p0,int32_t p1,int32_t p2)
+{
+    (void)p0;
+    return expand_number(state, p1, p2, read_pair);
 }

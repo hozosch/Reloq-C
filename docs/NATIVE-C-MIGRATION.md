@@ -475,6 +475,30 @@ descriptors and checks that regeneration keeps the authored functions.
 17 variants. `tests/test_eci_decimal_ranges.py` supplies the short vowel of
 *plus* to the older reference only so signed numbers can be compared.
 
+## German number formation, syllable timing and frication
+
+The German pair reader now forms the unit plus *und* and the tens part in
+the original input span. It handles exact tens without a unit and delegates
+the teens and leading zero cases to the existing readers. Its old 17 stored
+fragments were removed. The other symbol numbers stay stable.
+
+German now distributes the target duration across a syllable in C. Timing
+for connected *zweiund* and *dreiund* is part of this calculation, before
+focus and speech rate scaling. Removing the old adjustment from the call
+wrapper gives traced and direct calls the same entry point. The minimum
+duration and the underlying duration track are still provider interfaces.
+
+All 13 adapters use the shared six-band frication writer. Each keeps its own
+excitation rule. German still supplies the third-pole targets for small male
+voices at 8 kHz and the consonantal r in *vierund*. The eleven remaining
+adapters also use the existing interval writer. This step removes another
+26 generated functions. It does not replace the acoustic tables.
+
+The German timing cases in `tests/test_eci_pronunciation_compat.py` put an
+index inside every pair from 00 to 99. They also cover both acoustic clocks,
+the seven rates, the 8 kHz head-size threshold, final vowels and connected
+numbers. An independent energy check catches an inaudible initial s.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

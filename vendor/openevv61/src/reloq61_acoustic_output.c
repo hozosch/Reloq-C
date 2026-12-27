@@ -48,3 +48,33 @@ int32_t reloq61_append_acoustic_interval(void *state,int32_t stream,
 int32_t reloq61_append_filtered_interval(void *state,int32_t stream,
     int32_t value,int32_t begin,int32_t end,reloq61_endpoint_filter filter)
 {return append_interval(state,stream,value,begin,end,filter);}
+
+/* Six parallel frication bands share the same interval. Resolve all
+ * operands before queueing anything. The language can tune individual
+ * resonators (e.g. German s and z at 8 kHz). Its AF rule still owns
+ * the overall level, including the phone-boundary timing. */
+int32_t reloq61_frication_bands(void *state,unsigned first,const int32_t bands[6],
+    int32_t begin,int32_t end,reloq61_endpoint_filter filter)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    delta_state *d=state;
+    delta_loc level[6]={0},from={0},to={0};
+    for(unsigned i=0;i<6;++i) {
+        if(!bands[i]||get_parm(d,&level[i],EVV_AT(delta_loc *,bands[i]),DK_SHORT2))
+            return reloq_scalar_finish(d,94);
+    }
+    if(!begin||!end)return reloq_scalar_finish(d,94);
+    /* AF reads the same arguments next. Preserve their field selectors. */
+    delta_loc start=*EVV_AT(const delta_loc *,begin),stop=*EVV_AT(const delta_loc *,end);
+    if(get_parm(d,&from,&start,DK_FIXED)||get_parm(d,&to,&stop,DK_FIXED))
+        return reloq_scalar_finish(d,94);
+    const unsigned char *channels=(const unsigned char *)d+DG_BASE+first;
+    for(unsigned i=0;i<6;++i) {
+        int16_t stream;
+        memcpy(&stream,channels+4*i,sizeof stream);
+        int16_t value=level[i].field;
+        if(filter)value=filter(d,stream,value);
+        reloq61_submit_interval(d,stream,value,from.value,to.value);
+    }
+    return reloq_scalar_finish(d,0);
+}
