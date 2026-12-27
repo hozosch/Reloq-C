@@ -129,6 +129,56 @@ static void check_area_prefixes(void)
 }
 #endif
 
+#ifdef JP_NOUN_COMPOUNDS
+static void check_compound_nouns(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    uint8_t speech[JP_MAX_MORAE];
+    struct jp_candidate row;
+    unsigned hira;
+    for (int i = 0; i < 5; ++i) IC_KIND_AT(in, i) = KIND_KANJI;
+    /* 注射器を. Keep the particle and any explicit longer match intact. */
+    memcpy(IC_CHAR(in, 0), "\x92\x8d\x8e\xcb\x8a\xed\x82\xf0", 8);
+    IC_KIND_AT(in, 3) = KIND_HIRAGANA;
+    IC_COUNT_AT(in) = 4;
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(!hira && row.length == 4 && row.accent == 3 && row.morae == speech);
+    assert(speech[3] == jp_mora(JP_K, JP_I) && !row.attributes[2]);
+    assert(!jp_compound_noun(in, 0, 3, &row, speech, &hira));
+    assert(!jp_compound_noun(in, -1, 0, &row, speech, &hira));
+    assert(!jp_noun_root(in, 0, 5, 0, &row));
+    IC_COUNT_AT(in) = 2;
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+
+    /* 洋食器 ends in 食器. Do not lose the doubled consonant. */
+    memcpy(IC_CHAR(in, 0), "\x97\x6d\x90\x48\x8a\xed", 6);
+    IC_COUNT_AT(in) = 3;
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+    /* No join in the middle of a kanji sequence. */
+    memcpy(IC_CHAR(in, 0), "\x90\x56\x92\x8d\x8e\xcb\x8a\xed", 8);
+    IC_COUNT_AT(in) = 4;
+    IC_KIND_AT(in, 3) = KIND_KANJI;
+    assert(!jp_compound_noun(in, 1, 3, &row, speech, &hira));
+
+    /* お米が keeps the particle. お側 already has its own entry. */
+    IC_COUNT_AT(in) = 3;
+    IC_KIND_AT(in, 0) = IC_KIND_AT(in, 2) = KIND_HIRAGANA;
+    memcpy(IC_CHAR(in, 0), "\x82\xa8\x95\xc4\x82\xaa", 6);
+    assert(jp_compound_noun(in, 0, 1, &row, speech, &hira) == 2);
+    assert(hira == 1 && row.length == 3 && !row.accent);
+    memcpy(IC_CHAR(in, 0), "\x82\xa8\x91\xa4\x82\xaa", 6);
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+
+    /* お言いつけ. A verb head can supply the reading but not the noun tag. */
+    memcpy(IC_CHAR(in, 0), "\x82\xa8\x8c\xbe\x82\xa2\x82\xc2\x82\xaf", 10);
+    IC_COUNT_AT(in) = 5;
+    for (int i = 0; i < 5; ++i) IC_KIND_AT(in, i) = i == 1 ? KIND_KANJI : KIND_HIRAGANA;
+    assert(jp_compound_noun(in, 0, 1, &row, speech, &hira) == 5);
+    assert(hira == 4 && row.length == 5 && !row.attributes[2]);
+    assert(speech[1] == jp_mora(JP_VOWEL, JP_I) && speech[2] == speech[1]);
+}
+#endif
+
 #ifdef JP_VERB_HEAD
 static void check_compound_verbs(void)
 {
@@ -263,6 +313,9 @@ int main(void)
 {
     int count;
     check_limits();
+#ifdef JP_NOUN_COMPOUNDS
+    check_compound_nouns();
+#endif
 #ifdef JP_VERB_HEAD
     check_compound_verbs();
 #endif

@@ -19,6 +19,7 @@ from generate_japanese_naist import (
 )
 from generate_japanese_native import INDEX, linked
 from japanese_naist_variants import entries, transcribe
+from japanese_compound_nouns import affix_table
 from japanese_compound_verbs import add_heads
 from japanese_native_index import BEFORE_ENDING, ISOLATED, QUALIFIED_AREA, SCOPED_NAME, pack
 
@@ -543,7 +544,7 @@ def build(path, output, unidic=None, postal=None, areas=None):
     index = pack(records, source_only=True, boundaries=boundaries)
     index += f'#define JP_ISOLATED_READING {ISOLATED}\n#define JP_BEFORE_ENDING {BEFORE_ENDING}\n'
     index += f'#define JP_SCOPED_NAME {SCOPED_NAME}\n'
-    index += verb_table + area_table
+    index += verb_table + area_table + affix_table(path)
     if areas is not None:
         table = '/* Includes adapted e-Stat area readings (CC BY 4.0). See NOTICE. */\n' + table
     if postal is not None:

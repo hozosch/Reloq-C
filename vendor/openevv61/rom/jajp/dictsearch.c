@@ -483,9 +483,16 @@ static int jp_context_candidate(const uint8_t *in, int at, int last, struct jp_c
 }
 #endif
 
+#ifdef JP_NOUN_COMPOUNDS
+#include "japanese_compound_nouns.h"
+#endif
+
 static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
 {
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
+#ifdef JP_NOUN_COMPOUNDS
+    int known = 0;
+#endif
     uint32_t offset=0,span=japanese_words[0].size-1;
     for(unsigned level=0;level<10&&at+(int)level<IC_COUNT_AT(in)&&span;++level) {
         int16_t last=(int16_t)(at+level);
@@ -494,6 +501,9 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
         unsigned tag = 0;
         const uint8_t *p=japanese_word_node(level,offset,span,key,&offset,&span,&limit,&tag);
         if(!p)break;
+#ifdef JP_NOUN_COMPOUNDS
+        if (p < limit) known = last + 1;
+#endif
         hira+=IC_KIND_AT(in,last)==KIND_HIRAGANA;
         if(last+1<IC_COUNT_AT(in)) {
             int16_t y=ds_GetYoonIndex(d,IC_CHAR(in,last+1));
@@ -524,6 +534,16 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
             written += japanese_add_candidate(d, base + written, at, level + 1, hira, &candidate);
         }
     }
+#ifdef JP_NOUN_COMPOUNDS
+    if (known < IC_COUNT_AT(in) && base + written < DS_ENTRY_N) {
+        uint8_t speech[JP_MAX_MORAE];
+        struct jp_candidate compound;
+        unsigned kana;
+        int length = jp_compound_noun(in, at, known, &compound, speech, &kana);
+        if (length)
+            written += japanese_add_candidate(d, base + written, at, length, kana, &compound);
+    }
+#endif
     written += japanese_family_name(d, base + written, at);
     if(!written&&IC_KIND_AT(in,at)==KIND_KANJI)return ds_ErrorDummy(d,base,at);
     return written;

@@ -67,6 +67,41 @@ def compound_contexts():
     return words
 
 
+def noun_compounds():
+    """Exercise noun boundaries, productive forms and competing analyses."""
+    stems = ('注射器 救命器 暖房器 変換器 測定器 計測器 充電器 発電機 計算機 電動機 読書量 大容量 参加費 使用料 '
+             '購入費 措置費 交通費 授業料 発生率 視聴率 使用率 支持率 成功率 利用率 著作権 選挙権 権利者 '
+             '利用者 使用者 読者 管理者 申請者 操作者 担当者 受信者 質問者 技術者 初心者 作業者 利用者様 '
+             '高齢者 労働者 障害者 弱視者 当事者 弱者 研究者 学者 解読者 科学者 急患者 患者 教育者 '
+             '不精者 利口者 頑固者 乱心者 若輩者 年少者 有力者 実力者 '
+             '坂出港 船浮港 柳井港 成田空港 長崎港 横浜港 神戸港 到着港 貿易港 '
+             '管理下 支配下 土俵下 線路下 取引所 郵便局 事業所 営業所 試験所 相談所 工場 作業所 保健所 '
+             '農産品 不良品 製品 新製品 鉄製品 資本金 基本金 回数 申込金 回線 電線 山手線 逆光線 '
+             '大胸筋 政府筋 関係筋 情報筋 薬剤 注射剤 接着剤 安定剤 '
+             'お客様 田中様 鈴木様 山田様 皆様 お父様 母親様 お子様 元社長 元首相 元気 元気者 元日 元本 '
+             'お仕事 お電話 お名前 お時間 お弁当 お茶 お手数 お願い お知らせ お読み お待ち お返し '
+             'お調べ お見舞い お届け お手伝い お言いつけ お言い付け '
+             'お米 お水 お肉 お塩 お魚 お皿 お薬 お箸 お酒 お芋 お茶碗 お米屋 お茶 お金 お顔 お声 お手 '
+             'お体 お耳 お孫 お腹 お話 お茶漬け お土産 お箸代 お側 お助け お供 お前 お局 お床 お社 お礼 '
+             'ご用件 ご教示 ご住所 ご住居 ご指導 ご注文 ご案内 ご利用 ご支援 ご希望 ございます '
+             '洋食器 和食器 吹奏楽器 言い付ける 取引 所 品 者 様 器 物 港 著書 人 下 台 筋').split()
+    words = [stem + ending for stem in stems
+             for ending in ('', 'を', 'は', 'が', 'に', 'の', 'です。', 'があります。')]
+    words += ['この' + stem + 'を確認します。' for stem in stems]
+    words += [stem + ending
+              for stem in ('お読み', 'お届け', 'お知らせ', 'お待ち', 'お伝え', 'お書き', 'お調べ',
+                           'お話し', 'お返し', 'お答え', 'ご注文', 'ご利用', 'ご指導', 'ご確認')
+              for ending in ('ください。', 'します。', 'しております。', 'でした。', 'になりました。', 'したい。')]
+    words += ['利用者の名前を入力します。', '管理者に連絡してください。', '申請者が来た。', '注射器を使う。',
+              '参加費を支払う。', '質問者です。', '表示をお読みください。', 'お待ちください。',
+              'お電話をお待ちしています。', 'ご利用ありがとうございます。', 'お名前を教えてください。',
+              'お願い申し上げます。', 'お読みになった。', '画面読み上げソフト', '読み上げ音声',
+              'お米を買いました。', 'お水をください。', 'お側が落ち着きます。', 'お助けください。',
+              'お触れ書き', '厚生労働省', '運転免許証', '契約書を読みます。', '小鳥遊さん',
+              '月見里さん', '堺市役所', '言い付ける。', 'お言い付けを守る。', '入力された文字列を読み上げます。']
+    return list(dict.fromkeys(words))
+
+
 def lost_matches(counts):
     """Count previous exact matches or matching sound sequences lost."""
     same_sounds = ('identical', 'accent only', 'grouping with or without accent')
@@ -186,6 +221,8 @@ def main():
                       help='Compare inflected compound verbs including kana variants')
     mode.add_argument('--compound-fragments', action='store_true',
                       help='Compare short compound inputs ending in れ or せ separately')
+    mode.add_argument('--noun-compounds', action='store_true',
+                      help='Check compound nouns, honorifics and particles in context')
     mode.add_argument('--compound-contexts', action='store_true',
                       help='Exercise compounds in phrases and check ambiguous spellings')
     parser.add_argument('--require-preserved', action='store_true',
@@ -213,6 +250,8 @@ def main():
         words = compound_inputs(args.compound_fragments)
     elif args.compound_contexts:
         words = compound_contexts()
+    elif args.noun_compounds:
+        words = noun_compounds()
     elif source:
         words = contextual_inputs(source, args.verb_forms is not None)
     else:

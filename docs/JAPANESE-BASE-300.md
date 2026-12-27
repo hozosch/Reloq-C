@@ -706,6 +706,79 @@ the preceding trial is the restored accent of 小野田市. The separate
 area test covers 16 context readings, 14 controls and seven restored
 recordings at each rate. The default word index is unchanged.
 
+## Compound nouns and polite forms after `2f998db`
+
+The direct index can now offer one noun made from an existing stem and
+one affix. The generator verifies three prefixes, 22 suffixes and three
+alternative readings against prefix and suffix records in the pinned
+NAIST CSV. For 量 it normalizes リョウ to リョー. A standalone reading
+alone cannot authorize an affix. Generation fails if any required
+reading is missing. The resulting C declarations add 1,130 bytes of
+source to the generated index. The full trial still has 324,759
+spellings and 334,895 candidates on disk.
+
+The lookup first checks the complete spelling. For a shorter match
+it can propose a compound at the start of the input or after a
+particle. It checks the following boundary and leaves any particle
+for the grammar. Each proposal fits the existing limits of ten input
+characters and fifteen morae. It cannot call the planner again or
+extend another generated compound.
+
+* In 注射器, 器 supplies キ. A competing noun such as 食器 in 洋食器
+  keeps its doubled consonant. A role such as 管理者 takes シャ, while
+  頑固者 takes モノ. The choice of accent depends on the suffix, the
+  final sounds of the stem and a small set of lexical rules.
+* お and ご can join a noun. お can also precede a verb in its
+  continuative form, as in お読みください. In お言いつけ and お言い付け
+  the two イ morae stay separate. The verb itself keeps its own reading.
+* Single-kanji uses of お are limited to selected everyday nouns.
+  お米 uses コメ. In お側が the complete entry お側 takes precedence
+  over the unrelated noun 側が. In 措置費の the final accent of 措置費
+  is audible before the particle, so the existing analysis stays in use.
+
+These choices are rules for the trial. The released word list and
+phoneme traces are used only for evaluation. The normal index does
+not enable the compound lookup.
+
+### Comparison with 2.7.0
+
+| 128,234 spellings | At `2f998db` | With compound nouns |
+| --- | ---: | ---: |
+| Identical sounds, accent and grouping | 74,593 | 76,453 |
+| Accent only | 21,584 | 21,145 |
+| Grouping, with or without accent | 3,948 | 3,258 |
+| Different sound sequence | 28,109 | 27,378 |
+
+The 1,860 new complete matches include 601 sound changes, 706 accent
+changes and 553 grouping changes. A further 130 entries recover the
+sound sequence with some difference in prosody. Every prior complete
+match and every previously matching sound sequence survives. All
+128,234 requests produced nonzero audio with valid ECI positions.
+
+The fixed noun suite compares 1,875 requests, including isolated words,
+particles, polite requests, sentences and unrelated controls. Complete
+matches increased from 574 to 1,497. Sound differences fell from 517 to
+121. All 1,875 speech buffers passed the audio and position check.
+The 5,670 earlier noun and verb forms and 2,574 compound verbs and
+fragments retained their plans. Among 1,441 earlier context probes,
+only お触れ書き changed, restoring the accent heard in 2.7.0.
+
+A separate check took the 2,310 spellings whose plans changed between
+trials. For each spelling X it compared Xを, Xです。, Xがある。 and
+このXの against 2.7.0. Across these 9,240 probes, 7,410 additional plans
+matched completely. No previous exact match or matching sequence of
+sounds was lost. One limitation remains before がある. In 54 probes
+the previous difference was confined to accent and the new phrasing
+also differs. These include 45 forms in 剤, six in 線, two in 台 and
+お茶碗. The available stem accents do not reliably predict which forms
+should carry an accent in this context.
+
+At 11,025, 16,000 and 48,000 Hz, 93 of the 103 listening examples
+match 2.7.0 in plan, PCM and ECI positions. The three restored examples
+are お米, お言いつけ and お言い付け. The dedicated speech test checks
+25 restored requests and 19 controls at each rate. The default library
+retains all 103 matches at each rate.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -769,6 +842,18 @@ python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
 # Build the trial library with the three new includes before this step.
 python3 -B tests/test_japanese_areas.py ../previous/libreloq_eci.so \
     ../prior-trial/eci/libreloq_eci.so ../trial/eci/libreloq_eci.so
+```
+
+For the noun comparison, build the full trial at `2f998db` and the
+current revision with the same four inputs. In these commands
+`previous` holds 2.7.0 and `prior-trial` holds the build at `2f998db`.
+
+```sh
+python3 -B tests/test_japanese_compound_nouns.py ../previous/libreloq_eci.so \
+    ../prior-trial/eci/libreloq_eci.so ../trial/eci/libreloq_eci.so
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so \
+    --noun-compounds --require-preserved --check-audio
 ```
 
 For the earlier compound verb comparison use `c4c0a89` as the prior trial.

@@ -15,6 +15,7 @@ from generate_japanese_base import (
     prefer, supported,
 )
 from japanese_areas import choices as area_choices, pitch as area_pitch, records as area_records
+from japanese_compound_nouns import validate as validate_affixes
 from japanese_compound_verbs import TAILS, permissions, sources
 from japanese_native_index import (
     BEFORE_ENDING, CIVIC, HEAD, ISOLATED, QUALIFIED_AREA, SCOPED_NAME, TAIL, VERB_HEAD,
@@ -28,6 +29,14 @@ from generate_japanese_naist import JP, encode
 
 
 def check_compounds():
+    # Standalone nouns are insufficient support for suffix pronunciation.
+    try:
+        validate_affixes([['器', '', '', '', '名詞', '一般', '', '', '', '', '', '', 'キ']])
+    except ValueError as error:
+        assert "('接尾', '器', 'キ')" in str(error)
+    else:
+        raise AssertionError('Accepted unaudited affixes')
+
     def verb(stem, reading, kind='自立'):
         return [stem, '', '', '', '動詞', kind, '*', '*', '五段・ラ行', '連用形', '', '', reading]
     rows = [verb('降り', 'オリ'), verb('降り', 'フリ'), verb('取り', 'トリ'),
@@ -297,7 +306,7 @@ def isolated(csv, work, unidic, postal=None, areas=None):
                          'japanese_native_index.py', 'japanese_naist_components.py',
                          'japanese_naist_variants.py', 'japanese_naist_probe.c',
                          'japanese_unidic.py', 'japanese_postal.py', 'japanese_areas.py',
-                         'japanese_compound_verbs.py'),
+                         'japanese_compound_verbs.py', 'japanese_compound_nouns.py'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
              'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
