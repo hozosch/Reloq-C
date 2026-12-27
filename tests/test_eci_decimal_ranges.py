@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "nvda"), str(ROOT / "tools")]
@@ -38,7 +39,15 @@ CONTEXTS = {
     0x30000: FRENCH, 0x30001: FRENCH,
     0x10000: ENGLISH, 0x10001: ENGLISH,
     0x40000: (("Um 01:05 Uhr ", "und um 08:05:03 Uhr."),
-              ("Am 1. Januar ", "2026 um 21:15 Uhr.")),
+              ("Am 1. Januar ", "2026 um 21:15 Uhr."),
+              ("Zwischen 3,", "14 und 0,05."),
+              ("0,00 bis 0,0", "7 und 0,003."),
+              ("Temperatur: -17,4", "2 Grad."),
+              ("1,10 € und 3,14", " Euro."),
+              ("1,90 EUR und ", "1.234,56 Euro."),
+              ("2,12 Europa ", "und 2,12 Euro."),
+              ("Version 3.14 ", "und 3.04."),
+              ("A 20,99 ", "B 20,999.")),
     0x60000: (("2026年12月21日", "13时28分。"),),
     0x60001: (("2026年12月21日", "13時28分。"),),
     0x80000: (("1本、3本、6本。", "3回、3階。"),),
@@ -75,6 +84,13 @@ def compare(release, candidate):
                 engines.append(core)
                 core.set_parameter(PROCESS_TAGS, 1)
                 core.set_parameter(NATIVE_SPEED, 95)
+            if language.id == 0x40000:
+                # The signed-number fixture speaks a plus sign. Supply the
+                # requested short vowel to 2.7.0 only, as its community
+                # dictionary did. The candidate must do this on its own.
+                directory = Path(stack.enter_context(TemporaryDirectory()))
+                (directory / "DEURoot.dic").write_bytes(b"plus\t`[.1plUs]\n")
+                engines[0].set_dictionary_path(directory)
             for rate in (1, 6):
                 for mode in range(3):
                     for core in engines:

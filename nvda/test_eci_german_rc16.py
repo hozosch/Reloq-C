@@ -29,7 +29,7 @@ def main():
             'Übernehmen': '`[.0y.0bR.1ne.0m@n]',
             'Überschriften': '`[.0y.0bR.1SrIf.0t@n]',
             '1 Test': "`[.1'aj'n] `2 `[.1tEst]",
-            'plus': '`[.1plus]',
+            'plus': '`[.1plUs]',
             'Dachausbau': "`[.1dak.2h'aw's.2b'aw']",
         }
         for word, required in expected.items():

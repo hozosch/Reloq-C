@@ -1,7 +1,7 @@
 /* Direct record traversal. These readers need no registered local cells,
  * speculative alternatives, rule frames or temporary heap allocations.
  * Cursor changes are confined to this call; only the requested answer is
- * committed. The two language adapters share the same projection schema. */
+ * committed. Adapters identify the word and its annotation field. */
 #include "reloq61_record_readers.h"
 #include "reloq61_scalar_state.h"
 
@@ -57,7 +57,7 @@ int32_t reloq61_record_in_syllable(void *state,int32_t from,int32_t start,int32_
     }
     return reloq_scalar_finish(d,status);
 }
-int32_t reloq61_record_unstressed(void *state,int32_t from,int32_t end,unsigned stress_field)
+int32_t reloq61_record_unstressed(void *state,int32_t from,int32_t end,uint8_t word,uint8_t annotation)
 {
     if(!reloq_scalar_begin(state))return 94;
     delta_state *d=state;
@@ -65,19 +65,19 @@ int32_t reloq61_record_unstressed(void *state,int32_t from,int32_t end,unsigned 
     if(!a||!b)return reloq_scalar_finish(d,94);
     struct cursor saved=save_cursor(d);int status=94;
     at(d,a);
-    if(!setscan_r(d,4)) {
+    if(!setscan_r(d,word)) {
         for(;;) {
             unsigned char scan[8];
             memcpy(scan,&EVV_AT(delta_vars *,d->vars)->scan_ptr,8);
             at(d,b);
             if(!test_ptr(d)){status=0;break;}
             memcpy(&EVV_AT(delta_vars *,d->vars)->scan_ptr,scan,8);
-            if(testFldeq(d,4,(uint8_t)stress_field,0) || advance_tok(d))break;
+            if(testFldeq(d,word,annotation,0) || advance_tok(d))break;
         }
     }
     restore_cursor(d,&saved);return reloq_scalar_finish(d,status);
 }
-int32_t reloq61_record_last_accent(void *state)
+int32_t reloq61_record_last_accent(void *state,uint8_t word)
 {
     if(!reloq_scalar_begin(state))return 94;
     delta_state *d=state;unsigned char *g=(unsigned char *)d+DG_BASE;
@@ -88,8 +88,7 @@ int32_t reloq61_record_last_accent(void *state)
     memcpy(index,EVV_AT(const void *,d->fence_index),d->nstmts);
     memcpy(marks,EVV_AT(const void *,d->fence_marks),d->nstmts);
     memcpy(chars,EVV_AT(const void *,d->fence_chars),d->nstmts);
-    static const uint8_t word_fence[]={4};
-    fence(d,1,word_fence);at(d,end);
+    fence(d,1,&word);at(d,end);
     if(!setscan_l(d,7))for(;;) {
         int32_t node=peek(d);int16_t stress=0;
         if(!node)break;

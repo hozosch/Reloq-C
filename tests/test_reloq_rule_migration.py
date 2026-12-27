@@ -156,6 +156,47 @@ class AuthoredRuleBindings(unittest.TestCase):
                 self.assertIsNotNone(first)
                 self.assertEqual((names[first.group(1)], int(first.group(2))), ("name", -4))
 
+                self.assertEqual((names[rows[1][0]], names[rows[7][0]]), ("inp", "syllable"))
+                word = text.split(f"static const delta_fielddesc f{field}[] = {{", 1)[1].split("};", 1)[0]
+                fields = [names[key] for key in re.findall(r'\{\s*(s\d+),', word)]
+                directory = PROVIDER / "lang" / tag
+                records = (directory / f"record_rules_{tag}.c").read_text(encoding="utf-8")
+                inputs = (directory / f"input_rules_{tag}.c").read_text(encoding="utf-8")
+                self.assertIn(f"reloq61_record_unstressed(state,p1,p2,{field},{fields.index('annot')})", records)
+                self.assertIn(f"reloq61_input_inside(state,p1,{field})", inputs)
+                if tag != "zhcn61":
+                    self.assertIn(f"reloq61_record_last_accent(state,{field})", records)
+
+    def test_record_and_fraction_rules_survive_regeneration(self):
+        for tag in MATH_TAGS:
+            rules = {"space": ("input", 3), "inside_orig_inp_token": ("input", 2),
+                     "mark_uppercase": ("input", 3), "in_syllable": ("record", 4),
+                     "test_stress_annot": ("record", 3)}
+            if tag != "zhcn61":
+                rules["find_most_stressed_syll"] = ("record", 1)
+            if tag == "dede61":
+                rules["add_ger_point_digits"] = ("number", 3)
+            directory = PROVIDER / "lang" / tag
+            authored = scalar_rules.authored_names(tag)
+            sources = [p.read_text(encoding="utf-8")
+                       for p in directory.glob(f"delta_rules_c??_{tag}.c")]
+            for rule, (module, count) in rules.items():
+                with self.subTest(language=tag, rule=rule):
+                    name = f"reloq_{tag}_{rule}"
+                    self.assertIn(name, authored)
+                    marker = f"/* {name} is implemented in {module}_rules_{tag}.c. */"
+                    self.assertEqual(sum(text.count(marker) for text in sources), 1)
+                    self.assertFalse(any(f"int32_t {name}(void *state," in text for text in sources))
+                    params = ", ".join(f"int32_t p{i}" for i in range(count))
+                    source = f"int32_t {name}(void *state, {params})\n{{\n    return 0;\n}}"
+                    first = scalar_rules.move(tag, [(rule, source)])
+                    self.assertEqual(first, [(rule, marker)])
+                    self.assertEqual(scalar_rules.move(tag, first), first)
+                    if tag == "zhcn61":
+                        taiwan = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
+                        self.assertEqual(sum(p.read_text(encoding="utf-8").count(
+                            f"return {name}(state,") for p in taiwan), 1)
+
     def test_chinese_token_mode_keeps_its_syllable_rule(self):
         # Unlike the other variants, this mode counts syllables, not words.
         tag = "zhcn61"

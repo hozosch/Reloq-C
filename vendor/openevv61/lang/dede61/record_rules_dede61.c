@@ -4,9 +4,9 @@
 int32_t reloq_dede61_in_syllable(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
 {(void)p0;return reloq61_record_in_syllable(state,p1,p2,p3);}
 int32_t reloq_dede61_test_stress_annot(void *state,int32_t p0,int32_t p1,int32_t p2)
-{(void)p0;return reloq61_record_unstressed(state,p1,p2,6);}
+{(void)p0;return reloq61_record_unstressed(state,p1,p2,4,6);}
 int32_t reloq_dede61_find_most_stressed_syll(void *state,int32_t p0)
-{(void)p0;return reloq61_record_last_accent(state);}
+{(void)p0;return reloq61_record_last_accent(state,4);}
 
 /* The older German melody keeps a deaccented verb after the focus on the
  * falling contour. A separate postnuclear high tone creates a new rise.

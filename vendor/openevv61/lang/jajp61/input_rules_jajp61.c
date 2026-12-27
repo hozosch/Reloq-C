@@ -36,3 +36,10 @@ int32_t reloq_jajp61_num_words_in_range(void *state,int32_t p0,int32_t p1,int32_
 {(void)p0;return reloq61_input_words_for_field(state,p1,p2,p3,4);}
 int32_t reloq_jajp61_num_tokens_in_range(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
 {(void)p0;return reloq61_input_tokens_for_field(state,p1,p2,p3,&layout,4);}
+
+int32_t reloq_jajp61_space(void *state,int32_t p0,int32_t p1,int32_t p2)
+{(void)p0;return reloq61_input_space(state,p1,p2);}
+int32_t reloq_jajp61_inside_orig_inp_token(void *state,int32_t p0,int32_t p1)
+{(void)p0;return reloq61_input_inside(state,p1,4);}
+int32_t reloq_jajp61_mark_uppercase(void *state,int32_t p0,int32_t p1,int32_t p2)
+{(void)p0;return reloq61_input_uppercase(state,p1,p2);}

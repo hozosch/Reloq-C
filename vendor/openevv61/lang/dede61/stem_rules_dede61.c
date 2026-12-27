@@ -192,8 +192,6 @@ static void repair_konzentrier(delta_state *d,int32_t word_begin,int32_t word_en
     }
 }
 
-/* Keep the voiced onset of the independent word consistent with its
- * productive forms such as samtig. Explicit phonetic input is left alone. */
 static int word_has_user_entry(delta_state *d,int32_t word_begin,size_t length)
 {
     /* Recover each character's case only for this word. The native spelling
@@ -232,6 +230,11 @@ static int word_has_user_entry(delta_state *d,int32_t word_begin,size_t length)
     int found=resolver&&resolver->find&&resolver->find(resolver->context,key,length)!=NULL;
     reloq61_dictionary_resolver_release(resolver);
     return found;
+}
+
+int reloq_dede61_has_samt_override(void *state,int32_t start)
+{
+    return word_has_user_entry(state,start,4);
 }
 
 /* A user-provided pronunciation of the root remains authoritative even
@@ -290,36 +293,6 @@ static void repair_orchester_ending(delta_state *d,int32_t begin,int32_t end,
         return;
     }
 }
-static void repair_samt(delta_state *d,int32_t begin,int32_t end,
-    const unsigned char *spelling,int phonetic)
-{
-    struct reloq61_spr_phone s,a,m,t;
-    if(phonetic||strcmp((const char *)spelling,"samt")||
-       word_has_user_entry(d,begin,4)||
-       !reloq61_spr_phone_at(d,begin,&s)||reloq61_spr_feature(d,&s,0)!=9||
-       !reloq61_spr_phone_at(d,s.after,&a)||reloq61_spr_feature(d,&a,0)!=34||
-       !reloq61_spr_phone_at(d,a.after,&m)||reloq61_spr_feature(d,&m,0)!=21||
-       !reloq61_spr_phone_at(d,m.after,&t)||reloq61_spr_feature(d,&t,0)!=3||t.after!=end)return;
-    put_phone(d,&s,10);
-}
-
-/* The built-in entry for Touch has the long German a of Tatsch. English
- * touch uses the short German a here. Leave explicit SPR and custom entries
- * untouched and only change the native touch phone sequence. */
-static void repair_touch(delta_state *d,int32_t begin,int32_t end,
-    const unsigned char *spelling,int phonetic)
-{
-    struct reloq61_spr_phone t,a,ch;
-    size_t length=strlen((const char *)spelling);
-    if(phonetic||length<5||memcmp(spelling,"touch",5)||
-       word_has_user_entry(d,begin,length)||word_has_user_entry(d,begin,5)||
-       !reloq61_spr_phone_at(d,begin,&t)||reloq61_spr_feature(d,&t,0)!=3||
-       !reloq61_spr_phone_at(d,t.after,&a)||reloq61_spr_feature(d,&a,0)!=33||
-       !reloq61_spr_phone_at(d,a.after,&ch)||reloq61_spr_feature(d,&ch,0)!=18||
-       ch.after==a.after||a.after==end)return;
-    put_phone(d,&a,34);
-}
-
 /* The participle and its inflections must use the same reduced vowel in
  * öffentlich as veröffentlichen and Veröffentlichung. Match the native
  * phone sequence as well as the written stem, leaving other E sounds alone. */
@@ -685,9 +658,7 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
     unsigned char spelling[128];int initial;
     word_spelling(d,repair_begin,spelling,&initial);
     repair_konzentrier(d,repair_begin,repair_end,spelling);
-    repair_samt(d,repair_begin,repair_end,spelling,phonetic);
     repair_orchester_ending(d,repair_begin,repair_end,spelling,phonetic);
-    repair_touch(d,repair_begin,repair_end,spelling,phonetic);
     repair_oeffentlich(d,repair_begin,repair_end,spelling,phonetic);
     repair_eighty_onset(d,repair_begin,repair_end);
     repair_os_adjective(d,repair_begin,repair_end,spelling);
@@ -697,4 +668,25 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
     repair_closed_o(d,repair_begin,repair_end);
     repair_ch_compound(d,repair_begin,repair_end,spelling);
     note_final_a(d,repair_begin,repair_end);
+}
+/* Keep the short u even when a symbol expands to plus and no community
+ * dictionary is installed. Provide explicit syllable boundaries before
+ * morphology can strip the end of "screen" as a German verb suffix. */
+const char *reloq_dede61_root_reading(const char *stem)
+{
+    switch (*stem) {
+    case 'p':
+        if (!strcmp(stem, "plus")) return "`[.1plUs]";
+        break;
+    case 't':
+        if (!strcmp(stem, "touchscreen")) return "`[.1tAC.2skrin]";
+        if (!strcmp(stem, "touchscreens")) return "`[.1tAC.2skrins]";
+        break;
+    case 'm':
+        if (!strcmp(stem, "multitouch")) return "`[.1mUl.0ti.2tAC]";
+        if (!strcmp(stem, "multitouchscreen")) return "`[.1mUl.0ti.2tAC.0skrin]";
+        if (!strcmp(stem, "multitouchscreens")) return "`[.1mUl.0ti.2tAC.0skrins]";
+        break;
+    }
+    return NULL;
 }

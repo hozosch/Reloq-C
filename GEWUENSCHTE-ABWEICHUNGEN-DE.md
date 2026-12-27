@@ -34,6 +34,12 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev15
+
+Die deutschen Einträge für „samt“ und „Touch“ enthalten direkt das stimmhafte s und das kurze a. Die nachträglichen Lautkorrekturen entfallen. „Tatsch“ behält sein langes a. Die Grundlesung von „plus“, „+“ und „±“ verwendet auch ohne Gemeinschaftswörterbuch das kurze u. Eigene Aussprachen und ausdrücklich eingegebene Lautschrift haben Vorrang.
+
+Die Prüfungen in `tests/test_eci_pronunciation_compat.py` vergleichen unter anderem „Touchscreen“ und „Touch-Screen“ mit einer Lesemarke vor „Screen“. Sie prüfen die tatsächliche Audioausgabe und den Zeitpunkt der Marke bei allen sieben Abtastraten. `tests/test_eci_decimal_ranges.py` prüft die ziffernweise Nachkommalesung und die Ausnahmen für Geldbeträge in allen drei Zahlenmodi.
+
 ## Weitere Sprachen und Oberfläche
 
 - Auch US-Englisch behält die gewünschte aufsteigende Endkontur bei allen erkannten Frageklassen, einschließlich W- und Alternativfragen; bei aktivierter Melodie setzt sie erst am Frageende ein. Belege und ursprüngliche Kontrollen: ARBEITSSTAND-0.2.111-DE.md und reference-apple/behavior-0.2.111.

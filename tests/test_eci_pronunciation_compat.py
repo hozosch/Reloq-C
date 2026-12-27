@@ -2,10 +2,12 @@
 import argparse
 from contextlib import ExitStack
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
 from test_eci_german_clock_native import phonemes
+from test_eci_german_overlay_case import lexicon
 
 GERMAN = (
     ("Schieberegler für die ", "Leserichtung."),
@@ -18,6 +20,17 @@ GERMAN = (
     ("Satzende. ", "Komma, Doppelpunkt: Frage?"),
     ("Überprüfen Sie die ", "Sprachausgabeeinstellungen."),
     ("Ich wechsle die Sprache ", "und lese weiter."),
+    ("Das Gerät samt ", "Touchpad ist da."),
+    ("Samt, samtig ", "und Samtstoff."),
+    ("Touch und Tatsch, ", "Cup und Weltcup."),
+    ("Sprachauswahl und Suchauswahl, ", "Unterricht und Überschrift."),
+    ("Er hat sich konzentriert ", "und alles veröffentlicht."),
+    ("Barriere, Karriere, ", "Restaurant und Homepage."),
+    ("Famos, rigoros, ", "Infos und Fotos."),
+    ("Bei 3,14 und 0,05 ", "liest sie weiter."),
+    ("1.234,56 Euro ", "und 1,01 EUR."),
+    ("Die Werte sind 1,02", "7 und 1.24."),
+    ("Wie geht es dir? ", "Kommst du morgen?"),
 )
 ENGLISH = (
     ("Windows 11 ", "is ready."),
@@ -52,12 +65,99 @@ REVIEWED = (
 )
 
 
+# Include accents, word edges and mixed case in every supported dialect.
+SPANISH = (
+    ("El médico ", "me lo explicó."),
+    ("Ese teléfono ", "es para mí."),
+    ("¿Cómo está ", "María hoy?"),
+)
+DIALECTS = {
+    0x10000: ENGLISH, 0x10001: ENGLISH,
+    0x20000: SPANISH, 0x20001: SPANISH,
+    0x30000: FRENCH, 0x30001: FRENCH,
+    0x40000: GERMAN,
+    0x50000: (("La città ", "è già sveglia."), ("Perché ", "leggi così?")),
+    0x60000: (("你好，", "今天星期五。"), ("中国和", "北京。")),
+    0x60001: (("你好，", "今天星期五。"), ("中國和", "臺北。")),
+    0x70000: (("A música ", "começou agora."), ("São Paulo ", "é uma cidade.")),
+    0x80000: JAPANESE,
+    0x90000: (("Hyvää päivää, ", "mitä kuuluu?"), ("Ääni ja ", "näppäimistö.")),
+    0xA0000: (("오늘은 ", "금요일입니다."), ("한글을 ", "읽습니다.")),
+    0x120000: (("Η φωνή ", "είναι καθαρή."), ("Καλημέρα ", "σε όλους.")),
+    0x130000: (("Dotze libros ", "y tretze casas."), ("Chent ", "y casa.")),
+    0x140000: (("La música ", "és aquí."), ("He llegit ", "vint-i-dues pàgines.")),
+}
+
+
+def check_german_defaults(candidate):
+    # Compare against explicit phones, including when a symbol expands
+    # to the word. The old release needed a separate entry for "plus".
+    readings = {
+        "samt": "`[.1zAmt]", "Samt": "`[.1zAmt]", "Plus": "`[.1plUs]",
+        "plus": "`[.1plUs]", "+": "plus", "±": "plus minus",
+        "Touch": "`[.1tAC]", "Tatsch": "`[.1taC]", "Touchpad": "`[.1tAC.2pat]",
+        "Multitouch": "`[.1mUl.0ti.2tAC]", "Touchscreen": "`[.1tAC.2skrin]",
+        "Touchscreens": "`[.1tAC.2skrins]",
+    }
+    compounds = (("Touch", "Screen"), ("Touch", "Screens"), ("Multi", "Touch"),
+                 ("Multi", "Touchscreen"), ("Der Touch", "Screen ist an."),
+                 ("Touch", "Screensteuerung"), ("Das Multi", "Touchscreenmenü."))
+    count = 0
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)
+        custom = "`[.1tEst]"
+        words = ("samt", "plus", "Touch", "Touchscreen")
+        # The German name for ± starts with capital Plus, while + expands
+        # to lower-case plus. Check the two case-sensitive paths separately.
+        upper = "`[.1hUs]"
+        lexicon(path / "words.rlex", (*((word, custom) for word in words), ("Plus", upper)))
+        (path / "DEURoot.dic").write_text(
+            "".join(f"{word.lower()}\t{custom}\n" for word in words), encoding="ascii")
+        for mode in ("native", "community", "root", "overlay"):
+            core = DirectEciEngine(candidate.resolve(), dialect=0x40000, encoding="utf8",
+                                   native_voice=True, lexicon_path=path / "words.rlex" if mode == "overlay" else None)
+            try:
+                core.set_parameter(PROCESS_TAGS, 1)
+                if mode == "community":
+                    core.set_dictionary_path(Path(__file__).resolve().parents[1] / "data/community")
+                if mode == "root":
+                    core.set_dictionary_path(path)
+                if mode in ("root", "overlay"):
+                    for word in (*words, "+", "±", "Touch-Screen"):
+                        result = phonemes(core, word)
+                        expected = upper if mode == "overlay" and word == "±" else custom
+                        if expected[:-1] not in result:
+                            raise AssertionError((mode, word, result))
+                        count += 1
+                    expected = ".1zAmt" if mode == "overlay" else ".1tEst"
+                    if expected not in phonemes(core, "Samt"):
+                        raise AssertionError((mode, "Samt", expected))
+                    count += 1
+                    continue
+                for rate in range(7):
+                    core.set_parameter(SAMPLE_RATE, rate)
+                    for text, expected in readings.items():
+                        a, b = [render_limited(core, [EciIndex(1), t, EciIndex(2)], rate)
+                                for t in (text, expected)]
+                        if not any(a[0]) or a != b:
+                            raise AssertionError((mode, rate, text, expected, a[1], b[1]))
+                        count += 1
+                    for left, right in compounds:
+                        a, b = [render_limited(core, [EciIndex(1), left + join, EciIndex(2),
+                                                      right, EciIndex(3)], rate) for join in ("", "-")]
+                        if not any(a[0]) or a != b or [i for i, _ in a[1]] != [1, 2, 3]:
+                            raise AssertionError((mode, rate, left, right, a[1], b[1]))
+                        count += 1
+            finally:
+                core.close()
+    print(f"German defaults: {count} pronunciation, index and dictionary checks")
+
+
 def compare(release, candidate, development):
     if release.samefile(candidate):
         raise ValueError("Supply two different ECI builds")
     analyses = waveforms = 0
-    for language, cases in ((0x40000, GERMAN), (0x10000, ENGLISH), (0x10001, ENGLISH),
-                            (0x30000, FRENCH), (0x30001, FRENCH), (0x80000, JAPANESE)):
+    for language, cases in DIALECTS.items():
         with ExitStack() as stack:
             engines = []
             for library in (release, candidate):
@@ -91,11 +191,13 @@ def compare(release, candidate, development):
                     parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
                     original, actual = [render_limited(core, parts, rate) for core in engines]
                     audio, marks = original
-                    # The Japanese analyzer can release indices together at
-                    # the phrase boundary. Compare their exact sample positions.
+                    # CJK analyzers can release indices together at the phrase
+                    # boundary. Require the exact reference offset there too.
+                    grouped = language in (0x60000, 0x60001, 0x80000, 0xA0000)
                     if (not any(audio) or actual != original or [i for i, _ in marks] != [1, 2, 3]
                             or marks[0][1] != 0 or marks[-1][1] != len(audio)
-                            or (language != 0x80000 and not 0 < marks[1][1] < len(audio))):
+                            or not 0 < marks[1][1] <= len(audio)
+                            or (not grouped and marks[1][1] == len(audio))):
                         raise AssertionError((hex(language), left, right, rate, speed, len(audio),
                                               marks, len(actual[0]), actual[1]))
                     waveforms += 1
@@ -108,4 +210,5 @@ if __name__ == "__main__":
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--development", action="store_true", help="reference already has the approved Latin readings")
     args = parser.parse_args()
+    check_german_defaults(args.candidate)
     compare(args.release, args.candidate, args.development)

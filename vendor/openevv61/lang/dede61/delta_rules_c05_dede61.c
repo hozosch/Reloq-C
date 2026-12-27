@@ -14,6 +14,9 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_dede61.h"
+extern const char *reloq_dede61_root_reading(const char *);
+extern int reloq61_dictionary_default_root(delta_state *, const delta_token *,
+                                           const delta_token *, const char *(*)(const char *));
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */
@@ -1216,6 +1219,10 @@ L328:;
     AT(int32_t, -12) = (STATE_AT(s359, -2));
     AT(int32_t, -16) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 192));
     r0 = reloq61_typed_callUserDictLookup(DELTA_ENTRY_callUserDictLookup, state, EVV_AT(const void *, (int32_t)AT(int32_t, -12)), (const delta_token *)(base + (-48)), EVV_AT(const delta_token *, (int32_t)AT(int32_t, -16)));
+    if (r0)
+        r0 = reloq61_dictionary_default_root(state, EVV_AT(const delta_token *, p1),
+                                             EVV_AT(const delta_token *, p2),
+                                             reloq_dede61_root_reading);
     AT(int32_t, -8) = (r0);
     AT(int32_t, -20) = ((int32_t)AT(int32_t, -8));
 L442:;

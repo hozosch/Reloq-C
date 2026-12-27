@@ -337,7 +337,7 @@ int32_t reloq61_input_space(void *state,int32_t from,int32_t out)
     cursor_end(d,&saved);return reloq_scalar_finish(d,status?94:0);
 }
 
-int32_t reloq61_input_inside(void *state,int32_t from)
+int32_t reloq61_input_inside(void *state,int32_t from,uint8_t word)
 {
     if(!reloq_scalar_begin(state))return 94;
     delta_state *d=state;
@@ -346,7 +346,7 @@ int32_t reloq61_input_inside(void *state,int32_t from)
     int32_t start=EVV_REF(vmovel(d,EVV_AT(delta_node *,position(from)),0));
     cursor_at(d,start);
     int status=94;
-    if(!lpta_tstctxtr(d,4)&&!setscan_r(d,4)) {
+    if(!lpta_tstctxtr(d,word)&&!setscan_r(d,word)) {
         delta_vars *v=EVV_AT(delta_vars *,d->vars);uint8_t scan[8];
         memcpy(scan,&v->scan_ptr,8);cursor_at(d,position(from));
         int at_boundary=!test_ptr(d);

@@ -1051,8 +1051,8 @@ uint8_t dede61_evv_authored_data[] = {
     1,30,25,
     /* eti_s_13c51b, 3 bytes at 1402 */
     1,15,37,
-    /* eti_s_13c51e, 4 bytes at 1405 */
-    9,34,21,3,
+    /* ReLoq German "samt" and "Samt" start with voiced s. */
+    10,34,21,3,
     /* eti_s_13c522, 3 bytes at 1409 */
     11,37,22,
     /* eti_s_13c525, 2 bytes at 1412 */
@@ -2001,8 +2001,8 @@ uint8_t dede61_evv_authored_data[] = {
     3,37,2,28,34,9,
     /* eti_s_13cf07, 6 bytes at 3779 */
     3,27,34,24,31,3,
-    /* eti_s_13cf0d, 3 bytes at 3785 */
-    3,33,18,
+    /* ReLoq German "Touch" uses short a, including in compounds. */
+    3,34,18,
     /* eti_s_13cf10, 7 bytes at 3788 */
     3,15,47,22,11,28,15,
     /* eti_s_13cf17, 11 bytes at 3795 */

@@ -449,6 +449,32 @@ without Latin script so that the separate reading changes since 2.7.0 do
 not mask control regressions. Use `nvda/test_eci_japanese_252.py --all-words`
 with the last accepted development build for the mixed-script comparison.
 
+## Syllable queries, input boundaries and German fractions
+
+The same C readers now serve all 13 language modules for syllable membership,
+stress annotations, spaces, token boundaries and uppercase marking. Twelve
+modules also use the shared search for the last primary accent. Mainland
+Chinese has no corresponding search. Taiwan continues to forward calls to
+the mainland module. The adapters choose the local word record and annotation
+field. The Spanish and Brazilian Portuguese modules use word record 2 and
+the others use record 4.
+
+This removes 65 generated function bodies from the eleven additional modules.
+German also replaces one generated fraction reader. The C implementation
+keeps the separator and digit offsets synchronized while expanding the number.
+The existing digit, character and amount readers remain in use. The normal
+German entries for *samt* and *Touch* now carry the desired sounds directly.
+The separate stem corrections for those two entries have been removed.
+The German Root lookup supplies default readings for *plus* and selected
+*Touch* compounds after dictionary lookup. Existing language data and the
+remaining generated rules still need a separate provenance review for #81.
+
+`tests/test_reloq_rule_migration.py` checks the bindings against the language
+descriptors and checks that regeneration keeps the authored functions.
+`tests/test_eci_pronunciation_compat.py` checks speech and index timing across
+17 variants. `tests/test_eci_decimal_ranges.py` supplies the short vowel of
+*plus* to the older reference only so signed numbers can be compared.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
@@ -457,7 +483,7 @@ with the last accepted development build for the mixed-script comparison.
 2. Choose a small measured rule/data boundary. The shared input and syllable
    readers in `vendor/openevv61/src/reloq61_input_counts.c` and
    `reloq61_record_readers.c` are an example of an existing hand-written
-   boundary for German and US English; they still adapt older state layouts.
+   boundary across the language modules. They still adapt older state layouts.
    Their priority as a performance target needs profiling rather than a guess.
 3. Define typed inputs, outputs, ownership and cancellation for the chosen
    block. Keep a narrow adapter to the remaining provider and replace one

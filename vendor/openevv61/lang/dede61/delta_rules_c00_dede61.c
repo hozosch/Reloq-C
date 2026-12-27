@@ -14,6 +14,7 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_dede61.h"
+extern int reloq_dede61_has_samt_override(void *,int32_t);
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */
@@ -7232,7 +7233,10 @@ L33993:;
     case 211: r0 = 0; goto L18931;
     case 212: r0 = 0; goto L18999;
     case 213: r0 = 0; goto L19067;
-    case 214: r0 = 0; goto L19135;
+    case 214:
+        /* An explicit pronunciation of samt goes through the Root lookup. */
+        if (reloq_dede61_has_samt_override(state, STATE(int32_t, w13))) goto L37722;
+        r0 = 0; goto L19135;
     case 215: r0 = 0; goto L19203;
     case 216: r0 = 0; goto L19287;
     case 217: r0 = 0; goto L19371;

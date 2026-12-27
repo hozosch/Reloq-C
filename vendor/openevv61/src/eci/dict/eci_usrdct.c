@@ -981,6 +981,31 @@ int32_t reloq61_dictionary_word_lookup(void *state,int32_t a,int32_t b,int32_t c
     int32_t result=lookup(state,a,b,c);word_scope=previous;
     return result?lookup(state,a,b,c):result;
 }
+/* The caller has already tried the active dictionary and case-sensitive
+ * overlay. A complete-word miss must still give the Root volume its turn.
+ * The language supplies a valid phonetic spelling for an exact match.
+ * No user dictionary, last-lookup record or global word list is required. */
+int reloq61_dictionary_default_root(delta_state *d, const delta_token *left,
+                                     const delta_token *right,
+                                     const char *(*reading)(const char *))
+{
+    if (word_scope) return 1;
+    int32_t l = left->value, r = right->value;
+    int8_t stream = DL_STREAM(DT_LANG(d));
+    char key[24];
+    if (!l || !r || !sync_in_stm(d, stream, l) || !sync_in_stm(d, stream, r) ||
+        !extract_string(d, stream, l, r, key, sizeof key) ||
+        strlen(key) == sizeof key - 1) return 1;
+    const char *spr = reading(key);
+    if (!spr) return 1;
+    /* Never absorb a boundary from a different compound. */
+    for (int32_t at = sync_to_right(d, stream, l); at != r; at = sync_to_right(d, stream, at))
+        if (!at || sync_in_stm(d, 3, at)) return 1;
+    del_two_point(d, stream, l, r);
+    OWNER_MOVED(d) = 1;
+    return !insert_string(d, stream, r, spr);
+}
+
 static UserDict *active_volume(DictionarySet *s,int v)
 {
     if(v==1&&word_scope==s&&s->words)return s->words;

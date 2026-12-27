@@ -2011,6 +2011,25 @@ static int german_native_compound_preferred(const unsigned char *text,const size
     *out=phones;*out_length=result.phonemes_length;return 0;
 }
 
+/* Keep the original byte offsets while joining Touch-Screen and
+ * Multi-Touch. Treating the hyphen as a separate morpheme delays an
+ * index before the second constituent until the end of the word. */
+static size_t german_touch_prefix(const unsigned char *word,size_t length)
+{
+    static const char *const forms[]={"multi-touch-screen","multitouch-screen","multi-touch","touch-screen"};
+    for(size_t i=0;i<sizeof forms/sizeof *forms;++i) {
+        size_t j=0;
+        while(j<length&&forms[i][j]) {
+            unsigned char c=word[j];
+            if(c>='A'&&c<='Z')c+='a'-'A';
+            if(c!=(unsigned char)forms[i][j])break;
+            ++j;
+        }
+        if(!forms[i][j]&&(j==length||german_letter(word[j])||word[j]=='-'))return j;
+    }
+    return 0;
+}
+
 /* A native compound can split a final dictionary constituent as an inflected
  * stem before Root lookup. When a supplied entry is missing from the complete
  * pronunciation, resolve just that lexical token with the existing compound
@@ -2019,7 +2038,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
 {
     const struct reloq_lexicon_resolver *resolver=reloq61_dictionary_resolver();
     const struct reloq_lexicon *overlay=reloq61_dictionary_overlay_current();
-    if(!resolver&&!overlay)return 0;
+    if(!resolver&&!overlay&&!memchr(*text,'-',*length))return 0;
     struct reloq_lexicon empty={0};if(!overlay)overlay=&empty;
     const struct reloq_lexicon_resolver *previous=reloq_lexicon_resolver_scope(resolver);
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
@@ -2049,6 +2068,19 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
                 size_t stop=at;while(stop<end&&a[stop]!='-')++stop;
                 if(reloq_lexicon_find_override(overlay,a+at,stop-at,&entry)==1)lexical=1;
                 at=stop<end?stop+1:end;
+            }
+        }
+        if(has_hyphen&&!whole&&!lexical&&end-i<256) {
+            size_t prefix=german_touch_prefix(a+i,end-i);
+            if(prefix) {
+                if(!changed){if(german_shared_append(&b,a,map,i,0)){status=-1;break;}changed=1;}
+                size_t start=i;
+                for(size_t at=i;at<i+prefix;++at)if(a[at]=='-') {
+                    if(german_shared_append(&b,a+start,map+start,at-start,0)){status=-1;break;}
+                    start=at+1;
+                }
+                if(status||german_shared_append(&b,a+start,map+start,end-start,0)){status=-1;break;}
+                i=end;continue;
             }
         }
         unsigned char *preferred=NULL;size_t preferred_n=0;
