@@ -146,8 +146,8 @@ static const struct jp_noun_affix *jp_noun_ending(const uint8_t *in, int at, int
         }
     }
     if (!suffix || jp_noun_overlap(in, end, last)) return NULL;
-    if (cls == 126 && last != u'店' && last != u'口' && last != u'橋' &&
-        last != u'港' && last != u'様' && last != u'線' && last != u'林')
+    if (cls == 126 && last != u'路' && last != u'店' && last != u'口' &&
+        last != u'橋' && last != u'港' && last != u'様' && last != u'線' && last != u'林')
         return NULL;
     if (last == u'下' && cls != 1) return NULL;
     int stop = end - 1;
@@ -158,6 +158,95 @@ static const struct jp_noun_affix *jp_noun_ending(const uint8_t *in, int at, int
         (last == u'度' && jp_noun_pair(in, at, stop, u"寄与"))) return NULL;
     uint16_t prev = jp_noun_char(in, end-2);
     switch (last) {
+    case u'着':
+        /* Only articles of clothing take ギ. Leave arrivals such as 当日着 alone. */
+        if (!jp_noun_pair(in, at, stop, u"不断 休養 体操 体育 作業 割烹 労働 外出 室内 家庭 手術 "
+                                       u"日常 柔道 海水 稽古 練習 訪問 運動 部屋 野良 防寒 防水 "
+                                       u"普段 就寝 水泳 競技 仕事 剣道")) return NULL;
+        break;
+    case u'物':
+        /* Substances and the products of a process take ブツ. Leave
+           作物, 人物 and other overlapping compounds to lexical lookup. */
+        if (prev == u'作' || prev == u'人' || prev == u'大' || prev == u'織' ||
+            jp_noun_pair(in, at, stop, u"御供 秤量 内海")) return NULL;
+        if (jp_noun_pair(in, at, stop, u"細工 往来 頂戴 冷蔵 養殖 冷凍 戦争 輸入 "
+                                      u"恋愛 翻訳 商売 加工 暗記 完熟 直送 国産"))
+            return &jp_noun_thing;
+        if (cls == 1 || prev == u'産' || prev == u'泌' || prev == u'化' ||
+            jp_noun_pair(in, at, stop, u"内容 形象 忘憂 管状 受寄 固形 古生 自然 可分 "
+                                      u"無主 不用 中量 目的 可塑 異常 石造 過剰 懸濁 "
+                                      u"標準 郵便 可燃")) break;
+        if (jp_noun_pair(in, at, stop, u"婦人 近海 刑事 紳士 戦記 長期 半端 伝記 厄介 "
+                                      u"生鮮 噴飯 本場 無地 短期 高級 修羅 年代 邪魔 "
+                                      u"露地 盛夏 神事 近代 天然 来年 季節 海外 "
+                                      u"国内 歴史 説話 怪談 正月 雑話 好色 白浪 実録 翌日"))
+            return &jp_noun_thing;
+        return NULL;
+    case u'高':
+        /* Amounts and totals. Schools and heights are separate uses. */
+        if (cls == 1) {
+            if (jp_noun_pair(in, at, stop, u"計算 付属")) return NULL;
+        } else if (!jp_noun_pair(in, at, stop, u"事業 仮払 借受 全面 割増 土地 売上 売掛 天井 威丈 "
+                                              u"年産 手持 歩合 異彩 繰入 買掛 金利")) return NULL;
+        break;
+    case u'間':
+        if (prev == u'時' || prev == u'人' ||
+            jp_noun_pair(in, at, stop, u"田舎 西洋 木戸 各戸 工手")) return NULL;
+        break;
+    case u'中':
+        /* Throughout a period or place, as opposed to an activity in progress. */
+        if (jp_noun_pair(in, at, stop, u"同年 年内 来年 本年 近所 列島 大学 身体")) return &jp_noun_through;
+        if (jp_noun_pair(in, at, stop, u"修業")) return NULL;
+        break;
+    case u'頃':
+    case u'末':
+        if (last == u'末' && jp_noun_pair(in, at, stop, u"来年 来月")) return &jp_noun_end;
+        /* Require a time expression. 身頃 is part of a garment. */
+        if (jp_noun_pair(in, at, stop, u"中旬 吉日")) return NULL;
+        switch (prev) {
+        case u'月': case u'日': case u'年': case u'期': case u'週': case u'旬':
+        case u'春': case u'夏': case u'秋': case u'冬': case u'朝': case u'夜':
+        case u'時': case u'代': case u'紀': break;
+        default: if (!jp_noun_pair(in, at, stop, u"師走 秋口")) return NULL;
+        }
+        break;
+    case u'時':
+        if (jp_noun_pair(in, at, stop, u"御飯 収穫 食事")) return &jp_noun_occasion;
+        if (jp_noun_pair(in, at, stop, u"高潮 生下 預入")) return NULL;
+        break;
+    case u'紙':
+        if (prev == u'表') return NULL;
+        if (prev == u'目' || jp_noun_pair(in, at, stop, u"障子 化粧 奉書")) return &jp_noun_paper;
+        break;
+    case u'船':
+        if (jp_noun_pair(in, at, stop, u"荷役")) return NULL;
+        if (jp_noun_pair(in, at, stop, u"鵜飼 丸木 兄弟 蜜柑 奉書")) return &jp_noun_vessel;
+        break;
+    case u'路':
+        /* Regional roads use ジ. A waterway can contain the noun 水路. */
+        if (prev == u'水' || jp_noun_pair(in, at, stop, u"相州 並木 中小 小馬 青梅")) return NULL;
+        if (cls == 126 || prev == u'州' || jp_noun_pair(in, at, stop, u"東国 瀬戸 甲斐 陸奥"))
+            return &jp_noun_road;
+        break;
+    case u'場':
+        if (jp_noun_pair(in, at, stop, u"炊事 乗降 脱衣 博打 掲示 狩猟")) return &jp_noun_site;
+        if (!jp_noun_pair(in, at, stop, u"運動 競技 操車 駐車 水泳 浄水 演芸")) return NULL;
+        break;
+    case u'内':
+        if (jp_noun_pair(in, at, stop, u"仲間 大河")) return NULL;
+        break;
+    case u'学':
+        if (prev == u'力' || jp_noun_pair(in, at, stop, u"体育")) return NULL;
+        break;
+    case u'部':
+        if (jp_noun_pair(in, at, stop, u"左前 下半")) return NULL;
+        break;
+    case u'級':
+        if (prev == u'学' || jp_noun_pair(in, at, stop, u"女王 中高 名主")) return NULL;
+        break;
+    case u'油':
+        if (jp_noun_pair(in, at, stop, u"食品 機械 料理 発酵 大豆")) return NULL;
+        break;
     case u'人':
         /* Contracting parties and office holders usually take ニン.
            Origin, residence and group membership can take ジン. */
@@ -245,17 +334,92 @@ static unsigned jp_suffix_accent(const uint8_t *in, int at, int end,
                                  const struct jp_noun_affix *suffix,
                                  const struct jp_candidate *root)
 {
-    if (suffix == &jp_noun_medicine) return root->length + 1;
-    /* Some nouns keep the accent on the stem before 剤. This also
-       affects the break between a following particle and a predicate. */
-    if (suffix->flat && (suffix->letter != u'剤' ||
-                         !jp_noun_pair(in, at, end-1, u"安定 接着"))) return 0;
+    uint16_t last = suffix->letter;
+    uint16_t prev = jp_noun_char(in, end-2);
+    if (last == u'頃' && prev == u'旬') return 0;
+    if (suffix == &jp_noun_end) return root->accent;
+    if (last == u'部') {
+        if (jp_noun_pair(in, at, end-1, u"上座")) return 0;
+        if (jp_noun_pair(in, at, end-1, u"外資 全学")) return 1;
+    }
+    if (last == u'末') {
+        if (prev == u'月' && root->accent == 1) return 1;
+        if (jp_noun_pair(in, at, end-1, u"今週 今月 去年")) return root->length + 1;
+        if (jp_noun_pair(in, at, end-1, u"今年 師走")) return 0;
+    }
+    if (last == u'式' && jp_noun_pair(in, at, end-1, u"記名 西洋")) return 0;
+    if (last == u'箱' && jp_noun_pair(in, at, end-1, u"御祓")) return 0;
+    if (last == u'油' && jp_noun_pair(in, at, end-1, u"胚芽")) return 0;
+    if (last == u'時' && jp_noun_pair(in, at, end-1, u"指標")) return 0;
+    if (last == u'館' && jp_noun_pair(in, at, end-1, u"設置")) return 0;
+    if (last == u'畑' && jp_noun_pair(in, at, end-1, u"秘書")) return 0;
+    if (last == u'物' && jp_noun_pair(in, at, end-1, u"吐瀉 発見")) return 0;
+    if (suffix == &jp_noun_vessel && jp_noun_pair(in, at, end-1, u"兄弟 奉書")) return root->length;
+    if (last == u'頃' || last == u'畑' || suffix == &jp_noun_vessel ||
+        suffix == &jp_noun_medicine) return root->length + 1;
+    if (last == u'高' && jp_noun_pair(in, at, end-1, u"土地 天井 発注 売掛 割増 借受 売買 威丈")) return 0;
+    if (last == u'間' && (jp_noun_char(in, at) == u'各' ||
+                         jp_noun_pair(in, at, end-1, u"現物"))) return 1;
+    if (last == u'紙' && jp_noun_pair(in, at, end-1, u"大手 障子 化粧")) return 0;
+    if (last == u'着' && jp_noun_pair(in, at, end-1, u"野良 部屋 割烹")) return 0;
+    /* Some nouns keep the stem accent before an otherwise flat ending.
+       This can also affect the phrase break after a following particle. */
+    if (suffix == &jp_noun_road) {
+        if (jp_noun_pair(in, at, end-1, u"房州")) return 1;
+        if (jp_noun_pair(in, at, end-1, u"安芸")) return 2;
+        if (jp_noun_pair(in, at, end-1, u"陸奥 因幡 奥州")) return 3;
+    }
+    if (suffix->flat &&
+        !(last == u'剤' && jp_noun_pair(in, at, end-1, u"安定 接着")) &&
+        !(last == u'証' && jp_noun_pair(in, at, end-1, u"免許 許可")) &&
+        !(last == u'船' && jp_noun_pair(in, at, end-1, u"実験 近海 社有")) &&
+        !(last == u'中' && jp_noun_pair(in, at, end-1, u"空輸 収集 記事"))) return 0;
     unsigned n = root->length;
     const uint8_t *s = root->morae;
+    /* A small group of roots ending in ク or ツ keeps the downstep
+       one mora earlier. Other roots, e.g. 教育 before 館, keep ク. */
+    if (n > 1 && ((last == u'間' && jp_noun_pair(in, at, end-1, u"開設 顧客")) ||
+                  (last == u'館' && jp_noun_pair(in, at, end-1, u"明徳")) ||
+                  (last == u'紙' && jp_noun_pair(in, at, end-1, u"全国")) ||
+                  (last == u'時' && jp_noun_pair(in, at, end-1, u"開局")))) return n - 1;
+    /* Final /i/ of 水 and 類 normally shares the preceding syllable.
+       社会 and 依頼 keep it separate before 学 and 時 respectively. */
+    if (n > 1 && s[n-1] == jp_mora(JP_VOWEL, JP_I)) {
+        if ((prev == u'水' && (last == u'紙' || last == u'着' || last == u'式')) ||
+            (prev == u'類' && last == u'学')) return n - 1;
+        if ((last == u'学' && prev == u'会') || (last == u'高' && prev == u'彩') ||
+            (last == u'時' && (prev == u'頼' || prev == u'会'))) return n;
+    }
     if (n > 1 && (s[n-1] / 8 == JP_LONG || s[n-1] == 0xfe || s[n-1] == YOMI_SOKUON ||
         (suffix->letter != u'港' && s[n-1] == jp_mora(JP_VOWEL, JP_I) && s[n-2] % 8 == JP_A)))
         --n;
     return n;
+}
+
+/* The written root and the following suffix must both match. This does
+   not alter a standalone reading or introduce a new word boundary. */
+static void jp_noun_stem_variant(const uint8_t *in, int at, int end, uint16_t last,
+                                 struct jp_candidate *root)
+{
+    for (unsigned i = 0; i < sizeof jp_noun_stems / sizeof *jp_noun_stems; ++i) {
+        if (jp_noun_stems[i].suffix == last && end - at == jp_noun_stems[i].chars &&
+            !memcmp(IC_CHAR(in, at), jp_noun_stems[i].text, 2 * (end - at))) {
+            root->morae = jp_noun_stems[i].speech;
+            root->length = jp_noun_stems[i].length;
+            return;
+        }
+    }
+}
+
+static const struct jp_noun_affix *jp_noun_suffix(const uint8_t *in, int at, int end,
+                                                  struct jp_candidate *root)
+{
+    if (!jp_noun_root(in, at, end-1, 0, root)) return NULL;
+    uint16_t last = jp_noun_char(in, end-1);
+    const struct jp_noun_affix *suffix = jp_noun_ending(in, at, end, root->attributes[2], last);
+    if (!suffix) return NULL;
+    jp_noun_stem_variant(in, at, end-1, last, root);
+    return root->length + suffix->length <= JP_MAX_MORAE ? suffix : NULL;
 }
 
 /* The caller has already searched for complete dictionary spellings.
@@ -326,10 +490,9 @@ static int jp_compound_noun(const uint8_t *in, int at, int known, struct jp_cand
         memcpy(speech, prefix->speech, prefix->length);
         memcpy(speech + prefix->length, root.morae, root.length);
     } else {
-        if (IC_KIND_AT(in, at) != KIND_KANJI || known != end - 1 ||
-            !jp_noun_root(in, at, end-1, 0, &root)) return 0;
-        suffix = jp_noun_ending(in, at, end, root.attributes[2], jp_noun_char(in, end-1));
-        if (!suffix || root.length + suffix->length > JP_MAX_MORAE) return 0;
+        if (IC_KIND_AT(in, at) != KIND_KANJI || known != end - 1) return 0;
+        suffix = jp_noun_suffix(in, at, end, &root);
+        if (!suffix) return 0;
         pitch = jp_suffix_accent(in, at, end, suffix, &root);
         memcpy(speech, root.morae, root.length);
         memcpy(speech + root.length, suffix->speech, suffix->length);
@@ -342,4 +505,32 @@ static int jp_compound_noun(const uint8_t *in, int at, int known, struct jp_cand
     *out = (struct jp_candidate){speech, n, pitch, {0, 0, 0}};
     *hira = first == u'お' || first == u'ご';
     return end - at;
+}
+
+/* Keep この先 as a word. In この先月末の, 先 belongs to 先月末.
+   Offer the adnominal reading before a supported compound even when
+   no shorter spelling overlaps. Falling back to separate kana can
+   introduce an audible pause despite an identical phoneme sequence. */
+static int jp_noun_modifier(const uint8_t *in, int at, struct jp_candidate *out)
+{
+    int count = IC_COUNT_AT(in), start = at+2;
+    if (at < 0 || count-at < 5 || IC_KIND_AT(in, at) != KIND_HIRAGANA ||
+        IC_KIND_AT(in, at+1) != KIND_HIRAGANA || IC_KIND_AT(in, start) != KIND_KANJI ||
+        jp_noun_char(in, at+1) != u'の') return 0;
+    uint16_t first = jp_noun_char(in, at);
+    for (unsigned i = 0; i < sizeof jp_noun_modifiers / sizeof *jp_noun_modifiers; ++i) {
+        if (jp_noun_modifiers[i].first != first) continue;
+        int end = start+1;
+        while (end < count && end-start < 10 && IC_KIND_AT(in, end) == KIND_KANJI) ++end;
+        if (end-start < 3 || (end < count && !jp_noun_boundary(in, end))) return 0;
+        /* These roots have competing financial or geographical senses. */
+        if (jp_noun_pair(in, start, end-1, u"内入 日出 先買")) return 0;
+        struct jp_candidate root;
+        if (!jp_noun_suffix(in, start, end, &root)) return 0;
+        /* Class 12 is an adnominal. Retain the hiragana flag. */
+        *out = (struct jp_candidate){jp_noun_modifiers[i].speech, 2,
+                                     jp_noun_modifiers[i].accent, {0, 1, 12}};
+        return 1;
+    }
+    return 0;
 }

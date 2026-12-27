@@ -492,6 +492,9 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
     uint8_t *in=DS_INPUT(d);int16_t written=0,hira=0;
 #ifdef JP_NOUN_COMPOUNDS
     int known = 0;
+    struct jp_candidate modifier;
+    int adnominal = jp_noun_modifier(in, at, &modifier);
+    if (adnominal) written = japanese_add_candidate(d, base, at, 2, 2, &modifier);
 #endif
     uint32_t offset=0,span=japanese_words[0].size-1;
     for(unsigned level=0;level<10&&at+(int)level<IC_COUNT_AT(in)&&span;++level) {
@@ -503,6 +506,7 @@ static int16_t japanese_word_candidates(void *d,int16_t base,int16_t at)
         if(!p)break;
 #ifdef JP_NOUN_COMPOUNDS
         if (p < limit) known = last + 1;
+        if (adnominal && level == 2) continue;
 #endif
         hira+=IC_KIND_AT(in,last)==KIND_HIRAGANA;
         if(last+1<IC_COUNT_AT(in)) {

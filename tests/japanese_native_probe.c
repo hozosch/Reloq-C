@@ -167,6 +167,47 @@ static void check_compound_nouns(void)
     memcpy(IC_CHAR(in, 0), "\x8d\xc5\x8d\x82\x92\x6c", 6);
     assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
 
+    /* 明日頃 and 明後日頃 use different, suffix-specific roots. */
+    memcpy(IC_CHAR(in, 0), "\x96\xbe\x93\xfa\x8d\xa0", 6);
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(row.length == 4 && row.accent == 3 && speech[1] == jp_mora(JP_S, JP_U));
+    memcpy(IC_CHAR(in, 0), "\x96\xbe\x8c\xe3\x93\xfa\x8d\xa0", 8);
+    IC_KIND_AT(in, 3) = KIND_KANJI;
+    IC_COUNT_AT(in) = 4;
+    assert(jp_compound_noun(in, 0, 3, &row, speech, &hira) == 4);
+    assert(row.length == 6 && row.accent == 5 && speech[2] == YOMI_SOKUON);
+    assert(!jp_compound_noun(in, 0, 4, &row, speech, &hira));
+
+    /* 検索中 is in progress. 身体中 means throughout the body. */
+    IC_COUNT_AT(in) = 3;
+    memcpy(IC_CHAR(in, 0), "\x8c\x9f\x8d\xf5\x92\x86", 6);
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(row.length == 6 && !row.accent && speech[4] == jp_mora(JP_CH, JP_U));
+    memcpy(IC_CHAR(in, 0), "\x90\x67\x91\xcc\x92\x86", 6);
+    assert(jp_compound_noun(in, 0, 2, &row, speech, &hira) == 3);
+    assert(row.length == 5 && !row.accent && speech[3] == jp_mora(JP_J, JP_U));
+
+    /* Arrival, mechanics and the front of a garment are not simple joins. */
+    memcpy(IC_CHAR(in, 0), "\x93\x96\x93\xfa\x92\x85", 6);
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+    memcpy(IC_CHAR(in, 0), "\x93\xae\x97\xcd\x8a\x77", 6);
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+    memcpy(IC_CHAR(in, 0), "\x91\x4f\x90\x67\x8d\xa0", 6);
+    assert(!jp_compound_noun(in, 0, 2, &row, speech, &hira));
+
+    /* Keep この先 alone, and release 先 in この先月末の. */
+    memcpy(IC_CHAR(in, 0), "\x82\xb1\x82\xcc\x90\xe6\x8c\x8e\x96\x96\x82\xcc", 12);
+    IC_KIND_AT(in, 0) = IC_KIND_AT(in, 1) = IC_KIND_AT(in, 5) = KIND_HIRAGANA;
+    assert(!jp_noun_modifier(in, 0, &row));
+    IC_COUNT_AT(in) = 6;
+    assert(jp_noun_modifier(in, 0, &row));
+    assert(row.length == 2 && !row.accent && row.attributes[2] == 12);
+    memcpy(IC_CHAR(in, 0), "\x82\xc7", 2); /* どの */
+    assert(jp_noun_modifier(in, 0, &row) && row.accent == 1);
+    memcpy(IC_CHAR(in, 0), "\x82\xb1\x82\xcc\x93\xe0\x93\xfc\x8a\x7a\x82\xcc", 12);
+    assert(!jp_noun_modifier(in, 0, &row));
+    IC_KIND_AT(in, 0) = IC_KIND_AT(in, 1) = KIND_KANJI;
+
     /* 洋食器 ends in 食器. Do not lose the doubled consonant. */
     memcpy(IC_CHAR(in, 0), "\x97\x6d\x90\x48\x8a\xed", 6);
     IC_COUNT_AT(in) = 3;

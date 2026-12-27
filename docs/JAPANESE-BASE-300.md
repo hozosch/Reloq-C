@@ -14,6 +14,10 @@ engine, including grammar, prosody, numbers and Latin handling. This
 experiment isolates a source dependency for [issue 81](https://github.com/hozosch/Reloq-C/issues/81).
 It does not establish a license for the rest of the synthesizer.
 
+The [Linux trial build](#reproduction) runs generation and compilation
+in a temporary tree. See the [latest comparison](#time-expressions-objects-and-noun-boundaries-after-20df79d)
+for the current results.
+
 ## How entries are selected
 
 Start with kana and kanji spellings of up to ten characters that round-trip
@@ -821,6 +825,77 @@ checking PCM, plans and indices at 11,025, 16,000 and 48,000 Hz.
 The trial still matches 93 of the 103 listening examples at each rate.
 The default build matches all 103.
 
+## Time expressions, objects and noun boundaries after `20df79d`
+
+The source-built trial adds 24 endings and eight alternate suffix
+readings. The generator verifies each one as an actual suffix in NAIST.
+For eight stems, the following kanji can select a different reading
+from the same source. The key includes both the exact stem and the
+suffix. A spelling already covered by the dictionary still takes
+priority over composition.
+
+| Input | Trial reading | Reason |
+| --- | --- | --- |
+| 検索中 | ケンサクチュー | Activity in progress |
+| 身体中 | カラダジュー | Extent, with a different reading of 身体 |
+| 免許証 | メンキョショー | A document |
+| 貯金箱 | チョキンバコ | Voiced 箱 |
+| 明日頃 | アスゴロ | Time expression. 明日 alone retains アシタ |
+| 明後日頃 | アサッテゴロ | The stem retains the doubled consonant |
+| この内容物の | コノ ナイヨーブツノ | 内 starts 内容物 |
+
+The C lookup checks word boundaries and competing senses. For example,
+the rule for clothes leaves 当日着 alone, and 力学 in 動力学 blocks a
+split after 動力. The synthetic candidate still covers at most ten
+written characters and fifteen morae. It never writes to the stem entry.
+
+A longer entry such as この内 can consume the first kanji of a noun.
+Before a supported compound the lookup now offers この, その, あの or
+どの as an adnominal. The generator takes the pronunciation and accent
+from the 連体詞 entry in NAIST. Using the grammatical class matters
+even when the displayed plan agrees. Rendering この内容物の as separate
+kana followed by the noun added 408 ms at 16 kHz. With the adnominal
+the entire buffer and both ECI index positions agree with 2.7.0.
+The standalone この先 and この前 keep their previous analyses.
+
+| 128,234 spellings against 2.7.0 | At `20df79d` | With these rules |
+| --- | ---: | ---: |
+| Identical sounds, accent and grouping | 77,132 | 77,783 |
+| Accent only | 20,941 | 20,796 |
+| Grouping, with or without accent | 3,258 | 3,258 |
+| Different sound sequence | 26,903 | 26,397 |
+
+All 651 changed spellings recovered the full reference plan. Of those,
+506 previously differed in their sound sequence and 145 in accent alone.
+The comparison covers a dictionary inventory. It does not estimate
+frequency in running text or establish the preferred reading of an
+ambiguous name.
+
+All 128,234 trial requests produced nonzero audio with valid indices.
+The 651 changed spellings also matched the reference PCM and indices
+at 16 kHz. With `--changed-contexts --check-audio` the comparison now
+checks samples for these words and their four phrases, in addition to
+checking that each candidate speaks. It reports audio differences
+separately from changes to the phoneme plans.
+
+Of the 2,604 phrases, 2,602 matched in sounds, accent and grouping.
+Both remaining phrases recovered the right sounds. The trial accents
+です in 割烹着です。 and connects が to ある in 割烹着がある。 where the
+reference separates the phrases. These were also the only two
+differences in the 2,604 comparisons of audio and index positions at
+16 kHz.
+
+The new `--noun-boundaries` test combines potential overlaps with longer
+kanji spellings and checks the short expressions separately. In 2,225
+probes, complete matches rose from 258 to 416. Another 16 recovered
+the sound sequence with a different accent. All prior complete matches
+and matching sound sequences survived. These constructed sequences
+exercise boundaries and include combinations unlikely in ordinary text.
+
+The dedicated speech test against `2f998db` now checks 88 restored forms
+and 40 unchanged controls at 11,025, 16,000 and 48,000 Hz. It compares
+the plan, PCM and ECI indices for every utterance.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -832,15 +907,31 @@ python3 -B tests/test_japanese_base.py ../naist.csv
 python3 -B tools/generate_japanese_base.py ../naist.csv --output-dir ../base
 ```
 
-For synthesis comparisons use a separate disposable checkout of this
-revision and put the three generated includes in its
-`vendor/openevv61/rom/jajp` directory. Build that copy with the normal
-ECI makefile. Keep the standard checkout and library for comparison.
-With the trial checkout at `../trial`, run the audio check as follows.
+For synthesis on Linux, `tools/build_japanese_trial.py` combines
+generation and a fresh ECI build. Supply a new output directory. It
+receives `libreloq_eci.so` and the three generated includes. The first
+command below takes only the required NAIST snapshot. The second uses
+all the optional sources and matches the current listening tests.
+
+```sh
+python3 -B tools/build_japanese_trial.py ../naist.csv --output-dir ../base-linux -j 4
+python3 -B tools/build_japanese_trial.py ../naist.csv --unidic ../sys.dic \
+    --postal ../KEN_ALL.CSV --areas ../StandardAreaCode.ttl \
+    --output-dir ../trial/eci -j 4
+```
+
+The generator runs first with only the files allowed in the isolated
+lookup test. The tool then stages native sources in the temporary tree,
+omitting the three tracked lexical includes and all object files. It
+places the newly generated includes there and invokes the ordinary
+Linux ECI makefile. The regular checkout and library stay available
+for comparison. This isolates the Japanese word index, pronunciation
+pool and character extensions. The rest of the synthesizer still uses
+its existing sources and data. See NOTICE for the separate dependencies.
 
 ```sh
 python3 -B tools/compare_japanese_base.py eci/libreloq_eci.so \
-    ../trial/eci/libreloq_eci.so ../base/japanese_words.inc --jobs 5
+    ../base-linux/libreloq_eci.so ../base-linux/japanese_words.inc --jobs 5
 ```
 
 Add `--reverse` to change the order. To isolate the dictionary change,
@@ -908,6 +999,22 @@ their phrases. To restrict both passes to the fixed noun suite add
 python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
     ../trial/eci/libreloq_eci.so --previous ../first-nouns/eci/libreloq_eci.so \
     --changed-contexts --require-preserved --check-audio
+```
+
+For the comparison after `20df79d`, use the full trial from that revision
+in `prior-trial`. That revision needs the manual build in a disposable
+checkout. Generate the three includes with its own generator, copy them
+to `vendor/openevv61/rom/jajp` there and run `make -C eci libreloq_eci.so`.
+The new `--noun-boundaries` suite also checks short expressions that
+could be misread when the following kanji form a separate compound.
+
+```sh
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so \
+    --changed-contexts --require-preserved --check-audio
+python3 -B tools/compare_japanese_readings.py ../previous/libreloq_eci.so \
+    ../trial/eci/libreloq_eci.so --previous ../prior-trial/eci/libreloq_eci.so \
+    --noun-boundaries --require-preserved --check-audio
 ```
 
 For the earlier compound verb comparison use `c4c0a89` as the prior trial.

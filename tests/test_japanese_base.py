@@ -9,6 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_japanese_trial import TABLES, stage_generator
 from generate_japanese_base import (
     compound_split, consensus, ichidan_alternative, ichidan_key, isolated_reading,
     kanji_reading, name_analyses, name_boundary,
@@ -34,6 +35,7 @@ def check_compounds():
         validate_affixes([['器', '', '', '', '名詞', '一般', '', '', '', '', '', '', 'キ']])
     except ValueError as error:
         assert "('接尾', '器', 'キ')" in str(error)
+        assert "('副詞可能', '明後日', 'アサッテ')" in str(error)
     else:
         raise AssertionError('Accepted unaudited affixes')
 
@@ -300,22 +302,8 @@ def check_areas():
 def isolated(csv, work, unidic, postal=None, areas=None):
     # No release checkout, active index, selected recipes, overrides, or
     # profiles are available to the generator in this directory.
-    inputs = {
-        ROOT / 'tools': ('generate_japanese_base.py', 'generate_japanese_naist.py',
-                         'generate_japanese_native.py', 'generate_japanese_extensions.py',
-                         'japanese_native_index.py', 'japanese_naist_components.py',
-                         'japanese_naist_variants.py', 'japanese_naist_probe.c',
-                         'japanese_unidic.py', 'japanese_postal.py', 'japanese_areas.py',
-                         'japanese_compound_verbs.py', 'japanese_compound_nouns.py'),
-        ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
-        JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
-             'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
-    }
-    for source, files in inputs.items():
-        dest = work / source.relative_to(ROOT)
-        dest.mkdir(parents=True)
-        for name in files:
-            shutil.copyfile(source / name, dest / name)
+    stage_generator(work)
+    assert not any((work / JP.relative_to(ROOT) / name).exists() for name in TABLES)
     # Save the source records before any C tables are read back.
     script = """from pathlib import Path
 import sys

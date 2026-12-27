@@ -102,6 +102,23 @@ def noun_compounds():
     return list(dict.fromkeys(words))
 
 
+def noun_boundaries():
+    """Probe a short demonstrative expression both alone and before a longer noun."""
+    # The independent dictionary has e.g. この先 and この内. The last
+    # character can instead belong to the following kanji expression.
+    starts = {'この': '世先内分前実度方程節衛辺間際頃', 'その': '原子後日時道間頃',
+              'あの': '世', 'どの': '事人方日時物道'}
+    phrases = []
+    spellings = [w for w in inventory() if re.fullmatch('[一-鿿々]{3,}', w)]
+    for prefix, kanji in starts.items():
+        phrases.extend(prefix + w + 'の' for w in spellings if w[0] in kanji)
+        phrases.extend(prefix + c + tail for c in kanji
+                       for tail in ('', 'に', 'と', 'が', 'です。', 'がある。', 'から。', 'の',
+                                    'は', 'に行く。', 'に見た。', 'を見て。', 'を渡った。',
+                                    'から始めます。', 'の意味。'))
+    return list(dict.fromkeys(phrases))
+
+
 def lost_matches(counts):
     """Count previous exact matches or matching sound sequences lost."""
     same_sounds = ('identical', 'accent only', 'grouping with or without accent')
@@ -189,6 +206,32 @@ def missing_audio(candidate, words):
     return missing
 
 
+def audio_differences(release, candidate, words):
+    """An identical sequence of phonemes can still contain a longer pause."""
+    differences = []
+    with voices(release, candidate) as cores:
+        for core in cores:
+            core.set_parameter(SAMPLE_RATE, 3)
+        for word in words:
+            old, new = (render(core, [EciIndex(1), word, EciIndex(2)]) for core in cores)
+            if new[1] != [(1, 0), (2, len(new[0]))] or len(new[0]) % 2 or not new[0].strip(b'\0'):
+                raise ValueError(f'Invalid trial audio or indices for {word}')
+            if old != new:
+                differences.append(word)
+    return differences
+
+
+def compare_audio(paths, words, jobs):
+    jobs = min(jobs, len(words))
+    with multiprocessing.Pool(jobs) as pool:
+        batches = pool.starmap(audio_differences,
+                               [(paths[0], paths[1], words[i::jobs]) for i in range(jobs)])
+    different = sorted(w for batch in batches for w in batch)
+    print(f'{len(words)-len(different)}/{len(words)} identical PCM and indices at 16 kHz')
+    if different:
+        print(f'First audio differences: {different[:10]}')
+
+
 def examples(release, candidate):
     """Compare actual samples, including the end index, as well as plans."""
     texts = (*NATIVE_READINGS, *NATIVE_SENTENCES, '高梨さん')
@@ -231,10 +274,13 @@ def main():
                       help='Compare short compound inputs ending in れ or せ separately')
     mode.add_argument('--noun-compounds', action='store_true',
                       help='Check compound nouns, honorifics and particles in context')
+    mode.add_argument('--noun-boundaries', action='store_true',
+                      help='Check この, その, あの and どの before longer nouns')
     mode.add_argument('--compound-contexts', action='store_true',
                       help='Exercise compounds in phrases and check ambiguous spellings')
     parser.add_argument('--changed-contexts', action='store_true',
-                        help='Also check four phrases per changed spelling against --previous')
+                        help='Check four phrases per changed spelling against --previous. '
+                           'With --check-audio also compare samples to the reference')
     parser.add_argument('--require-preserved', action='store_true',
                         help='Keep previous exact matches and previously matching sound sequences')
     parser.add_argument('--check-audio', action='store_true',
@@ -262,6 +308,8 @@ def main():
         words = compound_inputs(args.compound_fragments)
     elif args.compound_contexts:
         words = compound_contexts()
+    elif args.noun_boundaries:
+        words = noun_boundaries()
     elif args.noun_compounds:
         words = noun_compounds()
     elif source:
@@ -273,7 +321,11 @@ def main():
         phrases = changed_contexts(changed)
         print(f'{len(changed)} changed spellings, {len(phrases)} distinct phrases')
         if phrases:
+            if args.check_audio:
+                compare_audio(paths, changed, args.jobs)
             check_inputs(paths, phrases, args, False)
+            if args.check_audio:
+                compare_audio(paths, phrases, args.jobs)
 
 
 def check_inputs(paths, words, args, collect_changes):
