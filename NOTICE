@@ -328,6 +328,16 @@ https://www.post.japanpost.jp/zipcode/dl/readme.html
 See docs/JAPANESE-BASE-300.md for the pinned snapshot, filters and
 accent estimates. No postal data is included in the standard packages.
 
+The optional --areas input of tools/generate_japanese_base.py uses
+Statistical standard area code, Statistical LOD of Japan (e-Stat),
+Statistics Bureau of Japan, under Creative Commons Attribution 4.0.
+https://data.e-stat.go.jp/lodw/en/rdfschema/downloadfile
+https://data.e-stat.go.jp/lodw/download/rdfschema/StandardAreaCode.ttl
+https://creativecommons.org/licenses/by/4.0/
+ReLoq selects and groups place names, converts kana, checks for regional
+ambiguity and supplies pronunciation, pitch and compound rules. These
+adaptations are by ReLoq. The standard packages omit this supplement.
+
 The optional standalone Japanese dictionary experiment can use UniDic
 2.1.2 from unidic-lite 1.0.8 (https://pypi.org/project/unidic-lite/1.0.8/).
 The following BSD terms apply to those data. The standard engine does

@@ -77,6 +77,58 @@ static void check_context_candidates(void)
 }
 #endif
 
+#ifdef JP_CIVIC
+static void check_civic_compounds(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    struct jp_candidate row = {0};
+    row.attributes[2] = JP_CIVIC;
+    /* Do not take 富山県立 from 富山県立山町. */
+    memcpy(IC_CHAR(in, 0), "\x95\x78\x8e\x52\x8c\xa7\x97\xa7\x8e\x52\x92\xac", 12);
+    IC_COUNT_AT(in) = 6;
+    for (int i = 0; i < 6; ++i) IC_KIND_AT(in, i) = KIND_KANJI;
+    assert(!jp_context_candidate(in, 0, 3, &row));
+    IC_COUNT_AT(in) = 5;
+    assert(!jp_context_candidate(in, 0, 3, &row));
+    IC_COUNT_AT(in) = 4;
+    assert(jp_context_candidate(in, 0, 3, &row) && row.attributes[2] == 0);
+    row.attributes[2] = JP_CIVIC;
+    IC_COUNT_AT(in) = 6;
+    memcpy(IC_CHAR(in, 4), "\x91\xe5\x8a\x77", 4); /* 大学 */
+    assert(jp_context_candidate(in, 0, 3, &row) && row.attributes[2] == 0);
+}
+#endif
+
+#ifdef JP_QUALIFIED_AREA
+static void check_area_prefixes(void)
+{
+    _Alignas(int32_t) uint8_t in[IC_BYTES] = {0};
+    unsigned count = sizeof(jp_area_prefixes) / sizeof(jp_area_prefixes[0]);
+    for (unsigned id = 0; id < count; ++id) {
+        struct jp_candidate row = {0};
+        row.attributes[0] = id / 255;
+        row.attributes[1] = id % 255;
+        row.attributes[2] = JP_QUALIFIED_AREA;
+        int n = jp_area_prefixes[id].chars;
+        assert(n > 0 && n <= 10);
+        IC_COUNT_AT(in) = n + 4;
+        memcpy(IC_CHAR(in, 1), jp_area_prefixes[id].text, 2 * n);
+        assert(!jp_context_candidate(in, 0, 2, &row));
+        assert(!jp_context_candidate(in, n - 1, n + 1, &row));
+        IC_CHAR(in, 1)[0] ^= 1;
+        assert(!jp_context_candidate(in, n + 1, n + 3, &row));
+        IC_CHAR(in, 1)[0] ^= 1;
+        assert(jp_context_candidate(in, n + 1, n + 3, &row));
+        assert(!row.attributes[0] && !row.attributes[1] && row.attributes[2] == 126);
+    }
+    struct jp_candidate invalid = {0};
+    invalid.attributes[0] = count / 255;
+    invalid.attributes[1] = count % 255;
+    invalid.attributes[2] = JP_QUALIFIED_AREA;
+    assert(!jp_context_candidate(in, 0, 2, &invalid));
+}
+#endif
+
 #ifdef JP_VERB_HEAD
 static void check_compound_verbs(void)
 {
@@ -219,6 +271,12 @@ int main(void)
 #endif
 #ifdef JP_ISOLATED_READING
     check_context_candidates();
+#endif
+#ifdef JP_CIVIC
+    check_civic_compounds();
+#endif
+#ifdef JP_QUALIFIED_AREA
+    check_area_prefixes();
 #endif
 #ifdef JP_COMPOUND_HEAD
     check_boundaries();

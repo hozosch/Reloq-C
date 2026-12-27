@@ -620,6 +620,92 @@ At 11,025, 16,000 and 48,000 Hz, the standard build matches the 103
 listening examples byte for byte and the combined trial matches 89, as
 before.
 
+## Administrative names and local context after `0fa5e9c`
+
+The optional `--areas` supplement reads dated records for current and
+former municipalities, districts, wards and prefectures from the
+[Statistical LOD of Japan area codes](https://data.e-stat.go.jp/lodw/en/rdfschema/downloadfile).
+The input is [StandardAreaCode.ttl](https://data.e-stat.go.jp/lodw/download/rdfschema/StandardAreaCode.ttl)
+with SHA-256 `13897ade73da6a64ef15c41969bd48d7bd9a9e1aeb4a44ec8801219745bdd319`.
+Keep the source bytes unchanged. The reader only accepts this serialization.
+See NOTICE for attribution and the CC BY 4.0 terms. No network request or
+Turtle parser is needed during synthesis.
+
+Each name starts with a Japanese label and its corresponding kana.
+All dates count as evidence. A newer record cannot silently erase
+an older pronunciation. Japan Post supplies a second check for conflicting
+localities, so this supplement needs `--postal`. A locality by itself
+cannot add a reading. The generator skips existing entries and names
+shorter than three characters.
+
+A single spoken form can apply without a qualifier if no locality
+contradicts it. Where two readings compete, keep the earlier analysis
+unless the immediately preceding prefecture or district makes the
+choice unique. The parent stays a separate word. The match is local to
+one request. The generator also reserves five former administrative
+readings for a specific parent and defers seven names with established
+flat accents.
+
+| Input | End of the reading in the trial |
+| --- | --- |
+| 大阪府三島郡 | ミシマグン |
+| 新潟県三島郡 | サントーグン |
+| 茨城県結城郡八千代町 | ヤチヨマチ |
+| 兵庫県多可郡八千代町 | ヤチヨチョー |
+| 三島郡, 八千代町, 三宅町 without a qualifier | Unchanged from the preceding trial |
+
+The source supplies kana. ReLoq chooses spoken vowel lengths using
+matching NAIST stems and estimates accent separately. In particular,
+a three-mora stem before チョー and a stem before ムラ normally use a flat
+connection here. The original source has no pitch labels. The generator
+also combines certain stems with existing NAIST nouns such as 県立,
+県警 and 市立. This keeps the reading of 市立 in 京都市立小学校 and allows
+立山町 to start its own word in 富山県立山町.
+
+| Inputs in addition to NAIST and Unicode | Spellings | Candidates | Inline candidates |
+| --- | ---: | ---: | ---: |
+| Japan Post and e-Stat | 250,425 | 260,655 | 5,221 |
+| UniDic and Japan Post | 321,956 | 331,275 | 27,287 |
+| UniDic, Japan Post and e-Stat | 324,759 | 334,895 | 28,866 |
+
+The full trial adds 1,809 unqualified names, 522 spellings with 1,339
+contextual readings and 472 institutional compounds. The 403 different
+prefixes are stored once. The C lookup checks their lengths and restores
+ordinary place attributes before giving the reading to the planner.
+
+### Measured changes
+
+| 128,234 spellings against 2.7.0 | At `0fa5e9c` | With e-Stat |
+| --- | ---: | ---: |
+| Identical sound sequence, pitch and grouping | 73,432 | 74,593 |
+| Pitch only | 22,083 | 21,584 |
+| Grouping, with or without pitch | 3,960 | 3,948 |
+| Different sound sequence | 28,759 | 28,109 |
+
+All previous exact matches and previously matching sound sequences
+survive. Of 1,161 new complete matches, 579 previously differed in
+sounds, 570 in accent and 12 in grouping. Another 71 recover the sound
+sequence with an accent difference. These counts measure agreement
+on individual spellings. They do not measure intelligibility, and a
+disagreement can be intentional. For example, 2.7.0 reads 茨城県 as
+イバラギケン. The trial follows the [prefecture's own
+reading](https://www.pref.ibaraki.jp/bugai/koho/kenmin/hibari/hibari-site/hibari202511kodomo/tokusyu03.html),
+イバラキケン.
+
+Both new input combinations passed the isolated C lookup check with
+AddressSanitizer and UndefinedBehaviorSanitizer. All 3,620 additional
+candidates were exercised as requests with their required prefixes.
+Each request returned nonzero audio with valid indices. All 522 bare
+spellings retained their prior plans. The 5,670 earlier noun and verb
+forms and 4,015 compound probes retained their plans and passed the
+audio check.
+
+At 11,025, 16,000 and 48,000 Hz, 90 of 103 listening examples now
+match 2.7.0 in plan, audio bytes and indices. The only change from
+the preceding trial is the restored accent of 小野田市. The separate
+area test covers 16 context readings, 14 controls and seven restored
+recordings at each rate. The default word index is unchanged.
+
 ## Reproduction
 
 Use the [pinned source](JAPANESE-ISSUE81-ENCODING.md) and run these
@@ -670,11 +756,25 @@ python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
     --postal ../KEN_ALL.CSV --output-dir ../base-combined
 ```
 
-Build the trial as above using these three includes. To reproduce
-the latest comparison, generate the preceding combined trial with both
-supplements at `c4c0a89`. For the earlier shared-stem comparison use
-`95ba274`. To repeat the older dev8 comparison, generate
-the dev8 tables at `38764f0`. Each trial needs its own matching C lookup.
+To add the area codes, use a separate output directory. Keep the
+combined trial at `0fa5e9c` as the comparison library. For the variant
+without UniDic, omit `--unidic ../sys.dic` from the first two commands.
+The listening test uses the full trial with all three supplements.
+
+```sh
+python3 -B tests/test_japanese_base.py ../naist.csv --unidic ../sys.dic \
+    --postal ../KEN_ALL.CSV --areas ../StandardAreaCode.ttl
+python3 -B tools/generate_japanese_base.py ../naist.csv --unidic ../sys.dic \
+    --postal ../KEN_ALL.CSV --areas ../StandardAreaCode.ttl --output-dir ../base-areas
+# Build the trial library with the three new includes before this step.
+python3 -B tests/test_japanese_areas.py ../previous/libreloq_eci.so \
+    ../prior-trial/eci/libreloq_eci.so ../trial/eci/libreloq_eci.so
+```
+
+For the earlier compound verb comparison use `c4c0a89` as the prior trial.
+For the shared-stem comparison use `95ba274`. To repeat the older dev8
+comparison, generate the dev8 tables at `38764f0`. Each trial needs its
+own matching C lookup.
 The commands use the verified 2.7.0 library as the reference for speech
 quality and the preceding trial for unchanged noun and verb plans.
 

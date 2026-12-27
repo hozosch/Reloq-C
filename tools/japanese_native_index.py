@@ -20,6 +20,8 @@ BEFORE_ENDING = 253
 VERB_HEAD = 252
 SCOPED_NAME = 251
 AFTER_STEM = 250
+QUALIFIED_AREA = 249
+CIVIC = 248
 
 
 def pack(records, *, source_only=False, boundaries=None):

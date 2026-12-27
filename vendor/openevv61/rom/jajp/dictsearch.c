@@ -399,6 +399,36 @@ static int jp_compound_verb(const uint8_t *in, unsigned start, unsigned *chars,
    another entry or interrupt the search for a longer spelling. */
 static int jp_context_candidate(const uint8_t *in, int at, int last, struct jp_candidate *row)
 {
+#ifdef JP_CIVIC
+    if (row->attributes[2] == JP_CIVIC) {
+        /* Keep 立 in a following place such as 立川. Permit an institutional
+           compound before an explicit school, university or library. */
+        if (last + 1 < IC_COUNT_AT(in) && IC_KIND_AT(in, last + 1) == KIND_KANJI) {
+            const uint8_t *s = (const uint8_t *)IC_CHAR(in, last);
+            if (reloq_jp_sjis_pair_to_unicode(s[0], s[1]) != u'立' ||
+                last + 2 >= IC_COUNT_AT(in)) return 0;
+            uint16_t first = reloq_jp_sjis_pair_to_unicode(s[2], s[3]);
+            uint16_t second = reloq_jp_sjis_pair_to_unicode(s[4], s[5]);
+            if (!((first == u'大' || first == u'小' || first == u'中') && second == u'学') &&
+                !(first == u'高' && (second == u'校' || second == u'等')) &&
+                !(first == u'図' && second == u'書')) return 0;
+        }
+        row->attributes[2] = 0;
+    }
+#endif
+#ifdef JP_QUALIFIED_AREA
+    if (row->attributes[2] == JP_QUALIFIED_AREA) {
+        /* Only the adjacent prefecture or district can select this reading.
+           The prefix stays a separate word with its own pitch. */
+        unsigned id = row->attributes[0] * 255u + row->attributes[1];
+        if (id >= sizeof(jp_area_prefixes) / sizeof(jp_area_prefixes[0])) return 0;
+        int n = jp_area_prefixes[id].chars;
+        if (!n || n > at || (size_t)n * 2 > sizeof(jp_area_prefixes[id].text) ||
+            memcmp(IC_CHAR(in, at - n), jp_area_prefixes[id].text, (size_t)n * 2)) return 0;
+        row->attributes[0] = row->attributes[1] = 0;
+        row->attributes[2] = 126;
+    }
+#endif
 #ifdef JP_AFTER_STEM
     if (row->attributes[2] == JP_AFTER_STEM) {
         if (!at) return 0;

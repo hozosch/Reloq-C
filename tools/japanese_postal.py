@@ -60,15 +60,15 @@ def names(records, supported):
                 break
 
 
-def pronunciations(choices, naist):
+def stem_readings(wanted, naist):
     """Prefer a documented pronunciation of the exact written and spoken stem."""
-    wanted = {(w[:-1], stem) for w, (stem, _) in choices.items()}
     stems = defaultdict(set)
     for row in naist:
         if row[4:7] == ['名詞', '固有名詞', '地域'] and (row[0], row[11]) in wanted:
             stems[row[0], row[11]].add(row[12])
-    for w, (stem, suffix) in choices.items():
-        options = stems[w[:-1], stem]
+    for word, reading in sorted(wanted):
+        stem = reading
+        options = stems[word, reading]
         if len(options) == 1:
             stem, = options
         else:
@@ -78,7 +78,15 @@ def pronunciations(choices, naist):
             stem = re.sub('^([エケゲセゼテデネヘベペメレ])イ', r'\1ー', stem)
             stem = re.sub('([オコゴソゾトドノホボポモヨロョォ])ウ(?!チ|ラ|ミ)', r'\1ー', stem)
         if re.fullmatch('[ァ-ヶー]+', stem):
-            yield w, (stem, 'チョー' if suffix == 'チョウ' else suffix)
+            yield (word, reading), stem
+
+
+def pronunciations(choices, naist):
+    wanted = {(w[:-1], stem) for w, (stem, _) in choices.items()}
+    pronounced = dict(stem_readings(wanted, naist))
+    for w, (stem, suffix) in choices.items():
+        if (w[:-1], stem) in pronounced:
+            yield w, (pronounced[w[:-1], stem], 'チョー' if suffix == 'チョウ' else suffix)
 
 
 def accent(stem, length, suffix):

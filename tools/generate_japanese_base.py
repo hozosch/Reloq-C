@@ -1,7 +1,7 @@
 """Build a direct Japanese word index from public inputs alone.
 
 This is a candidate for comparison, never the default shipping dictionary.
-Use the pinned NAIST CSV, Unicode data, optionally UniDic and Japan Post, and the
+Use the pinned NAIST CSV, Unicode data, optionally UniDic, Japan Post and e-Stat, and the
 project's kana encoder and planner defaults. A noun can share its spelling
 with a stem that needs an inflected ending.
 """
@@ -20,7 +20,7 @@ from generate_japanese_naist import (
 from generate_japanese_native import INDEX, linked
 from japanese_naist_variants import entries, transcribe
 from japanese_compound_verbs import add_heads
-from japanese_native_index import BEFORE_ENDING, ISOLATED, SCOPED_NAME, pack
+from japanese_native_index import BEFORE_ENDING, ISOLATED, QUALIFIED_AREA, SCOPED_NAME, pack
 
 
 def supported(word):
@@ -499,7 +499,9 @@ def compressed_records(words):
     # Reuse the most frequent entries first. Break ties deterministically.
     for p in sorted(uses, key=lambda p: (-uses[p], p)):
         n = len(p) - 4
-        if counts[n] < ACCENT_PREFIX * 255:
+        # Prefix offsets are local to the area table. Keep those rows
+        # inline so they do not consume the limited shared trait IDs.
+        if p[2] != QUALIFIED_AREA and counts[n] < ACCENT_PREFIX * 255:
             shared[p] = ('', p)
             counts[n] += 1
     ids, table = pool(shared, max_morae=15)
@@ -516,7 +518,9 @@ def compressed_records(words):
     return records, table
 
 
-def build(path, output, unidic=None, postal=None):
+def build(path, output, unidic=None, postal=None, areas=None):
+    if areas is not None and postal is None:
+        raise ValueError('--areas needs --postal to check for conflicting localities')
     # Never overwrite existing tables, including those in a working checkout.
     if output.resolve() == JP.resolve() or output.exists():
         raise ValueError('Use a new directory for the standalone Japanese index')
@@ -529,12 +533,19 @@ def build(path, output, unidic=None, postal=None):
     if postal is not None:
         from japanese_postal import supplement
         boundaries.update(supplement(words, path, postal, supported))
+    area_table = ''
+    if areas is not None:
+        from japanese_areas import supplement
+        added, area_table = supplement(words, path, areas, postal, supported)
+        boundaries.update(added)
     verb_table = add_heads(words, path, supported)
     records, table = compressed_records(words)
     index = pack(records, source_only=True, boundaries=boundaries)
     index += f'#define JP_ISOLATED_READING {ISOLATED}\n#define JP_BEFORE_ENDING {BEFORE_ENDING}\n'
     index += f'#define JP_SCOPED_NAME {SCOPED_NAME}\n'
-    index += verb_table
+    index += verb_table + area_table
+    if areas is not None:
+        table = '/* Includes adapted e-Stat area readings (CC BY 4.0). See NOTICE. */\n' + table
     if postal is not None:
         table = '/* Includes Japan Post place names. See NOTICE. */\n' + table
     if unidic is not None:
@@ -552,5 +563,8 @@ if __name__ == '__main__':
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--unidic', type=Path, help='Optional UniDic 2.1.2 sys.dic')
     parser.add_argument('--postal', type=Path, help='Optional Japan Post KEN_ALL.CSV')
+    parser.add_argument('--areas', type=Path, help='e-Stat StandardAreaCode.ttl (with --postal)')
     args = parser.parse_args()
-    build(args.csv, args.output_dir, args.unidic, args.postal)
+    if args.areas and not args.postal:
+        parser.error('--areas needs --postal to check for conflicting localities')
+    build(args.csv, args.output_dir, args.unidic, args.postal, args.areas)

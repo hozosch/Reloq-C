@@ -14,8 +14,11 @@ from generate_japanese_base import (
     kanji_reading, name_analyses, name_boundary,
     prefer, supported,
 )
+from japanese_areas import choices as area_choices, pitch as area_pitch, records as area_records
 from japanese_compound_verbs import TAILS, permissions, sources
-from japanese_native_index import BEFORE_ENDING, HEAD, ISOLATED, SCOPED_NAME, TAIL, VERB_HEAD
+from japanese_native_index import (
+    BEFORE_ENDING, CIVIC, HEAD, ISOLATED, QUALIFIED_AREA, SCOPED_NAME, TAIL, VERB_HEAD,
+)
 from japanese_postal import accent, names, pronunciations, rows as postal_rows
 from japanese_unidic import (
     compound_boundaries, corroborate, features, reviewed_accent, scoped_name, unanimous, verb_accents,
@@ -250,7 +253,42 @@ def check_postal():
             raise AssertionError('Accepted unrelated place names')
 
 
-def isolated(csv, work, unidic, postal=None):
+def check_areas():
+    # Two districts share one spelling in Osaka and Niigata. An ambiguous
+    # locality vetoes a bare name but cannot introduce one.
+    rows = [('27000', 'Prefecture', '大阪府', 'オオサカフ', ''),
+            ('15000', 'Prefecture', '新潟県', 'ニイガタケン', ''),
+            ('27300', 'District', '三島郡', 'ミシマグン', ''),
+            ('15400', 'District', '三島郡', 'サントウグン', ''),
+            ('29000', 'Prefecture', '奈良県', 'ナラケン', ''),
+            ('29360', 'District', '磯城郡', 'シキグン', ''),
+            ('29362', 'Town', '三宅町', 'ミヤケチョウ', '29360'),
+            ('27001', 'City', '野市', 'ノイチ', '')]
+    local = [['', '', '', '', '', 'ﾐﾔｹﾏﾁ', '大阪府', '', '三宅町']]
+    for order in (rows, reversed(rows)):
+        choices = dict(area_choices(order, local, {'奈良県', '新潟県'}, supported))
+        assert choices['三島郡', '大阪府'] == ('ミシマ', 'グン')
+        assert choices['三島郡', '新潟県'] == ('サントウ', 'グン')
+        assert choices['三宅町', '磯城郡'] == choices['三宅町', '奈良県'] == ('ミヤケ', 'チョウ')
+        assert set(choices) == {('三島郡', '新潟県'), ('三島郡', '大阪府'),
+                                ('三宅町', '奈良県'), ('三宅町', '磯城郡'), ('磯城郡', '')}
+    conflict = rows + [('27301', 'District', '三島郡', 'サントウグン', '')]
+    assert ('三島郡', '大阪府') not in dict(area_choices(conflict, [], {}, supported))
+    assert area_pitch('ヤチヨ', 3, 'チョー') == 0
+    assert area_pitch('ヤチヨ', 3, 'マチ') == 3
+    assert area_pitch('サントー', 4, 'グン') == 3
+    with tempfile.TemporaryDirectory() as tmp:
+        wrong = Path(tmp) / 'StandardAreaCode.ttl'
+        wrong.write_bytes(b'unknown')
+        try:
+            next(area_records(wrong))
+        except ValueError as error:
+            assert 'e-Stat' in str(error)
+        else:
+            raise AssertionError('Accepted unrelated administrative data')
+
+
+def isolated(csv, work, unidic, postal=None, areas=None):
     # No release checkout, active index, selected recipes, overrides, or
     # profiles are available to the generator in this directory.
     inputs = {
@@ -258,7 +296,8 @@ def isolated(csv, work, unidic, postal=None):
                          'generate_japanese_native.py', 'generate_japanese_extensions.py',
                          'japanese_native_index.py', 'japanese_naist_components.py',
                          'japanese_naist_variants.py', 'japanese_naist_probe.c',
-                         'japanese_unidic.py', 'japanese_postal.py', 'japanese_compound_verbs.py'),
+                         'japanese_unidic.py', 'japanese_postal.py', 'japanese_areas.py',
+                         'japanese_compound_verbs.py'),
         ROOT / 'data/unicode': ('kJapanese.txt', 'kJapaneseOn.txt'),
         JP: ('reloq_japanese_mora.h', 'reloq_japanese_encoding.c',
              'reloq_japanese_encoding.h', 'reloq_jis0208.inc'),
@@ -279,7 +318,7 @@ with open('words.tsv', 'w', encoding='utf-8') as stream:
         print(word, *(profile.hex() for profile in group), file=stream)
 """
     args = [sys.executable, '-B', '-I', '-c', script, csv.resolve()]
-    args.extend(p.resolve() if p else '' for p in (unidic, postal))
+    args.extend(p.resolve() if p else '' for p in (unidic, postal, areas))
     subprocess.run(args, cwd=work, check=True)
     words = {}
     with (work / 'words.tsv').open(encoding='utf-8') as stream:
@@ -346,7 +385,8 @@ def differences(words, data):
     return counts
 
 
-def check(csv, unidic, postal=None):
+def check(csv, unidic, postal=None, areas=None):
+    check_areas()
     check_boundaries()
     check_postal()
     check_names()
@@ -359,10 +399,12 @@ def check(csv, unidic, postal=None):
     check_kanji()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        entries = isolated(csv, work, unidic, postal)
+        entries = isolated(csv, work, unidic, postal, areas)
         expected = (319158, 328477, 26911) if unidic else (244755, 254073, 3122)
         if postal:
             expected = (321956, 331275, 27287) if unidic else (247558, 256876, 3499)
+        if areas:
+            expected = (324759, 334895, 28866) if unidic else (250425, 260655, 5221)
         counts = len(entries), sum(map(len, entries.values()))
         assert counts == expected[:2], counts
         heads = {w: g[-1] for w, g in entries.items() if g[-1][2] == VERB_HEAD}
@@ -378,6 +420,19 @@ def check(csv, unidic, postal=None):
         # The additional head records are private to the compound lookup.
         words = {w: g[:-1] if w in heads else g for w, g in entries.items()
                  if w not in heads or len(g) > 1}
+        qualified = {w for w, g in words.items() if any(p[2] == QUALIFIED_AREA for p in g)}
+        if areas:
+            assert {'三宅町', '三島郡', '八千代町', 'むつみ村'} <= qualified
+            assert all(p[2] == QUALIFIED_AREA for w in qualified for p in words[w])
+            assert len(words['三島郡']) == 2 and len(words['八千代町']) == 6
+            assert {p[4:] for p in words['三島郡']} == set(encode(['ミシマグン', 'サントーグン']).values())
+            civic = {w for w, g in words.items() if g[0][2] == CIVIC}
+            assert len(civic) == 472 and {'愛知県警', '茨城県庁', '京都市立'} <= civic
+            if unidic:
+                assert len(qualified) == 522
+            words = {w: g for w, g in words.items() if w not in qualified}
+        else:
+            assert not qualified
         assert len(words['鈴木']) == 3 and len({p[3:] for p in words['鈴木']}) == 1
         assert '野市' not in words and len(words['尽く']) == 1
         examples = {'何で': ('ナンデ', 1), '何でも': ('ナンデモ', 1),
@@ -427,6 +482,12 @@ def check(csv, unidic, postal=None):
                              '玄海町': ('ゲンカイチョー', 3), '西桂町': ('ニシカツラチョー', 5),
                              '豊浦町': ('トヨウラチョー', 4), '鮫川村': ('サメガワムラ', 0),
                              '鮭川村': ('サケガワムラ', 0)})
+        if areas:
+            assert not words.keys() & {'三宅町', '三島郡', '八千代町', 'むつみ村', '大磯町'}
+            examples.update({'京都市立': ('キョートシリツ', 4), '愛知県警': ('アイチケンケー', 4),
+                             '西有家町': ('ニシアリエチョー', 5), '江戸崎町': ('エドサキマチ', 4),
+                             '小野田市': ('オノダシ', 3), '大野村': ('オーノムラ', 0),
+                             '龍ヶ岳町': ('リューガタケマチ', 5)})
         kana = encode(s for s, _ in examples.values())
         for word, (reading, accent) in examples.items():
             assert words[word][0][3:] == bytes([accent]) + kana[reading], word
@@ -473,5 +534,8 @@ if __name__ == '__main__':
     parser.add_argument('csv', type=Path)
     parser.add_argument('--unidic', type=Path)
     parser.add_argument('--postal', type=Path)
+    parser.add_argument('--areas', type=Path)
     args = parser.parse_args()
-    check(args.csv, args.unidic, args.postal)
+    if args.areas and not args.postal:
+        parser.error('--areas needs --postal to check for conflicting localities')
+    check(args.csv, args.unidic, args.postal, args.areas)
