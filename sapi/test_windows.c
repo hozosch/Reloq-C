@@ -137,6 +137,28 @@ static HRESULT speak_hash(ISpVoice *voice,IStream *memory,const WCHAR *text,ULON
 
 #include "test_pitch_boundary.h"
 
+#include "pitch_probe.h"
+
+/* Exercise the same session-local switch that the settings launcher owns.
+ * Once the switch is off, the identical XML must produce identical PCM. */
+static HRESULT check_pitch_probe(ISpVoice *voice,IStream *memory)
+{
+    const WCHAR *xml=L"Application. Save. <pitch absmiddle=\"10\">Press enter.</pitch>";
+    ULONGLONG bytes=0,with_label=0,after=0;
+    uint64_t expected=0,actual=0,restored=0;
+    HRESULT hr=speak_hash_flags(voice,memory,xml,SPF_IS_XML,&bytes,&expected);
+    if(FAILED(hr))return hr;
+    HANDLE h=CreateEventW(NULL,TRUE,TRUE,RELOQ_PITCH_PROBE_EVENT);
+    if(!h)return E_FAIL;
+    if(GetLastError()==ERROR_ALREADY_EXISTS){CloseHandle(h);return E_FAIL;}
+    hr=speak_hash_flags(voice,memory,xml,SPF_IS_XML,&with_label,&actual);
+    ResetEvent(h);CloseHandle(h);
+    if(SUCCEEDED(hr))hr=speak_hash_flags(voice,memory,xml,SPF_IS_XML,&after,&restored);
+    if(FAILED(hr))return hr;
+    wprintf(L"SAPI pitch probe off/on/off: %llu/%llu/%llu bytes\n",bytes,with_label,after);
+    return with_label>bytes&&actual!=expected&&after==bytes&&restored==expected?S_OK:E_FAIL;
+}
+
 /* Exercise the actual Windows fragment parser as well as the portable
  * engine-site test. Read the pause from the neutral PCM, independently
  * of SAPI's reported word times. */
@@ -256,6 +278,7 @@ static int run_personal_dictionary_case(void)
     if(SUCCEEDED(hr))hr=check_bookmarked_words(voice,memory);
     if(SUCCEEDED(hr))hr=check_pitch_range(voice,memory);
     if(SUCCEEDED(hr))hr=check_pitch_boundary(voice,memory);
+    if(SUCCEEDED(hr))hr=check_pitch_probe(voice,memory);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"youtube",&before_bytes,&before);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"banana",&expected_bytes,&expected);
     if(SUCCEEDED(hr)&&before_bytes==expected_bytes&&before==expected)hr=E_FAIL;

@@ -100,6 +100,7 @@ static unsigned test_profile_pitch(struct sapi_backend *voice)
 }
 
 #include "test_pitch_boundary.h"
+#include "pitch_probe.h"
 
 static unsigned test_fragment_pitch(void)
 {
@@ -139,6 +140,62 @@ static unsigned test_fragment_pitch(void)
         free(plain.pcm);free(changed.pcm);free(unmarked.pcm);++count;
     }
     sapi_backend_delete(voice);return count;
+}
+
+/* A pitch request for a tutor message must not change a whole previous
+ * announcement. Also verify the opt-in spoken probe against separately
+ * synthesized values and utterances, with and without event callbacks. */
+static unsigned test_pitch_probe(void)
+{
+    struct sapi_backend *voice=sapi_backend_new(0x40000);assert(voice);
+    WAVEFORMATEX fmt=format(11025);struct sapi_settings s=settings();s.original_acoustic_clock=2;
+    SPVTEXTFRAG title=text(L"Programmfenster. ",0),label=text(L"Speichern. ",22);
+    SPVTEXTFRAG mark=text(L"71",34),hint=text(L"Drücken Sie die Eingabetaste. ",60);
+    SPVTEXTFRAG message=text(L"Vorgang beendet.",110);
+    title.pNext=&label;label.pNext=&mark;mark.State.eAction=SPVA_Bookmark;
+    mark.pNext=&hint;hint.pNext=&message;
+    for(unsigned callbacks=0;callbacks<2;++callbacks){
+        struct site plain=site_new(),normal=site_new(),probe=site_new(),after=site_new();
+        if(!callbacks)plain.interest=normal.interest=probe.interest=after.interest=0;
+        hint.State.PitchAdj.MiddleAdj=message.State.PitchAdj.MiddleAdj=0;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&title,&plain.iface)));
+        hint.State.PitchAdj.MiddleAdj=10;message.State.PitchAdj.MiddleAdj=-7;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&title,&normal.iface)));
+        size_t first=test_phrase_break(plain.pcm,plain.count,fmt.nSamplesPerSec,100);
+        assert(first&&plain.count==normal.count);
+        size_t second=test_phrase_break(plain.pcm+first,plain.count-first,fmt.nSamplesPerSec,100);
+        assert(second&&!memcmp(plain.pcm,normal.pcm,(first+second)*sizeof(short)));
+        assert(memcmp(plain.pcm,normal.pcm,plain.count*sizeof(short)));
+        sapi_test_pitch_probe=1;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&title,&probe.iface)));
+        sapi_test_pitch_probe=0;
+        assert(title.pNext==&label&&label.pNext==&mark&&mark.pNext==&hint&&hint.pNext==&message);
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&title,&after.iface)));
+        same(&normal,&after);
+        SPVTEXTFRAG parts[]={text(L"Tonhöhe 0",0),text(L"Programmfenster. Speichern. ",0),
+            text(L"Tonhöhe 10",0),hint,text(L"Tonhöhe minus 7",0),message};
+        parts[3].pNext=NULL;
+        size_t cursor=0;
+        for(size_t j=0;j<sizeof parts/sizeof *parts;++j){
+            struct site expected=site_new();expected.interest=0;
+            assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,parts+j,&expected.iface)));
+            assert(expected.count&&expected.count<=probe.count-cursor);
+            assert(!memcmp(expected.pcm,probe.pcm+cursor,expected.count*sizeof(short)));
+            if(j==3&&callbacks){
+                size_t matches=0;
+                for(size_t k=0;k<probe.event_count;++k){
+                    SPEVENT *event=probe.events+k;
+                    if(event->eEventId!=SPEI_TTS_BOOKMARK)continue;
+                    assert(event->wParam==71&&event->ullAudioStreamOffset==cursor*2);++matches;
+                }
+                assert(matches==1);
+            }
+            cursor+=expected.count;free(expected.pcm);
+        }
+        assert(cursor==probe.count);
+        free(plain.pcm);free(normal.pcm);free(probe.pcm);free(after.pcm);
+    }
+    sapi_backend_delete(voice);return 2;
 }
 
 static unsigned test_word_fragments(void)
@@ -244,6 +301,7 @@ int main(int argc,char **argv)
     cases+=test_word_fragments();
     cases+=test_profile_pitch(b);
     cases+=test_fragment_pitch();
+    cases+=test_pitch_probe();
     /* Japanese text must not gain pauses merely because a host requests
      * events or divides the same input into many SAPI text fragments. */
     {

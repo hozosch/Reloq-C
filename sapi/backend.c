@@ -8,6 +8,7 @@
 #include "reloq_voice_controls.h"
 #include "speed.h"
 #include "pitch.h"
+#include "pitch_probe.h"
 #include "speech_dictionary.h"
 #include <math.h>
 #include <stdint.h>
@@ -610,17 +611,84 @@ static HRESULT synthesize_prepared(struct sapi_backend *b)
         struct packet p={.type=2,.event=b->events[i]};if(!put(b,&p))return S_OK;}}
     return S_OK;
 }
+/* During an explicit listening test, make SAPI's incoming MiddleAdj
+ * values audible before rendering each corresponding run. Each run gets
+ * a fresh baseline and a separate ECI synthesis, without a pitch mark
+ * that could be moved by text normalisation or coarticulation. */
+static int probe_speech(const SPVTEXTFRAG *f)
+{
+    if(!f->pTextStart||!f->ulTextLen||
+       (f->State.eAction!=SPVA_Speak&&f->State.eAction!=SPVA_SpellOut&&
+        f->State.eAction!=SPVA_Pronounce))return 0;
+    for(ULONG i=0;i<f->ulTextLen;++i)if(!iswspace(f->pTextStart[i]))return 1;
+    return 0;
+}
+static HRESULT probe_label(struct sapi_backend *b,LONG adjustment)
+{
+    WCHAR label[64];
+    const WCHAR *prefix=b->dialect==0x40000?L"Tonh\u00f6he ":b->dialect==0x10000?L"Pitch ":L"";
+    unsigned magnitude=(unsigned)(adjustment<0?-(int64_t)adjustment:adjustment);
+    int n=swprintf(label,64,L"%ls%ls%u",prefix,adjustment<0?L"minus ":L"",magnitude);
+    b->fragment_volume=100;b->event_count=0;
+    if(n<=0||n>=64||!add_wide(b,label,(size_t)n,0)||!core.synthesize(b->handle)||
+       !core.clear(b->handle))return E_FAIL;
+    return S_OK;
+}
+static HRESULT probe_groups(struct sapi_backend *b,struct joined_fragment *nodes,size_t count)
+{
+    for(size_t start=0;start<count;){
+        size_t first=start;
+        while(first<count&&!probe_speech(&nodes[first].fragment)){
+            if((first&127)==0&&!output_actions(b->output))return S_OK;
+            ++first;
+        }
+        b->job.fragments=&nodes[start].fragment;
+        if(start){
+            HRESULT hr=configure(b,&b->job);if(FAILED(hr))return hr;
+        }
+        if(first==count)return synthesize_prepared(b);
+        LONG requested=nodes[first].fragment.State.PitchAdj.MiddleAdj;
+        size_t end=first+1;
+        for(size_t j=end;j<count;++j){
+            if((j&127)==0&&!output_actions(b->output))return S_OK;
+            const SPVTEXTFRAG *f=&nodes[j].fragment;
+            if(probe_speech(f)){
+                if(f->State.PitchAdj.MiddleAdj!=requested)break;
+                end=j+1;
+            }else if(f->State.eAction==SPVA_Silence)end=j+1;
+            if(j+1==count)end=count;
+        }
+        /* Only split our private list. A bookmark immediately before the
+         * next group stays attached to its text, after the next label. */
+        /* Empty XML runs and spaces can have their own adjustment.
+         * They have no voice and must not set the group's baseline. */
+        for(size_t j=start;j<end;++j){
+            SPVTEXTFRAG *f=&nodes[j].fragment;
+            if(f->State.eAction==SPVA_Speak||f->State.eAction==SPVA_SpellOut||
+               f->State.eAction==SPVA_Pronounce)f->State.PitchAdj.MiddleAdj=requested;
+        }
+        nodes[end-1].fragment.pNext=NULL;
+        HRESULT hr=probe_label(b,requested);
+        if(FAILED(hr)||!output_actions(b->output))return hr;
+        hr=synthesize_prepared(b);
+        if(FAILED(hr)||!output_actions(b->output))return hr;
+        start=end;
+    }
+    return S_OK;
+}
 static HRESULT synthesize(struct sapi_backend *b)
 {
     HRESULT hr=configure(b,&b->job);if(FAILED(hr))return hr;
     struct joined_fragment *joined=NULL;size_t count=0;
     const SPVTEXTFRAG *original=b->job.fragments;
-    if((b->speech_dictionary||b->job.settings.ignore_ssml)&&original){
+    int probe=original&&pitch_probe_enabled();
+    if((probe||b->speech_dictionary||b->job.settings.ignore_ssml)&&original){
         int result=join_fragments(b,original,&joined,&count);
         if(result<0)return S_OK;if(!result)return E_OUTOFMEMORY;
         b->job.fragments=&joined[0].fragment;
     }
-    hr=synthesize_prepared(b);b->job.fragments=original;joined_free(joined,count);return hr;
+    hr=probe?probe_groups(b,joined,count):synthesize_prepared(b);
+    b->job.fragments=original;joined_free(joined,count);return hr;
 }
 /* ECI contexts and their provider data belong to their creating thread.
  * Reuse a few per caller without sharing them between threads or retaining

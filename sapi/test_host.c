@@ -11,6 +11,7 @@
 #include <poll.h>
 #include <unistd.h>
 const char *sapi_test_library;
+int sapi_test_pitch_probe;
 unsigned sapi_test_dictionary_calls;
 unsigned sapi_test_attribute_calls;
 unsigned sapi_test_synth_complete;

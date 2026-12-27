@@ -115,6 +115,25 @@ leave the end of the label unchanged. This uses the sound transitions
 already planned by the engine. Word events and bookmarks retain their
 timing, and the change does not add a pause.
 
+To check a host that seems to switch pitch a whole announcement early,
+open Run with Windows+R. For the standard 64-bit installation, enter
+
+"%ProgramFiles%\ReLoq C\SAPI5\ReLoqSettings.exe" --pitch-test
+
+Leave the test window open and switch back to your application. For
+each new SAPI request and each change inside a request, ReLoq speaks
+the incoming pitch adjustment before the corresponding group of words.
+Zero is the voice's base, and the number is a relative SAPI adjustment.
+Compare the numbers you hear for the normal voice and the help voice.
+The test deliberately separates groups, which can add pauses. A changed
+number before the preceding message means that SAPI already requested
+that pitch for those words. If the number changes in the right place,
+compare the original problem with this separated playback.
+
+The test covers ReLoq SAPI5 voices in your current Windows session.
+It saves no text, sound or settings. Return to the test dialog and
+press Escape to resume normal speech for subsequent requests.
+
 In Hz mode, SAPI adjustments use 24 steps per octave. A pitch override
 keeps either base fixed regardless of the application's request.
 Inflection 0 makes the base easier to measure, although

@@ -26,15 +26,15 @@ $(BUILD)/pcre2/%.o: $(PCRE_DIR)/%.c $(wildcard $(PCRE_DIR)/*.h)
 $(BUILD)/host-pcre2/%.o: $(PCRE_DIR)/%.c $(wildcard $(PCRE_DIR)/*.h)
 	@mkdir -p $(dir $@)
 	$(HOST_CC) $(PCRE_FLAGS) -c $< -o $@
-$(BUILD)/ReLoqSapi.dll: $(SOURCES) $(PCRE_OBJECTS) sapi_ddk.h settings.h speed.h pitch.h format.h ../include/reloq_ssml.h dictionary_diff.h dictionary_merge.h dictionary_hint.h speech_dictionary.h catalogue.inc ui.inc | $(BUILD)
+$(BUILD)/ReLoqSapi.dll: $(SOURCES) $(PCRE_OBJECTS) sapi_ddk.h settings.h speed.h pitch.h pitch_probe.h format.h ../include/reloq_ssml.h dictionary_diff.h dictionary_merge.h dictionary_hint.h speech_dictionary.h catalogue.inc ui.inc | $(BUILD)
 	$(CC) $(CFLAGS) -shared $(SOURCES) $(PCRE_OBJECTS) $(LDFLAGS) $(LIBS) -o $@
-$(BUILD)/ReLoqSettings.exe: settings_main.c | $(BUILD)
+$(BUILD)/ReLoqSettings.exe: settings_main.c pitch_probe.h | $(BUILD)
 	$(CC) $(CFLAGS) -municode -mwindows $< $(LDFLAGS) -luser32 -o $@
 $(BUILD)/ReLoqUpdate.exe: update_main.c update_data.c update_data.h ui.inc version.py | $(BUILD)
 	$(CC) $(CFLAGS) -DRELOQ_APP_VERSION=\"$(VERSION)\" -DRELOQ_BUILD_EPOCH=$(BUILD_EPOCH)ULL -municode -mwindows update_main.c update_data.c $(LDFLAGS) -luser32 -lgdi32 -lshell32 -lwinhttp -ladvapi32 -o $@
 $(BUILD)/Test-Update.exe: update_main.c update_data.c update_data.h ui.inc version.py | $(BUILD)
 	$(CC) $(CFLAGS) -DRELOQ_UPDATER_TEST -DRELOQ_APP_VERSION=\"$(VERSION)\" -DRELOQ_BUILD_EPOCH=$(BUILD_EPOCH)ULL -municode -mwindows update_main.c update_data.c $(LDFLAGS) -luser32 -lgdi32 -lshell32 -lwinhttp -ladvapi32 -o $@
-$(BUILD)/Test-SAPI.exe: test_windows.c test_pitch_boundary.h guids.c sapi_ddk.h catalogue.inc | $(BUILD)
+$(BUILD)/Test-SAPI.exe: test_windows.c test_pitch_boundary.h pitch_probe.h guids.c sapi_ddk.h catalogue.inc | $(BUILD)
 	$(CC) $(CFLAGS) -municode test_windows.c guids.c $(LDFLAGS) $(LIBS) -o $@
 
 $(BUILD)/Test-Dictionary.exe: test_dictionary_download.c dictionary.c dictionary_diff.c dictionary_diff.h settings.h | $(BUILD)
