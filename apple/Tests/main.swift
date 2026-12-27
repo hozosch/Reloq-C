@@ -500,6 +500,36 @@ check(restored == custom, "settings JSON round trip")
 check((try? ReLoqSettings.imported(Data("{\"manualSpeed\": 999}".utf8)))?.manualSpeed == 250,
       "partial settings are clamped")
 
+func verifyBackupSelection(_ original: ReLoqSettings) throws {
+    let fm = FileManager.default
+    let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? fm.removeItem(at: folder) }
+    func file(_ name: String) -> URL { folder.appendingPathComponent(name) }
+    let exported = file("ReLoq-settings.json")
+    try original.exported().write(to: exported)
+    try Data(#"{"manualSpeed":999,"futureKey":true}"#.utf8).write(to: file("Older.JSON"))
+    try Data().write(to: file("notes.txt"))
+    try fm.createDirectory(at: file("folder.json"), withIntermediateDirectories: false)
+    try fm.createSymbolicLink(at: file("link.json"), withDestinationURL: exported)
+    let choices = try ReLoqSettingsBackup.files(in: folder)
+    check(choices.map { $0.lastPathComponent } == ["Older.JSON", "ReLoq-settings.json"],
+          "List only regular JSON files in the chosen folder")
+    let backup = try ReLoqSettingsBackup(file: exported)
+    let older = try ReLoqSettingsBackup(file: file("Older.JSON"))
+    check(backup.name == "ReLoq-settings.json" && backup.settings == original, "Restore an exported backup")
+    check(older.settings.manualSpeed == 250, "Accept older settings and clamp values")
+    for content in ["{}", "[]", "broken", #"{"unrelated":true}"#, #"{"manualSpeed":"fast","rateBoost":true}"#] {
+        try Data(content.utf8).write(to: exported)
+        check((try? ReLoqSettingsBackup(file: exported)) == nil, "Reject damaged or unrelated settings")
+    }
+    check(backup.settings == original, "Keep the validated copy until confirmation")
+    check((try? ReLoqSettingsBackup(file: file("notes.txt"))) == nil, "Reject a non-JSON file")
+    check((try? ReLoqSettingsBackup(file: file("link.json"))) == nil, "Reject a link")
+}
+do { try verifyBackupSelection(custom) }
+catch { check(false, "Settings backup selection failed: \(error)") }
+
 // Every option the app offers reaches the engine without failing speech.
 var everything = custom
 everything.systemRate = false

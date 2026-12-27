@@ -186,13 +186,31 @@ struct ReLoqSettings: Codable, Equatable {
 
     init() {}
 
+    // A user-selected file must contain at least one usable ReLoq setting.
+    // Keep the tolerant decoder for automatic loading of existing snapshots.
+    private static let checkingBackup = CodingUserInfoKey(rawValue: "ReLoqSettingsBackup")!
+
+    static func decodeBackup(_ data: Data) throws -> ReLoqSettings {
+        let decoder = JSONDecoder()
+        decoder.userInfo[checkingBackup] = true
+        return try decoder.decode(Self.self, from: data)
+    }
+
     // Decoding tolerates settings written by other versions: missing keys
     // keep their defaults.
     init(from decoder: Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        var found = false
+        var invalid = false
         func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) {
-            if let decoded = try? c.decodeIfPresent(T.self, forKey: key) { value = decoded }
+            guard c.contains(key) else { return }
+            if let decoded = try? c.decode(T.self, forKey: key) {
+                value = decoded
+                found = true
+            } else {
+                invalid = true
+            }
         }
         read(.systemRate, &systemRate)
         read(.rateBoost, &rateBoost)
@@ -234,6 +252,9 @@ struct ReLoqSettings: Codable, Equatable {
         read(.customMid, &customMid)
         read(.customHigh, &customHigh)
         read(.filters, &filters)
+        if decoder.userInfo[Self.checkingBackup] as? Bool == true && (!found || invalid) {
+            throw ReLoqSettingsBackup.Failure.invalidSettings
+        }
         clamp()
     }
 

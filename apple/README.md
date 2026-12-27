@@ -59,6 +59,17 @@ running. The preview also works when sharing is unavailable.
 - **Back up and restore**: export and import all settings as JSON, or
   reset them.
 
+On iOS, choose **Back up and restore settings → Import settings → Browse
+for a JSON file**. Activate the exported file once. In ReLoq C, choose
+**Restore settings from** followed by its filename. You can cancel before
+any settings change. The selected shared folder stays in place.
+
+If the system file picker only offers **Cancel**, use Files to copy the
+JSON file to **On My iPhone → ReLoq C** or **On My iPad → ReLoq C**.
+Return to **Import settings** and choose its filename under **Backups in
+ReLoq C**. Use **Refresh list** if needed, then confirm **Restore settings**.
+This route reads the file directly from the app's folder.
+
 Under **Output and reading**, set **Shorten pauses** to **Custom** to edit
 ten durations from 0 to 5000 ms. Values start at the language's **Never**
 defaults and scale with speech rate from ECI speed 50. Only existing pauses

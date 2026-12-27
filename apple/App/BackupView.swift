@@ -28,7 +28,9 @@ struct SettingsDocument: FileDocument {
 struct BackupView: View {
     @ObservedObject var store: SettingsStore
     @State private var exporting = false
+    #if os(macOS)
     @State private var importing = false
+    #endif
     @State private var confirmingReset = false
     @State private var document = SettingsDocument(data: Data())
     @State private var status = ""
@@ -67,8 +69,10 @@ struct BackupView: View {
                         report("The settings could not be exported.")
                     }
                 }
+                #if os(macOS)
                 Button("Import settings") { importing = true }
-                #if os(iOS)
+                #else
+                NavigationLink("Import settings") { SettingsImportView(store: store) }
                 NavigationLink("Save IPA with settings") { VoicePackageView(store: store) }
                 #endif
                 Button("Reset all settings", role: .destructive) { confirmingReset = true }
@@ -90,6 +94,7 @@ struct BackupView: View {
             case .failure: report("The settings could not be exported.")
             }
         }
+        #if os(macOS)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case let .success(url) = result else {
                 report("The settings could not be imported.")
@@ -98,12 +103,13 @@ struct BackupView: View {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             do {
-                store.settings = try ReLoqSettings.imported(Data(contentsOf: url))
+                store.settings = try ReLoqSettings.decodeBackup(Data(contentsOf: url))
                 report("Settings imported.")
             } catch {
                 report("This file doesn't contain ReLoq C settings.")
             }
         }
+        #endif
         .confirmationDialog("Reset all ReLoq C settings to their defaults?",
                             isPresented: $confirmingReset, titleVisibility: .visible) {
             Button("Reset all settings", role: .destructive) {
