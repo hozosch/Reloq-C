@@ -2822,7 +2822,7 @@ struct rule_playback {
     int32_t at;
     int64_t last_pitch_tick;
     size_t last_pitch_source;
-    int pause_mode,final,result;
+    int pause_mode,final,result,fragment_pitch;
     double pitch_scale,base_pitch,time_fraction;
     int pitch_glide_ms;
     int *pitch_glide_state;
@@ -2968,8 +2968,36 @@ static int pitch_boundary(const struct rule_plan *s,const struct rule_playback *
             if(left<boundary-2||left>boundary+2||right<=boundary||
                (delta>=-thresholds[k]&&delta<=thresholds[k]))continue;
             if(right-left<shortest) {
-                shortest=right-left;best=left+(right-left+1)/2;
+                shortest=right-left;
+                best=p->fragment_pitch?right:left+(right-left+1)/2;
             }
+        }
+    }
+    /* A SAPI voice switch can coincide with the start of the preceding
+     * vowel's decay. Keep the old F0 until voicing ends. A short hold
+     * sometimes separates the mark and the decay (e.g. final nasals).
+     * Follow the existing amplitude targets, never add silence or shift
+     * a public word or bookmark event. */
+    if(p->fragment_pitch) {
+        int64_t edge=boundary;
+        for(size_t j=p->read;j<s->count;++j) {
+            const struct rule_span *f=s->spans+j;
+            if(f->tick>edge+2)break;
+            const struct reloq61_curve *c=f->curve+2;
+            int64_t left=f->tick+c->at_l-f->from,right=f->tick+c->at_r-f->from;
+            if(right<=edge)continue;
+            if(left>edge+2)break;
+            if(c->val_l==0) {
+                if(f->tick>best)best=f->tick;
+                break;
+            }
+            if(c->val_r==0) {
+                if(right>best)best=right;
+                break;
+            }
+            if(c->val_l!=c->val_r||edge!=boundary||right>tick+80)break;
+            edge=right;
+            if(!p->final&&s->ticks<=edge+2)return 0;
         }
     }
     if(best>tick)*due=best;
@@ -2979,7 +3007,7 @@ static int prepare_pitch_boundaries(struct rule_plan *s,struct rule_playback *p,
     int64_t tick)
 {
     /* Public indices keep their own native timing. Only the private pitch
-     * marker is projected to the following coarticulation midpoint. */
+     * marker is projected onto the acoustic transition. */
     if(p->next_pitch<p->pitch_count&&p->prepared_pitch!=p->next_pitch) {
         size_t at=p->index_count+p->next_pitch;
         if(s->indices[at]>=0&&s->indices[at]<=tick) {
@@ -3256,7 +3284,7 @@ static int rule_cancelled(void *context)
 {return reloq_session_cancelled(context);}
 
 int reloq_language_rules_render(int language,const unsigned char *text,size_t length,int tags,int native_volume,int default_wpm,int original_clock,int pitch_glide_ms,int *pitch_glide_state,
-    const int *pause_ms,size_t original_length,
+    int fragment_pitch,const int *pause_ms,size_t original_length,
     const struct reloq_german_generic_settings *settings,
     const struct reloq_german_generic_index *indices,size_t index_count,
     const struct reloq_german_generic_pitch_mark *pitches,size_t pitch_count,
@@ -3586,7 +3614,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         else if(pitches[i].annotation_offset>=length)plan.indices[index_count+i]=INT64_MAX;
     }
     struct rule_playback playback={
-        .prepared_pitch=SIZE_MAX,
+        .prepared_pitch=SIZE_MAX,.fragment_pitch=fragment_pitch&&!plan.cjk_volume,
         .voice={.volume=native_volume,.pitch=-1,.native_pitch=q.voice[2],.speed=-1,
             .model={q.voice[1],q.voice[4],q.voice[5],q.voice[0],reloq_session_sample_rate(session)}},
         .model={q.voice[1],q.voice[4],q.voice[5],q.voice[0],reloq_session_sample_rate(session)},
@@ -3662,5 +3690,5 @@ int reloq_english_rules_render(const unsigned char *text,size_t length,int tags,
     reloq_german_generic_index_sink index_sink,void *context)
 {
     return reloq_language_rules_render(0x10000,text,length,tags,native_volume,0,0,0,NULL,
-        NULL,length,settings,indices,index_count,pitches,pitch_count,session,sink,index_sink,context);
+        0,NULL,length,settings,indices,index_count,pitches,pitch_count,session,sink,index_sink,context);
 }

@@ -108,6 +108,13 @@ values are skipped. To select an exact value, enter it here and leave the
 NVDA slider at 50. Other applications can send a different range of SAPI
 adjustments. ReLoq maps -25, 0 and +25 to the minimum, base and maximum.
 
+When an application changes pitch between speech fragments, ReLoq
+keeps the previous pitch through the end of the preceding voiced sound.
+For instance, a higher-pitched help message after a button label should
+leave the end of the label unchanged. This uses the sound transitions
+already planned by the engine. Word events and bookmarks retain their
+timing, and the change does not add a pause.
+
 In Hz mode, SAPI adjustments use 24 steps per octave. A pitch override
 keeps either base fixed regardless of the application's request.
 Inflection 0 makes the base easier to measure, although

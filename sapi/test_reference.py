@@ -64,6 +64,8 @@ def main():
             engine.close()
     engine=DirectEciEngine(args.library.resolve(),dialect=0x40000,encoding='utf8',native_voice=True)
     try:
+        # Match the SAPI adapter's opt-in timing. NVDA leaves it at zero.
+        assert engine._dll.eciSetParam(engine._handle, 0x103e, 1) == 0
         for key,value in ((SAMPLE_RATE,3),(NATIVE_SPEED,60),(NATIVE_PITCH,65),(NATIVE_INFLECTION,0),
                           (HEAD_SIZE,50),(NATIVE_VOLUME,100),(GENDER,0),(ROUGHNESS,0),
                           (BREATHINESS,0),(PAUSE_MODE,0),(PROCESS_TAGS,0),(PITCH_HZ,151)):

@@ -34,7 +34,7 @@ $(BUILD)/ReLoqUpdate.exe: update_main.c update_data.c update_data.h ui.inc versi
 	$(CC) $(CFLAGS) -DRELOQ_APP_VERSION=\"$(VERSION)\" -DRELOQ_BUILD_EPOCH=$(BUILD_EPOCH)ULL -municode -mwindows update_main.c update_data.c $(LDFLAGS) -luser32 -lgdi32 -lshell32 -lwinhttp -ladvapi32 -o $@
 $(BUILD)/Test-Update.exe: update_main.c update_data.c update_data.h ui.inc version.py | $(BUILD)
 	$(CC) $(CFLAGS) -DRELOQ_UPDATER_TEST -DRELOQ_APP_VERSION=\"$(VERSION)\" -DRELOQ_BUILD_EPOCH=$(BUILD_EPOCH)ULL -municode -mwindows update_main.c update_data.c $(LDFLAGS) -luser32 -lgdi32 -lshell32 -lwinhttp -ladvapi32 -o $@
-$(BUILD)/Test-SAPI.exe: test_windows.c guids.c sapi_ddk.h catalogue.inc | $(BUILD)
+$(BUILD)/Test-SAPI.exe: test_windows.c test_pitch_boundary.h guids.c sapi_ddk.h catalogue.inc | $(BUILD)
 	$(CC) $(CFLAGS) -municode test_windows.c guids.c $(LDFLAGS) $(LIBS) -o $@
 
 $(BUILD)/Test-Dictionary.exe: test_dictionary_download.c dictionary.c dictionary_diff.c dictionary_diff.h settings.h | $(BUILD)

@@ -99,6 +99,48 @@ static unsigned test_profile_pitch(struct sapi_backend *voice)
     return count;
 }
 
+#include "test_pitch_boundary.h"
+
+static unsigned test_fragment_pitch(void)
+{
+    struct sapi_backend *voice=sapi_backend_new(0x40000);assert(voice);
+    struct sapi_settings s=settings();s.original_acoustic_clock=2;s.pitch_hz=150;
+    unsigned count=0;
+    for(unsigned hz=0;hz<2;++hz)for(unsigned r=0;r<7;++r)
+    for(unsigned joined=0;joined<2;++joined)for(int delta=-10;delta<=10;delta+=20){
+        s.pitch_hz_enabled=hz;s.rate=r;
+        WAVEFORMATEX fmt=format((unsigned)sapi_rates[r]);
+        SPVTEXTFRAG left=text(joined?L"Name ":(delta>0?L"Hallo. ":L"Speichern. "),0);
+        SPVTEXTFRAG mark=text(L"57",left.ulTextLen),right=text(joined?L"zum Öffnen.":L"Die Suche starten.",64);
+        mark.State.eAction=SPVA_Bookmark;mark.pNext=&right;left.pNext=&mark;
+        struct site plain=site_new(),changed=site_new(),unmarked=site_new();
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&left,&plain.iface)));
+        right.State.PitchAdj.MiddleAdj=delta;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&left,&changed.iface)));
+        /* For continuous speech use the closure of the initial /ts/
+         * in "zum". There is no punctuation or sentence pause. */
+        size_t split=test_phrase_break(plain.pcm,plain.count,fmt.nSamplesPerSec,joined?18:100);
+        assert(split&&plain.count==changed.count);
+        assert(!memcmp(plain.pcm,changed.pcm,split*sizeof(short)));
+        assert(memcmp(plain.pcm+split,changed.pcm+split,(plain.count-split)*sizeof(short)));
+        assert(plain.event_count==changed.event_count);
+        int bookmark=0,word=0;
+        for(size_t i=0;i<plain.event_count;++i){
+            SPEVENT *a=plain.events+i,*b=changed.events+i;
+            assert(a->eEventId==b->eEventId&&a->wParam==b->wParam&&
+                   a->ullAudioStreamOffset==b->ullAudioStreamOffset);
+            if(a->eEventId==SPEI_TTS_BOOKMARK)bookmark=a->wParam==57;
+            else {assert(a->lParam==b->lParam);if(a->eEventId==SPEI_WORD_BOUNDARY&&a->lParam==64)word=1;}
+        }
+        assert(bookmark&&word);
+        unmarked.interest=0;left.pNext=&right;
+        assert(SUCCEEDED(sapi_backend_speak(voice,&s,0,&fmt,&left,&unmarked.iface)));
+        same(&changed,&unmarked);
+        free(plain.pcm);free(changed.pcm);free(unmarked.pcm);++count;
+    }
+    sapi_backend_delete(voice);return count;
+}
+
 static unsigned test_word_fragments(void)
 {
     struct sapi_backend *voice=sapi_backend_new(0x40000);assert(voice);
@@ -201,6 +243,7 @@ int main(int argc,char **argv)
 #ifndef RELOQ_SAPI_REFERENCE_BASELINE
     cases+=test_word_fragments();
     cases+=test_profile_pitch(b);
+    cases+=test_fragment_pitch();
     /* Japanese text must not gain pauses merely because a host requests
      * events or divides the same input into many SAPI text fragments. */
     {

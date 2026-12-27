@@ -173,6 +173,9 @@ enum {
      * Each custom slot is a Unicode scalar. A zero ends a shorter list.
      * Only punctuation and symbols in ordinary text are affected. */
     RELOQ_ECI_PUNCTUATION = 0x103d,
+    /* Keep a speaking fragment's pitch through its final transition.
+     * Opt in for SAPI voice changes. Public index timing is independent. */
+    RELOQ_ECI_FRAGMENT_PITCH = 0x103e,
     RELOQ_ECI_PUNCTUATION_BASE = 0x1100,
     RELOQ_ECI_PUNCTUATION_LIMIT = 128,
     /* Custom phrase pauses, 0..5000 ms at ECI speed 50. The current word

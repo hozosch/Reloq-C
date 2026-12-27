@@ -135,6 +135,46 @@ static HRESULT speak_hash_flags(ISpVoice *voice,IStream *memory,const WCHAR *tex
 static HRESULT speak_hash(ISpVoice *voice,IStream *memory,const WCHAR *text,ULONGLONG *bytes,uint64_t *hash)
 {return speak_hash_flags(voice,memory,text,SPF_IS_NOT_XML,bytes,hash);}
 
+#include "test_pitch_boundary.h"
+
+/* Exercise the actual Windows fragment parser as well as the portable
+ * engine-site test. Read the pause from the neutral PCM, independently
+ * of SAPI's reported word times. */
+static HRESULT check_pitch_boundary(ISpVoice *voice,IStream *memory)
+{
+    const int steps[]={0,10,-10};
+    ULONGLONG bytes=0;
+    uint64_t neutral=0;
+    size_t split=0;
+    short *prefix=NULL;
+    HRESULT hr=S_OK;
+    for(size_t i=0;i<sizeof steps/sizeof *steps;++i){
+        WCHAR xml[128];ULONGLONG length=0;uint64_t actual=0;
+        swprintf(xml,128,L"Hello. <pitch absmiddle=\"%d\">Press enter to start.</pitch>",steps[i]);
+        hr=speak_hash_flags(voice,memory,xml,SPF_IS_XML,&length,&actual);
+        if(FAILED(hr))break;
+        if(i&&(length!=bytes||actual==neutral)){hr=E_FAIL;break;}
+        HGLOBAL storage=NULL;
+        hr=GetHGlobalFromStream(memory,&storage);
+        if(FAILED(hr))break;
+        const short *pcm=GlobalLock(storage);
+        if(!pcm){hr=E_FAIL;break;}
+        if(!i){
+            neutral=actual;bytes=length;
+            split=test_phrase_break(pcm,(size_t)length/sizeof(short),11025,100);
+            if(!split)hr=E_FAIL;
+            else if(!(prefix=malloc(split*sizeof(short))))hr=E_OUTOFMEMORY;
+            else memcpy(prefix,pcm,split*sizeof(short));
+        }else if(memcmp(prefix,pcm,split*sizeof(short)))hr=E_FAIL;
+        GlobalUnlock(storage);
+        if(FAILED(hr))break;
+    }
+    free(prefix);
+    wprintf(L"SAPI pitch change after Hello: %lu unchanged samples, hr=%08lx\n",
+            (unsigned long)split,(unsigned long)hr);
+    return hr;
+}
+
 /* Use Windows' own SAPI XML parser. Reed should still move on the last
  * step in either direction and stop at the two NVDA slider limits. */
 static HRESULT check_pitch_range(ISpVoice *voice,IStream *memory)
@@ -215,6 +255,7 @@ static int run_personal_dictionary_case(void)
     ULONGLONG before_bytes=0,expected_bytes=0,actual_bytes=0;uint64_t before=0,expected=0,actual=0;
     if(SUCCEEDED(hr))hr=check_bookmarked_words(voice,memory);
     if(SUCCEEDED(hr))hr=check_pitch_range(voice,memory);
+    if(SUCCEEDED(hr))hr=check_pitch_boundary(voice,memory);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"youtube",&before_bytes,&before);
     if(SUCCEEDED(hr))hr=speak_hash(voice,memory,L"banana",&expected_bytes,&expected);
     if(SUCCEEDED(hr)&&before_bytes==expected_bytes&&before==expected)hr=E_FAIL;
