@@ -123,7 +123,8 @@ def check_german_defaults(candidate):
         upper = "`[.1hUs]"
         lexicon(path / "words.rlex", (*((word, custom) for word in words), ("Plus", upper)))
         (path / "DEURoot.dic").write_text(
-            "".join(f"{word.lower()}\t{custom}\n" for word in words), encoding="ascii")
+            "".join(f"{word.lower()}\t{custom}\n" for word in words)
+            + f"system-update\t{upper}\n", encoding="ascii")
         for mode in ("native", "community", "root", "overlay"):
             core = DirectEciEngine(candidate.resolve(), dialect=0x40000, encoding="utf8",
                                    native_voice=True, lexicon_path=path / "words.rlex" if mode == "overlay" else None)
@@ -144,6 +145,11 @@ def check_german_defaults(candidate):
                     if expected not in phonemes(core, "Samt"):
                         raise AssertionError((mode, "Samt", expected))
                     count += 1
+                    for text in ("Web-Browser", "Windows-Update", "System-Update"):
+                        expected = upper if mode == "root" and text == "System-Update" else ".2tEst]"
+                        if expected not in phonemes(core, text):
+                            raise AssertionError((mode, text, expected))
+                        count += 1
                     continue
                 for rate in range(7):
                     core.set_parameter(SAMPLE_RATE, rate)
@@ -174,31 +180,37 @@ def check_computer_terms(release, candidate):
         synthesizers timer timern tool update updates upgrade upgrades upload user users
     """.split()
     controls = ("Appel", "Appenzell", "Appenzeller", "Apparat", "Applikation", "Abuser",
-                "Filet", "Haus", "Kappe", "Schatten", "Store", "live", "read")
+                "Filet", "Haus", "Kappe", "Schatten", "Store", "out", "Outdoor", "live", "read")
     compounds = ("App-Store", "App-Einstellungen", "Browserfenster", "Downloadordner",
-                 "Spamfilter", "Updateprüfung", "Sie laden das Update im Browser.")
+                 "Spamfilter", "Updateprüfung", "Sie laden das Update im Browser.",
+                 "Web-Browser", "Windows-Update", "Instant-Messenger", "App-Store-Update",
+                 "Outputdatei")
     with ExitStack() as stack:
         engines = []
-        for path in (release, candidate, candidate):
+        for path in (release, candidate, candidate, release):
             engine = DirectEciEngine(path.resolve(), dialect=0x40000, encoding="utf8", native_voice=True)
             stack.callback(engine.close)
             engine.set_parameter(PROCESS_TAGS, 1)
             engine.set_parameter(NATIVE_SPEED, 95)
             engines.append(engine)
-        previous, current, supplied = engines
-        supplied.set_dictionary_path(Path(__file__).resolve().parents[1] / "data/community")
+        previous, current, supplied, reference = engines
+        for engine in (supplied, reference):
+            engine.set_dictionary_path(Path(__file__).resolve().parents[1] / "data/community")
         for text in controls:
             if phonemes(current, text) != phonemes(previous, text):
                 raise AssertionError(("unchanged German word", text))
         examples = terms + [word.capitalize() for word in terms] + list(compounds)
+        examples.extend("Test-" + word.capitalize() for word in terms)
         for i, word in enumerate(examples):
             rate = i % 7
-            for engine in (current, supplied):
+            for engine in (current, supplied, reference):
                 engine.set_parameter(SAMPLE_RATE, rate)
-            parts = [EciIndex(1), word[:2], EciIndex(2), word[2:], EciIndex(3)]
-            a, b = [render_limited(engine, parts, rate) for engine in (current, supplied)]
-            if not any(a[0]) or a != b or [mark for mark, _ in a[1]] != [1, 2, 3]:
-                raise AssertionError(("German computer term", word, rate, a[1], b[1]))
+            split = word.rindex("-") + 1 if "-" in word else 2
+            parts = [EciIndex(1), word[:split], EciIndex(2), word[split:], EciIndex(3)]
+            a, b, expected = [render_limited(engine, parts, rate)
+                              for engine in (current, supplied, reference)]
+            if not any(a[0]) or a != expected or b != expected or [mark for mark, _ in a[1]] != [1, 2, 3]:
+                raise AssertionError(("German computer term", word, rate, a[1], b[1], expected[1]))
     print(f"German computer terms: {len(examples)} indexed comparisons and {len(controls)} controls")
 
 

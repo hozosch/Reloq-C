@@ -40,6 +40,8 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 
 Das deutsche Grundwörterbuch enthält 51 Einträge für gängige Computerbegriffe einschließlich einiger Beugungsformen. „App“, „Browser“, „Chat“, „Download“, „File“ und „Update“ behalten so auch bei abgeschaltetem Gemeinschaftswörterbuch dessen Aussprache. „App-Store“ und „AppStore“ werden als zusammengehörig erkannt. Eigene Einträge haben Vorrang. „live“ und „read“ bleiben wegen ihrer unterschiedlichen Lesarten unverändert.
 
+Nach einem Bindestrich prüft ReLoq den vollständigen Wortteil vor der Zerlegung möglicher Endungen. So bleiben „Web-Browser“, „Windows-Update“ und „Instant-Messenger“ auch ohne Gemeinschaftswörterbuch verständlich. Bei „App-Store-Update“ gilt die englische Lesung für „Store“ nur in der Verbindung mit „App“.
+
 ## Stand 3.0.0-dev18
 
 „Eberhart“ und „Eberharts“ klingen wie „Eberhard“ und „Eberhards“. In „Pir-ma-sens“ liegt die Betonung auf „Pir“, das letzte e bleibt offen und kurz. Die Einträge im Grundwörterbuch greifen auch ohne Gemeinschaftswörterbuch. Eigene Ausspracheeinträge haben Vorrang. Die allgemeine Zerlegung von Wörtern mit „hart“ oder „sens“ bleibt erhalten.

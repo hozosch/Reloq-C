@@ -26,10 +26,11 @@ class AuthoredRuleBindings(unittest.TestCase):
     def test_german_computer_term_sources(self):
         source = (PROVIDER / "lang/dede61/computer_terms_dede61.inc").read_text(
             encoding="ascii")
-        terms = re.findall(r'^\s*\{"([^"]+)", "([^"]+)"\},$', source, re.M)
+        terms = re.findall(r'^\s*GERMAN_TERM\("([^"]+)", "([^"]+)"\),$', source, re.M)
         keys = [key for key, _ in terms]
         self.assertEqual(len(keys), 51)
         self.assertEqual(keys, sorted(set(keys)))
+        self.assertTrue(all(key.isalpha() and key.islower() and len(key) < 64 for key in keys))
         self.assertTrue({"read", "live"}.isdisjoint(keys))
         snapshot = (ROOT / "data/community/DEURoot.dic").read_text(
             encoding="cp1252").splitlines()

@@ -1825,6 +1825,31 @@ extern const struct reloq_lexicon_resolver *reloq61_dictionary_resolver(void);
 extern void reloq61_dictionary_resolver_release(const struct reloq_lexicon_resolver *);
 extern const struct reloq_lexicon *reloq61_dictionary_overlay_current(void);
 
+extern const struct reloq_lexicon_override *reloq61_german_computer_part(
+    const unsigned char *,size_t);
+
+/* A head after a hyphen can lose an apparent inflection before Root is
+ * tried, e.g. the final -er in Web-Browser. Match the entire part first.
+ * Initial parts already go through normal stem lookup. */
+static const struct reloq_lexicon_override *german_compound_part(
+    const struct reloq_lexicon *overlay,const unsigned char *start,size_t offset,size_t length)
+{
+    const unsigned char *word=start+offset;
+    const struct reloq_lexicon_override *entry=NULL;
+    if(reloq_lexicon_find_override(overlay,word,length,&entry)==1)return entry;
+    if(!offset)return NULL;
+    /* In App-Store-Update the last part can require a replacement. Keep
+     * the English pronunciation of Store local to this pair of parts. */
+    if(offset>=4 && (offset==4||start[offset-5]=='-') &&
+       context_equal(word-4,4,"app-") && context_equal(word,length,"store")) {
+        static const unsigned char phones[]="`[.1stor]";
+        static const struct reloq_lexicon_override store={
+            (const unsigned char *)"store",5,phones,sizeof phones-1};
+        return &store;
+    }
+    return reloq61_german_computer_part(word,length);
+}
+
 /* Compare the complete native pronunciation with the resolved compound,
  * even when an initialism makes it span several SPR groups. Compound stress
  * is chosen by the native sentence planner, so compare phones rather than
@@ -1893,8 +1918,7 @@ static int german_append_compound_parts(struct german_shared_buffer *b,
     for(size_t at=begin;at<end;) {
         if(count==sizeof parts/sizeof *parts)return -1;
         size_t stop=at;while(stop<end&&a[stop]!='-')++stop;
-        const struct reloq_lexicon_override *entry=NULL;
-        (void)reloq_lexicon_find_override(overlay,a+at,stop-at,&entry);
+        const struct reloq_lexicon_override *entry=german_compound_part(overlay,a+begin,at-begin,stop-at);
         parts[count++]=(struct part){at,stop,entry};
         at=stop<end?stop+1:end;
     }
@@ -1963,8 +1987,8 @@ static int german_native_compound_preferred(const unsigned char *text,const size
                     /* A later isolated letter is an initialism boundary,
                      * even though its own pronunciation has one group. */
                     if(at>begin&&stop-at==1&&german_letter(text[at])){merge=0;break;}
-                    const struct reloq_lexicon_override *entry=NULL;
-                    (void)reloq_lexicon_find_override(overlay,text+at,stop-at,&entry);
+                    const struct reloq_lexicon_override *entry=
+                        german_compound_part(overlay,text+begin,at-begin,stop-at);
                     if(entry) {
                         size_t groups=0;
                         for(size_t k=0;k+1<entry->spr_length;++k)
@@ -2058,21 +2082,23 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
         }
         size_t end=i;while(end<n&&(german_word_byte(a[end])||
             (a[end]=='-'&&end+1<n&&german_word_byte(a[end+1]))))++end;
-        int has_hyphen=memchr(a+i,'-',end-i)!=NULL,lexical=0;
-        const struct reloq_lexicon_override *entry=NULL,*whole=NULL;
+        int has_hyphen=memchr(a+i,'-',end-i)!=NULL,lexical=0,defaults=0;
+        const struct reloq_lexicon_override *whole=NULL;
         /* The abbreviation switch does not disable Main/Root entries. */
         if(has_hyphen&&end-i<256)
             (void)reloq_lexicon_find_override(overlay,a+i,end-i,&whole);
         if(has_hyphen&&!whole&&end-i<256) {
             for(size_t at=i;at<end;) {
                 size_t stop=at;while(stop<end&&a[stop]!='-')++stop;
-                if(reloq_lexicon_find_override(overlay,a+at,stop-at,&entry)==1)lexical=1;
+                const struct reloq_lexicon_override *entry=NULL;
+                if(reloq_lexicon_find_override(overlay,a+at,stop-at,&entry)==1){lexical=1;break;}
+                if(at>i&&reloq61_german_computer_part(a+at,stop-at))defaults=1;
                 at=stop<end?stop+1:end;
             }
         }
         if(has_hyphen&&!whole&&!lexical&&end-i<256) {
             size_t prefix=german_compound_prefix(a+i,end-i);
-            if(prefix) {
+            if(prefix&&(!defaults||!memchr(a+i+prefix,'-',end-i-prefix))) {
                 if(!changed){if(german_shared_append(&b,a,map,i,0)){status=-1;break;}changed=1;}
                 size_t start=i;
                 for(size_t at=i;at<i+prefix;++at)if(a[at]=='-') {
@@ -2085,7 +2111,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
         }
         unsigned char *preferred=NULL;size_t preferred_n=0;
         unsigned char native[4096];size_t native_n=0;
-        if(lexical) {
+        if(lexical||defaults) {
             struct reloq61_text_options previous_options=reloq61_text_options_scope(options);
             int result=german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n);
             reloq61_text_options_scope(previous_options);

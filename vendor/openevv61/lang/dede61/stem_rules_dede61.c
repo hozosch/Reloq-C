@@ -658,6 +658,42 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
     repair_ch_compound(d,repair_begin,repair_end,spelling);
     note_final_a(d,repair_begin,repair_end);
 }
+
+/* Keep one immutable set of entries for stem lookup and for the complete
+ * constituents that the hyphenation pass sees before suffix stripping. */
+static const struct reloq_lexicon_override *german_computer_term(const char *key)
+{
+#define GERMAN_TERM(k, v) {(const unsigned char *)(k), sizeof(k)-1, (const unsigned char *)(v), sizeof(v)-1}
+    static const struct reloq_lexicon_override terms[]={
+#include "computer_terms_dede61.inc"
+    };
+#undef GERMAN_TERM
+    size_t lo=0,hi=sizeof terms/sizeof *terms;
+    while(lo<hi) {
+        size_t mid=lo+(hi-lo)/2;
+        int order=strcmp(key,(const char *)terms[mid].key);
+        if(!order)return &terms[mid];
+        if(order<0)hi=mid;
+        else lo=mid+1;
+    }
+    return NULL;
+}
+
+const struct reloq_lexicon_override *reloq61_german_computer_part(
+    const unsigned char *word,size_t length)
+{
+    char key[64];
+    if(!length||length>=sizeof key)return NULL;
+    for(size_t i=0;i<length;++i) {
+        unsigned char c=word[i];
+        if(c>='A'&&c<='Z')c+='a'-'A';
+        if(c<'a'||c>'z')return NULL;
+        key[i]=(char)c;
+    }
+    key[length]=0;
+    return german_computer_term(key);
+}
+
 /* Keep the short u even when a symbol expands to plus and no community
  * dictionary is installed. Provide explicit syllable boundaries before
  * morphology can strip the end of "screen" as a German verb suffix. */
@@ -677,6 +713,13 @@ const char *reloq_dede61_root_reading(const char *stem,delta_state *d,int32_t le
         if (!strcmp(stem, "eberhart")) return "`[.1e.0bR.2hArt]";
         if (!strcmp(stem, "eberharts")) return "`[.1e.0bR.2hArts]";
         break;
+    case 'o':
+        /* In Outputdatei the parser can ask for out and put separately.
+         * Do not give unrelated German words beginning with ou this vowel. */
+        if (!strcmp(stem,"out") && input_at(d,&right,0)=='p' &&
+            input_at(d,&right,0)=='u' && input_at(d,&right,0)=='t')
+            return "`[.1'aw't]";
+        break;
     case 'p':
         if (!strcmp(stem, "pirmasens")) return "`[.1pIr.0mA.2zEns]";
         if (!strcmp(stem, "plus")) return "`[.1plUs]";
@@ -694,32 +737,19 @@ const char *reloq_dede61_root_reading(const char *stem,delta_state *d,int32_t le
         if (!strcmp(stem, "multitouchscreens")) return "`[.1mUl.0ti.2tAC.0skrins]";
         break;
     }
-    /* Lookup is also reached while splitting compounds. Restrict the
-     * defaults to complete Root keys and leave explicit entries first. */
-    static const struct {const char *key,*reading;} terms[]={
-#include "computer_terms_dede61.inc"
-    };
-    size_t lo=0,hi=sizeof terms/sizeof *terms;
-    while(lo<hi) {
-        size_t mid=lo+(hi-lo)/2;
-        int order=strcmp(stem,terms[mid].key);
-        if(!order) {
-            /* The analyzer also tries partial roots. Avoid applying App
-             * inside Appel / Appenzell or user to the tail of another word. */
-            if(!strcmp(stem,"app")) {
-                int next=input_at(d,&right,0);
-                if(next=='e') {
-                    int tail=input_at(d,&right,0);
-                    if(tail=='l'||tail=='t'||(tail=='n'&&input_at(d,&right,0)=='z'))
-                        return NULL;
-                }
-            }
-            if((!strcmp(stem,"user")||!strcmp(stem,"users"))&&
-               ascii_letter(input_at(d,&left,1)))return NULL;
-            return terms[mid].reading;
+    const struct reloq_lexicon_override *term=german_computer_term(stem);
+    if(!term)return NULL;
+    /* The analyzer also tries partial roots. Avoid applying App inside
+     * Appel / Appenzell or user to the tail of another word. */
+    if(!strcmp(stem,"app")) {
+        int next=input_at(d,&right,0);
+        if(next=='e') {
+            int tail=input_at(d,&right,0);
+            if(tail=='l'||tail=='t'||(tail=='n'&&input_at(d,&right,0)=='z'))
+                return NULL;
         }
-        if(order<0)hi=mid;
-        else lo=mid+1;
     }
-    return NULL;
+    if((!strcmp(stem,"user")||!strcmp(stem,"users"))&&
+       ascii_letter(input_at(d,&left,1)))return NULL;
+    return (const char *)term->spr;
 }
