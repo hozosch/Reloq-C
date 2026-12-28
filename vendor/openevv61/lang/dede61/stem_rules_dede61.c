@@ -664,7 +664,13 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
 const char *reloq_dede61_root_reading(const char *stem)
 {
     switch (*stem) {
+    case 'e':
+        /* Eber + hart has the same onset and stress as Eberhard. */
+        if (!strcmp(stem, "eberhart")) return "`[.1e.0bR.2hArt]";
+        if (!strcmp(stem, "eberharts")) return "`[.1e.0bR.2hArts]";
+        break;
     case 'p':
+        if (!strcmp(stem, "pirmasens")) return "`[.1pIr.0mA.0zEns]";
         if (!strcmp(stem, "plus")) return "`[.1plUs]";
         break;
     case 't':

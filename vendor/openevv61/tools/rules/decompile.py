@@ -640,6 +640,8 @@ def write(names):
     bodies=direct_contour_target(bodies)
     from french_agreement import convert_bodies as bind_french_agreement
     bodies=bind_french_agreement(census.LANG_TAG,bodies)
+    from english_read import convert_bodies as bind_english_read
+    bodies=bind_english_read(census.LANG_TAG,bodies)
     from korean_fraction import convert_bodies as bind_korean_fraction
     bodies=bind_korean_fraction(census.LANG_TAG,bodies)
     if census.LANG_TAG not in ('dede61','enus61'):

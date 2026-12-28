@@ -679,6 +679,7 @@
 #define DG_s610   (DG_BASE +  4222)
 
 /* homog_roots, from recovered102.obj */
+#include "reloq61_english_read.h"
 int32_t reloq_enus61_homog_roots(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3, int32_t p4)
 {
     const int32_t reloq_machine_ref=
@@ -12075,6 +12076,9 @@ L85874:;
     AT(int32_t, -40) = (17);
 L85898:;
     r0 = reloq61_typed_testFldeq(DELTA_ENTRY_testFldeq, state, (uint8_t)((int32_t)AT(int32_t, -32)), (uint8_t)((int32_t)AT(int32_t, -36)), (uint8_t)((int32_t)AT(int32_t, -40)));
+    if (r0 && AT(int32_t, -40) == 6 &&
+        reloq61_english_read_after_do(state, STATE(int32_t, w44), STATE(int32_t, w45)))
+        r0 = 0;
     AT(int32_t, -44) = (r0);
     AT(int32_t, -32) = ((int32_t)AT(int32_t, -56));
 

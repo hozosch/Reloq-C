@@ -34,6 +34,10 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev18
+
+„Eberhart“ und „Eberharts“ klingen wie „Eberhard“ und „Eberhards“. In „Pir-ma-sens“ liegt die Betonung auf „Pir“, das letzte e bleibt offen und kurz. Die Einträge im Grundwörterbuch greifen auch ohne Gemeinschaftswörterbuch. Eigene Ausspracheeinträge haben Vorrang. Die allgemeine Zerlegung von Wörtern mit „hart“ oder „sens“ bleibt erhalten.
+
 ## Stand 3.0.0-dev17
 
 Die deutschen Regeln für einzelne Ziffern und die Zahlen von 10 bis 19 stehen jetzt mit den übrigen zweistelligen Zahlen im gemeinsamen deutschen Zahlenmodul. Einzelne Ziffern verwenden weiterhin die hinterlegten Zeichennamen. Bei Ordnungszahlen bleiben unter anderem „erste“, „dritte“, „siebte“ und „achte“ erhalten. Von 10 bis 19 steht die Endung „te“ vor der Grenze zum Punkt. Die bisherige Kontexterkennung entscheidet weiterhin, ob es sich um eine Ordnungszahl handelt.

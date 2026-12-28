@@ -23,6 +23,27 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
+    def test_english_read_survives_regeneration(self):
+        spec = importlib.util.spec_from_file_location(
+            "english_read", PROVIDER / "tools/rules/english_read.py")
+        rule = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rule)
+        for tag in ("enus61", "engb61"):
+            unit = (PROVIDER / "lang" / tag / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
+            start = unit.index('#include "reloq61_english_read.h"')
+            end = unit.index("\n}", start) + 2
+            bound = unit[start:end]
+            bare = re.sub(r"    if \(r0 && AT\(int32_t, -40\) == 6 &&\n"
+                          r"        reloq61_english_read_after_do\(.*?\n        r0 = 0;\n",
+                          "", bound.split("\n", 1)[1])
+            self.assertNotIn("reloq61_english_read_after_do", bare)
+            self.assertEqual(rule.convert_bodies(tag, [("homog_roots", bare)]),
+                             [("homog_roots", bound)])
+            self.assertEqual(rule.bind(tag, bound), bound)
+            self.assertEqual(rule.bind("dede61", bare), bare)
+            with self.assertRaises(ValueError):
+                rule.bind(tag, "no matching choice")
+
     def test_digit_rules_stay_bound_and_use_the_expected_character_layout(self):
         defaults5 = (0, 0, 0, 0, 1)
         defaults6 = (0, 0, 0, 0, 0, 1)

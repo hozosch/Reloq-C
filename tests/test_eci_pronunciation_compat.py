@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
-from _reloq_eci_direct import GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING, ORIGINAL_ACOUSTIC_CLOCK
+from _reloq_eci_direct import (GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING,
+                               ORIGINAL_ACOUSTIC_CLOCK, ORIGINAL_QUESTIONS)
 from test_eci_german_clock_native import phonemes
 from test_eci_german_overlay_case import lexicon
 
@@ -100,6 +101,8 @@ def check_german_defaults(candidate):
         "Touch": "`[.1tAC]", "Tatsch": "`[.1taC]", "Touchpad": "`[.1tAC.2pat]",
         "Multitouch": "`[.1mUl.0ti.2tAC]", "Touchscreen": "`[.1tAC.2skrin]",
         "Touchscreens": "`[.1tAC.2skrins]",
+        "Eberhart": "Eberhard", "Eberharts": "Eberhards",
+        "Pirmasens": "`[.1pIr.0mA.0zEns]",
     }
     compounds = (("Touch", "Screen"), ("Touch", "Screens"), ("Multi", "Touch"),
                  ("Multi", "Touchscreen"), ("Der Touch", "Screen ist an."),
@@ -108,7 +111,7 @@ def check_german_defaults(candidate):
     with TemporaryDirectory() as tmp:
         path = Path(tmp)
         custom = "`[.1tEst]"
-        words = ("samt", "plus", "Touch", "Touchscreen")
+        words = ("samt", "plus", "Touch", "Touchscreen", "Eberhart", "Pirmasens")
         # The German name for ± starts with capital Plus, while + expands
         # to lower-case plus. Check the two case-sensitive paths separately.
         upper = "`[.1hUs]"
@@ -153,6 +156,90 @@ def check_german_defaults(candidate):
             finally:
                 core.close()
     print(f"German defaults: {count} pronunciation, index and dictionary checks")
+
+
+def check_english_read(engines, language):
+    """Issue 108. Compare full utterances and keep the ambiguous cases stable."""
+    previous, current = engines
+    question = "How do print disabled individuals read documents made accessible with Scribe?"
+    infinitives = (
+        question, "How do print disabled individuals read",
+        "How do print-disabled individuals read this?",
+        "Why does the screen reader read the label?",
+        "How did those two students read it?",
+        "How do people who use screen readers read?",
+        "How do people who rely on screen readers read?",
+        "How do people who are blind read books?",
+        "What do people with a visual impairment read?",
+        "Why don't print disabled individuals read?",
+        "Do you and I read?", "I do sometimes read at night.",
+    )
+    controls = (
+        "It was read.", "I read.", "I read yesterday.", "I have read it.",
+        "Do you think he read it?", "Do you know who read it?",
+        "How do you know it was read?", "Did you have the book read to you?",
+        "I did the work Joe read.", "Do not assume the committee read this.",
+        "I do, I read it yesterday.", "I do. I read it.", "Do you read?",
+        "Do you think the students have read it?", "They read the book.",
+        "Do you want to enable read receipts?", "It is read-only.",
+        "How do print disabled individuals record documents?",
+    )
+    count = 0
+    for original in (0, 1):
+        for c in engines:
+            c.set_parameter(ORIGINAL_QUESTIONS, original)
+            c.set_parameter(NATIVE_SPEED, 95)
+            c.set_parameter(SAMPLE_RATE, 3)
+        for text in infinitives:
+            prefix, suffix = text.rsplit(" read", 1)
+            ref = prefix + " reed" + suffix
+            actual = phonemes(current, text)
+            if ".1ri" not in actual or actual != phonemes(current, ref):
+                raise AssertionError((hex(language), original, text, actual))
+            count += 1
+        for text in controls:
+            if phonemes(previous, text) != phonemes(current, text):
+                raise AssertionError(("unchanged reading", hex(language), original, text))
+            count += 1
+        for text in (question, "How do print disabled individuals read", "It was read.", "I read."):
+            left, right = text.split(" read", 1)
+            expected = "reed" if text.startswith("How") else "red"
+
+            def indexed(word):
+                parts = [EciIndex(1), left + " ", EciIndex(2), word[:2],
+                         EciIndex(3), word[2:], EciIndex(4)]
+                if right:
+                    parts.append(right)
+                return render_limited(current, parts + [EciIndex(5)], 3)
+
+            pcm, marks = indexed("read")
+            ref_pcm, ref_marks = indexed(expected)
+            plain, _ = render_limited(current, [text], 3)
+            if (not any(pcm) or pcm != plain or len(pcm) != len(ref_pcm) or
+                    marks != ref_marks or [i for i, _ in marks] != [1, 2, 3, 4, 5] or
+                    (not right and pcm != ref_pcm)):
+                raise AssertionError((hex(language), text, original, marks, ref_marks))
+            count += 1
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
+        # A phonetic dictionary entry in the subject must not introduce
+        # a clause boundary at each syllable dot.
+        root.write_text("assistive\t`[.0x.1sI.0stXv]\n", encoding="ascii")
+        current.set_dictionary_path(Path(tmp))
+        subject = "Why do assistive technology users read this?"
+        speech = phonemes(current, subject)
+        if ".1rid]" not in speech or speech != phonemes(current, subject.replace("read", "reed")):
+            raise AssertionError(("subject dictionary", hex(language), speech))
+        count += 1
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
+        root.write_text("read\t`[.1tEst]\n", encoding="ascii")
+        current.set_dictionary_path(Path(tmp))
+        for text in (question, "It was read."):
+            if ".1tEst" not in phonemes(current, text):
+                raise AssertionError(("read dictionary", hex(language), text))
+            count += 1
+    print(f"Contextual read {hex(language)}: {count} checks")
 
 
 def check_german_timing(engines):
@@ -372,6 +459,8 @@ def compare(release, candidate, development):
             if language == 0x40000:
                 check_german_timing(engines)
             sibilants += check_sibilants(engines, language)
+            if language in (0x10000, 0x10001):
+                check_english_read(engines, language)
     print(f"Head size and sibilants: {sibilants} checks")
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")
 
