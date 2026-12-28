@@ -960,7 +960,7 @@ static int32_t evv_insert_acoustic_vals(void *state, const int32_t *args, int na
 }
 
 /* doAF, from f61_06.obj */
-/* doAF uses the shared C source balance in reloq61_sibilants.c. */
+/* reloq_ptbr_doAF is implemented in acoustic_rules_ptbr.c. */
 
 static int32_t evv_doAF(void *state, const int32_t *args, int nargs)
 {

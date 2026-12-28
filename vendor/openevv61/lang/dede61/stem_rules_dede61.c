@@ -661,17 +661,28 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
 /* Keep the short u even when a symbol expands to plus and no community
  * dictionary is installed. Provide explicit syllable boundaries before
  * morphology can strip the end of "screen" as a German verb suffix. */
-const char *reloq_dede61_root_reading(const char *stem)
+const char *reloq_dede61_root_reading(const char *stem,delta_state *d,int32_t left,int32_t right)
 {
     switch (*stem) {
+    case 'a':
+        /* Store by itself can also be the German word for a curtain. */
+        if (!strcmp(stem, "appstore")) return "`[.1Ep.2stor]";
+        break;
+    case 'd':
+        /* Retain g before -er. Final devoicing supplies k in Duisburg. */
+        if (!strcmp(stem, "duisburg")) return "`[.1dys.2bUrg]";
+        break;
     case 'e':
         /* Eber + hart has the same onset and stress as Eberhard. */
         if (!strcmp(stem, "eberhart")) return "`[.1e.0bR.2hArt]";
         if (!strcmp(stem, "eberharts")) return "`[.1e.0bR.2hArts]";
         break;
     case 'p':
-        if (!strcmp(stem, "pirmasens")) return "`[.1pIr.0mA.0zEns]";
+        if (!strcmp(stem, "pirmasens")) return "`[.1pIr.0mA.2zEns]";
         if (!strcmp(stem, "plus")) return "`[.1plUs]";
+        break;
+    case 's':
+        if (!strcmp(stem, "soest")) return "`[.1zost]";
         break;
     case 't':
         if (!strcmp(stem, "touchscreen")) return "`[.1tAC.2skrin]";
@@ -682,6 +693,33 @@ const char *reloq_dede61_root_reading(const char *stem)
         if (!strcmp(stem, "multitouchscreen")) return "`[.1mUl.0ti.2tAC.0skrin]";
         if (!strcmp(stem, "multitouchscreens")) return "`[.1mUl.0ti.2tAC.0skrins]";
         break;
+    }
+    /* Lookup is also reached while splitting compounds. Restrict the
+     * defaults to complete Root keys and leave explicit entries first. */
+    static const struct {const char *key,*reading;} terms[]={
+#include "computer_terms_dede61.inc"
+    };
+    size_t lo=0,hi=sizeof terms/sizeof *terms;
+    while(lo<hi) {
+        size_t mid=lo+(hi-lo)/2;
+        int order=strcmp(stem,terms[mid].key);
+        if(!order) {
+            /* The analyzer also tries partial roots. Avoid applying App
+             * inside Appel / Appenzell or user to the tail of another word. */
+            if(!strcmp(stem,"app")) {
+                int next=input_at(d,&right,0);
+                if(next=='e') {
+                    int tail=input_at(d,&right,0);
+                    if(tail=='l'||tail=='t'||(tail=='n'&&input_at(d,&right,0)=='z'))
+                        return NULL;
+                }
+            }
+            if((!strcmp(stem,"user")||!strcmp(stem,"users"))&&
+               ascii_letter(input_at(d,&left,1)))return NULL;
+            return terms[mid].reading;
+        }
+        if(order<0)hi=mid;
+        else lo=mid+1;
     }
     return NULL;
 }

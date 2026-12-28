@@ -5,24 +5,20 @@
 #include "delta_rules_zhcn61.h"
 #include "reloq61_rule_calls_zhcn61.h"
 #include "reloq_voice_filter.h"
-int32_t reloq_zhcn61_run_filters(void *state,int32_t p0,int32_t p1,int32_t p2)
-{
-    (void)p0;
-    delta_loc stream={0},value={0};
-    if(!state||!p1||!p2||get_parm(state,&stream,EVV_AT(delta_loc *,p1),DK_SHORT2)||
-       get_parm(state,&value,EVV_AT(delta_loc *,p2),DK_SHORT2))return 94;
-    const unsigned char *fields=(const unsigned char *)state+DG_BASE;
-    int16_t rate,female,head,scale,f4a,f4b,f5a,f5b;
-    memcpy(&rate,fields+3120+10,2);memcpy(&female,fields+3120+12,2);
-    memcpy(&head,fields+3120+14,2);memcpy(&scale,fields+3098,2);
-    memcpy(&f4a,fields+3038,2);memcpy(&f4b,fields+3042,2);
-    memcpy(&f5a,fields+3046,2);memcpy(&f5b,fields+3050,2);
-    const struct reloq_voice_filter model={head,female,rate,scale,
-        (f4a>0||f4b>0?1u<<3:0)|(f5a>0||f5b>0?1u<<4:0)};
-    EVV_AT(delta_loc *,p2)->field=(int16_t)reloq_voice_filter_endpoint(&model,
-        (unsigned)stream.field,value.field);
-    return 0;
-}
+#include "reloq61_segment_rules.h"
+
+static const struct reloq61_segment_layout segments={
+    .voice=3120,.frequency_scale=3098,.upper_poles=3038,
+    .force_voicing=2058,.point_voicing=1104,.av_stream=946,.af_stream=954,
+    .pole_stream=914,.zero_stream=918,.phone_boundary=720,
+    .phone_begin=1056,.phone_end=1064,.phone_duration=2096,
+    .speed_before=464,.speed_after=472,.nucleus=184,.unscaled=478,
+    .minimum=2266,.short_minimum=2270,.short_pause=426,.pause=418,.pause_duration=3086,
+    .phone_stream=2,.pause_phone=46,.pause_class=9,.nucleus_class=1,
+    .speed_field=0,.cjk_timing=1
+};
+#define RELOQ61_SEGMENT(name) reloq_zhcn61_##name
+#include "reloq61_segment_bindings.h"
 
 /* Word tone percentages act on integer targets. Keeping the percentage as
  * one ratio avoids expanding a high female target past signed 32 bits. */
@@ -70,3 +66,16 @@ int32_t reloq_zhcn61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,i
     if(reloq61_frication_bands(state,958,bands,p8,p9,NULL))return 94;
     return reloq_call_zhcn61_doAF(state,p0,p7,p8,p9,p10,p11);
 }
+
+#include "reloq61_timing.h"
+static const struct reloq61_timing timing={
+    .segments=&segments,.target=2712,.language=3398,.selected=3374,
+    .consonants=reloq_call_zhcn61_chi_cons_durs,
+    .vowels=reloq_call_zhcn61_assign_chi_nuc_durs,
+    .transition=reloq_call_zhcn61_get_chi_trans_dur,
+    .focus=reloq_call_zhcn61_stretch_focus,
+    .minimums=reloq_call_zhcn61_apply_min_durs,
+    .non_vowels=reloq_call_zhcn61_which_get_non_vowels,
+};
+#define RELOQ61_TIMING(name) reloq_zhcn61_##name
+#include "reloq61_timing_bindings.h"

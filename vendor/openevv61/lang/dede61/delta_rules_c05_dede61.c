@@ -14,9 +14,9 @@
 /* Compact C workspaces, scalar-only helpers. */
 #include "reloq61_scalar_blocks.h"
 #include "reloq61_rule_calls_dede61.h"
-extern const char *reloq_dede61_root_reading(const char *);
+extern const char *reloq_dede61_root_reading(const char *,delta_state *,int32_t,int32_t);
 extern int reloq61_dictionary_default_root(delta_state *, const delta_token *,
-                                           const delta_token *, const char *(*)(const char *));
+                                           const delta_token *, const char *(*)(const char *,delta_state *,int32_t,int32_t));
 
 /* Where each global the rules touch lands in the state,
    as a distance from the first cell. */

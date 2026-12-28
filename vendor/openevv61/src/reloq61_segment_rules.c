@@ -138,28 +138,68 @@ int32_t reloq61_segment_nasal_pole(void *state,const struct reloq61_segment_layo
     return finish(d,&saved,0);
 }
 
-static int scan_phone(delta_state *d,const delta_token *position)
-{lpta_loadp(d,position);return !setscan_r(d,2);}
+/* One formant's two phone-boundary targets. Short phones share the rounded
+ * midpoint; missing targets keep the original hold/interpolation behavior.
+ * Values and native times stay scalar through filtering and queue submission. */
+int32_t reloq61_segment_formant(void *state,const struct reloq61_segment_layout *layout,
+    reloq61_endpoint_filter filter,int32_t p1,int32_t p2,int32_t p3)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    delta_loc stream={0},left={0},right={0};
+    delta_state *d=state;
+    if(read_cell(d,p1,DK_SHORT2,&stream)||read_cell(d,p2,DK_SHORT2,&left)||
+       read_cell(d,p3,DK_SHORT2,&right))return reloq_scalar_finish(d,94);
+    int32_t duration=long_at(d,layout->phone_duration);
+    int32_t begin=long_at(d,layout->phone_begin),end=long_at(d,layout->phone_end);
+    if(left.field>0) {
+        if(duration<160000 && right.field>0) {
+            int32_t midpoint=delta_muldiv((int32_t)left.field+right.field,10000,1,0);
+            midpoint=delta_muldiv(midpoint,5000,10000,1);
+            midpoint=(int32_t)((uint32_t)midpoint+1);
+            if(midpoint<1)midpoint=(int32_t)((uint32_t)midpoint-2);
+            left.field=(int16_t)delta_muldiv(midpoint,1,10000,0);
+            right.field=-1;
+        }
+        int16_t value=filter(state,stream.field,left.field);
+        reloq61_submit_interval(state,stream.field,value,begin,begin);
+        if(right.field==-1)
+            reloq61_submit_interval(state,stream.field,value,end,end);
+    }
+    if(right.field>0) {
+        int16_t value=filter(state,stream.field,right.field);
+        reloq61_submit_interval(state,stream.field,value,left.field==-1?begin:end,end);
+    }
+    return reloq_scalar_finish(state,0);
+}
+
+static int scan_phone(delta_state *d,uint8_t stream,const delta_token *position)
+{lpta_loadp(d,position);return !setscan_r(d,stream);}
 static int32_t speed_value(delta_state *d,const struct reloq61_segment_layout *layout,
     int32_t duration,const delta_token *position)
 {
     int32_t before=long_at(d,layout->speed_before),after=long_at(d,layout->speed_after);
     if(before==1000000&&after==1000000)return duration;
-    if(scan_phone(d,position)&&!testFldeq(d,2,0,51)&&
-        !testFldeq(d,2,4,layout->pause_class)&&!advance_tok(d))
+    uint8_t stream=layout->phone_stream;
+    if(scan_phone(d,stream,position)&&!testFldeq(d,stream,0,layout->pause_phone)&&
+        !testFldeq(d,stream,4,layout->pause_class)&&!advance_tok(d))
         return duration;
     int32_t factor=before;
     if(before!=after) {
         delta_token nucleus={0};nucleus.value=long_at(d,layout->nucleus);
         lpta_loadpn(d,position);rpta_loadpn(d,&nucleus);
         if(!compare_ptas(d)&&!testeq(d)) {
-            if(scan_phone(d,position)&&!testFldeq(d,2,layout->speed_field,1)&&!advance_tok(d))factor=after;
-            else if(scan_phone(d,position)&&!testFldeq(d,2,1,1)&&!advance_tok(d)) {
+            /* Some phone projections have no per-phone speed flag. Their
+             * nucleus carries the pending change to the following segment. */
+            if(layout->speed_field&&scan_phone(d,stream,position)&&
+               !testFldeq(d,stream,layout->speed_field,1)&&!advance_tok(d))factor=after;
+            else if(scan_phone(d,stream,position)&&
+                    !testFldeq(d,stream,1,layout->nucleus_class)&&!advance_tok(d)) {
                 set_short(d,layout->unscaled,1);return duration;
             }
         }
     }
     if(factor==1000000)return duration;
+    if(layout->cjk_timing)duration=reloq61_cjk_duration_factor(d,duration);
     return delta_scale_percent(duration,factor);
 }
 int32_t reloq61_segment_speed(void *state,const struct reloq61_segment_layout *layout,
@@ -174,6 +214,25 @@ int32_t reloq61_segment_speed(void *state,const struct reloq61_segment_layout *l
     memcpy(EVV_AT(unsigned char *,duration_arg)+4,&value,4);
     return finish(d,&saved,0);
 }
+enum focus_mode { FOCUS_PLAIN, FOCUS_STRETCH, FOCUS_SKIP };
+static enum focus_mode focus_mode(delta_state *d,const struct reloq61_segment_layout *layout)
+{
+    /* Mandarin assigns duration without an extra focus adjustment. */
+    if(!layout->focus||short_at(d,layout->focus)==short_at(d,layout->neutral))
+        return FOCUS_PLAIN;
+    if(short_at(d,layout->syllable_count)<short_at(d,layout->first_count)&&
+       short_at(d,layout->stress)==short_at(d,layout->ordinary_stress)&&
+       (short_at(d,layout->previous_focus)!=short_at(d,layout->neutral)||
+        short_at(d,layout->word_type)==1))return FOCUS_STRETCH;
+    return FOCUS_SKIP;
+}
+int32_t reloq61_segment_stretch(void *state,const struct reloq61_segment_layout *layout,
+    int32_t duration)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    enum focus_mode mode=focus_mode(state,layout);
+    return reloq_scalar_focus_duration(state,duration,mode==FOCUS_PLAIN,mode==FOCUS_STRETCH);
+}
 int32_t reloq61_segment_duration_with(void *state,const struct reloq61_segment_layout *layout,
     int32_t duration_arg,int32_t left_arg,int32_t right_arg,int32_t phone_arg,
     int32_t (*filter)(void *,int16_t,int32_t,int32_t,int32_t))
@@ -185,11 +244,7 @@ int32_t reloq61_segment_duration_with(void *state,const struct reloq61_segment_l
        read_position(right_arg,&right)||read_cell(d,phone_arg,DK_SHORT2,&phone))
         return finish(d,&saved,94);
     if(filter)duration.value=filter(state,phone.field,duration.value,left.value,right.value);
-    int plain=short_at(d,layout->focus)==short_at(d,layout->neutral);
-    int focused=short_at(d,layout->syllable_count)<short_at(d,layout->first_count)&&
-        short_at(d,layout->stress)==short_at(d,layout->ordinary_stress)&&
-        (short_at(d,layout->previous_focus)!=short_at(d,layout->neutral)||short_at(d,layout->word_type)==1);
-    if(!plain&&focused) {
+    if(focus_mode(d,layout)==FOCUS_STRETCH) {
         duration.value=delta_muldiv(duration.value,120000,10000,1);
         duration.value=delta_muldiv(duration.value,10000,100000,1);
     }

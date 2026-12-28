@@ -4,24 +4,22 @@
 #include "delta_rules_ptbr.h"
 #include "reloq61_rule_calls_ptbr.h"
 #include "reloq_voice_filter.h"
-int32_t reloq_ptbr_run_filters(void *state,int32_t p0,int32_t p1,int32_t p2)
-{
-    (void)p0;
-    delta_loc stream={0},value={0};
-    if(!state||!p1||!p2||get_parm(state,&stream,EVV_AT(delta_loc *,p1),DK_SHORT2)||
-       get_parm(state,&value,EVV_AT(delta_loc *,p2),DK_SHORT2))return 94;
-    const unsigned char *fields=(const unsigned char *)state+DG_BASE;
-    int16_t rate,female,head,scale,f4a,f4b,f5a,f5b;
-    memcpy(&rate,fields+3100+10,2);memcpy(&female,fields+3100+12,2);
-    memcpy(&head,fields+3100+14,2);memcpy(&scale,fields+3078,2);
-    memcpy(&f4a,fields+3018,2);memcpy(&f4b,fields+3018+4,2);
-    memcpy(&f5a,fields+3018+8,2);memcpy(&f5b,fields+3018+12,2);
-    const struct reloq_voice_filter model={head,female,rate,scale,
-        (f4a>0||f4b>0?1u<<3:0)|(f5a>0||f5b>0?1u<<4:0)};
-    EVV_AT(delta_loc *,p2)->field=(int16_t)reloq_voice_filter_endpoint(&model,
-        (unsigned)stream.field,value.field);
-    return 0;
-}
+#include "reloq61_segment_rules.h"
+
+static const struct reloq61_segment_layout segments={
+    .voice=3100,.frequency_scale=3078,.upper_poles=3018,
+    .force_voicing=2036,.point_voicing=1096,.av_stream=938,.af_stream=946,
+    .pole_stream=906,.zero_stream=910,.phone_boundary=720,
+    .phone_begin=1048,.phone_end=1056,.phone_duration=2076,
+    .speed_before=464,.speed_after=472,.nucleus=184,.unscaled=478,
+    .minimum=2246,.short_minimum=2250,.short_pause=426,.pause=418,.pause_duration=3066,
+    .focus=3378,.neutral=3354,.previous_focus=3366,.syllable_count=1790,
+    .first_count=222,.stress=374,.ordinary_stress=354,.word_type=210,
+    .phone_stream=4,.pause_phone=40,.pause_class=8,.nucleus_class=2,
+    .speed_field=0,.cjk_timing=0
+};
+#define RELOQ61_SEGMENT(name) reloq_ptbr_##name
+#include "reloq61_segment_bindings.h"
 
 int32_t reloq_ptbr_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {(void)p0;return reloq61_append_acoustic_interval(state,p1,p2,p3,p4);}
@@ -32,3 +30,16 @@ int32_t reloq_ptbr_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,int
     if(reloq61_frication_bands(state,950,bands,p8,p9,NULL))return 94;
     return reloq_call_ptbr_doAF(state,p0,p7,p8,p9,p10,p11);
 }
+
+#include "reloq61_timing.h"
+static const struct reloq61_timing timing={
+    .segments=&segments,.target=2692,.language=3386,.selected=3354,
+    .consonants=reloq_call_ptbr_por_cons_durs,
+    .vowels=reloq_call_ptbr_assign_por_nuc_durs,
+    .transition=reloq_call_ptbr_get_por_trans_dur,
+    .focus=reloq_call_ptbr_stretch_focus,
+    .minimums=reloq_call_ptbr_apply_min_durs,
+    .non_vowels=reloq_call_ptbr_which_get_non_vowels,
+};
+#define RELOQ61_TIMING(name) reloq_ptbr_##name
+#include "reloq61_timing_bindings.h"

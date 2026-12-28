@@ -23,6 +23,19 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
+    def test_german_computer_term_sources(self):
+        source = (PROVIDER / "lang/dede61/computer_terms_dede61.inc").read_text(
+            encoding="ascii")
+        terms = re.findall(r'^\s*\{"([^"]+)", "([^"]+)"\},$', source, re.M)
+        keys = [key for key, _ in terms]
+        self.assertEqual(len(keys), 51)
+        self.assertEqual(keys, sorted(set(keys)))
+        self.assertTrue({"read", "live"}.isdisjoint(keys))
+        snapshot = (ROOT / "data/community/DEURoot.dic").read_text(
+            encoding="cp1252").splitlines()
+        for key, reading in terms:
+            self.assertIn(f"{key}\t{reading}", snapshot)
+
     def test_english_read_survives_regeneration(self):
         spec = importlib.util.spec_from_file_location(
             "english_read", PROVIDER / "tools/rules/english_read.py")
@@ -206,6 +219,20 @@ class AuthoredRuleBindings(unittest.TestCase):
                 # The timing rule must also run when tracing dispatches the call.
                 calls = (PROVIDER / "lang" / tag / f"reloq61_rule_calls_{tag}.h").read_text(encoding="utf-8")
                 self.assertNotIn("adjust_connected_number_nucleus", calls)
+            if tag in TAGS:
+                for rule, arity in (
+                    ("addStreamArrayPtVal", 6), ("add_filtered_val", 7), ("doF", 4),
+                    ("doAV", 6), ("doAF", 6), ("doFNZ", 6), ("doFNP", 6),
+                    ("stretch_focus", 2), ("apply_speed_anno", 3), ("insert_dur", 5),
+                ):
+                    rules[rule] = ("acoustic", arity)
+            module = "acoustic" if tag in TAGS else "segment"
+            for rule, arity in (
+                ("apply_min_durs", 3), ("setdur", 3), ("distribute_nucdur", 1), ("scale_transdur", 4),
+                ("assign_phone_durs", 1), ("assign_cons_durs", 3), ("assign_nuc_durs", 1),
+                ("get_pause_trans_dur", 2), ("get_trans_dur", 2),
+            ):
+                rules[rule] = (module, arity)
             directory = PROVIDER / "lang" / tag
             authored = scalar_rules.authored_names(tag)
             sources = [p.read_text(encoding="utf-8")

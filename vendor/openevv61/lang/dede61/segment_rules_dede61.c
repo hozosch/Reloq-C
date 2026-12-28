@@ -161,6 +161,7 @@ int reloq_dede61_old_r_source(void *state)
     return 2;
 }
 static const struct reloq61_segment_layout layout={
+    .phone_stream=2,.pause_phone=51,.nucleus_class=1,
     .pause_class=8,.speed_field=15,
     .speed_before=464,
     .speed_after=472,
@@ -321,103 +322,6 @@ static int32_t connected_nucleus(delta_state *d,int32_t target)
     return target<=INT32_MAX-bonus?target+bonus:target;
 }
 
-/* The duration track uses whole milliseconds. The target uses 1/10000
- * ms. Keep fractional time until the final division. */
-enum { PHONES=2, MILLISECONDS=8, TICKS_PER_MS=10000 };
-static void timing_range(delta_state *d,const delta_loc *a,const delta_loc *b)
-{
-    delta_token first={.value=a->value},last={.value=b->value};
-    lpta_rpta_loadp(d,&first,&last);
-}
-static int measure_ms(delta_state *d,const delta_loc *a,const delta_loc *b)
-{
-    delta_loc ms={.kind=DK_SHORT2};
-    timing_range(d,a,b);
-    dur_expr(d,MILLISECONDS,&ms);
-    return ms.field;
-}
-static int16_t whole_ms(int64_t ticks)
-{
-    return (int16_t)((ticks+(ticks>0?1:-1))/TICKS_PER_MS);
-}
-
-/* Reserve the existing consonants and any already timed vowel components.
- * Give the available time to the first phone of the nucleus. If the
- * surrounding phones exhaust the target, scale the span proportionally
- * and make space for the shortest permitted vowel. */
-static int plan_nucleus(delta_state *d)
-{
-    unsigned char *g=(unsigned char *)d+DG_BASE;
-    /* Sync and fixed-point locations start four bytes before their values. */
-    delta_loc *nucleus=(delta_loc *)(g+264-4),*nucleus_end=(delta_loc *)(g+272-4);
-    delta_loc *left=(delta_loc *)(g+280-4),*right=(delta_loc *)(g+288-4);
-    delta_loc *split=(delta_loc *)(g+layout.phone_boundary-4);
-    delta_loc *target=(delta_loc *)(g+2696-4);
-    int16_t minimum;
-    int32_t speed;
-    memcpy(&minimum,g+layout.minimum,sizeof minimum);
-    memcpy(&speed,g+layout.speed_before,sizeof speed);
-    int outside=measure_ms(d,left,nucleus);
-    outside+=measure_ms(d,nucleus_end,right);
-    delta_token first={.value=nucleus->value};
-    lpta_loadp(d,&first);
-    if(!setscan_r(d,PHONES)&&!advance_tok(d))
-        split->value=EVV_AT(delta_vars *,d->vars)->scan_ptr;
-    int total=measure_ms(d,left,right);
-    target->value=connected_nucleus(d,target->value);
-    reloq_call_dede61_stretch_focus(d,EVV_REF(d),EVV_REF(target));
-    target->value=delta_scale_percent(target->value,speed);
-    delta_loc vowel={.kind=DK_SHORT2,.field=minimum};
-    if(target->value<(int32_t)total*TICKS_PER_MS&&total>0) {
-        /* Round the compression ratio to 1/10000 of one percent. */
-        int32_t ratio=delta_muldiv(target->value,100,total,1);
-        int32_t scaled=delta_muldiv(total,ratio,100,1);
-        delta_loc ms={.kind=DK_SHORT2,.field=whole_ms(scaled)};
-        timing_range(d,left,right);
-        if(dur_ass61(d,MILLISECONDS,&ms,0))return 94;
-        ms.field=(int16_t)(measure_ms(d,left,right)-minimum);
-        timing_range(d,left,right);
-        if(dur_ass61(d,MILLISECONDS,&ms,0))return 94;
-    } else {
-        delta_token last={.value=nucleus_end->value};
-        lpta_loadp(d,&first);
-        int has_timing=1;
-        if(!setscan_r(d,MILLISECONDS)) {
-            lpta_loadp(d,&last);
-            has_timing=test_ptr(d)!=0;
-        }
-        if(has_timing)outside+=measure_ms(d,nucleus,nucleus_end);
-        vowel.field=whole_ms((int64_t)target->value-outside*TICKS_PER_MS);
-    }
-    timing_range(d,nucleus,split);
-    if(insert_2ptv(d,MILLISECONDS,&vowel,0))return 94;
-    reloq_call_dede61_apply_min_durs(d,EVV_REF(d),EVV_REF(left),EVV_REF(right));
-    return 0;
-}
-
-int32_t reloq_dede61_distribute_nucdur(void *state,int32_t p0)
-{
-    (void)p0;
-    delta_state *d=state;
-    if(!d||!d->vars||deltaErrorThrown(d))return 94;
-    delta_rule_block *scope=evv_frame_push(sizeof *scope);
-    if(!scope)return 94;
-    memset(scope,0,sizeof *scope);
-    volatile int entered=0,status=94;
-    if(EVV_LAND_SAVE((intptr_t)scope->landing))goto done;
-    if(ventproc(d,&scope->rec,scope->fence[0],scope->fence[1],
-                scope->fence[2],scope->landing))goto done;
-    entered=1;
-    fence(d,0,NULL);
-    EVV_AT(delta_vars *,d->vars)->testing=0;
-    status=plan_nucleus(d);
-done:
-    if(entered&&vretproc(d,status?94:1))status=94;
-    evv_land_forget((uintptr_t)scope,(uintptr_t)scope+sizeof *scope);
-    evv_frame_pop(scope);
-    return status;
-}
-
 static int32_t german_duration(void *state,int16_t kind,int32_t value,int32_t left,int32_t right)
 {
     delta_state *d=state;int32_t pos;
@@ -459,3 +363,20 @@ static int32_t german_duration(void *state,int16_t kind,int32_t value,int32_t le
 }
 int32_t reloq_dede61_insert_dur(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {(void)p0;return reloq61_segment_duration_with(state,&layout,p1,p2,p3,p4,german_duration);}
+
+#include "reloq61_timing.h"
+static void adjust_german_target(delta_state *d,delta_loc *target,int scaled)
+{
+    if(!scaled)target->value=connected_nucleus(d,target->value);
+}
+static const struct reloq61_timing timing={
+    .segments=&layout,.target=2696,.language=3374,.selected=3358,
+    .consonants=reloq_call_dede61_ger_con_durs,
+    .vowels=reloq_call_dede61_assign_ger_nuc_durs,
+    .transition=reloq_call_dede61_get_ger_trans_dur,
+    .focus=reloq_call_dede61_stretch_focus,
+    .minimums=reloq_call_dede61_apply_min_durs,
+    .adjust=adjust_german_target,
+};
+#define RELOQ61_TIMING(name) reloq_dede61_##name
+#include "reloq61_timing_bindings.h"

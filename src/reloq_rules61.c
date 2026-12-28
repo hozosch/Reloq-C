@@ -2011,12 +2011,12 @@ static int german_native_compound_preferred(const unsigned char *text,const size
     *out=phones;*out_length=result.phonemes_length;return 0;
 }
 
-/* Keep the original byte offsets while joining Touch-Screen and
- * Multi-Touch. Treating the hyphen as a separate morpheme delays an
- * index before the second constituent until the end of the word. */
-static size_t german_touch_prefix(const unsigned char *word,size_t length)
+/* Keep the original byte offsets when joining a known compound. Treating
+ * the hyphen as a separate morpheme delays an index before the second
+ * constituent until the end of the word. */
+static size_t german_compound_prefix(const unsigned char *word,size_t length)
 {
-    static const char *const forms[]={"multi-touch-screen","multitouch-screen","multi-touch","touch-screen"};
+    static const char *const forms[]={"multi-touch-screen","multitouch-screen","multi-touch","touch-screen","app-store"};
     for(size_t i=0;i<sizeof forms/sizeof *forms;++i) {
         size_t j=0;
         while(j<length&&forms[i][j]) {
@@ -2071,7 +2071,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
             }
         }
         if(has_hyphen&&!whole&&!lexical&&end-i<256) {
-            size_t prefix=german_touch_prefix(a+i,end-i);
+            size_t prefix=german_compound_prefix(a+i,end-i);
             if(prefix) {
                 if(!changed){if(german_shared_append(&b,a,map,i,0)){status=-1;break;}changed=1;}
                 size_t start=i;

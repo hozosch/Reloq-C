@@ -987,7 +987,7 @@ int32_t reloq61_dictionary_word_lookup(void *state,int32_t a,int32_t b,int32_t c
  * No user dictionary, last-lookup record or global word list is required. */
 int reloq61_dictionary_default_root(delta_state *d, const delta_token *left,
                                      const delta_token *right,
-                                     const char *(*reading)(const char *))
+                                     const char *(*reading)(const char *,delta_state *,int32_t,int32_t))
 {
     if (word_scope) return 1;
     int32_t l = left->value, r = right->value;
@@ -996,7 +996,7 @@ int reloq61_dictionary_default_root(delta_state *d, const delta_token *left,
     if (!l || !r || !sync_in_stm(d, stream, l) || !sync_in_stm(d, stream, r) ||
         !extract_string(d, stream, l, r, key, sizeof key) ||
         strlen(key) == sizeof key - 1) return 1;
-    const char *spr = reading(key);
+    const char *spr = reading(key,d,l,r);
     if (!spr) return 1;
     /* Never absorb a boundary from a different compound. */
     for (int32_t at = sync_to_right(d, stream, l); at != r; at = sync_to_right(d, stream, at))

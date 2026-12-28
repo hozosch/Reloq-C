@@ -42,42 +42,13 @@ int32_t reloq_enus61_run_filters(void *state,int32_t p0,int32_t p1,int32_t p2)
     return 0;
 }
 
-/* One formant's two phone-boundary targets. Short phones share the rounded
- * midpoint; missing targets keep the original hold/interpolation behavior.
- * Values and native times stay scalar through filtering and queue submission. */
+#include "reloq61_segment_rules.h"
 int32_t reloq_enus61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3)
 {
+    static const struct reloq61_segment_layout timing={
+        .phone_duration=2172,.phone_begin=1144,.phone_end=1152};
     (void)p0;
-    if(!reloq_scalar_begin(state))return 94;
-    delta_loc stream={0},left={0},right={0};
-    delta_state *d=state;
-    if(!p1||!p2||!p3||get_parm(d,&stream,EVV_AT(delta_loc *,p1),DK_SHORT2)||
-        get_parm(d,&left,EVV_AT(delta_loc *,p2),DK_SHORT2)||
-        get_parm(d,&right,EVV_AT(delta_loc *,p3),DK_SHORT2))
-        return reloq_scalar_finish(state,94);
-    const unsigned char *fields=(const unsigned char *)state+DG_BASE;
-    int32_t duration,begin,end;
-    memcpy(&duration,fields+2172,4);
-    memcpy(&begin,fields+1144,4);memcpy(&end,fields+1152,4);
-    if(left.field>0) {
-        if(duration<160000 && right.field>0) {
-            int32_t midpoint=delta_muldiv((int32_t)left.field+right.field,10000,1,0);
-            midpoint=delta_muldiv(midpoint,5000,10000,1);
-            midpoint=(int32_t)((uint32_t)midpoint+1);
-            if(midpoint<1)midpoint=(int32_t)((uint32_t)midpoint-2);
-            left.field=(int16_t)delta_muldiv(midpoint,1,10000,0);
-            right.field=-1;
-        }
-        int16_t value=reloq_enus61_filter_endpoint(state,stream.field,left.field);
-        reloq61_submit_interval(state,stream.field,value,begin,begin);
-        if(right.field==-1)
-            reloq61_submit_interval(state,stream.field,value,end,end);
-    }
-    if(right.field>0) {
-        int16_t value=reloq_enus61_filter_endpoint(state,stream.field,right.field);
-        reloq61_submit_interval(state,stream.field,value,left.field==-1?begin:end,end);
-    }
-    return reloq_scalar_finish(state,0);
+    return reloq61_segment_formant(state,&timing,reloq_enus61_filter_endpoint,p1,p2,p3);
 }
 
 int32_t reloq_enus61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4,int32_t p5,int32_t p6,int32_t p7,int32_t p8,int32_t p9,int32_t p10,int32_t p11)

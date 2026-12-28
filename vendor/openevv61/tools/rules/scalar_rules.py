@@ -10,11 +10,40 @@ def authored_names(tag):
     root=Path(__file__).resolve().parents[2]
     source='\n'.join(p.read_text()for p in (root/'lang'/tag).glob('*_rules_'+tag+'.c')
         if not p.name.startswith('delta_'))
-    return set(re.findall(r'int32_t (reloq_\w+)\(void \*state,int32_t p0(?:,int32_t p\d+)*\)',source))
+    names=set(re.findall(r'int32_t (reloq_\w+)\(void \*state,int32_t p0(?:,int32_t p\d+)*\)',source))
+    names.update(shared_bindings(tag))
+    return names
+
+def shared_bindings(tag):
+    """Match the typed C headers included by the language adapter."""
+    root=Path(__file__).resolve().parents[2]
+    bindings={}
+    for module in ('acoustic', 'segment'):
+        path=root/'lang'/tag/f'{module}_rules_{tag}.c'
+        if not path.is_file():
+            continue
+        source=path.read_text()
+        for family in ('segment','timing'):
+            header=f'reloq61_{family}_bindings.h'
+            if f'#include "{header}"' not in source:
+                continue
+            macro='RELOQ61_'+family.upper()
+            if f'#define {macro}(name) reloq_{tag}_##name' not in source:
+                raise ValueError(f"{tag}: missing native {family} binding")
+            functions=re.findall(r'^int32_t '+macro+r'\((\w+)\)',(root/'src'/header).read_text(),re.M)
+            if not functions:
+                raise ValueError(f"{tag}: empty {family} bindings")
+            for name in functions:
+                bindings[f'reloq_{tag}_{name}']=path.name
+    return bindings
+
 def move(tag,units):
     names=authored_names(tag)
+    shared=shared_bindings(tag)
     def replace(m):
         if m[1]not in names:return m[0]
+        if m[1] in shared:
+            return f'/* {m[1]} is implemented in {shared[m[1]]}. */'
         module='segment_rules_'if m[1].endswith(('_addStreamArrayPtVal','_doAV','_doAF','_doFNP','_doFNZ','_apply_speed_anno','_insert_dur','_distribute_nucdur'))else \
             'voice_rules_'if m[1].endswith(('_apply_vocal_tract_val', '_apply_head_size_val', '_apply_pitch_baseline_val', '_apply_pitch_fluct_val', '_apply_roughness_val', '_apply_breathiness_val', '_apply_speed_val', '_apply_volume_val', '_define_all_params_for_silence'))else \
             'boundary_rules_'if m[1].endswith(('_precedes_number', '_is_afterslash_char', '_merge_adjacent_spaces', '_insert_space', '_separate_tokens', '_copy_token', '_is_valid_date'))else \

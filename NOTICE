@@ -18,6 +18,8 @@ licenses. This project notice does not replace them. In particular:
   separately identifies original-derived code and data that this grant does
   not license. Preserve its LICENSE and NOTICE.
 - data/community: CC0 1.0; see LICENSE.md and manifest.json.
+  The German entries in vendor/openevv61/lang/dede61/computer_terms_dede61.inc
+  were selected from DEURoot.dic in this snapshot.
 - Unicode data: the Unicode license retained with the source data.
 - SCOWL data: its retained copyright and permission notice.
 - addon/testdata/nvda: NVDA's own license, for development tests only.

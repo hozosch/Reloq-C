@@ -767,53 +767,7 @@ static int32_t evv_lang_phrase_level_rules(void *state, const int32_t *args, int
 }
 
 /* assign_nuc_durs, from f61_01.obj */
-int32_t reloq_ptbr_assign_nuc_durs(void *state, int32_t p0)
-{
-    const int32_t reloq_machine_ref=
-        EVV_AT(void *,p0)==state?p0:REG_REF(state);
-    const int reloq_landing_mark=evv_land_mark();
-    unsigned char *frame = evv_frame_push(208);
-    unsigned char *base = frame + 196;
-    unsigned char *param = base + 8;
-    int32_t arg[8];
-    int argn = 0;
-    int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
-
-    if (frame == 0)
-        return 0;
-    /* Private scalar cells: automatic C storage, no escaped address. */
-    union { int32_t i32; uint32_t u32; int16_t i16[2]; uint16_t u16[2]; int8_t i8[4]; uint8_t u8[4]; } reloq_local_192 = {0};
-
-
-    const int32_t reloq_workspace_ref = REG_REF(frame);
-
-    memset(frame, 0, 208);
-    memset(arg, 0, sizeof arg);
-    memcpy(base + 8, &p0, 4);
-
-    reloq_local_192.i32 = ((int32_t)((uint32_t)((int32_t)reloq_local_192.i32) & (uint32_t)(0)));
-    ARG(0);
-    ARG(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 92));
-    { int32_t buf = (argn > 0) ? arg[argn - 1] : 0; int depth = argn;
-      r0 = EVV_LAND_SAVE((intptr_t)buf);
-      argn = depth; }
-    DROP(2);
-    if (r0 != 0) goto L132;
-    r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-196)), (uint8_t *)(base + (-16)), (uint8_t *)(base + (-28)), (uint8_t *)(base + (-40)), (void *)(base + (-104)));
-    if (r0 != 0) goto L132;
-    r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[0]));
-    if ((int16_t)(STATE(int16_t, s481)) == (int16_t)(STATE(int16_t, s473))) goto L116;
-    goto L151;
-L116:;
-    r0 = reloq_call_ptbr_assign_por_nuc_durs(state, (int32_t)(FIELD(0)));
-    goto L151;
-L132:;
-    r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
-    RELOQ_RULE_RETURN(94);
-L151:;
-    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
-    RELOQ_RULE_RETURN(0);
-}
+/* reloq_ptbr_assign_nuc_durs is implemented in acoustic_rules_ptbr.c. */
 
 static int32_t evv_assign_nuc_durs(void *state, const int32_t *args, int nargs)
 {
@@ -1109,75 +1063,7 @@ static int32_t evv_find_acoustic_nuc(void *state, const int32_t *args, int nargs
 }
 
 /* setdur, from f61_04.obj */
-int32_t reloq_ptbr_setdur(void *state, int32_t p0, int32_t p1, int32_t p2)
-{
-    const int32_t reloq_machine_ref=
-        EVV_AT(void *,p0)==state?p0:REG_REF(state);
-    const int reloq_landing_mark=evv_land_mark();
-    unsigned char *frame = evv_frame_push(240);
-    unsigned char *base = frame + 220;
-    unsigned char *param = base + 8;
-    int32_t arg[8];
-    int argn = 0;
-    int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
-
-    if (frame == 0)
-        return 0;
-
-    const int32_t reloq_workspace_ref = REG_REF(frame);
-
-    memset(frame, 0, 240);
-    memset(arg, 0, sizeof arg);
-    memcpy(base + 8, &p0, 4);
-    memcpy(base + 12, &p1, 4);
-    memcpy(base + 16, &p2, 4);
-
-    AT(int32_t, -4) = ((int32_t)((uint32_t)((int32_t)AT(int32_t, -4)) & (uint32_t)(0)));
-    ARG(0);
-    ARG(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 92));
-    { int32_t buf = (argn > 0) ? arg[argn - 1] : 0; int depth = argn;
-      r0 = EVV_LAND_SAVE((intptr_t)buf);
-      argn = depth; }
-    DROP(2);
-    if (r0 != 0) goto L341;
-    r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-220)), (uint8_t *)(base + (-40)), (uint8_t *)(base + (-52)), (uint8_t *)(base + (-64)), (void *)(base + (-128)));
-    if (r0 != 0) goto L341;
-    r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-20)), EVV_AT(delta_loc *, (int32_t)PARAM(int32_t, 1)), (int16_t)(-5));
-    r0 = reloq61_typed_get_parm(DELTA_ENTRY_get_parm, state, (delta_loc *)(base + (-28)), EVV_AT(delta_loc *, (int32_t)PARAM(int32_t, 2)), (int16_t)(-4));
-    r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[19]));
-    AT(int32_t, -12) = ((int32_t)STATE(int32_t, f33));
-    r1 = (delta_muldiv((int32_t)AT(int32_t, -12), (int32_t)AT(int32_t, -16), 10000, 1));
-    AT(int32_t, -12) = (r1);
-    STATE(int32_t, f33) = ((int32_t)AT(int32_t, -12));
-    r0 = reloq61_typed_npush_v(DELTA_ENTRY_npush_v, state, (delta_loc *)(base + (-20)));
-    AT(int32_t, -12) = (10000);
-    r0 = reloq61_typed_npush_f(DELTA_ENTRY_npush_f, state, (int32_t)((int32_t)AT(int32_t, -12)));
-    r0 = reloq61_typed_if_testgt(DELTA_ENTRY_if_testgt, state);
-    AT(int32_t, -8) = (r0);
-    r1 = ((int32_t)AT(int16_t, -26));
-    AT(int32_t, -12) = (r1);
-    r1 = (delta_muldiv((int32_t)AT(int32_t, -12), 10000, 1, 0));
-    AT(int32_t, -12) = (r1);
-    if (AT(int32_t, -8) != 0) goto L285;
-    goto L317;
-L285:;
-    if (AT(int32_t, -12) < STATE(int32_t, f33)) goto L304;
-    goto L360;
-L304:;
-    STATE(int32_t, f33) = ((int32_t)AT(int32_t, -12));
-    goto L360;
-L317:;
-    if (STATE(int32_t, f33) >= AT(int32_t, -12)) goto L336;
-    goto L304;
-L336:;
-    goto L360;
-L341:;
-    r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
-    RELOQ_RULE_RETURN(94);
-L360:;
-    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
-    RELOQ_RULE_RETURN(0);
-}
+/* reloq_ptbr_setdur is implemented in acoustic_rules_ptbr.c. */
 
 static int32_t evv_setdur(void *state, const int32_t *args, int nargs)
 {

@@ -32,6 +32,10 @@ def texts():
 
 
 def reference_text(dialect, text):
+    # German File now uses its community pronunciation without a
+    # dictionary. Feil has the same length and the intended 2.7.0 audio.
+    if dialect == 0x40000 and text == 'File/':
+        return 'Feil/'
     # The Korean 2.7.0 core can lose its numerator on a single space
     # before a date. The dev88 repair has a separate regression suite.
     # Test the original two-space reading for those ten cases.
@@ -65,7 +69,10 @@ def check(release, candidate, extended):
                 cases += (('4 ', 'May 2026'), ('no.', '    7'), ('no ', 'room'))
             for left, right in cases:
                 parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
-                a, b = [render_limited(core, parts, 1) for core in engines]
+                reference = [*parts]
+                reference[1] = reference_text(lang.id, left)
+                a = render_limited(engines[0], reference, 1)
+                b = render_limited(engines[1], parts, 1)
                 pcm, marks = a
                 if (a != b or not any(pcm) or [i for i, _ in marks] != [1, 2, 3]
                         or marks[0][1] or marks[-1][1] != len(pcm)):

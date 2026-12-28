@@ -4,24 +4,22 @@
 #include "delta_rules_eses61.h"
 #include "reloq61_rule_calls_eses61.h"
 #include "reloq_voice_filter.h"
-int32_t reloq_eses61_run_filters(void *state,int32_t p0,int32_t p1,int32_t p2)
-{
-    (void)p0;
-    delta_loc stream={0},value={0};
-    if(!state||!p1||!p2||get_parm(state,&stream,EVV_AT(delta_loc *,p1),DK_SHORT2)||
-       get_parm(state,&value,EVV_AT(delta_loc *,p2),DK_SHORT2))return 94;
-    const unsigned char *fields=(const unsigned char *)state+DG_BASE;
-    int16_t rate,female,head,scale,f4a,f4b,f5a,f5b;
-    memcpy(&rate,fields+3108+10,2);memcpy(&female,fields+3108+12,2);
-    memcpy(&head,fields+3108+14,2);memcpy(&scale,fields+3086,2);
-    memcpy(&f4a,fields+3026,2);memcpy(&f4b,fields+3030,2);
-    memcpy(&f5a,fields+3034,2);memcpy(&f5b,fields+3038,2);
-    const struct reloq_voice_filter model={head,female,rate,scale,
-        (f4a>0||f4b>0?1u<<3:0)|(f5a>0||f5b>0?1u<<4:0)};
-    EVV_AT(delta_loc *,p2)->field=(int16_t)reloq_voice_filter_endpoint(&model,
-        (unsigned)stream.field,value.field);
-    return 0;
-}
+#include "reloq61_segment_rules.h"
+
+static const struct reloq61_segment_layout segments={
+    .voice=3108,.frequency_scale=3086,.upper_poles=3026,
+    .force_voicing=2036,.point_voicing=1096,.av_stream=938,.af_stream=946,
+    .pole_stream=906,.zero_stream=910,.phone_boundary=720,
+    .phone_begin=1048,.phone_end=1056,.phone_duration=2076,
+    .speed_before=464,.speed_after=472,.nucleus=184,.unscaled=478,
+    .minimum=2246,.short_minimum=2250,.short_pause=426,.pause=418,.pause_duration=3074,
+    .focus=3386,.neutral=3362,.previous_focus=3374,.syllable_count=1790,
+    .first_count=222,.stress=374,.ordinary_stress=354,.word_type=210,
+    .phone_stream=4,.pause_phone=34,.pause_class=9,.nucleus_class=1,
+    .speed_field=0,.cjk_timing=0
+};
+#define RELOQ61_SEGMENT(name) reloq_eses61_##name
+#include "reloq61_segment_bindings.h"
 
 int32_t reloq_eses61_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {(void)p0;return reloq61_append_acoustic_interval(state,p1,p2,p3,p4);}
@@ -32,3 +30,24 @@ int32_t reloq_eses61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,i
     if(reloq61_frication_bands(state,950,bands,p8,p9,NULL))return 94;
     return reloq_call_eses61_doAF(state,p0,p7,p8,p9,p10,p11);
 }
+
+#include "reloq61_timing.h"
+#include "reloq61_aragonese.h"
+static void adjust_aragonese_target(delta_state *d,delta_loc *target,int scaled)
+{
+    if(scaled&&delta_lang_now()->id==RELOQ61_ARAGONESE&&
+       reloq61_an_initial_aw(d,EVV_REF((unsigned char *)d+DG_BASE+264-4)))
+        target->value=(int32_t)((int64_t)target->value*70/100);
+}
+static const struct reloq61_timing timing={
+    .segments=&segments,.target=2700,.language=3370,.selected=3362,
+    .consonants=reloq_call_eses61_span_cons_durs,
+    .vowels=reloq_call_eses61_assign_span_nuc_durs,
+    .transition=reloq_call_eses61_get_span_trans_dur,
+    .focus=reloq_call_eses61_stretch_focus,
+    .minimums=reloq_call_eses61_apply_min_durs,
+    .adjust=adjust_aragonese_target,
+    .non_vowels=reloq_call_eses61_which_get_non_vowels,
+};
+#define RELOQ61_TIMING(name) reloq_eses61_##name
+#include "reloq61_timing_bindings.h"

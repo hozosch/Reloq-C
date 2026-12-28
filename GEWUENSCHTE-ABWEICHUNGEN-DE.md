@@ -34,6 +34,12 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev19
+
+„Pirmasens“ behält den Hauptakzent auf „Pir“ und bekommt einen Nebenakzent auf „sens“. Das kurze offene e bleibt erhalten. „Duisburg“ klingt auch ohne Gemeinschaftswörterbuch wie „Düsburg“. Der Stamm behält sein g für „Duisburger“, am Wortende greift die normale Auslautverhärtung. „Soest“ wird einsilbig mit langem o wie „Sohst“ gelesen, auch „Soester“ behält das lange o.
+
+Das deutsche Grundwörterbuch enthält 51 Einträge für gängige Computerbegriffe einschließlich einiger Beugungsformen. „App“, „Browser“, „Chat“, „Download“, „File“ und „Update“ behalten so auch bei abgeschaltetem Gemeinschaftswörterbuch dessen Aussprache. „App-Store“ und „AppStore“ werden als zusammengehörig erkannt. Eigene Einträge haben Vorrang. „live“ und „read“ bleiben wegen ihrer unterschiedlichen Lesarten unverändert.
+
 ## Stand 3.0.0-dev18
 
 „Eberhart“ und „Eberharts“ klingen wie „Eberhard“ und „Eberhards“. In „Pir-ma-sens“ liegt die Betonung auf „Pir“, das letzte e bleibt offen und kurz. Die Einträge im Grundwörterbuch greifen auch ohne Gemeinschaftswörterbuch. Eigene Ausspracheeinträge haben Vorrang. Die allgemeine Zerlegung von Wörtern mit „hart“ oder „sens“ bleibt erhalten.

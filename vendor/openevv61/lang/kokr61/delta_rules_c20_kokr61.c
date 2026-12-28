@@ -1141,7 +1141,7 @@ static int32_t evv_init_word_vars(void *state, const int32_t *args, int nargs)
 }
 
 /* doAF, from f61_06.obj */
-/* doAF uses the shared C source balance in reloq61_sibilants.c. */
+/* reloq_kokr61_doAF is implemented in acoustic_rules_kokr61.c. */
 
 static int32_t evv_doAF(void *state, const int32_t *args, int nargs)
 {

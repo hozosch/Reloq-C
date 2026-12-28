@@ -102,7 +102,12 @@ def check_german_defaults(candidate):
         "Multitouch": "`[.1mUl.0ti.2tAC]", "Touchscreen": "`[.1tAC.2skrin]",
         "Touchscreens": "`[.1tAC.2skrins]",
         "Eberhart": "Eberhard", "Eberharts": "Eberhards",
-        "Pirmasens": "`[.1pIr.0mA.0zEns]",
+        "Pirmasens": "`[.1pIr.0mA.2zEns]",
+        "Duisburg": "Düsburg", "Duisburgs": "Düsburgs",
+        "Duisburger": "Düsburger", "Duisburgerin": "Düsburgerin",
+        "Duisburg-Hochfeld": "Düsburg-Hochfeld",
+        "Soest": "Sohst", "Soests": "Sohsts", "Soester": "Sohster",
+        "Soester Börde": "Sohster Börde",
     }
     compounds = (("Touch", "Screen"), ("Touch", "Screens"), ("Multi", "Touch"),
                  ("Multi", "Touchscreen"), ("Der Touch", "Screen ist an."),
@@ -111,7 +116,8 @@ def check_german_defaults(candidate):
     with TemporaryDirectory() as tmp:
         path = Path(tmp)
         custom = "`[.1tEst]"
-        words = ("samt", "plus", "Touch", "Touchscreen", "Eberhart", "Pirmasens")
+        words = ("samt", "plus", "Touch", "Touchscreen", "Eberhart", "Pirmasens", "Duisburg", "Soest",
+                 "App", "Browser", "Chat", "Download", "Update", "User")
         # The German name for ± starts with capital Plus, while + expands
         # to lower-case plus. Check the two case-sensitive paths separately.
         upper = "`[.1hUs]"
@@ -156,6 +162,44 @@ def check_german_defaults(candidate):
             finally:
                 core.close()
     print(f"German defaults: {count} pronunciation, index and dictionary checks")
+
+
+def check_computer_terms(release, candidate):
+    """Use the pinned German dictionary as the reference for built-in loanwords."""
+    terms = """
+        account app bluetooth browser button chat chatt default device devices download
+        driver drivers escape feature features file files firewall flatscreen flatscreens
+        freeware gadget input keyboard laptop messenger motherboard mouse output patch
+        sample samples screen shareware shortcut spam spamm synthesizer synthesizern
+        synthesizers timer timern tool update updates upgrade upgrades upload user users
+    """.split()
+    controls = ("Appel", "Appenzell", "Appenzeller", "Apparat", "Applikation", "Abuser",
+                "Filet", "Haus", "Kappe", "Schatten", "Store", "live", "read")
+    compounds = ("App-Store", "App-Einstellungen", "Browserfenster", "Downloadordner",
+                 "Spamfilter", "Updateprüfung", "Sie laden das Update im Browser.")
+    with ExitStack() as stack:
+        engines = []
+        for path in (release, candidate, candidate):
+            engine = DirectEciEngine(path.resolve(), dialect=0x40000, encoding="utf8", native_voice=True)
+            stack.callback(engine.close)
+            engine.set_parameter(PROCESS_TAGS, 1)
+            engine.set_parameter(NATIVE_SPEED, 95)
+            engines.append(engine)
+        previous, current, supplied = engines
+        supplied.set_dictionary_path(Path(__file__).resolve().parents[1] / "data/community")
+        for text in controls:
+            if phonemes(current, text) != phonemes(previous, text):
+                raise AssertionError(("unchanged German word", text))
+        examples = terms + [word.capitalize() for word in terms] + list(compounds)
+        for i, word in enumerate(examples):
+            rate = i % 7
+            for engine in (current, supplied):
+                engine.set_parameter(SAMPLE_RATE, rate)
+            parts = [EciIndex(1), word[:2], EciIndex(2), word[2:], EciIndex(3)]
+            a, b = [render_limited(engine, parts, rate) for engine in (current, supplied)]
+            if not any(a[0]) or a != b or [mark for mark, _ in a[1]] != [1, 2, 3]:
+                raise AssertionError(("German computer term", word, rate, a[1], b[1]))
+    print(f"German computer terms: {len(examples)} indexed comparisons and {len(controls)} controls")
 
 
 def check_english_read(engines, language):
@@ -472,4 +516,5 @@ if __name__ == "__main__":
     parser.add_argument("--development", action="store_true", help="reference already has the approved Latin readings")
     args = parser.parse_args()
     check_german_defaults(args.candidate)
+    check_computer_terms(args.release, args.candidate)
     compare(args.release, args.candidate, args.development)

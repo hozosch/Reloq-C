@@ -5,6 +5,7 @@
 #include "reloq61.h"
 extern int16_t reloq_enus61_filter_endpoint(void *,int16_t,int16_t);
 static const struct reloq61_segment_layout layout={
+    .phone_stream=2,.pause_phone=51,.nucleus_class=1,
     .pause_class=9,.speed_field=10,
     .speed_before=464,
     .speed_after=472,
@@ -59,3 +60,18 @@ int32_t reloq_enus61_apply_speed_anno(void *state,int32_t p0,int32_t p1,int32_t 
 {(void)p0;return reloq61_segment_speed(state,&layout,p1,p2);}
 int32_t reloq_enus61_insert_dur(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {(void)p0;return reloq61_segment_duration(state,&layout,p1,p2,p3,p4);}
+
+#include "delta_rules_enus61.h"
+#include "reloq61_rule_calls_enus61.h"
+
+#include "reloq61_timing.h"
+static const struct reloq61_timing timing={
+    .segments=&layout,.target=2788,.language=3454,.selected=3450,
+    .consonants=reloq_call_enus61_eng_cons_durs,
+    .vowels=reloq_call_enus61_assign_eng_nuc_durs,
+    .transition=reloq_call_enus61_get_eng_trans_dur,
+    .focus=reloq_call_enus61_stretch_focus,
+    .minimums=reloq_call_enus61_apply_min_durs,
+};
+#define RELOQ61_TIMING(name) reloq_enus61_##name
+#include "reloq61_timing_bindings.h"

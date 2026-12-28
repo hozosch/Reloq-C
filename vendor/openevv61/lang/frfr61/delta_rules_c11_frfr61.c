@@ -747,7 +747,7 @@ static int32_t evv_nucl_low_tone(void *state, const int32_t *args, int nargs)
 }
 
 /* doAF, from f61_06.obj */
-/* doAF uses the shared C source balance in reloq61_sibilants.c. */
+/* reloq_frfr61_doAF is implemented in acoustic_rules_frfr61.c. */
 
 static int32_t evv_doAF(void *state, const int32_t *args, int nargs)
 {

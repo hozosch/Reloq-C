@@ -511,6 +511,23 @@ use the same head-size limits. When a word-level tag reduces the number
 of available bands, the renderer uses the nearest active upper band only
 if the lower bands and the bypass would otherwise be silent.
 
+## Shared acoustics and syllable timing in 3.0.0-dev19
+
+The remaining eleven full language adapters now share the segment routines
+in `reloq61_segment_rules.c`. Each adapter describes its parameter layout
+and binds its own acoustic targets. The shared code handles formants,
+voicing, frication, nasal poles and zeros, and output points.
+
+All thirteen full adapters now use `reloq61_timing.c` for syllable timing,
+minimum durations, consonant and nucleus selection and duration scaling.
+The bindings retain language-specific transitions and focus rules, including
+the connected German number forms. Taiwan Mandarin delegates to the
+Mandarin implementation as before.
+
+Together these changes retire 217 generated implementations. The migration
+test checks the bindings after regeneration. Language-specific target rules,
+pronunciation data and acoustic tables remain separate migration work for #81.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

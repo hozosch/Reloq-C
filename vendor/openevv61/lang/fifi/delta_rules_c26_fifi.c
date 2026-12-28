@@ -825,7 +825,7 @@ static int32_t evv_init_symbolic_vars(void *state, const int32_t *args, int narg
 }
 
 /* doAF, from f61_06.obj */
-/* doAF uses the shared C source balance in reloq61_sibilants.c. */
+/* reloq_fifi_doAF is implemented in acoustic_rules_fifi.c. */
 
 static int32_t evv_doAF(void *state, const int32_t *args, int nargs)
 {
