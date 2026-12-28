@@ -1828,16 +1828,18 @@ extern const struct reloq_lexicon *reloq61_dictionary_overlay_current(void);
 extern const struct reloq_lexicon_override *reloq61_german_computer_part(
     const unsigned char *,size_t);
 
-/* A head after a hyphen can lose an apparent inflection before Root is
- * tried, e.g. the final -er in Web-Browser. Match the entire part first.
- * Initial parts already go through normal stem lookup. */
+#include "reloq_german_computer_compounds.inc"
+
+/* Protect both the first term and the head. Otherwise the grammar can
+ * split a complex head such as Warteschlange a second time, or strip the
+ * apparent ending -er in Web-Browser before the dictionary lookup. */
 static const struct reloq_lexicon_override *german_compound_part(
     const struct reloq_lexicon *overlay,const unsigned char *start,size_t offset,size_t length)
 {
     const unsigned char *word=start+offset;
     const struct reloq_lexicon_override *entry=NULL;
     if(reloq_lexicon_find_override(overlay,word,length,&entry)==1)return entry;
-    if(!offset)return NULL;
+    if(!offset)return german_computer_noun(word,length);
     /* In App-Store-Update the last part can require a replacement. Keep
      * the English pronunciation of Store local to this pair of parts. */
     if(offset>=4 && (offset==4||start[offset-5]=='-') &&
@@ -1948,7 +1950,7 @@ static int german_append_compound_parts(struct german_shared_buffer *b,
  * actual surrounding sentence analysis always stays in the native path. */
 static int german_native_compound_preferred(const unsigned char *text,const size_t *map,
     size_t begin,size_t end,const struct reloq_lexicon *overlay,
-    unsigned char **out,size_t *out_length)
+    unsigned char **out,size_t *out_length,int *native_word)
 {
     struct german_shared_buffer input={0};
     if(german_append_compound_parts(&input,text,map,begin,end,overlay)) {
@@ -1984,6 +1986,7 @@ static int german_native_compound_preferred(const unsigned char *text,const size
              * that belongs on Verlauf in the complete compound. */
             if(first&&!next&&german_same_phones((const unsigned char *)native,
                 original_result.phonemes_length,phones,result.phonemes_length)) {
+                *native_word=1;
                 memcpy(phones,native,original_result.phonemes_length+1);
                 *out=phones;*out_length=original_result.phonemes_length;return 0;
             }
@@ -2069,8 +2072,6 @@ static size_t german_compound_prefix(const unsigned char *word,size_t length)
     return 0;
 }
 
-#include "reloq_german_computer_compounds.inc"
-
 /* A native compound can split a final dictionary constituent as an inflected
  * stem before Root lookup. When a supplied entry is missing from the complete
  * pronunciation, resolve just that lexical token with the existing compound
@@ -2099,6 +2100,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
         size_t end=i;while(end<n&&(german_word_byte(a[end])||
             (a[end]=='-'&&end+1<n&&german_word_byte(a[end+1]))))++end;
         int has_hyphen=memchr(a+i,'-',end-i)!=NULL,lexical=0,defaults=0;
+        size_t computer_prefix=0;
         const struct reloq_lexicon_override *whole=NULL;
         /* The abbreviation switch does not disable Main/Root entries. */
         if(has_hyphen&&end-i<256)
@@ -2107,6 +2109,10 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
             for(size_t at=i;at<end;) {
                 size_t stop=at;while(stop<end&&a[stop]!='-')++stop;
                 const struct reloq_lexicon_override *entry=NULL;
+                if(at==i&&stop<end&&german_computer_noun(a+at,stop-at)&&
+                   german_computer_head(a+stop+1,end-stop-1)) {
+                    computer_prefix=stop-i;defaults=1;
+                }
                 if(reloq_lexicon_find_override(overlay,a+at,stop-at,&entry)==1){lexical=1;break;}
                 if(at>i&&reloq61_german_computer_part(a+at,stop-at))defaults=1;
                 at=stop<end?stop+1:end;
@@ -2127,11 +2133,14 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
         }
         unsigned char *preferred=NULL;size_t preferred_n=0;
         unsigned char native[4096];size_t native_n=0;
-        if(lexical||defaults||(!has_hyphen&&end-i>=6)) {
+        unsigned char parts[COMPUTER_WORD_CAPACITY];size_t part_map[COMPUTER_WORD_CAPACITY];
+        int native_word=0;
+        if(lexical||defaults||(!has_hyphen&&
+           german_computer_split(a+i,map+i,end-i,overlay,parts,part_map))) {
             struct reloq61_text_options previous_options=reloq61_text_options_scope(options);
             int result=has_hyphen?
-                german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n):
-                german_computer_pronunciation(a+i,map+i,end-i,overlay,&preferred,&preferred_n);
+                german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n,&native_word):
+                german_native_compound_preferred(parts,part_map,0,end-i+1,overlay,&preferred,&preferred_n,&native_word);
             reloq61_text_options_scope(previous_options);
             if(result==-2){free(preferred);status=-1;break;}
             if(result) {free(preferred);preferred=NULL;}
@@ -2146,13 +2155,29 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
              * sentence analysis. Replacing it with isolated SPR groups can
              * move the sentence focus onto an acronym in a longer compound. */
             struct reloq61_text_options previous_options=reloq61_text_options_scope(options);
-            int matches=german_native_compound_matches(a+i,end-i,preferred,preferred_n);
+            int matches=(has_hyphen&&native_word)||
+                german_native_compound_matches(a+i,end-i,preferred,preferred_n);
+            /* For a written separator the closed form can already have
+             * the correct phones, e.g. the linking s in Verlaufsordner.
+             * Accept it only if it agrees with the resolved constituents. */
+            if(!matches&&computer_prefix&&end-i<sizeof parts) {
+                memcpy(parts,a+i,computer_prefix);
+                memcpy(parts+computer_prefix,a+i+computer_prefix+1,end-i-computer_prefix-1);
+                native_word=german_native_compound_matches(parts,end-i-1,preferred,preferred_n);
+            }
             reloq61_text_options_scope(previous_options);
             if(matches) {
                 free(preferred);preferred=NULL;
             }
         }
-        if(preferred) {
+        if(preferred&&native_word) {
+            /* The grammar accepts the alternate spelling as one word.
+             * Keep it to avoid a second SPR conversion shortening the vowel
+             * in Eintraege or devoicing the d in Ordner. The append below
+             * maps the entire token to its original start, so the inserted
+             * separator cannot delay an interior index until after speech. */
+            pron=parts;pron_n=has_hyphen?end-i-1:end-i+1;
+        } else if(preferred) {
             const unsigned char *open=(const unsigned char *)strstr((char *)preferred,"`[");
             const unsigned char *close=open?(const unsigned char *)strchr((char *)open,']'):NULL;
             if(open&&close) {

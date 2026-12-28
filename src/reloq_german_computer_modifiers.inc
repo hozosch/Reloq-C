@@ -1,6 +1,6 @@
         "anwendungs", "audio", "automatisch", "benutzer", "beta", "bild", "bildschirm",
         "datei", "daten", "desktop", "direkt", "dokumenten", "drittanbieter", "eingabe",
-        "einzel", "firmware", "foto", "ger\344te", "grafik", "handy", "haupt", "hilfs",
+        "einzel", "firmware", "foto", "ger\344te", "grafik", "haupt", "hilfs",
         "hintergrund", "internet", "jahres", "kamera", "kunden", "lokal", "mail", "mobil",
         "netz", "netzwerk", "offline", "online", "programm", "sicherheits", "sicherung",
         "software", "sprach", "standard", "start", "system", "test", "text", "ton", "treffer",

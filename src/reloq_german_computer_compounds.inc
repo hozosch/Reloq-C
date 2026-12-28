@@ -21,17 +21,28 @@ static int german_compound_member(const char *key,const char *const *list,size_t
 }
 
 enum { COMPUTER_TERM_LIMIT=13, COMPUTER_WORD_CAPACITY=96 };
-static int german_computer_noun(const unsigned char *word,size_t length)
+static const struct reloq_lexicon_override *german_computer_noun(
+    const unsigned char *word,size_t length)
 {
-    return length<=COMPUTER_TERM_LIMIT&&reloq61_german_computer_part(word,length)&&
-           !context_equal(word,length,"chatt")&&!context_equal(word,length,"spamm");
+    if(length>COMPUTER_TERM_LIMIT||context_equal(word,length,"chatt")||
+       context_equal(word,length,"spamm"))return NULL;
+    return reloq61_german_computer_part(word,length);
 }
 
-static size_t german_computer_boundary(const unsigned char *word,size_t length)
+static int german_computer_head(const unsigned char *word,size_t length)
 {
     static const char *const heads[]={
 #include "reloq_german_computer_heads.inc"
     };
+    char key[COMPUTER_WORD_CAPACITY];
+    if(!length||length>=sizeof key)return 0;
+    for(size_t i=0;i<length;++i)key[i]=(char)german_compound_lower(word[i]);
+    key[length]=0;
+    return german_compound_member(key,heads,sizeof heads/sizeof *heads);
+}
+
+static size_t german_computer_boundary(const unsigned char *word,size_t length)
+{
     static const char *const modifiers[]={
 #include "reloq_german_computer_modifiers.inc"
     };
@@ -46,7 +57,7 @@ static size_t german_computer_boundary(const unsigned char *word,size_t length)
      * Stems such as chatt and spamm only belong to the inflection path. */
     for(size_t i=3;i+3<=length&&i<=COMPUTER_TERM_LIMIT;++i) {
         if(!german_computer_noun(word,i))continue;
-        if(german_compound_member(key+i,heads,sizeof heads/sizeof *heads)||
+        if(german_computer_head(word+i,length-i)||
            german_computer_noun(word+i,length-i))return i;
     }
     for(size_t i=length-3;i>=3&&length-i<=COMPUTER_TERM_LIMIT;--i) {
@@ -57,21 +68,20 @@ static size_t german_computer_boundary(const unsigned char *word,size_t length)
     return 0;
 }
 
-/* Use a temporary boundary only for analysis. Putting an extra hyphen in
- * the output text would move interior ECI marks to the end of the word. */
-static int german_computer_pronunciation(const unsigned char *word,const size_t *source,
-    size_t length,const struct reloq_lexicon *overlay,unsigned char **phones,size_t *count)
+/* Keep the original text for spelling, whole-word overrides and every
+ * unrecognized pair. Only a verified split enters the compound planner. */
+static int german_computer_split(const unsigned char *word,const size_t *source,
+    size_t length,const struct reloq_lexicon *overlay,unsigned char *parts,size_t *map)
 {
     size_t split=german_computer_boundary(word,length);
     const struct reloq_lexicon_override *entry=NULL;
     if(!split||reloq61_dictionary_exact(word,length)||
-       reloq_lexicon_find_override(overlay,word,length,&entry)==1)return 1;
-    unsigned char parts[COMPUTER_WORD_CAPACITY];size_t map[COMPUTER_WORD_CAPACITY];
+       reloq_lexicon_find_override(overlay,word,length,&entry)==1)return 0;
     memcpy(parts,word,split);
     parts[split]='-';
     memcpy(parts+split+1,word+split,length-split);
     memcpy(map,source,split*sizeof *map);
     map[split]=source[split];
     memcpy(map+split+1,source+split,(length-split)*sizeof *map);
-    return german_native_compound_preferred(parts,map,0,length+1,overlay,phones,count);
+    return 1;
 }

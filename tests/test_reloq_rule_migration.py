@@ -28,7 +28,7 @@ class AuthoredRuleBindings(unittest.TestCase):
             encoding="ascii")
         terms = re.findall(r'^\s*GERMAN_TERM\("([^"]+)", "([^"]+)"\),$', source, re.M)
         keys = [key for key, _ in terms]
-        self.assertEqual(len(keys), 51)
+        self.assertEqual(len(keys), 52)
         self.assertEqual(keys, sorted(set(keys)))
         self.assertTrue(all(key.isalpha() and key.islower() and 3 <= len(key) <= 13 for key in keys))
         self.assertTrue({"read", "live"}.isdisjoint(keys))

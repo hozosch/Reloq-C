@@ -43,6 +43,7 @@ RULES61_SOURCES += ../include/reloq_indexed_dict.h
 RULES61_SOURCES += ../src/reloq_orthography.c ../include/reloq_orthography.h
 RULES61_SOURCES += ../src/reloq_german_word_edges.c ../include/reloq_german_word_edges.h
 RULES61_SOURCES += ../vendor/openevv61/src/reloq61_german_alphabet.inc
+RULES61_SOURCES += ../vendor/openevv61/lang/dede61/computer_terms_dede61.inc
 RULES61_SOURCES += ../vendor/openevv61/src/reloq61_duration_math.h
 RULES61_SOURCES += ../src/reloq_english_word_edges.c ../include/reloq_english_word_edges.h
 RULES61_SOURCES += ../vendor/openevv61/src/reloq61_english_alphabet.inc

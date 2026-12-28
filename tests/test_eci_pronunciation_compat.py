@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
 from _reloq_eci_direct import (GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING,
-                               ORIGINAL_ACOUSTIC_CLOCK, ORIGINAL_QUESTIONS)
+                               ORIGINAL_ACOUSTIC_CLOCK, ORIGINAL_QUESTIONS,
+                               PUNCTUATION, PUNCTUATION_BASE)
 from test_eci_german_clock_native import phonemes
 from test_eci_german_overlay_case import lexicon
 
@@ -175,7 +176,7 @@ def check_computer_terms(release, candidate):
     terms = """
         account app bluetooth browser button chat chatt default device devices download
         driver drivers escape feature features file files firewall flatscreen flatscreens
-        freeware gadget input keyboard laptop messenger motherboard mouse output patch
+        freeware gadget handy input keyboard laptop messenger motherboard mouse output patch
         sample samples screen shareware shortcut spam spamm synthesizer synthesizern
         synthesizers timer timern tool update updates upgrade upgrades upload user users
     """.split()
@@ -183,6 +184,7 @@ def check_computer_terms(release, candidate):
                 "Filet", "Haus", "Kappe", "Schatten", "Store", "out", "Outdoor", "live", "read")
     compounds = ("App-Store", "App-Einstellungen", "Browserfenster", "Downloadordner",
                  "Spamfilter", "Sie laden das Update im Browser.",
+                 "Downloadende", "Downloadverlaufsordner", "Downloadverlaufsliste", "Handys",
                  "Web-Browser", "Windows-Update", "Instant-Messenger", "App-Store-Update")
     with ExitStack() as stack:
         engines = []
@@ -227,6 +229,9 @@ def check_closed_computer_compounds(release, candidate):
         "App|verwaltung", "Laptop|akku", "Web|browser", "Standard|browser", "Internet|browser",
         "Datei|download", "System|update", "Software|update", "Sicherheits|update",
         "Treiber|update", "System|updates", "Sample|datei", "Output|datei",
+        "Download|warteschlange", "Download|warteschlangen", "Download|einträge",
+        "Download|einträgen", "Download|verlaufsordner", "Browser|seitenleiste",
+        "Chat|dialog", "Patch|ordner", "Handy|app", "Handy|update",
     )
     controls = ("Applaus", "Apparat", "Appetit", "Appell", "Applikation", "Kappe",
                 "Schatten", "Filet", "Filetspitze", "Profil", "Profileinstellungen",
@@ -261,6 +266,20 @@ def check_closed_computer_compounds(release, candidate):
             if (spoken[0] != spoken[1] or audio != expected or not any(audio)
                     or [i for i, _ in marks] != [1, 2, 3] or not 0 < marks[1][1] < len(audio)):
                 raise AssertionError(("closed compound", pair, marks, spoken[1][1]))
+        # A boundary supplied by the grammar must never be spoken as punctuation.
+        for engine in (native, supplied):
+            engine.set_parameter(SAMPLE_RATE, 3)
+            engine.set_parameter(PUNCTUATION_BASE, ord("-"))
+            for left, right in (("Download", "verlauf"), ("Download", "einträge"),
+                                ("Download", "warteschlange"), ("Web", "browser")):
+                parts = [left, EciIndex(2), right, EciIndex(3)]
+                engine.set_parameter(PUNCTUATION, 0)
+                expected = render_limited(engine, parts, 3)
+                for mode in (4, 5):
+                    engine.set_parameter(PUNCTUATION, mode)
+                    if render_limited(engine, parts, 3) != expected:
+                        raise AssertionError(("internal hyphen spoken", left, right, mode))
+            engine.set_parameter(PUNCTUATION, 0)
         sentence = "Der Downloadverlauf ist leer."
         for engine in (native, supplied):
             engine.set_parameter(SAMPLE_RATE, 3)

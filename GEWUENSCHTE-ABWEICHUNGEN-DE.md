@@ -38,6 +38,8 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 
 „Downloadverlauf“ klingt wie „Download-Verlauf“, mit dem Hauptakzent auf „Down“ und einem Nebenakzent auf „lauf“. Das gilt mit und ohne Gemeinschaftswörterbuch. Auch „Chatanfrage“, „Webbrowser“, „Updateprüfung“ und „Systemupdate“ behalten die Aussprache der Computerbegriffe. In „Outputdatei“ hat „Output“ jetzt wie im Einzelwort ein kurzes u.
 
+„Handy“ und „Handys“ verwenden auch ohne Gemeinschaftswörterbuch die dort hinterlegte Aussprache mit kurzem ä. Das gilt auch für „Handyapp“ und „Handyupdate“. Bei „Downloadwarteschlange“ bleibt „Warteschlange“ zusammen. In „Downloadeinträge“ bleibt das ä lang, in „Downloadverlaufsordner“ bleibt das Fugen-s stimmlos.
+
 Für eine zusätzliche Wortgrenze müssen beide Teile bekannt sein. Bei „Appetit“, „Schatten“, „Filet“ und dem mehrdeutigen „Downloadende“ bleibt die bisherige Analyse erhalten. Eigene Einträge für das ganze Wort haben Vorrang. Die Wortgrenze dient nur der Aussprache. Lesepositionen innerhalb des Wortes bleiben erhalten.
 
 ## Stand 3.0.0-dev19

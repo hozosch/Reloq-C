@@ -24,6 +24,7 @@
     GERMAN_TERM("flatscreens", "`[.1flEt.2skrinz]"),
     GERMAN_TERM("freeware", "`[.1fri.0ver]"),
     GERMAN_TERM("gadget", "`[.1gE.0J@t]"),
+    GERMAN_TERM("handy", "`[.1hEn.0di]"),
     GERMAN_TERM("input", "`[.1In.2pUt]"),
     GERMAN_TERM("keyboard", "`[.1ki.2bOrd]"),
     GERMAN_TERM("laptop", "`[.1lEp.0tOp]"),
