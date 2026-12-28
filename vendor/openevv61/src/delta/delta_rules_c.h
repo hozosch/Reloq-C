@@ -187,7 +187,16 @@ static inline int32_t reloq61_workspace_offset(int32_t reference, uint32_t offse
 #else
 #define FIELD(n)     REG_REF((unsigned char *)state + (n))
 #endif
-#define AT(t, n)     (*(t *)(base + (n)))
+/* Rule workspaces are byte arrays. A four-byte slot can follow a two-byte
+ * field, as in the English homograph rules. Keep AT an lvalue, with the
+ * original width and offset, without promising natural alignment. */
+typedef int8_t   reloq61_slot_int8_t;
+typedef uint8_t  reloq61_slot_uint8_t;
+typedef int16_t  reloq61_slot_int16_t  __attribute__((aligned(1), may_alias));
+typedef uint16_t reloq61_slot_uint16_t __attribute__((aligned(1), may_alias));
+typedef int32_t  reloq61_slot_int32_t  __attribute__((aligned(1), may_alias));
+typedef uint32_t reloq61_slot_uint32_t __attribute__((aligned(1), may_alias));
+#define AT(t, n)     (*(reloq61_slot_##t *)(base + (n)))
 #define FLD(t, n)    (*(t *)((unsigned char *)state + (n)))
 
 /* A rule's own argument stack, and the two things it does with it. The
