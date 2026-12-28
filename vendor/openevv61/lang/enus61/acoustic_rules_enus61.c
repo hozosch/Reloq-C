@@ -57,3 +57,10 @@ int32_t reloq_enus61_do_fric_amps(void *state,int32_t p0,int32_t p1,int32_t p2,i
     if(reloq61_frication_bands(state,1046,bands,p8,p9,NULL))return 94;
     return reloq_call_enus61_doAF(state,p0,p7,p8,p9,p10,p11);
 }
+
+#include "reloq61_voice.h"
+static const struct reloq61_voice_layout voice_layout={
+    .active=3196,.first_formant=962,.primary=3670,.other_presets=3734
+};
+#define RELOQ61_VOICE(name) reloq_enus61_##name
+#include "reloq61_voice_bindings.h"

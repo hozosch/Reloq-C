@@ -30,12 +30,23 @@ class AuthoredRuleBindings(unittest.TestCase):
         keys = [key for key, _ in terms]
         self.assertEqual(len(keys), 51)
         self.assertEqual(keys, sorted(set(keys)))
-        self.assertTrue(all(key.isalpha() and key.islower() and len(key) < 64 for key in keys))
+        self.assertTrue(all(key.isalpha() and key.islower() and 3 <= len(key) <= 13 for key in keys))
         self.assertTrue({"read", "live"}.isdisjoint(keys))
         snapshot = (ROOT / "data/community/DEURoot.dic").read_text(
             encoding="cp1252").splitlines()
         for key, reading in terms:
             self.assertIn(f"{key}\t{reading}", snapshot)
+
+    def test_german_compound_members_are_unique_and_sorted_by_byte(self):
+        for kind in ("heads", "modifiers"):
+            source = (ROOT / f"src/reloq_german_computer_{kind}.inc").read_text(
+                encoding="ascii")
+            words = [key.encode("ascii").decode("unicode_escape").encode("latin1")
+                     for key in re.findall(r'"([^"]+)",', source)]
+            self.assertTrue(words)
+            self.assertEqual(words, sorted(set(words)))
+            self.assertTrue(all(word.decode("cp1252").isalpha() and
+                                word.decode("cp1252").islower() for word in words))
 
     def test_english_read_survives_regeneration(self):
         spec = importlib.util.spec_from_file_location(
@@ -209,6 +220,12 @@ class AuthoredRuleBindings(unittest.TestCase):
                      "test_stress_annot": ("record", 3),
                      "addStreamArraySsVal": ("acoustic", 5),
                      "do_fric_amps": ("acoustic", 12)}
+            for name, arity in (
+                ("size_filter", 3), ("filter_by_range", 3), ("eightkHz_filter", 3),
+                ("adjust_AV_for_fem_voice", 1), ("set_word_default_acoustic_vals", 1),
+                ("get_formant_voice_vals", 10),
+            ):
+                rules[name] = ("acoustic", arity)
             if tag != "zhcn61":
                 rules["find_most_stressed_syll"] = ("record", 1)
             if tag == "dede61":

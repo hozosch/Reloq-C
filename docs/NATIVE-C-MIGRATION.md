@@ -528,6 +528,19 @@ Together these changes retire 217 generated implementations. The migration
 test checks the bindings after regeneration. Language-specific target rules,
 pronunciation data and acoustic tables remain separate migration work for #81.
 
+## Shared voice settings and filters in 3.0.0-dev20
+
+The 13 language adapters now use shared C routines for word defaults, formant
+presets, female voice amplitude and three stages of voice filtering. This
+retires 78 generated implementations. The adapters specify the layout of the
+voice fields and select the language-specific preset handling. The migration
+test checks the bindings and the generator excludes the retired routines.
+
+Direct comparisons with dev19 covered 540,956 cases across the six routines,
+including filter boundaries and preset selection. A separate set of 602
+utterances across 17 dialects retained identical audio and reading positions.
+Language-specific rules and acoustic data remain in scope for #81.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

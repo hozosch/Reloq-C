@@ -2,12 +2,6 @@
  * an -er constituent plus a vowel-initial remainder. Check the actual native
  * analyses before supplying a boundary: already-correct words and genuine
  * -er compounds keep their original spelling, stress and dictionaries. */
-static unsigned char german_er_lower(unsigned char c)
-{
-    return ((c>='A'&&c<='Z')||(c>=0xc0&&c<=0xde&&c!=0xd7))?
-        (unsigned char)(c+32):c;
-}
-
 static int german_er_head(const unsigned char *word,size_t length)
 {
     /* Productive noun families; ordinary case and inflection are handled by
@@ -19,11 +13,11 @@ static int german_er_head(const unsigned char *word,size_t length)
     static const char *const endings[]={"","e","en","er","ern","es","n","s"};
     for(size_t i=0;i<sizeof heads/sizeof *heads;++i) {
         size_t n=strlen(heads[i]);if(n>length)continue;
-        size_t j=0;while(j<n&&german_er_lower(word[j])==(unsigned char)heads[i][j])++j;
+        size_t j=0;while(j<n&&german_compound_lower(word[j])==(unsigned char)heads[i][j])++j;
         if(j!=n)continue;
         for(size_t k=0;k<sizeof endings/sizeof *endings;++k) {
             size_t m=strlen(endings[k]);if(n+m!=length)continue;
-            size_t z=0;while(z<m&&german_er_lower(word[n+z])==(unsigned char)endings[k][z])++z;
+            size_t z=0;while(z<m&&german_compound_lower(word[n+z])==(unsigned char)endings[k][z])++z;
             if(z==m)return 1;
         }
     }
@@ -51,7 +45,7 @@ static int german_er_possible(const unsigned char *word,size_t length)
 {
     if(length<7||length>=254)return 0;
     for(size_t split=3;split+3<length;++split)
-        if(german_er_lower(word[split-1])=='e'&&german_er_lower(word[split])=='r'&&
+        if(german_compound_lower(word[split-1])=='e'&&german_compound_lower(word[split])=='r'&&
            german_er_head(word+split,length-split))return 1;
     return 0;
 }
@@ -60,7 +54,7 @@ static size_t german_er_boundary(const unsigned char *word,size_t length)
 {
     if(length<7||length>=254)return 0;
     for(size_t split=3;split+3<length;++split) {
-        if(german_er_lower(word[split-1])!='e'||german_er_lower(word[split])!='r'||
+        if(german_compound_lower(word[split-1])!='e'||german_compound_lower(word[split])!='r'||
            !german_er_head(word+split,length-split))continue;
         unsigned char separate[256],original[4096],candidate[4096];size_t a=0,b=0;
         memcpy(separate,word,split);separate[split]='-';

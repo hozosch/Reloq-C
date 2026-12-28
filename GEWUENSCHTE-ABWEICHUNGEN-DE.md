@@ -34,6 +34,12 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev20
+
+„Downloadverlauf“ klingt wie „Download-Verlauf“, mit dem Hauptakzent auf „Down“ und einem Nebenakzent auf „lauf“. Das gilt mit und ohne Gemeinschaftswörterbuch. Auch „Chatanfrage“, „Webbrowser“, „Updateprüfung“ und „Systemupdate“ behalten die Aussprache der Computerbegriffe. In „Outputdatei“ hat „Output“ jetzt wie im Einzelwort ein kurzes u.
+
+Für eine zusätzliche Wortgrenze müssen beide Teile bekannt sein. Bei „Appetit“, „Schatten“, „Filet“ und dem mehrdeutigen „Downloadende“ bleibt die bisherige Analyse erhalten. Eigene Einträge für das ganze Wort haben Vorrang. Die Wortgrenze dient nur der Aussprache. Lesepositionen innerhalb des Wortes bleiben erhalten.
+
 ## Stand 3.0.0-dev19
 
 „Pirmasens“ behält den Hauptakzent auf „Pir“ und bekommt einen Nebenakzent auf „sens“. Das kurze offene e bleibt erhalten. „Duisburg“ klingt auch ohne Gemeinschaftswörterbuch wie „Düsburg“. Der Stamm behält sein g für „Duisburger“, am Wortende greift die normale Auslautverhärtung. „Soest“ wird einsilbig mit langem o wie „Sohst“ gelesen, auch „Soester“ behält das lange o.

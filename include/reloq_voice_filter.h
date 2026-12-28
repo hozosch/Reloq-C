@@ -21,6 +21,11 @@ struct reloq_voice_filter {
     int head_size, female, sample_rate, scale_percent;
     unsigned explicit_poles;
 };
+/* Individual stages for explicit language-rule calls. The caller chooses
+ * the stages. For ordinary synthesis the combined endpoint does so. */
+int32_t reloq_voice_filter_size(const struct reloq_voice_filter *,unsigned,int32_t);
+int32_t reloq_voice_filter_range(const struct reloq_voice_filter *,unsigned,int32_t);
+int32_t reloq_voice_filter_narrow(const struct reloq_voice_filter *,unsigned,int32_t);
 /* Native acoustic parameter numbers: F1-F5=1..5, B3=8, B4=9, B5=10.
  * All other endpoints pass through unchanged. */
 int32_t reloq_voice_filter_endpoint(const struct reloq_voice_filter *model,

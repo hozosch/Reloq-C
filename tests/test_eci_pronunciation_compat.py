@@ -182,9 +182,8 @@ def check_computer_terms(release, candidate):
     controls = ("Appel", "Appenzell", "Appenzeller", "Apparat", "Applikation", "Abuser",
                 "Filet", "Haus", "Kappe", "Schatten", "Store", "out", "Outdoor", "live", "read")
     compounds = ("App-Store", "App-Einstellungen", "Browserfenster", "Downloadordner",
-                 "Spamfilter", "Updateprüfung", "Sie laden das Update im Browser.",
-                 "Web-Browser", "Windows-Update", "Instant-Messenger", "App-Store-Update",
-                 "Outputdatei")
+                 "Spamfilter", "Sie laden das Update im Browser.",
+                 "Web-Browser", "Windows-Update", "Instant-Messenger", "App-Store-Update")
     with ExitStack() as stack:
         engines = []
         for path in (release, candidate, candidate, release):
@@ -212,6 +211,73 @@ def check_computer_terms(release, candidate):
             if not any(a[0]) or a != expected or b != expected or [mark for mark, _ in a[1]] != [1, 2, 3]:
                 raise AssertionError(("German computer term", word, rate, a[1], b[1], expected[1]))
     print(f"German computer terms: {len(examples)} indexed comparisons and {len(controls)} controls")
+
+
+def check_closed_computer_compounds(release, candidate):
+    # The older grammar can miss Download in the singular but recognize
+    # Downloadverläufe. Use the explicit boundary for the intended audio.
+    # An index inside the closed word must stay inside the rendered audio.
+    pairs = (
+        "Download|verlauf", "download|verlauf", "DOWNLOAD|VERLAUF", "Download|Verlauf",
+        "Download|verläufe", "Download|verläufen", "Download|verlaufs", "Download|verzeichnis",
+        "Download|manager", "Download|link", "Download|geschwindigkeit", "Download|größe",
+        "Download|pfad", "Download|taste", "Download|symbol", "Download|datei", "Download|dauer",
+        "Download|liste", "Upload|verlauf", "Browser|daten", "Chat|anfrage", "Chat|verlauf",
+        "Update|prüfung", "Update|meldung", "Update|datei", "Update|suche", "App|entwicklung",
+        "App|verwaltung", "Laptop|akku", "Web|browser", "Standard|browser", "Internet|browser",
+        "Datei|download", "System|update", "Software|update", "Sicherheits|update",
+        "Treiber|update", "System|updates", "Sample|datei", "Output|datei",
+    )
+    controls = ("Applaus", "Apparat", "Appetit", "Appell", "Applikation", "Kappe",
+                "Schatten", "Filet", "Filetspitze", "Profil", "Profileinstellungen",
+                "Mauser", "Abuser", "Krankheitsverlauf", "Dateiverlauf", "Verlauf",
+                "Downloadverlauf2", "Test_Downloadverlauf", "DownloadverlaufExtra")
+    with ExitStack() as stack:
+        def make(path, dictionary=None, overlay=None):
+            engine = DirectEciEngine(path.resolve(), dialect=0x40000, encoding="utf8",
+                                     native_voice=True, lexicon_path=overlay)
+            stack.callback(engine.close)
+            engine.set_parameter(PROCESS_TAGS, 1)
+            engine.set_parameter(NATIVE_SPEED, 95)
+            if dictionary:
+                engine.set_dictionary_path(dictionary)
+            return engine
+
+        native = make(candidate)
+        supplied = make(candidate, Path(__file__).resolve().parents[1] / "data/community")
+        old = make(release)
+        for word in controls:
+            if phonemes(native, word) != phonemes(old, word):
+                raise AssertionError(("unchanged compound", word))
+        for i, pair in enumerate(pairs):
+            rate = i % 7
+            left, right = pair.split("|")
+            for engine in (native, supplied):
+                engine.set_parameter(SAMPLE_RATE, rate)
+            spoken = [render_limited(engine, [EciIndex(1), left, EciIndex(2), right, EciIndex(3)], rate)
+                      for engine in (native, supplied)]
+            expected, _ = render_limited(native, [left + "-" + right, EciIndex(3)], rate)
+            audio, marks = spoken[0]
+            if (spoken[0] != spoken[1] or audio != expected or not any(audio)
+                    or [i for i, _ in marks] != [1, 2, 3] or not 0 < marks[1][1] < len(audio)):
+                raise AssertionError(("closed compound", pair, marks, spoken[1][1]))
+        sentence = "Der Downloadverlauf ist leer."
+        for engine in (native, supplied):
+            engine.set_parameter(SAMPLE_RATE, 3)
+            reference = render_limited(engine, [sentence, EciIndex(4)], 3)
+            for cut in range(1, len(sentence)):
+                if render_limited(engine, [sentence[:cut], sentence[cut:], EciIndex(4)], 3) != reference:
+                    raise AssertionError(("split compound", cut))
+        root = Path(stack.enter_context(TemporaryDirectory()))
+        (root / "DEURoot.dic").write_text("downloadverlauf\t`[.1tEst]\ndownload\t`[.1hUs]\n",
+                                         encoding="ascii")
+        lexicon(root / "custom.rlex", (("Downloadverlauf", "`[.1tEst]"), ("Download", "`[.1hUs]")))
+        for engine in (make(candidate, root), make(candidate, overlay=root / "custom.rlex")):
+            if ".1tEst]" not in phonemes(engine, "Downloadverlauf") or ".1hUs" not in phonemes(
+                    engine, "Downloadgeschwindigkeit"):
+                raise AssertionError("a German compound overrode a personal pronunciation")
+    print(f"Closed computer compounds: {len(pairs)} audio pairs, {len(controls)} controls, "
+          "text fragments and personal entries")
 
 
 def check_english_read(engines, language):
@@ -529,4 +595,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     check_german_defaults(args.candidate)
     check_computer_terms(args.release, args.candidate)
+    check_closed_computer_compounds(args.release, args.candidate)
     compare(args.release, args.candidate, args.development)

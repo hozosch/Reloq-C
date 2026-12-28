@@ -43,3 +43,10 @@ static const struct reloq61_timing timing={
 };
 #define RELOQ61_TIMING(name) reloq_itit61_##name
 #include "reloq61_timing_bindings.h"
+
+#include "reloq61_voice.h"
+static const struct reloq61_voice_layout voice_layout={
+    .active=3108,.first_formant=872,.primary=3578,.other_presets=3642
+};
+#define RELOQ61_VOICE(name) reloq_itit61_##name
+#include "reloq61_voice_bindings.h"

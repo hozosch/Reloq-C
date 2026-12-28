@@ -1880,6 +1880,22 @@ static int compound_phone_next(struct compound_phone_cursor *c,enum reloq_german
         memset(&c->group,0,sizeof c->group);c->inside=1;
     }
 }
+static int german_same_phones(const unsigned char *native,size_t length,
+    const unsigned char *preferred,size_t preferred_length)
+{
+    struct compound_phone_cursor a={.text=native,.length=length};
+    struct compound_phone_cursor b={.text=preferred,.length=preferred_length};
+    int count=0;
+    for(;;) {
+        enum reloq_german_phone x,y;
+        int ax=compound_phone_next(&a,&x),by=compound_phone_next(&b,&y);
+        if(ax<0||by<0||ax!=by)return 0;
+        if(!ax)return count>0;
+        if(x!=y)return 0;
+        ++count;
+    }
+}
+
 static int german_native_compound_matches(const unsigned char *word,size_t length,
     const unsigned char *preferred,size_t preferred_length)
 {
@@ -1891,17 +1907,8 @@ static int german_native_compound_matches(const unsigned char *word,size_t lengt
     struct reloq61_result result={0};
     if(reloq61_generate(&q,&result)||result.error||result.unsupported||
        result.phonemes_length>=sizeof native)return 0;
-    struct compound_phone_cursor a={.text=(const unsigned char *)native,.length=result.phonemes_length};
-    struct compound_phone_cursor b={.text=preferred,.length=preferred_length};
-    int count=0;
-    for(;;) {
-        enum reloq_german_phone x,y;
-        int ax=compound_phone_next(&a,&x),by=compound_phone_next(&b,&y);
-        if(ax<0||by<0||ax!=by)return 0;
-        if(!ax)return count>0;
-        if(x!=y)return 0;
-        ++count;
-    }
+    return german_same_phones((const unsigned char *)native,result.phonemes_length,
+                               preferred,preferred_length);
 }
 
 /* An initialism may already consist of several native words. If its
@@ -1972,6 +1979,14 @@ static int german_native_compound_preferred(const unsigned char *text,const size
            !original_result.unsupported&&original_result.phonemes_length<sizeof native) {
             const char *first=strstr(native,"`[");
             const char *next=first?strstr(first+2,"`["):NULL;
+            /* Keep native compound stress when a supplied root has the
+             * same phones. An isolated Download has a secondary stress
+             * that belongs on Verlauf in the complete compound. */
+            if(first&&!next&&german_same_phones((const unsigned char *)native,
+                original_result.phonemes_length,phones,result.phonemes_length)) {
+                memcpy(phones,native,original_result.phonemes_length+1);
+                *out=phones;*out_length=original_result.phonemes_length;return 0;
+            }
             size_t candidate_groups=0;
             for(const char *p=(const char *)phones;(p=strstr(p,"`["))!=NULL;p+=2)
                 ++candidate_groups;
@@ -2054,6 +2069,8 @@ static size_t german_compound_prefix(const unsigned char *word,size_t length)
     return 0;
 }
 
+#include "reloq_german_computer_compounds.inc"
+
 /* A native compound can split a final dictionary constituent as an inflected
  * stem before Root lookup. When a supplied entry is missing from the complete
  * pronunciation, resolve just that lexical token with the existing compound
@@ -2062,7 +2079,6 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
 {
     const struct reloq_lexicon_resolver *resolver=reloq61_dictionary_resolver();
     const struct reloq_lexicon *overlay=reloq61_dictionary_overlay_current();
-    if(!resolver&&!overlay&&!memchr(*text,'-',*length))return 0;
     struct reloq_lexicon empty={0};if(!overlay)overlay=&empty;
     const struct reloq_lexicon_resolver *previous=reloq_lexicon_resolver_scope(resolver);
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
@@ -2111,9 +2127,11 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
         }
         unsigned char *preferred=NULL;size_t preferred_n=0;
         unsigned char native[4096];size_t native_n=0;
-        if(lexical||defaults) {
+        if(lexical||defaults||(!has_hyphen&&end-i>=6)) {
             struct reloq61_text_options previous_options=reloq61_text_options_scope(options);
-            int result=german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n);
+            int result=has_hyphen?
+                german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n):
+                german_computer_pronunciation(a+i,map+i,end-i,overlay,&preferred,&preferred_n);
             reloq61_text_options_scope(previous_options);
             if(result==-2){free(preferred);status=-1;break;}
             if(result) {free(preferred);preferred=NULL;}
@@ -2142,7 +2160,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
                     pron=open;pron_n=(size_t)(close+1-open);
                     if(reloq_rules61_word(0x40000,a+i,end-i,native,sizeof native,&native_n)==1&&
                        native_n==pron_n&&!memcmp(native,pron,pron_n))pron=NULL;
-                } else {
+                } else if(has_hyphen) {
                     /* Keep the native letter/word structure visible to
                      * sentence analysis, while retaining entries the native
                      * compound did not itself use. */

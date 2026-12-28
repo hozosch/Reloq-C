@@ -16,10 +16,10 @@ static int german_waechs_phone_only(const unsigned char *old,const unsigned char
 static int german_wachsen_possible(const unsigned char *text,size_t length)
 {
     for(size_t j=0;j+5<=length;++j) {
-        unsigned char vowel=german_er_lower(text[j+1]);
-        if(german_er_lower(text[j])=='w'&&(vowel==0xe4||vowel=='a')&&
-           german_er_lower(text[j+2])=='c'&&german_er_lower(text[j+3])=='h'&&
-           german_er_lower(text[j+4])=='s')return 1;
+        unsigned char vowel=german_compound_lower(text[j+1]);
+        if(german_compound_lower(text[j])=='w'&&(vowel==0xe4||vowel=='a')&&
+           german_compound_lower(text[j+2])=='c'&&german_compound_lower(text[j+3])=='h'&&
+           german_compound_lower(text[j+4])=='s')return 1;
     }
     return 0;
 }
@@ -54,7 +54,7 @@ static int german_wachsen_subject_word(const unsigned char *text,size_t begin,si
     if(end-begin<length)return 0;
     size_t start=end-length;
     for(size_t i=0;i<length;++i)
-        if(german_er_lower(text[start+i])!=(unsigned char)word[i])return 0;
+        if(german_compound_lower(text[start+i])!=(unsigned char)word[i])return 0;
     if(start==begin)return 1;
     unsigned char boundary=text[start-1];
     if(!german_wachsen_subject_wrapper(boundary))return 0;
@@ -68,7 +68,7 @@ static int german_wachsen_question_name(const unsigned char *text,size_t length,
 {
     static const char name[]="fragezeichen";
     for(size_t i=0;i<sizeof name-1;++i)
-        if(at>=length||german_er_lower(text[at++])!=(unsigned char)name[i])return 0;
+        if(at>=length||german_compound_lower(text[at++])!=(unsigned char)name[i])return 0;
     while(at<length&&(text[at]==' '||text[at]=='\t'))++at;
     return at<length&&text[at]=='?';
 }
@@ -99,8 +99,8 @@ static int german_wachsen_ihr(const unsigned char *text,size_t length,size_t beg
     at=end;
     for(unsigned n=0;n<8&&at<length;++n) {
         while(at<length&&(text[at]==' '||text[at]=='\t'))++at;
-        if(at+3<=length&&german_er_lower(text[at])=='i'&&
-           german_er_lower(text[at+1])=='h'&&german_er_lower(text[at+2])=='r'&&
+        if(at+3<=length&&german_compound_lower(text[at])=='i'&&
+           german_compound_lower(text[at+1])=='h'&&german_compound_lower(text[at+2])=='r'&&
            (at+3==length||!german_word_byte(text[at+3]))) {
             size_t next=at+3;while(next<length&&(text[next]==' '||text[next]=='\t'))++next;
             unsigned char c=next<length?text[next]:0;
@@ -146,13 +146,13 @@ static int german_wachsen_input(unsigned char *text,size_t length,int tags)
            (!quoted_start||!german_wachsen_override(text+i-1,end-i+1,overlay))) {
             for(size_t j=0;j+5<=size;++j) {
                 unsigned char *word=text+i;
-                unsigned char vowel=german_er_lower(word[j+1]);
-                if(german_er_lower(word[j])!='w'||(vowel!=0xe4&&vowel!='a')||
-                   german_er_lower(word[j+2])!='c'||german_er_lower(word[j+3])!='h'||
-                   german_er_lower(word[j+4])!='s')continue;
-                int ends_verb=j+6==size&&german_er_lower(word[j+5])=='t';
+                unsigned char vowel=german_compound_lower(word[j+1]);
+                if(german_compound_lower(word[j])!='w'||(vowel!=0xe4&&vowel!='a')||
+                   german_compound_lower(word[j+2])!='c'||german_compound_lower(word[j+3])!='h'||
+                   german_compound_lower(word[j+4])!='s')continue;
+                int ends_verb=j+6==size&&german_compound_lower(word[j+5])=='t';
                 int verb=ends_verb&&(vowel==0xe4||german_wachsen_ihr(text,length,quoted_start?i-1:i,end,tags,j==0));
-                int noun=vowel==0xe4&&j>=2&&german_er_lower(word[j-2])=='g'&&german_er_lower(word[j-1])=='e';
+                int noun=vowel==0xe4&&j>=2&&german_compound_lower(word[j-2])=='g'&&german_compound_lower(word[j-1])=='e';
                 if(!verb&&!noun)continue;
                 size_t root=noun?j-2:j,root_length=noun?7:6;
                 if(reloq61_dictionary_exact(word+root,root_length)||
