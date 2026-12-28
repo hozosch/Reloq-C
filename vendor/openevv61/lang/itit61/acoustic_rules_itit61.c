@@ -50,3 +50,29 @@ static const struct reloq61_voice_layout voice_layout={
 };
 #define RELOQ61_VOICE(name) reloq_itit61_##name
 #include "reloq61_voice_bindings.h"
+
+#include "reloq61_phone.h"
+static const struct reloq61_phone_layout phones={
+    .timing=&timing,.first_formant=872,
+    .consonant=reloq_call_itit61_ital_con_vals,
+    .vowel=reloq_call_itit61_stanital_vals,
+    .vowel_level=reloq_call_itit61_get_stanital_nuc_AV,
+    .defaults=reloq_call_itit61_set_seg_default_acoustic_vals,
+    .nasal=reloq_call_itit61_do_FTZ_FTP,
+    .sonorant=reloq_call_itit61_do_son_amps,
+    .obstruent=reloq_call_itit61_do_non_son_amps,
+    .release=reloq_call_itit61_do_release,
+    .voicing=reloq_call_itit61_doAV,
+    .frication=reloq_call_itit61_doAF,
+    .resonance=reloq_call_itit61_doF,
+    .interval=reloq_call_itit61_addStreamArraySsVal,
+    .bandwidth=reloq_call_itit61_add_filtered_val,
+};
+#define RELOQ61_PHONE(name) reloq_itit61_##name
+#include "reloq61_phone_bindings.h"
+
+int32_t reloq_itit61_set_seg_default_acoustic_vals(void *state,int32_t p0)
+{(void)p0;return reloq61_phone_defaults(state,&phones);}
+
+int32_t reloq_itit61_modulate_burst(void *state,int32_t p0,int32_t p1)
+{return reloq61_phone_burst(state,&phones,p0,p1);}

@@ -23,7 +23,7 @@ def shared_bindings(tag):
         if not path.is_file():
             continue
         source=path.read_text()
-        for family in ('segment','timing','voice'):
+        for family in ('segment','timing','voice','phone'):
             header=f'reloq61_{family}_bindings.h'
             if f'#include "{header}"' not in source:
                 continue
@@ -54,7 +54,8 @@ def move(tag,units):
             'decimal_rules_'if m[1].endswith(('_modulus','_strip_last_digit','_string_to_number','_string_to_short'))else \
             'math_rules_'if m[1].endswith('_absval')else \
             'digit_rules_'if m[1].endswith(('_token_to_number','_token_to_digit'))else \
-            'acoustic_rules_'if m[1].endswith(('_do_fric_amps','_addStreamArraySsVal','_add_filtered_val','_run_filters','_doF','_span_ph_L','_span_ph_L_dur'))else \
+            'acoustic_rules_'if m[1].endswith(('_do_fric_amps','_addStreamArraySsVal','_add_filtered_val','_run_filters','_doF','_span_ph_L','_span_ph_L_dur',
+                                         '_set_seg_default_acoustic_vals','_modulate_burst'))else \
             'spelling_rules_'if m[1].endswith(('_print_eng_SPR','_print_ger_SPR','_lang_specific_SPR'))else \
             'text_rules_'if m[1].endswith('_convert_to_lowercase')else \
             'token_rules_'if m[1].endswith('_reset_token_vars')else \

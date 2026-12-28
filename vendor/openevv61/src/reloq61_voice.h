@@ -14,4 +14,6 @@ int32_t reloq61_voice_filter(void *,const struct reloq61_voice_layout *,
 int32_t reloq61_voice_level(void *,const struct reloq61_voice_layout *);
 int32_t reloq61_voice_word(void *,const struct reloq61_voice_layout *);
 int32_t reloq61_voice_preset(void *,const struct reloq61_voice_layout *,int32_t,const int32_t [8]);
+int32_t reloq61_voice_formants(void *,const struct reloq61_voice_layout *);
+int32_t reloq61_voice_synthesis(void *,const struct reloq61_voice_layout *);
 #endif

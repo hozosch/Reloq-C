@@ -144,3 +144,70 @@ int32_t reloq61_voice_preset(void *state,const struct reloq61_voice_layout *layo
         write_short(EVV_AT(unsigned char *,outputs[i])+2,id.field==9?last[i]:values[i].field);
     return reloq_scalar_finish(state,0);
 }
+
+/* The active speaker and the synthesis parameters live in separate
+ * records. Recompute the pole budget at each change of speaker or rate.
+ * The 8 kHz renderer drops one pole, including for an explicit request. */
+enum {
+    REQUESTED=-438, SYNTH_RATE=-546, LEVEL=-538, FIRST_FIXED=-532,
+    FIXED_STRIDE=8, UNIT=10000
+};
+static int formant_count(unsigned char *v)
+{
+    int rate=read_short(v+RATE),gender=read_short(v+GENDER);
+    int count=read_short(v+REQUESTED);
+    if(!count) {
+        int head=read_short(v+HEAD);
+        if(gender==0&&rate==16000)count=7;
+        else if(gender==0||gender==1) {
+            int cutoff=gender==1&&rate!=16000?40:30;
+            count=head<=cutoff?4:5;
+        } else count=read_short(v+STYLE);
+    }
+    if(rate==8000)count=count>3?count-1:3;
+    write_short(v+STYLE,(int16_t)count);
+    write_short(v+VOICE_FIELD,-1);
+    return count;
+}
+
+int32_t reloq61_voice_formants(void *state,const struct reloq61_voice_layout *layout)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    formant_count(workspace(state)+layout->active);
+    return reloq_scalar_finish(state,0);
+}
+
+int32_t reloq61_voice_synthesis(void *state,const struct reloq61_voice_layout *layout)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    unsigned char *v=workspace(state)+layout->active;
+    int gender=read_short(v+GENDER),female=gender==1;
+    int child=female&&read_short(v+HEAD)<30;
+    write_short(v+SYNTH_RATE,read_short(v+RATE));
+    write_short(v+SELECTED,read_short(v+(female?FEMALE:MALE)));
+    write_short(v+CHILD,(int16_t)child);
+    int narrow=formant_count(v)==3&&!child;
+    int compact=child||narrow;
+
+    /* Field 1 sets the level relative to 100. Field 8 is converted by
+     * the voice record accessor into a fixed-point value. */
+    delta_loc *speaker=(delta_loc *)v;
+    speaker->field=1;
+    copyvar(state,(delta_loc *)(v+LEVEL-2),speaker);
+    int boost=child?5:narrow?7:female?3:4;
+    int tilt=gender==0||gender==2?0:female?-7:-10;
+    int32_t params[]={
+        (narrow?100:0)*UNIT,(narrow?15:90)*UNIT,
+        (compact?1000:350)*UNIT,(compact?1000:500)*UNIT,500*UNIT,
+        boost*UNIT+(read_short(v+LEVEL)-100)*(UNIT/4),
+        tilt*UNIT,6*UNIT,(female?-3:-5)*UNIT
+    };
+    for(unsigned i=0;i<sizeof params/sizeof *params;i++) {
+        /* A compact voice retains its unused fifth parameter. */
+        if(i==4&&compact)continue;
+        memcpy(v+FIRST_FIXED+i*FIXED_STRIDE,&params[i],sizeof params[i]);
+    }
+    speaker->field=8;
+    copyvar(state,(delta_loc *)(v+FIRST_FIXED+9*FIXED_STRIDE-4),speaker);
+    return reloq_scalar_finish(state,deltaErrorThrown((delta_state *)state)?94:0);
+}

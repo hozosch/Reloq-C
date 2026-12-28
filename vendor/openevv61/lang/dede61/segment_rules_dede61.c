@@ -181,7 +181,7 @@ static const struct reloq61_segment_layout layout={
     .af_stream=946,
     .pole_stream=906,
     .zero_stream=910,
-    .phone_end=1056,
+    .phone_begin=1048,.phone_end=1056,.phone_duration=2080,
     .minimum=2250,
     .short_minimum=2254,
     .pause_duration=3070,
@@ -380,3 +380,23 @@ static const struct reloq61_timing timing={
 };
 #define RELOQ61_TIMING(name) reloq_dede61_##name
 #include "reloq61_timing_bindings.h"
+
+#include "reloq61_phone.h"
+static const struct reloq61_phone_layout phones={
+    .timing=&timing,.first_formant=866,
+    .consonant=reloq_call_dede61_ger_con_vals,
+    .vowel=reloq_call_dede61_stanger_vals,
+    .vowel_level=reloq_call_dede61_get_stanger_nuc_AV,
+    .defaults=reloq_call_dede61_set_seg_default_acoustic_vals,
+    .nasal=reloq_call_dede61_do_FTZ_FTP,
+    .sonorant=reloq_call_dede61_do_son_amps,
+    .obstruent=reloq_call_dede61_do_non_son_amps,
+    .release=reloq_call_dede61_do_release,
+    .voicing=reloq_call_dede61_doAV,
+    .frication=reloq_call_dede61_doAF,
+    .resonance=reloq_call_dede61_doF,
+    .interval=reloq_call_dede61_addStreamArraySsVal,
+    .bandwidth=reloq_call_dede61_add_filtered_val,
+};
+#define RELOQ61_PHONE(name) reloq_dede61_##name
+#include "reloq61_phone_bindings.h"

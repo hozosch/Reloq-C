@@ -606,6 +606,28 @@ The 2.7.0 comparison requires the position after *He llegit* to move by
 exactly the increase in utterance length. It aligns the following audio
 at that position and checks that the rest of the sentence is preserved.
 
+## Shared phone acoustics and voice setup in 3.0.0-dev25
+
+The thirteen full adapters now share the choice of formant count, synthesis
+settings, phone and syllable times, nucleus selection, voicing points, noise
+envelopes, voiced releases and the scheduling of formants and bandwidths.
+The phone pass calls each adapter's own allophones and filters. English keeps
+its dialect selection. The German frication adjustments and the Catalan
+lateral retain their existing targets.
+
+This removes 14 generated implementations per adapter, plus seven phone
+initializers and seven stop burst envelopes, for a total of 196. The six
+initializers with additional aspiration decisions remain language rules.
+Taiwan Mandarin continues to use the Mandarin targets. The migration test
+checks the record layouts, the typed bindings and regeneration.
+
+The comparison against 2.7.0 now covers both sides of the head-size
+thresholds and full breathiness. It tests intentional 8 kHz sibilant changes
+separately. For the dev24 comparison the reference is the accepted speech
+including these changes. The migration does not replace the remaining
+allophone decisions, acoustic data or pronunciation dictionaries. The
+provider's provenance notes still apply.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

@@ -250,7 +250,7 @@ class AuthoredRuleBindings(unittest.TestCase):
             for name, arity in (
                 ("size_filter", 3), ("filter_by_range", 3), ("eightkHz_filter", 3),
                 ("adjust_AV_for_fem_voice", 1), ("set_word_default_acoustic_vals", 1),
-                ("get_formant_voice_vals", 10),
+                ("get_formant_voice_vals", 10), ("set_num_formants", 1), ("set_klattparms", 1),
             ):
                 rules[name] = ("acoustic", arity)
             if tag != "zhcn61":
@@ -274,11 +274,20 @@ class AuthoredRuleBindings(unittest.TestCase):
                     ("stretch_focus", 2), ("apply_speed_anno", 3), ("insert_dur", 5),
                 ):
                     rules[rule] = ("acoustic", arity)
+            if tag in ("eses61", "esmx61", "frca61", "frfr61", "itit61", "ptbr", "zhcn61"):
+                rules["set_seg_default_acoustic_vals"] = ("acoustic", 1)
+            if tag in ("eses61", "esmx61", "frca61", "frfr61", "itit61", "ptbr", "fifi"):
+                rules["modulate_burst"] = ("acoustic", 2)
             module = "acoustic" if tag in TAGS else "segment"
             for rule, arity in (
                 ("apply_min_durs", 3), ("setdur", 3), ("distribute_nucdur", 1), ("scale_transdur", 4),
                 ("assign_phone_durs", 1), ("assign_cons_durs", 3), ("assign_nuc_durs", 1),
                 ("get_pause_trans_dur", 2), ("get_trans_dur", 2),
+                ("set_phone_offset_vals", 1), ("set_syll_offset_vals", 1),
+                ("insert_syll_level_vals", 1), ("final_voiced_release", 3),
+                ("modulate_nas_AV", 1), ("do_pt_voicing", 1), ("modulate_noise", 1),
+                ("con_vals", 1), ("nucleus_vals", 1), ("get_nuc_AV", 1),
+                ("assign_acoustic_vals", 1), ("insert_acoustic_vals", 1),
             ):
                 rules[rule] = (module, arity)
             directory = PROVIDER / "lang" / tag
@@ -301,6 +310,38 @@ class AuthoredRuleBindings(unittest.TestCase):
                         taiwan = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
                         self.assertEqual(sum(p.read_text(encoding="utf-8").count(
                             f"return {name}(state,") for p in taiwan), 1)
+
+    def test_phone_and_synthesis_records_match_all_adapters(self):
+        for tag in MATH_TAGS:
+            with self.subTest(language=tag):
+                directory = PROVIDER / "lang" / tag
+                module = "acoustic" if tag in TAGS else "segment"
+                adapter = (directory / f"{module}_rules_{tag}.c").read_text(encoding="utf-8")
+                unit = (directory / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
+                fields = {k: int(v) for k, v in re.findall(
+                    r'#define DG_(\w+)\s+\(DG_BASE \+\s*(\d+)\)', unit)}
+                for field, cell in (("voice", "c14"), ("phone_begin", "f10"),
+                                    ("phone_end", "f11"), ("point_voicing", "f16"),
+                                    ("phone_duration", "f20"), ("first_formant", "s46")):
+                    self.assertIn(f".{field}={fields[cell]},", adapter)
+                for prefix, first, last, offset, stride in (
+                    ("w", 24, 27, 248, 8), ("w", 60, 61, 712, 8),
+                    ("s", 28, 30, 386, 4), ("s", 46, 72, fields["s46"], 4),
+                    ("f", 9, 16, fields["f11"] - 16, 8),
+                    ("f", 23, 32, fields["c14"] - 532, 8),
+                ):
+                    self.assertEqual([fields[f"{prefix}{i}"] for i in range(first, last + 1)],
+                                     [offset + i * stride for i in range(last - first + 1)])
+                self.assertEqual(fields["s22"], 362)
+                self.assertEqual(fields["w63"], 736)
+                self.assertIn(f".interval=reloq_call_{tag}_addStreamArraySsVal,", adapter)
+                self.assertIn(f".voicing=reloq_call_{tag}_doAV,", adapter)
+                self.assertIn(f".frication=reloq_call_{tag}_doAF,", adapter)
+                if tag in ("engb61", "enus61"):
+                    target = "s322" if tag == "engb61" else "s319"
+                    self.assertIn(f".dialect={fields['s318']},.selected_dialect={fields[target]},", adapter)
+                else:
+                    self.assertNotIn(".selected_dialect=", adapter)
 
     def test_frication_bands_follow_the_voice_layout(self):
         for tag in MATH_TAGS:

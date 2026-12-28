@@ -18,5 +18,9 @@ int32_t RELOQ61_VOICE(get_formant_voice_vals)(void *state,int32_t p0,int32_t p1,
     const int32_t outputs[]={p2,p3,p4,p5,p6,p7,p8,p9};
     (void)p0;return reloq61_voice_preset(state,&voice_layout,p1,outputs);
 }
+int32_t RELOQ61_VOICE(set_num_formants)(void *state,int32_t p0)
+{(void)p0;return reloq61_voice_formants(state,&voice_layout);}
+int32_t RELOQ61_VOICE(set_klattparms)(void *state,int32_t p0)
+{(void)p0;return reloq61_voice_synthesis(state,&voice_layout);}
 #undef RELOQ61_VOICE
 #endif
