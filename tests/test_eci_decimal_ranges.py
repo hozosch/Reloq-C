@@ -98,7 +98,16 @@ def compare(release, candidate):
                         core.set_parameter(NUMBER_READING, mode)
                     for left, right in COMMON + CONTEXTS.get(language.id, ()):
                         parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
-                        a, b = (render_limited(core, parts, rate) for core in engines)
+                        # 2.7.0 spells its internal phonetic annotations in
+                        # Catalan 3-4. Give only the reference the boundary
+                        # it needs before the minus sign. Compare the entire
+                        # waveform and all original indices as usual.
+                        reference = parts
+                        if language.id == 0x140000 and right == "25% A1 3-4.":
+                            reference = [*parts]
+                            reference[3] = "25% A1 3 -4."
+                        a = render_limited(engines[0], reference, rate)
+                        b = render_limited(engines[1], parts, rate)
                         audio, marks = a
                         if (not audio or [i for i, _ in marks] != [1, 2, 3]
                                 or marks[0][1] or not 0 < marks[1][1] <= len(audio)

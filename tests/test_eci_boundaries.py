@@ -36,6 +36,11 @@ def reference_text(dialect, text):
     # dictionary. Feil has the same length and the intended 2.7.0 audio.
     if dialect == 0x40000 and text == 'File/':
         return 'Feil/'
+    # In 2.7.0, an underscore inside a token uses the Castilian name.
+    # Ask the reference for explicit Catalan spelling of just that glyph.
+    # The candidate must produce the same phones from the unmodified text.
+    if dialect == 0x140000 and '_' in text:
+        return text.replace('_', ' `ts2 _ `ts0 ')
     # The Korean 2.7.0 core can lose its numerator on a single space
     # before a date. The dev88 repair has a separate regression suite.
     # Test the original two-space reading for those ten cases.
