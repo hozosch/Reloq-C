@@ -62,6 +62,19 @@ class AuthoredRuleBindings(unittest.TestCase):
         self.assertEqual(scalar_rules.move("dede61", [("morphs", bare)]), [("morphs", unit)])
         self.assertEqual(scalar_rules.move("dede61", [("morphs", unit)]), [("morphs", unit)])
 
+    def test_catalan_names_precede_parent_lookup_after_regeneration(self):
+        unit = (PROVIDER / "lang/eses61/delta_rules_c03_eses61.c").read_text(encoding="utf-8")
+        start = unit.index('#include "reloq61_catalan.h"')
+        bound = unit[start:unit.index("\n}", start) + 2]
+        entry = bound.index("    /* Catalan owns")
+        exit_at = bound.index("\n    }", entry) + len("\n    }\n")
+        bare = (bound[:entry] + bound[exit_at:]).split("\n", 1)[1]
+        self.assertNotIn("reloq61_ca_insert_name", bare)
+        self.assertLess(bound.index("reloq61_ca_insert_name"), bound.index("reloq61_typed_actd_lookup"))
+        for source in (bare, bound):
+            self.assertEqual(scalar_rules.move("eses61", [("span_char_name", source)]),
+                             [("span_char_name", bound)])
+
     def test_english_read_survives_regeneration(self):
         spec = importlib.util.spec_from_file_location(
             "english_read", PROVIDER / "tools/rules/english_read.py")

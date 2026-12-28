@@ -186,6 +186,8 @@ CHARACTERS = {
     "ŀ": "ela punt volat", "Ŀ": "ela punt volat", "l·l": "ela punt volat ela",
     "%": "per cent", "ç": "ce trencada", "ll": "ela ela", "è": "è amb accent greu",
     ".": "punt", " ": "espai", "b": "bé", "2": "dos", "·": "punt volat",
+    "[": "obre claudàtor", "]": "tanca claudàtor", "_": "guió baix",
+    "£": "lliura", "©": "drets d’autor", "™": "marca comercial", "•": "punt de llista",
     "×": "signe de multiplicació", "\\": "barra inversa", "`": "accent greu",
 }
 
@@ -219,6 +221,43 @@ def pitch(samples, ms):
     lag = max(range(122, 262), key=correlation)
     assert correlation(lag) > 0.5, (ms, lag)
     return 22050 / lag
+
+
+def check_character_context(ca):
+    def speech(text):
+        return render(ca, [text])[0]
+
+    for tags in (0, 1):
+        ca.set_parameter(PROCESS_TAGS, tags)
+        for level in (0, 4):
+            ca.set_parameter(PUNCTUATION, level)
+            expected = speech("Kopfgrösse: 50")
+            phones = phonemes(ca, "Kopfgröße: 50")
+            assert phones == phonemes(ca, "Kopfgrösse: 50"), phones
+            assert "[.0kupf.1gro.0sA]" in phones and ": " in phones and "[.0siH.1kwan.0tA]" in phones
+            assert ("[.1puns]" in phones) == (level == 4), phones
+            for text in ("Kopfgröße: 50", "KOPFGRÖẞE: 50"):
+                assert expected and speech(text) == expected, text
+            for split in (7, 8):
+                label = "Kopfgröße: 50"
+                audio, marks = render(ca, [label[:split], EciIndex(33), label[split:], EciIndex(88)])
+                assert audio == expected and [i for i, _ in marks] == [33, 88]
+                assert 0 < marks[0][1] <= marks[-1][1] == len(audio)
+            if not tags:
+                for literal in ("`[.1a]", "`[.1kopf.0gru]", "`vh50", "`ts2"):
+                    assert speech(literal) == speech(EciText(literal, True)), literal
+    ca.set_parameter(PUNCTUATION, 0)
+    for symbol in ("*", "_", "$", "[", "]", "£", "©", "\\"):
+        assert speech("pa" + symbol + "sol") == speech("pa " + symbol + " sol"), symbol
+    assert speech("123-456") == speech("123 -456")
+    # Commands at a word boundary still work. Explicit spelling and
+    # rejected phonetic input must go through the Catalan character path.
+    for command in ("`[.1a]", "`p20", "`ts2 abc `ts0"):
+        assert speech("pa" + command + "sol") == speech("pa " + command + " sol"), command
+    assert speech("`[.1a]") == speech("a") != speech(EciText("`[.1a]", True))
+    assert speech("`ts2 `[.1a] `ts0") == speech(EciText("`[.1a]", True))
+    for malformed in ("`[foo]", "`[.1a", "`[.1ñ]", "`1"):
+        assert speech(malformed) == speech(EciText(malformed, True)), malformed
 
 
 def check_transitions(ca):
@@ -363,6 +402,7 @@ def main():
             ca.set_parameter(DICTIONARY, 0)
         pair = phonemes(ca, "La dona em dona la mà.")
         assert pair.index("[.0lA.1dO.0nA]") < pair.index("[.0Am.1do.0nA]"), pair
+        check_character_context(ca)
         for char, name in CHARACTERS.items():
             assert render(ca, [EciText(char, True)]) == render(ca, [name]), char
         for char in ("%", "&", "@", "#", "·", "«", "»", "!", "?", "…"):
@@ -397,6 +437,7 @@ def main():
             (Path(folder) / "CATmain.dic").write_bytes(
                 b"prova\tcasa\ni\tamb\ncol\xb7legi\tcasa\nho\tcasa\nhi\tcasa\nestem\tcasa\n")
             ca.set_dictionary_path(folder)
+            assert render(ca, ["Kopfgröße: 50"]) == render(ca, ["Kopfgrösse: 50"])
             assert render(ca, ["prova"]) == render(ca, ["casa"])
             assert ".0nAy" not in phonemes(ca, "La lluna i la pruna.")
             for text in ("aquí ho deixem", "anar-hi", "fer-ho", "aquí estem", "ja estem"):

@@ -11,6 +11,7 @@
 extern delta_language delta_lang_eses61;
 delta_language delta_lang_caes61;
 static char settings[4096];
+static unsigned char input_code[256];
 
 void delta_lang_bind_caes61(void)
 {
@@ -19,6 +20,13 @@ void delta_lang_bind_caes61(void)
     delta_lang_caes61.name="Central Catalan";
     delta_lang_caes61.id=RELOQ61_CATALAN;
     delta_lang_caes61.library_name="Static Engine Central Catalan";
+    /* Input keys are indices into the shared alphabet. Only the encoding
+     * is shared. Never take a name from the parent character dictionary. */
+    const delta_fielddesc *alphabet=&delta_lang_caes61.stmtbl[1].fields[0];
+    const char *const *glyph=alphabet->values;
+    for(int i=1;i<alphabet->nvalues&&i<=UINT8_MAX;++i)
+        if(glyph[i]&&glyph[i][0]&&!glyph[i][1])
+            input_code[(unsigned char)glyph[i][0]]=(unsigned char)i;
     const char *source=delta_lang_eses61.ini;
     size_t used=0;
     for(int i=0;i<delta_lang_eses61.ini_size;) {
@@ -80,6 +88,8 @@ struct ca_output {
     size_t length,capacity;
     int failed;
     int abbreviations;
+    reloq61_ca_spr_check valid_spr;
+    void *spr_context;
 };
 
 static void append(struct ca_output *b,const char *s,size_t n)
@@ -115,19 +125,29 @@ static int listed(const char *w,const char *list)
 
 static int lower(int c)
 {
+    if(c==0x8a||c==0x8c||c==0x8e)return c+16;
+    if(c==0x9f)return 0xff;
     return (c>='A'&&c<='Z')||(c>=192&&c<=222&&c!=215)?c+32:c;
 }
 static int letter(int c)
 {
     c=lower(c);
-    return (c>='a'&&c<='z')||(c>=224&&c<=255&&c!=247);
+    return (c>='a'&&c<='z')||(c>=0xdf&&c<=0xff&&c!=0xf7)||
+           c==0x83||c==0x9a||c==0x9c||c==0x9e;
 }
 static int digit(int c){return c>='0'&&c<='9';}
 static char base_letter(int c)
 {
     c=lower(c);
     if(c>=224&&c<=229)return 'a';
-    if(c==231)return 's';
+    if(c==231||c==0xdf||c==0x9a)return 's';
+    if(c==0x9e)return 'z';
+    if(c==0x83)return 'f';
+    if(c==0xe6||c==0x9c)return 'e';
+    if(c==0xf0)return 'd';
+    if(c==0xf8)return 'o';
+    if(c==0xfd||c==0xff)return 'i';
+    if(c==0xfe)return 't';
     if(c>=232&&c<=235)return 'e';
     if(c>=236&&c<=239)return 'i';
     if(c>=242&&c<=246)return 'o';
@@ -371,7 +391,8 @@ static enum word_result word(struct ca_output *b,const unsigned char *src,int n,
                     (count>1||listed(w,"fer ser dir")))continue;
             break;
         case 's':
-            if((unsigned char)raw[i]==231)break;
+            /* Both cedilla and sharp s stay voiceless between vowels. */
+            if((unsigned char)raw[i]==231||(unsigned char)raw[i]==0xdf)break;
             if(d=='s')++i;
             else if(vowel(before)&&vowel(d))c='z';
             else if(d=='t'&&listed(w,"aquest aquests")&&!vowel(next))continue;
@@ -680,6 +701,36 @@ static const char *character(unsigned char c)
     return reloq_ca_character_name(reloq_cp1252_scalar(c));
 }
 
+/* The shared engine can request a name on its own, without an ECI
+ * spelling command. Resolve the original input token before any language
+ * dictionary lookup, including the special handling of the digit one. */
+int reloq61_ca_insert_name(void *state)
+{
+    delta_state *d=state;
+    if(!d->lpta.node||!d->rpta.node)return 1;
+    int32_t at=EVV_REF(vmover(d,EVV_AT(int32_t *,d->lpta.node),1));
+    int32_t end=EVV_REF(vmover(d,EVV_AT(int32_t *,d->rpta.node),1));
+    int32_t node=at?vgetsc(d,0,0,at,1):0;
+    if(!node||(*EVV_AT(int32_t *,node)&2))return 1;
+    int32_t next=*EVV_AT(int32_t *,node+4)&~3;
+    if(!next||EVV_REF(vmover(d,EVV_AT(int32_t *,next),1))!=end)return 1;
+    const delta_fielddesc *alphabet=&vstmtbl[1].fields[0];
+    const char *const *glyph=alphabet->values;
+    int key=*(const uint8_t *)delta_record_field(&vstmtbl[1],0,TFLDS(EVV_AT(void *,node)));
+    if(key>=alphabet->nvalues||!glyph[key]||!glyph[key][0]||glyph[key][1])return 1;
+    const char *name=character((unsigned char)glyph[key][0]);
+    if(!name)return 1;
+    uint8_t encoded[UINT8_MAX];
+    size_t n=0;
+    while(*name) {
+        unsigned char c=(unsigned char)*name++;
+        if(c==0x92)c=39; /* typographic apostrophe in Catalan names */
+        if(!input_code[c]||n==sizeof encoded)return 1;
+        encoded[n++]=input_code[c];
+    }
+    return insert_2pt_s(d,1,(uint8_t)n,encoded,0);
+}
+
 static int initial(const unsigned char *s)
 {
     if(*s=='-')++s;
@@ -827,6 +878,11 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
     int spelling=0,new_clause=1,fall=0,after_vowel=0;
     char previous[WORD_LIMIT+1]={0};
     for(size_t i=0;i<n&&!b->failed;) {
+        /* A nested expansion can start immediately after a complete
+         * pronunciation, for instance the minus sign in 123-456. Put the
+         * boundary before measuring the next word for stress and marks. */
+        if(b->length&&b->text[b->length-1]==']'&&(letter(s[i])||digit(s[i])))
+            put(b," ");
         size_t from=i,old=b->length;
         size_t pending=group->count?group->begin[0]:old;
         if(map)group->boundary=old;
@@ -835,6 +891,10 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
         if(!space(c))after_vowel=0;
         struct reloq_inline_tag tag=tags?reloq_inline_tag_read(s+i,n-i,1):(struct reloq_inline_tag){0};
         if(tag.length) {
+            /* The parent scanner treats touching annotations as one
+             * unknown token. Keep controls and pronunciations separate,
+             * even when a client supplies no surrounding whitespace. */
+            if(b->length&&!space(b->text[b->length-1]))put(b," ");
             if(tag.kind==RELOQ_TAG_SPELL) {
                 spelling=tag.value;
                 i+=tag.length;
@@ -843,8 +903,21 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                 if(spelling&&s[i]==' ')++i;
             } else {
                 if(tag.kind==RELOQ_TAG_DICTIONARY)b->abbreviations=tag.value;
-                append(b,(const char *)s+i,tag.length);
+                /* A prominence marker with no word to modify is literal.
+                 * Validate only caller-supplied phonetic groups. Read a
+                 * rejected group with the same names and phones as review. */
+                int literal=0;
+                if(tag.kind==RELOQ_TAG_PROMINENCE) {
+                    int next=*skip_spaces(s+i+tag.length);
+                    literal=!next||one_of(next,".,;:!?\r\n");
+                } else if(tag.kind==RELOQ_TAG_SPR) {
+                    literal=spelling||(b->valid_spr&&
+                        b->valid_spr(b->spr_context,(const char *)s+i,tag.length)==0);
+                }
+                if(literal)spell(b,s+i,tag.length);
+                else append(b,(const char *)s+i,tag.length);
                 i+=tag.length;
+                if(s[i]&&!space(s[i])&&!one_of(s[i],".,;:!?"))put(b," ");
             }
         } else if(spelling) {
             if(c!=' '||strncmp((const char *)s+i+1,"`ts0",4)) {
@@ -865,7 +938,6 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                 ordinary=1;
             }
             free(num.text);
-            if(letter(s[i]))put(b," ");
             new_clause=0;
             previous[0]=0;
         } else if(letter(c)) {
@@ -986,15 +1058,21 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
                 ordinary=result!=NO_WORD;
             }
             strcpy(previous,key);
-            if(letter(s[i])||digit(s[i]))put(b," ");
         } else {
             ++i;
             if(c=='?'&&fall)put(b,".");
             else if(c=='-'&&digit(s[i]))expansion(b,"menys ",0);
             else if(c=='-'||apostrophe(c)||c==160)put(b," ");
-            else if(c=='%'||c==128||c==183||c=='+'||c=='='||c=='@'||c=='&'||c=='/'||c=='#') {
+            else if(space(c)||one_of(c,".,;:!?\r\n"))append(b,(const char *)s+from,1);
+            /* Separate paired punctuation from generated pronunciations.
+             * Otherwise the downstream scanner can spell the entire
+             * preceding phonetic annotation as part of the same token. */
+            else if(one_of(c,"\"()\202\204\205\213\223\224\226\227\233\253\273")||
+                    ((c==0xa1||c==0xbf)&&*skip_spaces(s+i))) {
+                put(b," ");append(b,(const char *)s+from,1);put(b," ");
+            } else {
                 put(b," ");expansion(b,character(c),0);put(b," ");
-            } else append(b,(const char *)s+from,1);
+            }
             if(!space(c))previous[0]=0;
             if(one_of(c,".!?;:\n")){new_clause=1;fall=0;}
         }
@@ -1010,12 +1088,13 @@ static void sentence(struct ca_output *b,const unsigned char *s,size_t *map,int 
     }
 }
 
-int reloq61_ca_text(const char *text,int tags,int abbreviations,char **out,size_t **map)
+int reloq61_ca_text(const char *text,int tags,int abbreviations,
+                    reloq61_ca_spr_check valid_spr,void *context,char **out,size_t **map)
 {
     size_t n=strlen(text);
     if(n>=SIZE_MAX/sizeof(size_t))return -1;
     size_t *positions=calloc(n+1,sizeof *positions);
-    struct ca_output b={.abbreviations=abbreviations};
+    struct ca_output b={.abbreviations=abbreviations,.valid_spr=valid_spr,.spr_context=context};
     if(!positions)return -1;
     struct proclitics group={0};
     sentence(&b,(const unsigned char *)text,positions,tags,0,&group);

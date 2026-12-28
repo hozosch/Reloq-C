@@ -561,6 +561,21 @@ Unicode coverage and symbol names. The Unicode layer supplies Catalan
 diacritics, additional letters and CLDR labels. Voice and prosody resources
 are still shared with Castilian.
 
+## Catalan automatic spelling in 3.0.0-dev22
+
+The Catalan branch of the native character rule selects names directly
+from the Catalan inventory before the Castilian lookup. This includes the
+digit one, which otherwise takes a separate path. Only the input alphabet
+and the separator are shared at this step. The migration test verifies
+that regenerating the rule preserves the branch.
+
+The Catalan planner separates adjacent pronunciation groups, including
+nested number expansions. It keeps sharp s in the word, validates explicit
+phonetic groups and uses Catalan spelling for literal tags. Tests cover
+both tag settings, punctuation, position markers inside a word and the
+native availability of every printable Windows-1252 byte. The shared
+acoustic and prosodic resources are unchanged.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

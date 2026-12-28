@@ -3,8 +3,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Both the spelling frontend and the Unicode admission layer use
- * this inventory. Keys are Unicode scalars, values use the native
+/* The Catalan word planner, native character rule and Unicode layer
+ * share this inventory. Keys are Unicode scalars, values use the native
  * Central Catalan input encoding (Windows-1252). */
 static inline const char *reloq_ca_character_name(uint32_t c)
 {
@@ -115,6 +115,32 @@ static inline const char *reloq_ca_character_name(uint32_t c)
     case 0xbc:return "un quart";
     case 0xbd:return "un mig";
     case 0xbe:return "tres quarts";
+    case 0x201a:return "cometa baixa dreta";
+    case 0x201e:return "cometa doble baixa dreta";
+    case 0x2020:return "signe d\222obelisc";
+    case 0x2021:return "signe d\222obelisc de dos bra\347os";
+    case 0x2030:return "per mil";
+    case 0x2022:return "punt de llista";
+    case 0x2122:return "marca comercial";
+    case 0xa2:return "centau";
+    case 0xa3:return "lliura";
+    case 0xa4:return "moneda desconeguda";
+    case 0xa5:return "ien";
+    case 0xa7:return "secci\363";
+    case 0xa8:return "di\350resi";
+    case 0xa9:return "drets d\222autor";
+    case 0xac:return "negaci\363";
+    case 0xae:return "marca registrada";
+    case 0xb0:return "grau";
+    case 0xb1:return "signe de m\351s o menys";
+    case 0xb2:return "super\355ndex dos";
+    case 0xb3:return "super\355ndex tres";
+    case 0xb4:return "accent agut";
+    case 0xb5:return "mi";
+    case 0xb6:return "marca de par\340graf";
+    case 0xb9:return "super\355ndex u";
+    case 0xd7:return "signe de multiplicaci\363";
+    case 0xf7:return "signe de divisi\363";
     default:return NULL;
     }
 }

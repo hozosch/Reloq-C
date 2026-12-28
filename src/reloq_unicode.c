@@ -709,12 +709,32 @@ static int admit_into(const unsigned char *text,size_t length,
     struct unicode_url_cache url={0};
     int dialect=language?language:english?0x10000:0x40000;
     int standalone=(repeats.symbols||repeats.emoji)&&!repeats.in_context&&symbols_only(text,length,modes);
-    size_t skip_repeats=0,number_end=0;
+    size_t skip_repeats=0,number_end=0,literal_end=0;
     int locale=language?reloq_character_locale(language):-1;
     for(size_t i=0;i<length;) {
         uint32_t c;size_t n,begin=i,old;
         if(decode(text+i,length-i,&n,&c))goto fail;
         int mode=modes?modes[i]:0;size_t end=i+n;
+        /* Keep literal Catalan tags in spelling mode. For example, .1a
+         * in a phonetic group is not punctuation and a feminine ordinal.
+         * Only ASCII can form a native phonetic group. Stop an incomplete
+         * one at the next word or command, even in a long input buffer. */
+        if(language==0x140000) {
+            if(c=='`'&&!mode) {
+                size_t back=i;while(back&&text[back-1]=='\\')--back;
+                struct reloq_inline_tag t=reloq_inline_tag_read(text+i,length-i,0);
+                if(!tags||((i-back)&1))literal_end=i+t.length;
+                if(t.kind==RELOQ_TAG_SPR) {
+                    for(size_t j=i+2;j<i+t.length;++j)
+                        if(text[j]>=128){literal_end=i+t.length;break;}
+                } else if(!t.length&&i+1<length&&text[i+1]=='[') {
+                    literal_end=i+2;
+                    while(literal_end<length&&text[literal_end]>32&&
+                          text[literal_end]!='`'&&text[literal_end]!='[')++literal_end;
+                }
+            }
+            if(i<literal_end)mode=1;
+        }
         /* A caller's spelling command is independent of the UTF-8 API's
            character flag. Generated Greek names must be words in either
            route, rather than spelling the letters of their own name. */

@@ -20,14 +20,20 @@ int main(void)
     assert(reloq_unicode_symbol_name('*',0x10000,name,sizeof name)==1);
     assert(!strcmp(name,"asterisk"));
     assert(reloq_unicode_symbol_name('*',0x40000,name,2)==0);
-    /* Every defined printable byte has a Catalan spelling or label. */
+    /* All printable bytes belong to the Catalan spelling inventory. */
     for(unsigned i=32;i<256;++i) {
         uint32_t cp=reloq_cp1252_scalar((unsigned char)i);
         if(!cp||cp==127)continue;
+        assert(reloq_character_native_available_language(cp,0x140000));
         assert(reloq_unicode_symbol_name(cp,0x140000,name,sizeof name)==1&&*name);
     }
-    assert(reloq_character_native_available_language(0xf8,0x140000));
-    assert(!reloq_character_native_available_language(0xd7,0x140000));
+    assert(!reloq_character_native_available_language(0x1f600,0x140000));
+    assert(reloq_unicode_symbol_name(0xd7,0x140000,name,sizeof name)==1);
+    assert(!strcmp(name,u8"signe de multiplicació"));
+    assert(reloq_unicode_symbol_name(0xdf,0x140000,name,sizeof name)==1);
+    assert(!strcmp(name,"essa doble alemanya"));
+    assert(reloq_unicode_symbol_name('1',0x140000,name,sizeof name)==1);
+    assert(!strcmp(name,"u"));
     assert(reloq_unicode_symbol_name(0xf6,0x140000,name,sizeof name)==1);
     assert(!strcmp(name,u8"o amb dièresi"));
     assert(!reloq_unicode_symbol_name(0xf6,0x140000,name,strlen(name)));

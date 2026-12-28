@@ -2298,6 +2298,7 @@ static int32_t evv_count_sylls(void *state, const int32_t *args, int nargs)
 
 /* span_char_name, from f61_25.obj */
 extern int32_t reloq61_character_insert_name(void *,const delta_token *,const delta_token *,uint8_t,uint8_t,const uint8_t *,uint8_t);
+#include "reloq61_catalan.h"
 int32_t reloq_eses61_span_char_name(void *state, int32_t p0, int32_t p1, int32_t p2)
 {
     const int32_t reloq_machine_ref=
@@ -2352,6 +2353,12 @@ int32_t reloq_eses61_span_char_name(void *state, int32_t p0, int32_t p1, int32_t
     AT(int32_t, -64) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 200));
     r0 = reloq61_typed_lpta_rpta_loadp(DELTA_ENTRY_lpta_rpta_loadp, state, EVV_AT(const delta_token *, (int32_t)AT(int32_t, -60)), EVV_AT(const delta_token *, (int32_t)AT(int32_t, -64)));
     AT(int32_t, -72) = (r0);
+    /* Catalan owns the entire spelling alphabet, including digits.
+     * Bypass the Castilian name lookup and its plural and "uno" rules. */
+    if(delta_lang_now()->id==RELOQ61_CATALAN) {
+        if(reloq61_ca_insert_name(state))goto L18009;
+        goto L16184; /* common separator */
+    }
     AT(int32_t, -76) = (0);
     AT(int32_t, -68) = (0);
     AT(int32_t, -60) = (2);

@@ -1064,10 +1064,10 @@ static int greek_symbol_in_dictionary(void *context,uint32_t cp)
         if(es_engsynDictLookup(worker->dictionary,volume,key))return 1;
     return 0;
 }
-/* Ask the same native Greek SPR parser before altering an explicitly typed
+/* Ask the active native SPR parser before altering an explicitly typed
  * phonetic group. A valid group produces one SPR word; an invalid group is
  * instead read as several character names. On errors leave the text alone. */
-static int greek_valid_spr(void *context,const char *text,size_t length)
+static int native_valid_spr(void *context,const char *text,size_t length)
 {
     if(!context||length<2||length>1024)return -1;
     char input[1025],phonemes[16384];memcpy(input,text,length);input[length]=0;
@@ -1093,7 +1093,7 @@ static int greek_generate(const struct reloq61_request *q,struct reloq61_result 
     char *expanded=NULL,*text=NULL;size_t *first=NULL,*map=NULL;
     struct provider_worker *worker=owner_worker&&owner_worker->language==0x120000?owner_worker:NULL;
     int projected=reloq_greek_symbol_text(q->text,q->annotations,greek_symbol_in_dictionary,
-                                          worker,greek_valid_spr,(void *)q,&expanded,&first);
+                                          worker,native_valid_spr,(void *)q,&expanded,&first);
     if(projected<0)return -1;
     const char *source=projected?expanded:q->text;
     if(reloq_greek_text(source,q->annotations,greek_english,(void *)q,&text,&map)) {
@@ -1133,7 +1133,8 @@ static int catalan_generate(const struct reloq61_request *q,struct reloq61_resul
     size_t *map=NULL;
     initialize();
     memset(r,0,sizeof *r);
-    if(reloq61_ca_text(q->text,q->annotations,!text_options.dictionary_disabled,&text,&map))return -1;
+    if(reloq61_ca_text(q->text,q->annotations,!text_options.dictionary_disabled,
+                       native_valid_spr,(void *)q,&text,&map))return -1;
     struct reloq61_request request=*q;
     request.annotations=1;
     return projected_generate(&request,r,sink,context,text,map);

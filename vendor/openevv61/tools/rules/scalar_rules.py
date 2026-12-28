@@ -74,6 +74,27 @@ def move(tag,units):
     extern int reloq_dede61_computer_compound(delta_state *,int32_t);
     if (!reloq_dede61_computer_compound(state, FIELD(0))) goto L2163;"""+text[pos:]
         converted=[(name,admit_compounds(text)) for name,text in converted]
+    if tag=='eses61':
+        # The Catalan character rule owns the selection as well as the
+        # letters. Enter after loading the range, before any name lookup.
+        def catalan_names(text):
+            start=text.find('int32_t reloq_eses61_span_char_name(void *state,')
+            if start<0 or 'reloq61_ca_insert_name(' in text:return text
+            end=text.index('\n}',start)
+            lookup=text.index('reloq61_typed_actd_lookup(',start,end)
+            load=text.index('reloq61_typed_lpta_rpta_loadp(',start,lookup)
+            pos=text.index('\n',text.index('\n',load)+1,lookup)
+            separator=text.index('L16184:;',lookup,end)
+            if not separator<text.index('reloq_call_eses61_insert_space(',separator,end)<text.index('L18009:;',separator,end):
+                raise ValueError('unexpected character name exits')
+            return text[:start]+'#include "reloq61_catalan.h"\n'+text[start:pos]+"""
+    /* Catalan owns the entire spelling alphabet, including digits.
+     * Bypass the Castilian name lookup and its plural and "uno" rules. */
+    if(delta_lang_now()->id==RELOQ61_CATALAN) {
+        if(reloq61_ca_insert_name(state))goto L18009;
+        goto L16184; /* common separator */
+    }"""+text[pos:]
+        converted=[(name,catalan_names(text)) for name,text in converted]
     # This entry was authored before scalar language-call boundaries were
     # introduced. Keep its compatibility shim on the same C implementation.
     if tag=='enus61':
