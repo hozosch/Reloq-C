@@ -41,10 +41,11 @@ int32_t reloq_eses61_span_ph_L_dur(void *state,int32_t p0)
     if(!reloq_scalar_begin(state))return 94;
     unsigned char *fields=(unsigned char *)state+DG_BASE;
     if(castilian_mode(fields)) {
-        int catalan=delta_lang_now()->id==RELOQ61_CATALAN;
-        int32_t duration=(catalan?19:35)*10000;
+        /* Use the full consonant timing for Catalan /ʎ/ as well. A shorter
+         * closure leaves little more than the glide into the next vowel. */
+        const int32_t duration=35*10000;
         memcpy(fields+segments.phone_duration,&duration,sizeof duration);
-        set_target(fields,segments.pause_duration,catalan?10:20);
+        set_target(fields,segments.pause_duration,20);
     }
     return reloq_scalar_finish(state,0);
 }

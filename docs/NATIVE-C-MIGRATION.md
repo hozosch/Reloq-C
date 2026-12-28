@@ -587,11 +587,24 @@ bandwidths heard in Italian *paglia*. It retains the Catalan rise from
 1730 to 2020 Hz and the established duration. No Italian engine is loaded.
 Castilian and Aragonese retain their previous palatal rules.
 
-The 2.7.0 comparisons keep the phones, duration and reading positions of
+The dev23 comparisons with 2.7.0 kept the phones, duration and reading positions of
 *He llegit vint-i-dues pàgines* and check the audio following *llegit*.
 *He escrit* provides an additional full waveform control. The native
 Catalan test measures upper-band power against the second formant in
 initial, medial and final position and checks the *Guillem* contrast.
+
+## Catalan lateral timing in 3.0.0-dev24
+
+The listening comparison with the Castilian test voice used the same
+lateral formants as dev23. The shorter Catalan duration made the transition
+in *palla* coincide with the glide in *paia*. The shared timing rule now
+uses the full duration for both voices and retains their separate acoustic
+targets. The Catalan test checks the sustained second formant in *palla*
+and compares durations at the start, middle and end of a word.
+
+The 2.7.0 comparison requires the position after *He llegit* to move by
+exactly the increase in utterance length. It aligns the following audio
+at that position and checks that the rest of the sentence is preserved.
 
 ## Incremental work
 

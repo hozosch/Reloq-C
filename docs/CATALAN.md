@@ -15,12 +15,12 @@ automatic acoustic clock uses 5 ms. The Catalan formant and timing changes
 in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
 
 - **Lateral consonants.** The Castilian voice's `L` sounds like a Spanish
-  *y*. In Catalan it uses lateral voicing and a higher second formant for
-  /ʎ/, with a shorter duration than the parent consonant. The second
-  formant rises through the release to distinguish *ll* from *l* even
+  *y*. Catalan uses the same full consonant duration with lateral voicing
+  for /ʎ/. This keeps *ll* in *palla* distinct from the glide in *paia*.
+  The second formant rises through the release to distinguish *ll* from *l* even
   after *i*. The upper formants follow the spacing of Italian *gli* in
   *paglia*. Wider bandwidths reduce ringing in *lluna*, *fulla* and *ull*.
-  Catalan keeps its own timing. Compare [Guillem](https://ca.wiktionary.org/wiki/Guillem)
+  Compare [Guillem](https://ca.wiktionary.org/wiki/Guillem)
   with *Guilèm*, *llac* with *iac*, and *pala* with *palla* and *paia*.
   In Central Catalan, [*l·l* normally sounds like a single *l*](https://www.esadir.cat/gramatica/criteris/lgeminada).
   The spellings *col·legi* and *coŀlegi* have the same pronunciation

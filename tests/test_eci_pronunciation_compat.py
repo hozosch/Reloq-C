@@ -98,27 +98,36 @@ DIALECTS = {
 
 
 def check_catalan_lateral(engines):
-    # Same phones, duration and reading positions. Only the sound of ll
-    # in the first part should differ. Allow for filter decay at high speed.
+    # Full ll shifts the next reading position by its extra duration.
+    # Align there to compare the unchanged remainder of the sentence.
     for suffix in ("", " en català"):
         left, right = "He llegit ", "vint-i-dues pàgines" + suffix + "."
         before, after = [phonemes(core, left + right) for core in engines]
         if before != after or "L" not in after:
             raise AssertionError((left, right, before, after))
         parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
-        for rate, speed in ((0, 95), (3, 95), (6, 160)):
+        for rate, speed in ((0, 95), (2, 58), (3, 95), (6, 160)):
             for core in engines:
                 core.set_parameter(SAMPLE_RATE, rate)
                 core.set_parameter(NATIVE_SPEED, speed)
             (old, marks), (new, positions) = [render_limited(core, parts, rate) for core in engines]
-            if (marks != positions or [i for i, _ in marks] != [1, 2, 3] or len(old) != len(new)
-                    or marks[0][1] != 0 or marks[2][1] != len(new) or not 0 < marks[1][1] < len(new)):
-                raise AssertionError((left, right, rate, speed, marks, positions))
-            split = marks[1][1]
-            if old[:split] == new[:split]:
-                raise AssertionError(("unchanged Catalan ll", rate, speed))
-            tail = zip(array("h", old[split:]), array("h", new[split:]))
-            if max(abs(x - y) for x, y in tail) > (4 if rate == 6 else 0):
+            for pcm, indexes in ((old, marks), (new, positions)):
+                if (len(indexes) != 3 or indexes[0] != (1, 0) or indexes[2] != (3, len(pcm))
+                        or indexes[1][0] != 2 or not 0 < indexes[1][1] < len(pcm)):
+                    raise AssertionError((left, right, rate, speed, indexes))
+            start, shifted = marks[1][1], positions[1][1]
+            if not 0 < shifted - start == len(new) - len(old):
+                raise AssertionError(("Catalan ll timing", rate, speed, marks, positions))
+            if rate != 6:
+                if old[start:] != new[shifted:]:
+                    raise AssertionError(("changed Catalan suffix", right, rate, speed))
+                continue
+            # At 160 the words run together. Bound the total residual energy
+            # and require the filter tail to settle within 60 ms at 48 kHz.
+            a, b = array("h", old[start:]), array("h", new[shifted:])
+            error = [x - y for x, y in zip(a, b)]
+            if (1000 * sum(e * e for e in error) > sum(x * x for x in a)
+                    or max(map(abs, error[48 * 60:])) > 4):
                 raise AssertionError(("changed Catalan suffix", right, rate, speed))
 
 

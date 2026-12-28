@@ -287,6 +287,17 @@ def check_transitions(ca):
         high = band_power(samples, 145, range(36, 43))
         assert (high > low) == palatal, (text, high, low)
 
+    # The short ll released into schwa at the same time as the glide in
+    # paia. At 170 ms only palla should still have a strong palatal F2.
+    for text in ("palla", "paia", "pala"):
+        samples = array("h", render(ca, [text])[0])
+        low = band_power(samples, 170, range(29, 36))
+        high = band_power(samples, 170, range(36, 43))
+        if text == "palla":
+            assert high > 4 * low, (text, high, low)
+        else:
+            assert high < low, (text, high, low)
+
     # Check /ʎ/ at word onset, between vowels and at word end. With /l/'s
     # fourth formant near /u/, the upper band was 5-9 dB above F2.
     # Limit it to 3 dB above F2, without losing the palatal cue tested above.
@@ -476,10 +487,12 @@ def main():
                                         ("aquí estem", "`[.0A.1ki] `[.0A.1stEm]")):
                     assert render(ca, [written]) == render(ca, [spoken]), (rate, speed, written)
                 assert render(ca, ["ja"]) != render(ca, ["hi ha"])
-                for speech in ("`[.1Lu.0na]", "`[.1pa.0La]", "`[.0ka.1baL]"):
+                # The lateral demo used the full Castilian L timing. Match
+                # that timing in all positions while keeping distinct sounds.
+                for speech in ("`[.1Lu.0na]", "`[.1pa.0La]", "`[.0ka.1baL]", "`[.1a.0La]"):
                     lateral, _ = render(ca, [speech])
                     parent, _ = render(es, [speech])
-                    assert 0 < len(lateral) < len(parent), speech
+                    assert len(lateral) == len(parent) and lateral != parent, (speech, rate, speed)
                 for plain, closed, opened in (("Girona", "Giróna", "Giròna"),
                                               ("Tarragona", "Tarragóna", "Tarragòna")):
                     assert render(ca, [plain]) == render(ca, [closed]) != render(ca, [opened])
