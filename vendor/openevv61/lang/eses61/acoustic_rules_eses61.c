@@ -3,6 +3,7 @@
 #include "reloq61_acoustic_output.h"
 #include "delta_rules_eses61.h"
 #include "reloq61_rule_calls_eses61.h"
+#include "reloq61_catalan.h"
 #include "reloq_voice_filter.h"
 #include "reloq61_segment_rules.h"
 
@@ -20,6 +21,62 @@ static const struct reloq61_segment_layout segments={
 };
 #define RELOQ61_SEGMENT(name) reloq_eses61_##name
 #include "reloq61_segment_bindings.h"
+
+/* The Castilian, Aragonese and Catalan voices share this segment layout.
+ * A short occupies the first half of a four-byte cell. Leave its tag alone. */
+static int castilian_mode(const unsigned char *fields)
+{
+    enum { selected=2186,castilian=2210 };
+    return memcmp(fields+selected,fields+castilian,sizeof(int16_t))==0;
+}
+
+static void set_target(unsigned char *fields,unsigned offset,int16_t value)
+{
+    memcpy(fields+offset,&value,sizeof value);
+}
+
+int32_t reloq_eses61_span_ph_L_dur(void *state,int32_t p0)
+{
+    (void)p0;
+    if(!reloq_scalar_begin(state))return 94;
+    unsigned char *fields=(unsigned char *)state+DG_BASE;
+    if(castilian_mode(fields)) {
+        int catalan=delta_lang_now()->id==RELOQ61_CATALAN;
+        int32_t duration=(catalan?19:35)*10000;
+        memcpy(fields+segments.phone_duration,&duration,sizeof duration);
+        set_target(fields,segments.pause_duration,catalan?10:20);
+    }
+    return reloq_scalar_finish(state,0);
+}
+
+int32_t reloq_eses61_span_ph_L(void *state,int32_t p0)
+{
+    if(!reloq_scalar_begin(state))return 94;
+    unsigned char *fields=(unsigned char *)state+DG_BASE;
+    enum { b1=2798,voicing=2818,f1=3002 };
+    int castilian=castilian_mode(fields);
+    if(castilian&&delta_lang_now()->id==RELOQ61_CATALAN) {
+        /* Keep the /ʎ/ release and lateral voicing. Ordinary /l/ can pull
+         * F4 down to 2850 Hz near /u/, reinforcing F3. Space the upper
+         * formants as in Italian gli and broaden their bandwidths. */
+        static const int16_t bandwidth[]={80,100,150,330,520};
+        /* Onset and release in Hz for F1-F4 (-1 holds F4), then F5. */
+        static const int16_t formants[]={320,320,1730,2020,2660,2660,3600,-1,4000};
+        for(unsigned i=0;i<sizeof bandwidth/sizeof *bandwidth;++i)
+            set_target(fields,b1+4*i,bandwidth[i]);
+        for(unsigned i=0;i<sizeof formants/sizeof *formants;++i)
+            set_target(fields,f1+4*i,formants[i]);
+        set_target(fields,voicing,50);
+    } else {
+        set_target(fields,f1,300);
+        set_target(fields,f1+4,300);
+        if(castilian&&reloq_call_eses61_cast_ph_L(state,p0))
+            return reloq_scalar_finish(state,94);
+        if(reloq_call_eses61_span_high_pal_Fv(state,p0))
+            return reloq_scalar_finish(state,94);
+    }
+    return reloq_scalar_finish(state,0);
+}
 
 int32_t reloq_eses61_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {(void)p0;return reloq61_append_acoustic_interval(state,p1,p2,p3,p4);}

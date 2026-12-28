@@ -9,8 +9,10 @@ from _reloq_eci_direct import (GENDER, HEAD_SIZE, NATIVE_PITCH, NATIVE_INFLECTIO
                                ROUGHNESS, BREATHINESS, NATIVE_VOLUME)
 from compare_eci_builds import TEXTS
 
-# Keep the 2.7.0 comparison independent of the new Japanese Latin readings.
-SENTENCES = {**TEXTS, 0x80000: 'こんにちは。今日はいい天気です。'}
+# Use full-waveform controls without Japanese Latin words or Catalan /ʎ/.
+# The new Catalan lateral has its own indexed comparison with 2.7.0.
+SENTENCES = {**TEXTS, 0x80000: 'こんにちは。今日はいい天気です。',
+             0x140000: 'He escrit vint-i-dues pàgines en català.'}
 
 CONTROLS = (GENDER, HEAD_SIZE, NATIVE_PITCH, NATIVE_INFLECTION,
             ROUGHNESS, BREATHINESS, NATIVE_SPEED, NATIVE_VOLUME)

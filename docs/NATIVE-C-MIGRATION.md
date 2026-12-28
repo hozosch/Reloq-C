@@ -576,6 +576,23 @@ both tag settings, punctuation, position markers inside a word and the
 native availability of every printable Windows-1252 byte. The shared
 acoustic and prosodic resources are unchanged.
 
+## Catalan palatal lateral in 3.0.0-dev23
+
+The shared Castilian adapter now selects the acoustic targets and duration
+of phone `L` in `acoustic_rules_eses61.c`. Both older bodies have been
+removed. In Catalan the adapter supplies a complete voiced lateral target.
+The former ordinary *l* lookup could pull F4 down to 2850 Hz near *u*,
+close to F3 at 2660 Hz. The new target uses the wider spacing and upper
+bandwidths heard in Italian *paglia*. It retains the Catalan rise from
+1730 to 2020 Hz and the established duration. No Italian engine is loaded.
+Castilian and Aragonese retain their previous palatal rules.
+
+The 2.7.0 comparisons keep the phones, duration and reading positions of
+*He llegit vint-i-dues pàgines* and check the audio following *llegit*.
+*He escrit* provides an additional full waveform control. The native
+Catalan test measures upper-band power against the second formant in
+initial, medial and final position and checks the *Guillem* contrast.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

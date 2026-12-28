@@ -75,13 +75,15 @@ SPANISH = (
     ("El médico ", "me lo explicó."),
     ("Ese teléfono ", "es para mí."),
     ("¿Cómo está ", "María hoy?"),
+    ("Halla, haya, ", "llama y yema."),
 )
 DIALECTS = {
     0x10000: ENGLISH, 0x10001: ENGLISH,
     0x20000: SPANISH, 0x20001: SPANISH,
     0x30000: FRENCH, 0x30001: FRENCH,
     0x40000: GERMAN,
-    0x50000: (("La città ", "è già sveglia."), ("Perché ", "leggi così?")),
+    0x50000: (("La città ", "è già sveglia."), ("Perché ", "leggi così?"),
+              ("Paglia, ", "figlia e aglio.")),
     0x60000: (("你好，", "今天星期五。"), ("中国和", "北京。")),
     0x60001: (("你好，", "今天星期五。"), ("中國和", "臺北。")),
     0x70000: (("A música ", "começou agora."), ("São Paulo ", "é uma cidade.")),
@@ -89,9 +91,35 @@ DIALECTS = {
     0x90000: (("Hyvää päivää, ", "mitä kuuluu?"), ("Ääni ja ", "näppäimistö.")),
     0xA0000: (("오늘은 ", "금요일입니다."), ("한글을 ", "읽습니다.")),
     0x120000: (("Η φωνή ", "είναι καθαρή."), ("Καλημέρα ", "σε όλους.")),
-    0x130000: (("Dotze libros ", "y tretze casas."), ("Chent ", "y casa.")),
-    0x140000: (("La música ", "és aquí."), ("He llegit ", "vint-i-dues pàgines.")),
+    0x130000: (("Dotze libros ", "y tretze casas."), ("Chent ", "y casa."), ("Luna ", "y treballo.")),
+    0x140000: (("La música ", "és aquí."), ("He escrit ", "vint-i-dues pàgines."),
+               ("Pala, paia, ", "vila i vil·la.")),
 }
+
+
+def check_catalan_lateral(engines):
+    # Same phones, duration and reading positions. Only the sound of ll
+    # in the first part should differ. Allow for filter decay at high speed.
+    for suffix in ("", " en català"):
+        left, right = "He llegit ", "vint-i-dues pàgines" + suffix + "."
+        before, after = [phonemes(core, left + right) for core in engines]
+        if before != after or "L" not in after:
+            raise AssertionError((left, right, before, after))
+        parts = [EciIndex(1), left, EciIndex(2), right, EciIndex(3)]
+        for rate, speed in ((0, 95), (3, 95), (6, 160)):
+            for core in engines:
+                core.set_parameter(SAMPLE_RATE, rate)
+                core.set_parameter(NATIVE_SPEED, speed)
+            (old, marks), (new, positions) = [render_limited(core, parts, rate) for core in engines]
+            if (marks != positions or [i for i, _ in marks] != [1, 2, 3] or len(old) != len(new)
+                    or marks[0][1] != 0 or marks[2][1] != len(new) or not 0 < marks[1][1] < len(new)):
+                raise AssertionError((left, right, rate, speed, marks, positions))
+            split = marks[1][1]
+            if old[:split] == new[:split]:
+                raise AssertionError(("unchanged Catalan ll", rate, speed))
+            tail = zip(array("h", old[split:]), array("h", new[split:]))
+            if max(abs(x - y) for x, y in tail) > (4 if rate == 6 else 0):
+                raise AssertionError(("changed Catalan suffix", right, rate, speed))
 
 
 def check_german_defaults(candidate):
@@ -632,6 +660,8 @@ def compare(release, candidate, development):
                     waveforms += 1
             if language == 0x40000:
                 check_german_timing(engines)
+            if language == 0x140000:
+                check_catalan_lateral(engines)
             sibilants += check_sibilants(engines, language)
             if language in (0x10000, 0x10001):
                 check_english_read(engines, language)

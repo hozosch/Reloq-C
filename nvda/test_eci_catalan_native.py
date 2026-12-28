@@ -287,6 +287,15 @@ def check_transitions(ca):
         high = band_power(samples, 145, range(36, 43))
         assert (high > low) == palatal, (text, high, low)
 
+    # Check /ʎ/ at word onset, between vowels and at word end. With /l/'s
+    # fourth formant near /u/, the upper band was 5-9 dB above F2.
+    # Limit it to 3 dB above F2, without losing the palatal cue tested above.
+    for text, ms in (("lluna", 43), ("fulla", 223), ("ull", 154)):
+        samples = array("h", render(ca, [text])[0])
+        palatal = band_power(samples, ms, range(29, 45))
+        upper = band_power(samples, ms, range(48, 86))
+        assert 0 < upper < 2 * palatal, (text, ms, upper, palatal)
+
     # In caixa, F2 rises before the frication. At 210 ms the noise
     # should still dominate, with the final schwa audible by 260 ms.
     samples = array("h", render(ca, ["Caixa."])[0])

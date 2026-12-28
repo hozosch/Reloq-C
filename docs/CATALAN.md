@@ -18,7 +18,9 @@ in `vendor/openevv61/lang/eses61` are conditional on the Catalan language ID.
   *y*. In Catalan it uses lateral voicing and a higher second formant for
   /ʎ/, with a shorter duration than the parent consonant. The second
   formant rises through the release to distinguish *ll* from *l* even
-  after *i*. Compare [Guillem](https://ca.wiktionary.org/wiki/Guillem)
+  after *i*. The upper formants follow the spacing of Italian *gli* in
+  *paglia*. Wider bandwidths reduce ringing in *lluna*, *fulla* and *ull*.
+  Catalan keeps its own timing. Compare [Guillem](https://ca.wiktionary.org/wiki/Guillem)
   with *Guilèm*, *llac* with *iac*, and *pala* with *palla* and *paia*.
   In Central Catalan, [*l·l* normally sounds like a single *l*](https://www.esadir.cat/gramatica/criteris/lgeminada).
   The spellings *col·legi* and *coŀlegi* have the same pronunciation

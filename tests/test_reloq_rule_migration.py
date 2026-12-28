@@ -255,6 +255,9 @@ class AuthoredRuleBindings(unittest.TestCase):
                 rules[name] = ("acoustic", arity)
             if tag != "zhcn61":
                 rules["find_most_stressed_syll"] = ("record", 1)
+            if tag == "eses61":
+                rules["span_ph_L"] = ("acoustic", 1)
+                rules["span_ph_L_dur"] = ("acoustic", 1)
             if tag == "dede61":
                 rules["add_ger_point_digits"] = ("number", 3)
                 rules["convert_ger_double"] = ("number", 3)
