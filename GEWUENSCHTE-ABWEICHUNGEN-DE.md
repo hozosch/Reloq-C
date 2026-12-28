@@ -34,6 +34,12 @@ Die Festlegungen wurden aus dem aktuellen Code, den Versionshinweisen und den fr
 | eci_tags | Vorhandene Tag-Modi und Steuerbefehle erhalten; bei deaktivierten ECI-Tags wird der Backtick als Zeichen gelesen | `ts1 abc, `ts2 abc, `0 bis `9, `v1 bis `v9, `l4, `l1.1, `vb80, `p250, Gravis bei ausgeschalteten Tags |
 | eightk_sibilants | Die Korrektur des s/z-Ausfalls im dreipoligen 8-kHz-Profil und die abgestimmten kleinen/weiblichen Modelle erhalten | s und z bei 8 kHz und kleinen Kopfgrößen |
 
+## Stand 3.0.0-dev21
+
+Die deutsche Wortzerlegung erkennt die Grenze zwischen „Download“ und „Verlauf“ direkt im Wort. Auch innerhalb von Anführungszeichen trägt „Down“ den Hauptakzent und „lauf“ den Nebenakzent. „Webbrowser“, „Systemupdate“ und „Handyapp“ bleiben jeweils ein Wort. Die interne Lautschrift soll in keiner dieser Ansagen hörbar sein.
+
+Der Planer prüft zuerst den Eintrag für das ganze Wort. Bei einer passenden Zusammensetzung kann jeder Teil einen eigenen Wörterbucheintrag nutzen. „Benutzerapp“ behält die unbetonte erste Silbe von „Benutzer“. Für „Downloadverlauf2“ und „Test_Downloadverlauf“ gelten weiter die bisherigen Regeln für Bezeichner.
+
 ## Stand 3.0.0-dev20
 
 „Downloadverlauf“ klingt wie „Download-Verlauf“, mit dem Hauptakzent auf „Down“ und einem Nebenakzent auf „lauf“. Das gilt mit und ohne Gemeinschaftswörterbuch. Auch „Chatanfrage“, „Webbrowser“, „Updateprüfung“ und „Systemupdate“ behalten die Aussprache der Computerbegriffe. In „Outputdatei“ hat „Output“ jetzt wie im Einzelwort ein kurzes u.

@@ -1,5 +1,6 @@
 """Listening-test fixtures for the 3.0 transition. No stored speech or reference phoneme data."""
 import argparse
+import re
 from array import array
 from contextlib import ExitStack
 from pathlib import Path
@@ -216,9 +217,9 @@ def check_computer_terms(release, candidate):
 
 
 def check_closed_computer_compounds(release, candidate):
-    # The older grammar can miss Download in the singular but recognize
-    # Downloadverläufe. Use the explicit boundary for the intended audio.
-    # An index inside the closed word must stay inside the rendered audio.
+    # Verify both spellings acoustically and check the internal word
+    # structure independently. Two separate accents can sound plausible
+    # in isolation and still be wrong inside quotation marks.
     pairs = (
         "Download|verlauf", "download|verlauf", "DOWNLOAD|VERLAUF", "Download|Verlauf",
         "Download|verläufe", "Download|verläufen", "Download|verlaufs", "Download|verzeichnis",
@@ -231,12 +232,14 @@ def check_closed_computer_compounds(release, candidate):
         "Treiber|update", "System|updates", "Sample|datei", "Output|datei",
         "Download|warteschlange", "Download|warteschlangen", "Download|einträge",
         "Download|einträgen", "Download|verlaufsordner", "Browser|seitenleiste",
-        "Chat|dialog", "Patch|ordner", "Handy|app", "Handy|update",
+        "Chat|dialog", "Patch|ordner", "Handy|app", "Handy|update", "Web|user",
+        "Benutzer|app", "Eingabe|app", "Geräte|app", "Bildschirm|app", "Hintergrund|app",
     )
     controls = ("Applaus", "Apparat", "Appetit", "Appell", "Applikation", "Kappe",
                 "Schatten", "Filet", "Filetspitze", "Profil", "Profileinstellungen",
                 "Mauser", "Abuser", "Krankheitsverlauf", "Dateiverlauf", "Verlauf",
-                "Downloadverlauf2", "Test_Downloadverlauf", "DownloadverlaufExtra")
+                "Downloadverlauf2", "Test_Downloadverlauf", "DownloadverlaufExtra",
+                "2Downloadverlauf", "Downloadverlauf_Test")
     with ExitStack() as stack:
         def make(path, dictionary=None, overlay=None):
             engine = DirectEciEngine(path.resolve(), dialect=0x40000, encoding="utf8",
@@ -280,7 +283,36 @@ def check_closed_computer_compounds(release, candidate):
                     if render_limited(engine, parts, 3) != expected:
                         raise AssertionError(("internal hyphen spoken", left, right, mode))
             engine.set_parameter(PUNCTUATION, 0)
-        sentence = "Der Downloadverlauf ist leer."
+        # A quoted spelling must still yield exactly one lexical group.
+        # With punctuation enabled, only the real quotes add spoken names.
+        def groups(engine, text):
+            return re.findall(r"`\[([^\]]+)\]", phonemes(engine, text))
+
+        quoted = ("Downloadverlauf", "Downloadverläufe", "Downloadwarteschlange",
+                  "Webbrowser", "Systemupdate", "Handyapp", "Browserseitenleiste",
+                  "Chatanfrage", "Chatdialog", "Benutzerapp", "Softwareupdate")
+        for engine in (native, supplied):
+            for tags in (0, 1):
+                engine.set_parameter(PROCESS_TAGS, tags)
+                for word in quoted:
+                    expected = groups(engine, word)
+                    if len(expected) != 1 or expected[0].count(".1") != 1:
+                        raise AssertionError(("compound stress", word, expected))
+                    if word == "Downloadverlauf" and expected != [".1d'aw'n.0lot.0fEr.2l'aw'f"]:
+                        raise AssertionError(("primary and secondary stress", word, expected))
+                    for opening, closing in ('„“', '""', '»«', '“”', '«»', '‚‘'):
+                        if groups(engine, opening + word + closing) != expected:
+                            raise AssertionError(("quoted compound", tags, opening, word))
+                    engine.set_parameter(PUNCTUATION, 4)
+                    spoken = groups(engine, "„" + word + "“")
+                    engine.set_parameter(PUNCTUATION, 0)
+                    if spoken.count(expected[0]) != 1 or len(spoken) <= 1:
+                        raise AssertionError(("spoken quotes", word, spoken))
+                    whole = render_limited(engine, ["„" + word + "“", EciIndex(4)], 3)
+                    split = render_limited(engine, ["„", word[:3], word[3:], "“", EciIndex(4)], 3)
+                    if split != whole or not any(whole[0]):
+                        raise AssertionError(("fragmented quoted word", word))
+        sentence = "Der „Downloadverlauf“ ist leer."
         for engine in (native, supplied):
             engine.set_parameter(SAMPLE_RATE, 3)
             reference = render_limited(engine, [sentence, EciIndex(4)], 3)
@@ -292,9 +324,10 @@ def check_closed_computer_compounds(release, candidate):
                                          encoding="ascii")
         lexicon(root / "custom.rlex", (("Downloadverlauf", "`[.1tEst]"), ("Download", "`[.1hUs]")))
         for engine in (make(candidate, root), make(candidate, overlay=root / "custom.rlex")):
-            if ".1tEst]" not in phonemes(engine, "Downloadverlauf") or ".1hUs" not in phonemes(
-                    engine, "Downloadgeschwindigkeit"):
-                raise AssertionError("a German compound overrode a personal pronunciation")
+            for form in ("{}", "„{}“"):
+                if ".1tEst]" not in phonemes(engine, form.format("Downloadverlauf")) or (
+                        ".1hUs" not in phonemes(engine, form.format("Downloadgeschwindigkeit"))):
+                    raise AssertionError("a German compound overrode a personal pronunciation")
     print(f"Closed computer compounds: {len(pairs)} audio pairs, {len(controls)} controls, "
           "text fragments and personal entries")
 

@@ -5,6 +5,8 @@
 #include "reloq61_catalan.h"
 #include "delta_lang.h"
 #include "reloq_inline_tags.h"
+#include "reloq_catalan_characters.h"
+#include "reloq_cp1252.h"
 
 extern delta_language delta_lang_eses61;
 delta_language delta_lang_caes61;
@@ -673,70 +675,9 @@ static size_t number_text(struct ca_output *b,const unsigned char *s)
     return i;
 }
 
-static const char *character(int c)
+static const char *character(unsigned char c)
 {
-    static const char *const names[]={
-        "a","b\351","c\351","d\351","\351","efa","g\351","hac","i","jota",
-        "ca","ela","ema","ena","o","pe","cu","erra","essa","te","u","ve baixa",
-        "ve doble","ics","i grega","zeta"};
-    c=lower(c);
-    if(c>='a'&&c<='z')return names[c-'a'];
-    if(digit(c))return c=='1'?"u":units[c-'0'];
-    switch(c) {
-    case 224:return "\340 amb accent greu";
-    case 232:return "\350 amb accent greu";
-    case 233:return "\351 amb accent agut";
-    case 237:return "i amb accent agut";
-    case 239:return "i amb di\350resi";
-    case 242:return "\362 amb accent greu";
-    case 243:return "\363 amb accent agut";
-    case 250:return "u amb accent agut";
-    case 252:return "u amb di\350resi";
-    case 225:return "a amb accent agut";
-    case 241:return "ena amb titlla";
-    case 231:return "ce trencada";
-    case 183:return "punt volat";
-    case 9:return "tabulador";
-    case 10:case 13:return "salt de l\355nia";
-    case 96:return "accent greu";
-    case '$':return "d\362lar";
-    case '<':return "menor que";
-    case '>':return "major que";
-    case '[':return "obre claud\340tor";
-    case ']':return "tanca claud\340tor";
-    case '{':return "obre clau";
-    case '}':return "tanca clau";
-    case '|':return "barra vertical";
-    case '^':return "accent circumflex";
-    case '~':return "titlla";
-    case '.':return "punt";
-    case ',':return "coma";
-    case ':':return "dos punts";
-    case ';':return "punt i coma";
-    case '?':return "interrogant";
-    case '!':return "exclamaci\363";
-    case '-':return "guionet";
-    case ' ':return "espai";
-    case '\'':case 146:return "ap\362strof";
-    case '"':return "cometes";
-    case '@':return "arrova";
-    case 128:return "euro";
-    case '%':return "per cent";
-    case '&':return "i comercial";
-    case '/':return "barra";
-    case '\\':return "barra inversa";
-    case '#':return "coixinet";
-    case '+':return "m\351s";
-    case '=':return "igual";
-    case '*':return "asterisc";
-    case '_':return "gui\363 baix";
-    case '(':return "obre par\350ntesi";
-    case ')':return "tanca par\350ntesi";
-    default:{
-        int base=base_letter(c);
-        return (base>='a'&&base<='z')?names[base-'a']:NULL;
-    }
-    }
+    return reloq_ca_character_name(reloq_cp1252_scalar(c));
 }
 
 static int initial(const unsigned char *s)

@@ -44,7 +44,8 @@ def move(tag,units):
         if m[1]not in names:return m[0]
         if m[1] in shared:
             return f'/* {m[1]} is implemented in {shared[m[1]]}. */'
-        module='segment_rules_'if m[1].endswith(('_addStreamArrayPtVal','_doAV','_doAF','_doFNP','_doFNZ','_apply_speed_anno','_insert_dur','_distribute_nucdur'))else \
+        module='compound_rules_'if m[1] in ('reloq_dede61_split_initial_compound','reloq_dede61_split_final_compound')else \
+            'segment_rules_'if m[1].endswith(('_addStreamArrayPtVal','_doAV','_doAF','_doFNP','_doFNZ','_apply_speed_anno','_insert_dur','_distribute_nucdur'))else \
             'voice_rules_'if m[1].endswith(('_apply_vocal_tract_val', '_apply_head_size_val', '_apply_pitch_baseline_val', '_apply_pitch_fluct_val', '_apply_roughness_val', '_apply_breathiness_val', '_apply_speed_val', '_apply_volume_val', '_define_all_params_for_silence'))else \
             'boundary_rules_'if m[1].endswith(('_precedes_number', '_is_afterslash_char', '_merge_adjacent_spaces', '_insert_space', '_separate_tokens', '_copy_token', '_is_valid_date'))else \
             'input_rules_'if m[1].endswith(('_count_cumulative_chars','_count_chars','_count_sylls','_count_normalized_inp','_count_unnormalized_inp','_count_input','_single_chars_count_inp','_set_min_token_vals','_set_chi_min_syll_vals','_set_kor_min_token_vals','_num_words_in_range','_num_tokens_in_range','_space','_inside_orig_inp_token','_mark_uppercase'))else \
@@ -61,6 +62,18 @@ def move(tag,units):
             'phonotactic_rules_'if ('eng_legal_'in m[1]or m[1]=='reloq_enus61_legal_initial_consonants')else'scalar_rules_'
         return '/* '+m[1]+' is implemented in '+module+tag+'.c. */'
     converted=[(name,FUNCTION.sub(replace,text))for name,text in units]
+    if tag=='dede61':
+        # The first full-root miss precedes prefix and ending removal. A
+        # successful split rejoins the ordinary compound stress calculation.
+        def admit_compounds(text):
+            start=text.find('int32_t reloq_dede61_break_into_ger_morphs(void *state, int32_t p0)\n{')
+            if start<0 or 'reloq_dede61_computer_compound(' in text:return text
+            pos=text.index('L1087:;',start)+len('L1087:;')
+            assert pos<text.index('L2163:;',start)<text.index('\n}',start)
+            return text[:pos]+"""
+    extern int reloq_dede61_computer_compound(delta_state *,int32_t);
+    if (!reloq_dede61_computer_compound(state, FIELD(0))) goto L2163;"""+text[pos:]
+        converted=[(name,admit_compounds(text)) for name,text in converted]
     # This entry was authored before scalar language-call boundaries were
     # introduced. Keep its compatibility shim on the same C implementation.
     if tag=='enus61':

@@ -541,6 +541,26 @@ including filter boundaries and preset selection. A separate set of 602
 utterances across 17 dialects retained identical audio and reading positions.
 Language-specific rules and acoustic data remain in scope for #81.
 
+## German compounds and Catalan character names in 3.0.0-dev21
+
+German now analyzes closed computer compounds at the first whole-root miss,
+before stripping prefixes or inflections. The C implementation marks a
+morpheme and syllable boundary in the original word and analyzes the head
+first. This preserves the spelling of the modifier during head lookup.
+A personal entry for the whole word still wins. The input pass for explicit
+hyphens now runs only when a hyphen is present in the text.
+
+The same C code owns the general initial and final compound split routines.
+The migration tests check both bindings and regeneration of the entry point
+after root lookup. Speech tests cover quoted compounds, explicit spelling,
+dictionary priority and text fragments. The general German analyzer and the
+acoustic data are still part of the remaining work on #81.
+
+Central Catalan now has a single character inventory for native spelling,
+Unicode coverage and symbol names. The Unicode layer supplies Catalan
+diacritics, additional letters and CLDR labels. Voice and prosody resources
+are still shared with Castilian.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

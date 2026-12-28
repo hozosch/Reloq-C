@@ -1,4 +1,5 @@
 #include "reloq_character.h"
+#include "reloq_catalan_characters.h"
 #include "reloq_utf8.h"
 #include "reloq_unicode.h"
 #include <stdlib.h>
@@ -83,11 +84,12 @@ int reloq_character_spelling1(uint32_t cp)
     unsigned char base;
     return cp>255 && reloq_character_latin_base(cp,&base)==1;
 }
+/* The generated coverage and mark columns have no Catalan entry. */
+enum { CATALAN=COUNT(multi_languages) };
 static int language_index(int language)
 {
-    /* Both derived languages inherit Castilian byte coverage. The Catalan
-     * frontend supplies its own spelling, with a separate CLDR locale. */
-    if(language==0x130000||language==0x140000)language=0x20000;
+    if(language==0x130000)language=0x20000;
+    if(language==0x140000)return CATALAN;
     size_t lo=0,hi=COUNT(multi_languages);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(multi_languages[m]<language)lo=m+1;else hi=m;}
     return lo<COUNT(multi_languages)&&multi_languages[lo]==language?(int)lo:-1;
@@ -99,6 +101,7 @@ int reloq_character_locale(int language)
 }
 static int language_available(uint32_t cp,int index)
 {
+    if(index==CATALAN)return reloq_ca_character_name(cp)!=NULL;
     size_t lo=0,hi=COUNT(multi_character);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(multi_character[m].key<cp)lo=m+1;else hi=m;}
     return lo<COUNT(multi_character)&&multi_character[lo].key==cp&&
@@ -120,6 +123,25 @@ static const char *accent_label(uint32_t cp,int index)
     case 0x2da:cp=0x30a;break;case 0x2db:cp=0x328;break;
     case 0x2dc:cp=0x303;break;case 0x2dd:cp=0x30b;break;
     default:break;
+    }
+    if(index==CATALAN) {
+        switch(cp) {
+        case 0x300:return "accent greu";
+        case 0x301:return "accent agut";
+        case 0x302:return "accent circumflex";
+        case 0x303:return "titlla";
+        case 0x304:return u8"màcron";
+        case 0x306:return "breu";
+        case 0x307:return "punt superior";
+        case 0x308:return u8"dièresi";
+        case 0x30a:return "anell superior";
+        case 0x30b:return "doble accent agut";
+        case 0x30c:return u8"hàtxec";
+        case 0x323:return "punt inferior";
+        case 0x327:return "trencat";
+        case 0x328:return "ogonek";
+        default:return NULL;
+        }
     }
     size_t lo=0,hi=COUNT(multi_mark);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(multi_mark[m].key<cp)lo=m+1;else hi=m;}

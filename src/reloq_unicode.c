@@ -1,5 +1,7 @@
 #include "reloq_unicode.h"
 #include "reloq_character.h"
+#include "reloq_catalan_characters.h"
+#include "reloq_cp1252.h"
 #include "reloq_inline_tags.h"
 #include "reloq_number_reading.h"
 #include <stdint.h>
@@ -237,6 +239,19 @@ static const char *name(uint32_t c,char tmp[NAME_CAPACITY],int en)
 static const char *language_name(uint32_t cp,int locale,char tmp[NAME_CAPACITY])
 {
     if(locale==255)return name(cp,tmp,1);
+    if(locale==9) {
+        /* Letters outside the native byte alphabet without a combining
+         * decomposition. These labels enter the Catalan word parser. */
+        switch(cp) {
+        case 0x131:return "i sense punt";
+        case 0x13f:case 0x140:return "ela punt volat";
+        case 0x141:case 0x142:return "ela barrada";
+        case 0x110:case 0x111:return u8"dé barrada";
+        case 0x132:case 0x133:return "lligadura i jota";
+        case 0x1e9e:return "essa doble alemanya";
+        default:return NULL;
+        }
+    }
     if((unsigned)locale>=9)return NULL;
     if(reloq_unicode_name_local(cp,(unsigned)locale+1,tmp,NAME_CAPACITY)==1)return tmp;
     /* The English table computes CJK/Tangut/Hangul ranges instead of storing
@@ -402,6 +417,20 @@ static const char *language_label(const char *key,int locale)
 int reloq_unicode_symbol_name(uint32_t cp,int language,char *output,size_t capacity)
 {
     if(!output||!capacity||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff))return 0;
+    if(language==0x140000) {
+        const unsigned char *p=(const unsigned char *)reloq_ca_character_name(cp);
+        if(p) {
+            /* The public symbol name API uses UTF-8. */
+            size_t used=0;
+            unsigned char name[NAME_CAPACITY];
+            for(;*p;++p) {
+                if(used>sizeof name-4)return 0;
+                used+=encode(name+used,reloq_cp1252_scalar(*p));
+            }
+            if(used>=capacity)return 0;
+            memcpy(output,name,used);output[used]=0;return 1;
+        }
+    }
     unsigned char encoded[5];size_t n=encode(encoded,cp);encoded[n]=0;
     char tmp[NAME_CAPACITY];const char *label;
     if(language==0x40000) {
@@ -898,10 +927,10 @@ static int admit_into(const unsigned char *text,size_t length,
          * Western alphabet. Generic Latin folding would turn ŀl into ll. */
         int dotted_l=language==0x140000&&(c==0x13f||c==0x140);
         if(dotted_l)c=c==0x13f?'L':'l';
-        /* The Catalan frontend names Latin characters and accents before
-         * its generated phonetic groups enter the Castilian rules. */
-        if(language==0x140000&&mode&&((c<127&&c!=96)||c==183||c==0x20ac||
-           c==0x2019||(c>=192&&c<=255&&c!=215&&c!=247))) {
+        /* Only route scalars actually named by the Catalan spelling
+         * frontend. Preserve CLDR sequences such as the keycap emoji. */
+        if(language==0x140000&&mode&&c!=96&&reloq_ca_character_name(c)&&
+           !(c<128&&strchr("0123456789#*",(int)c)&&end<length)) {
             old=b.n;
             if(!native_run&&add(&b," `ts2 ",6)){rc=-2;goto fail;}
             native_run=1;
@@ -978,19 +1007,19 @@ static int admit_into(const unsigned char *text,size_t length,
             int native=c>32&&!(c>=0x7f&&c<=0x9f)&&(cp1252(c)||language_owns(c,language));
             struct reloq_character_extension extension={0};int terminal=0;
             const struct unicode_latin *l=latin(c);
-            if(mode&&cp1252(c)&&(language==0x140000||!reloq_character_native_available_language(c,language))){
+            if(mode&&cp1252(c)&&!reloq_character_native_available_language(c,language)){
                 native=0;
                 if(!label){char key[5]={0};encode((unsigned char *)key,c);
                     label=language_label(key,locale);if(label)matched=end;}
             }
-            if(mode&&language!=0x140000&&!reloq_character_native_available_language(c,language)){
+            if(mode&&!reloq_character_native_available_language(c,language)){
                 terminal=reloq_character_extension_read(c,language,&extension);
                 if(terminal<0){rc=-2;goto fail;}
                 if(terminal)native=0;
             }
             if(mode&&(c=='`'||c=='\\')){
                 native=0;terminal=0;
-                char key[2]={(char)c,0};label=language==0x140000?((c==96)?"accent greu":"barra inversa"):locale==255?(c=='`'?"backquote":"backslash"):language_label(key,locale);
+                char key[2]={(char)c,0};label=language==0x140000?reloq_ca_character_name(c):locale==255?(c=='`'?"backquote":"backslash"):language_label(key,locale);
                 matched=end;
             }
             int raw=mode&&native&&(!label||matched<=end)&&!terminal;

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from _reloq_eci_direct import (
     DICTIONARY, DirectEciEngine, EciIndex, EciText, NATIVE_INFLECTION, NATIVE_SPEED,
-    PROCESS_TAGS, SAMPLE_RATE,
+    PROCESS_TAGS, PUNCTUATION, REPEAT_COUNTS, SAMPLE_RATE,
 )
 from test_eci_german_clock_native import phonemes, render
 
@@ -175,6 +175,14 @@ PHONES = {
     "aquí ho deixem": ".0A.1kiw", "no ho sé": ".1now", "cotxe": ".1ko.0CA",
 }
 CHARACTERS = {
+    "X": "ics", "v": "ve baixa", "w": "ve doble", "Y": "i grega", "Z": "zeta",
+    "e\u0301": "é amb accent agut", "Ö": "o amb dièresi", "u\u0308": "u amb dièresi",
+    "ñ": "ena amb titlla", "Ø": "o barrada", "ß": "essa doble alemanya", "æ": "lligadura a e",
+    "œ": "lligadura o e", "ý": "i grega amb accent agut", "ÿ": "i grega amb dièresi",
+    "Ł": "ela barrada", "ń": "ena accent agut", "č": "cé hàtxec", "\u0308": "dièresi",
+    "«": "obre cometes baixes", "»": "tanca cometes baixes", "…": "punts suspensius",
+    "&": "i comercial", "@": "arrova", "!": "exclamació", "?": "interrogant", "#": "coixinet",
+    "¼": "un quart", "½": "un mig", "¾": "tres quarts", "²": "superíndex dos",
     "ŀ": "ela punt volat", "Ŀ": "ela punt volat", "l·l": "ela punt volat ela",
     "%": "per cent", "ç": "ce trencada", "ll": "ela ela", "è": "è amb accent greu",
     ".": "punt", " ": "espai", "b": "bé", "2": "dos", "·": "punt volat",
@@ -357,6 +365,16 @@ def main():
         assert pair.index("[.0lA.1dO.0nA]") < pair.index("[.0Am.1do.0nA]"), pair
         for char, name in CHARACTERS.items():
             assert render(ca, [EciText(char, True)]) == render(ca, [name]), char
+        for char in ("%", "&", "@", "#", "·", "«", "»", "!", "?", "…"):
+            named = render(ca, [CHARACTERS[char]])
+            ca.set_parameter(PUNCTUATION, 4)
+            assert render(ca, [char]) == named, char
+            ca.set_parameter(PUNCTUATION, 0)
+        for char in ("%", "&", "#"):
+            named = render(ca, ["2 " + CHARACTERS[char]])
+            ca.set_parameter(REPEAT_COUNTS, 1)
+            assert render(ca, [char * 2]) == named, char
+            ca.set_parameter(REPEAT_COUNTS, 0)
         for start, end in (("ca", "vall"), ("1.234", ".567,89 euros."), ("L’a", "igua."),
                            ("col", "·legi"), ("col·", "legi"), ("coŀ", "legi"),
                            ("escoles ofici", "als"), ("Hi ", "ha 21 persones."), ("dues-", "centes"), ("vint-i-", "dos"),

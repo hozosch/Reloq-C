@@ -39,7 +39,7 @@ class AuthoredRuleBindings(unittest.TestCase):
 
     def test_german_compound_members_are_unique_and_sorted_by_byte(self):
         for kind in ("heads", "modifiers"):
-            source = (ROOT / f"src/reloq_german_computer_{kind}.inc").read_text(
+            source = (PROVIDER / "lang/dede61" / f"reloq_german_computer_{kind}.inc").read_text(
                 encoding="ascii")
             words = [key.encode("ascii").decode("unicode_escape").encode("latin1")
                      for key in re.findall(r'"([^"]+)",', source)]
@@ -47,6 +47,20 @@ class AuthoredRuleBindings(unittest.TestCase):
             self.assertEqual(words, sorted(set(words)))
             self.assertTrue(all(word.decode("cp1252").isalpha() and
                                 word.decode("cp1252").islower() for word in words))
+
+    def test_german_compound_analysis_survives_regeneration(self):
+        folder = PROVIDER / "lang/dede61"
+        entries = scalar_rules.authored_names("dede61")
+        for direction in ("initial", "final"):
+            self.assertIn(f"reloq_dede61_split_{direction}_compound", entries)
+        unit = (folder / "delta_rules_c11_dede61.c").read_text(encoding="utf-8")
+        name = "reloq_dede61_computer_compound"
+        start = unit.index(f"    extern int {name}(")
+        end = unit.index("\n", unit.index("\n", start) + 1)
+        bare = unit[:start] + unit[end + 1:]
+        self.assertNotIn(name, bare)
+        self.assertEqual(scalar_rules.move("dede61", [("morphs", bare)]), [("morphs", unit)])
+        self.assertEqual(scalar_rules.move("dede61", [("morphs", unit)]), [("morphs", unit)])
 
     def test_english_read_survives_regeneration(self):
         spec = importlib.util.spec_from_file_location(

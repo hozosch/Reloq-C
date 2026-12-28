@@ -1,5 +1,6 @@
 #include "reloq61_spr_output.h"
 #include "reloq61_german_final.h"
+#include "reloq61_german_compounds.h"
 #include "reloq_lexicon.h"
 #include <stdlib.h>
 #include <string.h>
@@ -660,7 +661,7 @@ void reloq_dede61_repair_stem(void *state,int32_t begin,int32_t end)
 }
 
 /* Keep one immutable set of entries for stem lookup and for the complete
- * constituents that the hyphenation pass sees before suffix stripping. */
+ * constituents that the compound pass sees before suffix stripping. */
 static const struct reloq_lexicon_override *german_computer_term(const char *key)
 {
 #define GERMAN_TERM(k, v) {(const unsigned char *)(k), sizeof(k)-1, (const unsigned char *)(v), sizeof(v)-1}
@@ -694,6 +695,23 @@ const struct reloq_lexicon_override *reloq61_german_computer_part(
     return german_computer_term(key);
 }
 
+/* A dictionary entry at the end of a word is a complete root only after
+ * an approved left constituent. In particular, "Abuser" is not Ab + User. */
+static int computer_head_context(delta_state *d,int32_t left,const char *stem)
+{
+    unsigned char word[RELOQ61_COMPOUND_CAPACITY];
+    size_t length=strlen(stem);
+    if(length>=sizeof word)return 0;
+    size_t end=sizeof word-length,at=end;
+    memcpy(word+end,stem,length);
+    while(at) {
+        int c=input_at(d,&left,1);
+        if(!ascii_letter(c))break;
+        word[--at]=(unsigned char)c;
+    }
+    return at>0&&at<end&&reloq61_german_computer_boundary(word+at,sizeof word-at)==end-at;
+}
+
 /* Keep the short u even when a symbol expands to plus and no community
  * dictionary is installed. Provide explicit syllable boundaries before
  * morphology can strip the end of "screen" as a German verb suffix. */
@@ -705,6 +723,8 @@ const char *reloq_dede61_root_reading(const char *stem,delta_state *d,int32_t le
         if (!strcmp(stem, "appstore")) return "`[.1Ep.2stor]";
         break;
     case 'd':
+        /* Retain the unstressed glide of the isolated noun in Chatdialog. */
+        if (!strcmp(stem,"dialog")&&computer_head_context(d,left,stem))return "`[.0djA.1lok]";
         /* Retain g before -er. Final devoicing supplies k in Duisburg. */
         if (!strcmp(stem, "duisburg")) return "`[.1dys.2bUrg]";
         break;
@@ -725,6 +745,8 @@ const char *reloq_dede61_root_reading(const char *stem,delta_state *d,int32_t le
         if (!strcmp(stem, "plus")) return "`[.1plUs]";
         break;
     case 's':
+        /* Keep the same vowel length as in the explicitly separated form. */
+        if (!strcmp(stem,"software")&&vgetsc(d,0,0,right,3))return "`[.1sOft.0ver]";
         if (!strcmp(stem, "soest")) return "`[.1zost]";
         break;
     case 't':
@@ -750,6 +772,6 @@ const char *reloq_dede61_root_reading(const char *stem,delta_state *d,int32_t le
         }
     }
     if((!strcmp(stem,"user")||!strcmp(stem,"users"))&&
-       ascii_letter(input_at(d,&left,1)))return NULL;
+       !computer_head_context(d,left,stem)&&ascii_letter(input_at(d,&left,1)))return NULL;
     return (const char *)term->spr;
 }

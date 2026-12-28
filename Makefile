@@ -80,7 +80,7 @@ test_reloq_english_tract: tests/test_reloq_english_tract.c libreloq_core.a
 test: test-english-tract
 test-english-tract: test_reloq_english_tract
 	./test_reloq_english_tract
-reloq_character.o: src/reloq_character.c include/reloq_character.h src/reloq_character_data.inc src/reloq_character_native.inc
+reloq_character.o: src/reloq_character.c include/reloq_catalan_characters.h include/reloq_character.h src/reloq_character_data.inc src/reloq_character_native.inc
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude -c $< -o $@
 test_reloq_character: tests/test_reloq_character.c libreloq_core.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude $< libreloq_core.a -lm -o $@
@@ -1053,7 +1053,7 @@ libreloq_core.a: reloq_unicode.o
 libreloq_core.a: reloq_unicode_names.o
 reloq_unicode_names.o: src/reloq_unicode_names.c $(wildcard src/reloq_unicode_names*.inc)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude -c $< -o $@
-reloq_unicode.o: src/reloq_unicode.c src/reloq_unicode_data.inc src/reloq_unicode_multilingual.inc src/reloq_unicode_greek.inc src/reloq_unicode_emoji.inc src/reloq_unicode_catalan.inc include/reloq_unicode.h
+reloq_unicode.o: src/reloq_unicode.c include/reloq_catalan_characters.h include/reloq_cp1252.h src/reloq_unicode_data.inc src/reloq_unicode_multilingual.inc src/reloq_unicode_greek.inc src/reloq_unicode_emoji.inc src/reloq_unicode_catalan.inc include/reloq_unicode.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude -c $< -o $@
 test_reloq_unicode: tests/test_reloq_unicode.c libreloq_core.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude $< libreloq_core.a -lm -o $@

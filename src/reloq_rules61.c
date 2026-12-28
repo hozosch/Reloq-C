@@ -1,5 +1,6 @@
 #include "reloq_rules61.h"
 #include "reloq61.h"
+#include "reloq61_german_compounds.h"
 #include "reloq_frame_adapter.h"
 #include "reloq_german_input.h"
 #include "reloq_german_voice_model.h"
@@ -1825,10 +1826,11 @@ extern const struct reloq_lexicon_resolver *reloq61_dictionary_resolver(void);
 extern void reloq61_dictionary_resolver_release(const struct reloq_lexicon_resolver *);
 extern const struct reloq_lexicon *reloq61_dictionary_overlay_current(void);
 
-extern const struct reloq_lexicon_override *reloq61_german_computer_part(
-    const unsigned char *,size_t);
-
-#include "reloq_german_computer_compounds.inc"
+static unsigned char german_compound_lower(unsigned char c)
+{
+    return ((c>='A'&&c<='Z')||(c>=0xc0&&c<=0xde&&c!=0xd7))?
+        (unsigned char)(c+32):c;
+}
 
 /* Protect both the first term and the head. Otherwise the grammar can
  * split a complex head such as Warteschlange a second time, or strip the
@@ -1839,7 +1841,7 @@ static const struct reloq_lexicon_override *german_compound_part(
     const unsigned char *word=start+offset;
     const struct reloq_lexicon_override *entry=NULL;
     if(reloq_lexicon_find_override(overlay,word,length,&entry)==1)return entry;
-    if(!offset)return german_computer_noun(word,length);
+    if(!offset)return reloq61_german_computer_noun(word,length);
     /* In App-Store-Update the last part can require a replacement. Keep
      * the English pronunciation of Store local to this pair of parts. */
     if(offset>=4 && (offset==4||start[offset-5]=='-') &&
@@ -2080,6 +2082,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
 {
     const struct reloq_lexicon_resolver *resolver=reloq61_dictionary_resolver();
     const struct reloq_lexicon *overlay=reloq61_dictionary_overlay_current();
+    if(!memchr(*text,'-',*length))return 0;
     struct reloq_lexicon empty={0};if(!overlay)overlay=&empty;
     const struct reloq_lexicon_resolver *previous=reloq_lexicon_resolver_scope(resolver);
     const unsigned char *a=*text;const size_t *map=*source,n=*length;
@@ -2109,8 +2112,8 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
             for(size_t at=i;at<end;) {
                 size_t stop=at;while(stop<end&&a[stop]!='-')++stop;
                 const struct reloq_lexicon_override *entry=NULL;
-                if(at==i&&stop<end&&german_computer_noun(a+at,stop-at)&&
-                   german_computer_head(a+stop+1,end-stop-1)) {
+                if(at==i&&stop<end&&reloq61_german_computer_noun(a+at,stop-at)&&
+                   reloq61_german_computer_head(a+stop+1,end-stop-1)) {
                     computer_prefix=stop-i;defaults=1;
                 }
                 if(reloq_lexicon_find_override(overlay,a+at,stop-at,&entry)==1){lexical=1;break;}
@@ -2133,14 +2136,11 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
         }
         unsigned char *preferred=NULL;size_t preferred_n=0;
         unsigned char native[4096];size_t native_n=0;
-        unsigned char parts[COMPUTER_WORD_CAPACITY];size_t part_map[COMPUTER_WORD_CAPACITY];
+        unsigned char parts[RELOQ61_COMPOUND_CAPACITY];
         int native_word=0;
-        if(lexical||defaults||(!has_hyphen&&
-           german_computer_split(a+i,map+i,end-i,overlay,parts,part_map))) {
+        if(lexical||defaults) {
             struct reloq61_text_options previous_options=reloq61_text_options_scope(options);
-            int result=has_hyphen?
-                german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n,&native_word):
-                german_native_compound_preferred(parts,part_map,0,end-i+1,overlay,&preferred,&preferred_n,&native_word);
+            int result=german_native_compound_preferred(a,map,i,end,overlay,&preferred,&preferred_n,&native_word);
             reloq61_text_options_scope(previous_options);
             if(result==-2){free(preferred);status=-1;break;}
             if(result) {free(preferred);preferred=NULL;}
@@ -2155,7 +2155,7 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
              * sentence analysis. Replacing it with isolated SPR groups can
              * move the sentence focus onto an acronym in a longer compound. */
             struct reloq61_text_options previous_options=reloq61_text_options_scope(options);
-            int matches=(has_hyphen&&native_word)||
+            int matches=native_word||
                 german_native_compound_matches(a+i,end-i,preferred,preferred_n);
             /* For a written separator the closed form can already have
              * the correct phones, e.g. the linking s in Verlaufsordner.
@@ -2171,12 +2171,9 @@ static int german_dictionary_compound_input(unsigned char **text,size_t **source
             }
         }
         if(preferred&&native_word) {
-            /* The grammar accepts the alternate spelling as one word.
-             * Keep it to avoid a second SPR conversion shortening the vowel
-             * in Eintraege or devoicing the d in Ordner. The append below
-             * maps the entire token to its original start, so the inserted
-             * separator cannot delay an interior index until after speech. */
-            pron=parts;pron_n=has_hyphen?end-i-1:end-i+1;
+            /* A written hyphen may have a regular closed pronunciation.
+             * Keep the original marker convention for this spelling. */
+            pron=parts;pron_n=end-i-1;
         } else if(preferred) {
             const unsigned char *open=(const unsigned char *)strstr((char *)preferred,"`[");
             const unsigned char *close=open?(const unsigned char *)strchr((char *)open,']'):NULL;

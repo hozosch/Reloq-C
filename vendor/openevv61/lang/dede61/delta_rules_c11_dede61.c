@@ -8110,6 +8110,8 @@ L962:;
     if (AT(int32_t, -44) != 0) goto L1087;
     goto L2756;
 L1087:;
+    extern int reloq_dede61_computer_compound(delta_state *,int32_t);
+    if (!reloq_dede61_computer_compound(state, FIELD(0))) goto L2163;
     AT(int32_t, -52) = ((int32_t)AT(int32_t, -4));
     if ((int16_t)(STATE(int16_t, s586)) != 1) goto L1114;
     goto L1761;

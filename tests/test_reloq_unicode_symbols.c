@@ -1,4 +1,6 @@
 #include "reloq_unicode.h"
+#include "reloq_character.h"
+#include "reloq_cp1252.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,6 +20,21 @@ int main(void)
     assert(reloq_unicode_symbol_name('*',0x10000,name,sizeof name)==1);
     assert(!strcmp(name,"asterisk"));
     assert(reloq_unicode_symbol_name('*',0x40000,name,2)==0);
+    /* Every defined printable byte has a Catalan spelling or label. */
+    for(unsigned i=32;i<256;++i) {
+        uint32_t cp=reloq_cp1252_scalar((unsigned char)i);
+        if(!cp||cp==127)continue;
+        assert(reloq_unicode_symbol_name(cp,0x140000,name,sizeof name)==1&&*name);
+    }
+    assert(reloq_character_native_available_language(0xf8,0x140000));
+    assert(!reloq_character_native_available_language(0xd7,0x140000));
+    assert(reloq_unicode_symbol_name(0xf6,0x140000,name,sizeof name)==1);
+    assert(!strcmp(name,u8"o amb dièresi"));
+    assert(!reloq_unicode_symbol_name(0xf6,0x140000,name,strlen(name)));
+    assert(reloq_unicode_symbol_name('%',0x140000,name,sizeof name)==1);
+    assert(!strcmp(name,"per cent"));
+    assert(reloq_unicode_symbol_name(0x141,0x140000,name,sizeof name)==1);
+    assert(!strcmp(name,"ela barrada"));
     assert(!reloq_unicode_is_emoji('*'));
     assert(reloq_unicode_is_emoji(0x1f600));
     puts("Unicode symbol labels: all Android dialects and emoji classification passed");
