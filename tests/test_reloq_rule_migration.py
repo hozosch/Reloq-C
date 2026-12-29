@@ -366,7 +366,7 @@ class AuthoredRuleBindings(unittest.TestCase):
                     continue
                 self.assertIn('#include "reloq61_contour_bindings.h"', source)
                 compiled = (directory / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
-                offsets = dict(re.findall(r"#define DG_(w24|w26|w27|w52|c14|[fs]\d+)\s+\(DG_BASE \+\s*(\d+)\)", compiled))
+                offsets = dict(re.findall(r"#define DG_(w19|w24|w26|w27|w52|w53|c14|[fs]\d+)\s+\(DG_BASE \+\s*(\d+)\)", compiled))
                 self.assertEqual(offsets["w24"], "248")
                 layout = source.split("contour_layout={", 1)[1].split("}", 1)[0]
                 self.assertEqual(dict(re.findall(r"\.(\w+)=(\d+)", layout)),
@@ -376,9 +376,10 @@ class AuthoredRuleBindings(unittest.TestCase):
                     self.assertNotIn("reloq61_melody_bindings.h", source)
                     continue
                 self.assertIn('#include "reloq61_melody_bindings.h"', source)
-                common = dict(s4=210, s5=214, w26=264, w27=272, s13=326, s15=334, s16=338,
+                common = dict(w19=160, s4=210, s5=214, s6=218, s7=222, w26=264, w27=272,
+                              s13=326, s15=334, s16=338,
                               s17=342, s18=346, s19=350, s20=354, s23=366, s25=374,
-                              s26=378, s35=414, w52=648)
+                              s26=378, s35=414, w52=648, w53=656)
                 self.assertEqual({key: int(offsets[key]) for key in common}, common)
                 self.assertEqual(int(offsets["f14"]), int(offsets["f13"]) + 8)
                 nucleus = "s272" if tag in ("dede61", "frfr61", "frca61") else "s271"

@@ -682,6 +682,12 @@ The host now reports its vowel boundaries on the native duration track. It ident
 
 The transfer joins vowel centers, and maps the end of a tone to the last voiced part of a syllable before a voiceless coda. The last target is held through any remaining voiced release. Mapping by whole syllable length could place the final pitch rise inside the closure of the “k” in “book”. A regression test in `tests/eci_contour_transfer.c` compares the actual pitch periods in both English questions with and without a German contour. Both runs must keep the original duration and index positions.
 
+## Word prominence and ellipses in 3.0.0-dev34
+
+The private melody planner reads the original word weights before choosing a nuclear word. English uses levels 3 and 5 for ordinary and nuclear accents, while the other planners use 1 and 2. Reduced words retain their weaker position. The transfer also aligns the start of a stressed syllable with the voiced onset after a closure or gap, so that the accent on “Test” in “Das ist ein Test” lands on audible speech.
+
+Commas and ellipses share a phrase class. Even the boundary tone can coincide before a question. The native input cursor at the phrase end distinguishes three dots and U+2026 from a comma. The private planner receives the actual ellipsis and selects its own tones. The reading voice still controls pauses, phonemes and ECI indices. Regression tests check the audible pitch periods, both ellipsis spellings, and the original index position for each spelling.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

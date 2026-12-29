@@ -97,6 +97,26 @@ def check_transfer(lib):
                 assert (changed == original) == (target == dialect or dialect == 0x80000), (dialect, target)
             assert render(eng, parts) == (changed, marks)
             assert render(eng, ['`vfc0 '] + parts) == (original, marks)
+            if dialect in (0x40000, 0x10000):
+                # Before a WH question, a German comma and an ellipsis
+                # can have the same internal label. Preserve the delimiter.
+                if dialect == 0x40000:
+                    tag, start, tail = '`vfc1 ', 'Guten Morgen', ' wie geht es dir?'
+                else:
+                    tag, start, tail = '`vfc4 ', 'Good morning', ' how are you?'
+                for end in ('', tail):
+                    audio = []
+                    for mark in (',', '...', '…'):
+                        # The two spellings can put the native ECI mark on
+                        # different sides of the pause. Compare like for like.
+                        text = [start, EciIndex(1), mark + end]
+                        plain, positions = render(eng, ['`vfc0 '] + text)
+                        spoken, indices = render(eng, [tag] + text)
+                        assert len(spoken) == len(plain) and indices == positions
+                        audio.append(spoken)
+                    comma, dots, unicode_dots = audio
+                    assert dots == unicode_dots and dots != comma, (dialect, end)
+                assert render(eng, ['`vfc0']) == (b'', [])
             for invalid in ('`vfc6', '`vfc8', '`vfc10', '`vfc4.1', '`vfc3.65536'):
                 render(eng, [invalid + ' Test.'])
                 assert eng.get_parameter(F0_CONTOUR) == 0, invalid

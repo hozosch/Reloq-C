@@ -28,7 +28,7 @@ static void speak(ECIHand e,struct wave *w,const char *prefix,const char *first,
     if(*prefix)assert(eciAddText(e,prefix));
     assert(eciAddText(e,first));
     assert(eciInsertIndex(e,1));
-    assert(eciAddText(e,second));
+    assert(eciAddTextUtf8(e,second,strlen(second),0));
     assert(eciSynthesize(e));
     assert(eciSynchronize(e));
     assert(w->n && w->cut && w->cut<w->n);
@@ -86,6 +86,37 @@ static void check_question(const char *first,const char *last,int early_ms,int l
     eciDelete(e);
 }
 
+static void check_us_contour(ECIHand e)
+{
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,50)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_PITCH,65)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,30)>=0);
+    speak(e,&a,"`vfc1 ","Guten ","Morgen,");
+    speak(e,&b,"`vfc1 ","Guten ","Morgen...");
+    speak(e,&c,"`vfc1 ","Guten ","Morgen\xe2\x80\xa6");
+    assert(a.n==b.n&&b.n==c.n&&a.cut==b.cut&&b.cut==c.cut);
+    assert(!memcmp(b.pcm,c.pcm,c.n*sizeof *c.pcm));
+    /* A longer period means a lower pitch. The comma falls through
+     * the final voiced syllable, the ellipsis levels off and rises. */
+    int comma=period(&a,181),dots=period(&b,181);
+    assert(comma>period(&a,271)&&dots<period(&b,271)&&comma-dots>10);
+    /* The test vowel has to carry the high target, not the article
+     * before it or the silent closure of the initial t. */
+    speak(e,&a,"`vfc0 ","Das ist ein ","Test.");
+    speak(e,&b,"`vfc1 ","Das ist ein ","Test.");
+    assert(a.n==b.n&&a.cut==b.cut);
+    int article=period(&b,934),noun=period(&b,694);
+    assert(article-noun>7);
+    /* Both words have a stressed vowel, but only "gleich" gets a
+     * prenuclear accent. Assigning every word the same strength
+     * makes the verb as prominent as the adverb. */
+    speak(e,&b,"`vfc1 ","Der Zug nach Hamburg ","f\xc3\xa4hrt gleich ab.");
+    int verb=period(&b,1256),adverb=period(&b,896);
+    assert(verb-adverb>8);
+    printf("US contour periods: comma %d, ellipsis %d, article %d, noun %d, verb %d, adverb %d.\n",
+           comma,dots,article,noun,verb,adverb);
+}
+
 int main(void) {
     ECIHand e=eciNewEx(RELOQ_ECI_GERMAN);
     assert(e);
@@ -105,6 +136,7 @@ int main(void) {
     assert(c.n==b.n && c.cut==b.cut && !memcmp(c.pcm,b.pcm,c.n*sizeof *c.pcm));
     assert(eciSetParam(e,RELOQ_ECI_F0_CONTOUR,0x60000)<0);
     printf("German speech with British English contour, index at %zu of %zu samples. Native ECI passed.\n",a.cut,a.n);
+    check_us_contour(e);
     eciDelete(e);
     /* Finish the rise while the vowel in "book" is still voiced.
      * Keep "read" as the main accent when "it" follows. */

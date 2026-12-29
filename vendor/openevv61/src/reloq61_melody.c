@@ -6,10 +6,11 @@
 /* The first part of the phrase record has a common layout. Each module
  * supplies the offsets beyond the language-specific working area. */
 enum {
-    FINAL_WORD=210, WORD_ROLE=214, SYLLABLE_START=248, NUCLEUS_START=264,
+    WORD_START=160, FINAL_WORD=210, WORD_ROLE=214, PROMINENCE=218, WORD_LEVEL=222,
+    SYLLABLE_START=248, NUCLEUS_START=264,
     NUCLEUS_END=272, FINAL_SYLLABLE=326, FINAL_BOUNDARY=334,
     IN_WORD=338, IN_PHRASE=342, STRESS=346, ACCENT=350, IN_WORD_ROLE=354,
-    PRENUCLEAR=366, NUCLEAR=374, POSTNUCLEAR=378, BOUNDARY=414, PHRASE_REF=648
+    PRENUCLEAR=366, NUCLEAR=374, POSTNUCLEAR=378, BOUNDARY=414, PHRASE_REF=648, PHRASE_END=656
 };
 static int field(const unsigned char *cells,unsigned at)
 {
@@ -21,6 +22,56 @@ static int field(const unsigned char *cells,unsigned at)
 static void set_field(unsigned char *cells,unsigned at,int16_t value)
 {
     memcpy(cells+at,&value,sizeof value);
+}
+
+/* English has separate weak, ordinary and nuclear positive levels
+ * (1, 3, 5). Other adapters use 1 and 2 for ordinary and nuclear.
+ * Do not turn reduced words into accents or renumber a dialect pair. */
+static int word_level(const struct reloq61_request *q,int level)
+{
+    int source=(q->guide->source_language>>16)==1;
+    int target=(q->language>>16)==1;
+    if(level<=0||source==target)return level;
+    if(target)return level==1?3:5;
+    return level>=5?2:level>=3?1:0;
+}
+
+/* Follow one native projection with a local cursor. An input
+ * annotation can leave several timing nodes between two records. */
+static void *next_record(delta_state *d,int32_t *at,uint8_t type)
+{
+    if(!*at)return NULL;
+    int32_t pos=EVV_REF(vmover(d,EVV_AT(int32_t *,*at),type));
+    int32_t token=pos?vgetsc(d,0,0,pos,type):0;
+    if(!token||(*EVV_AT(int32_t *,token)&2))return NULL;
+    int32_t next=EVV_AT(int32_t *,token)[1]&~3;
+    *at=next==*at?0:next;
+    return TFLDS(EVV_AT(void *,token));
+}
+
+/* A comma before a question may have exactly the same tone fields as
+ * an ellipsis. Read the actual delimiter at the end of this phrase
+ * without advancing the native input cursor or scanning later words. */
+static int ends_in_ellipsis(delta_state *d,const unsigned char *c)
+{
+    int32_t at;
+    memcpy(&at,c+PHRASE_END,4);
+    const delta_fielddesc *name=vstmtbl[1].fields;
+    unsigned dots=0;
+    while(at) {
+        void *body=next_record(d,&at,1);
+        if(!body)break;
+        unsigned id=*(unsigned char *)delta_record_field(&vstmtbl[1],0,body);
+        if(id>=(unsigned)name->nvalues||!name->values)break;
+        const char *text=((const char *const *)name->values)[id];
+        if(!text||!text[0]||text[1])break;
+        unsigned char ch=(unsigned char)text[0];
+        if(ch==0x85)return 1; /* U+2026 in the native character alphabet. */
+        if(ch=='.') {
+            if(++dots==3)return 1;
+        } else if(dots||(ch!=' '&&ch!='\t'&&ch!=0xa0))break;
+    }
+    return 0;
 }
 
 /* Use temporary cursors on the same duration track as the phone planner.
@@ -60,28 +111,65 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
     b.nucleus_from=nucleus_offset(d,c,NUCLEUS_START);
     b.nucleus_to=nucleus_offset(d,c,NUCLEUS_END);
     b.accent=(struct reloq61_accent){field(c,STRESS),field(c,WORD_ROLE),
-                                     field(c,ACCENT),field(c,IN_WORD_ROLE)};
+                                     field(c,ACCENT),field(c,IN_WORD_ROLE),
+                                     field(c,WORD_LEVEL),field(c,PROMINENCE)};
     b.final=field(c,FINAL_WORD)==field(c,m->yes)&&field(c,FINAL_SYLLABLE)==field(c,m->yes);
     b.inflection=field(c,m->inflection);
     b.kind=0;
     if(b.initial&&phrase) {
         int32_t n=vgetsc(d,0,0,phrase,5);
-        if(n&&!(*EVV_AT(unsigned char *,n)&2))
-            b.kind=*(unsigned char *)delta_record_field(&vstmtbl[5],1,TFLDS(EVV_AT(void *,n)));
+        if(n&&!(*EVV_AT(unsigned char *,n)&2)) {
+            void *fields=TFLDS(EVV_AT(void *,n));
+            b.kind=*(unsigned char *)delta_record_field(&vstmtbl[5],1,fields);
+            b.ellipsis=b.kind==1&&!q->guide&&ends_in_ellipsis(d,c);
+        }
     }
     q->syllable(q->syllable_context,&b);
+}
+
+/* The private carrier normally gives every word equal weight and
+ * the last one nuclear stress. Its phrase planner scans the word
+ * records before visiting individual syllables. Supply the actual
+ * weights now, including those of the words after the main accent. */
+static void phrase_weights(delta_state *d,const unsigned char *c,const struct reloq61_request *q)
+{
+    /* The Spanish and Portuguese word track is 2. Most other
+     * adapters use 4. Check the record declaration before writing. */
+    uint8_t type=vstmtbl[2].name&&!strcmp(vstmtbl[2].name,"word")?2:4;
+    const delta_stmt *word=&vstmtbl[type];
+    if(!word->name||strcmp(word->name,"word"))return;
+    int index=0;
+    while(index<word->nfields) {
+        const delta_fielddesc *item=&word->fields[index];
+        if(item->kind==DK_SHORT2&&item->name&&!strcmp(item->name,"stress_level"))break;
+        ++index;
+    }
+    if(index==word->nfields)return;
+    int32_t at;
+    memcpy(&at,c+WORD_START,4);
+    for(unsigned i=0;i<q->guide->words;++i) {
+        void *body=next_record(d,&at,type);
+        if(!body)break;
+        int16_t level=word_level(q,q->guide->levels[i]);
+        memcpy(delta_record_field(word,index,body),&level,sizeof level);
+    }
 }
 
 static void realize(delta_state *d,int32_t p,const struct reloq61_melody *m,
                     unsigned char *c)
 {
+    int64_t ticks=0;
+    const struct reloq61_request *q=reloq61_melody_observer(d,&ticks);
+    const struct reloq61_accent *a=q&&q->guide?q->guide->accent(q->syllable_context):NULL;
+    if(a) {
+        if(field(c,IN_PHRASE)==1)phrase_weights(d,c,q);
+        set_field(c,WORD_LEVEL,word_level(q,a->level));
+        set_field(c,PROMINENCE,word_level(q,a->effective));
+    }
     if(field(c,IN_WORD)==1)m->enter_voice(d,p);
     if(field(c,IN_PHRASE)==1)m->enter_phrase(d,p);
     if(field(c,IN_WORD)==1)m->enter_word(d,p);
     m->enter_syllable(d,p);
-    int64_t ticks=0;
-    const struct reloq61_request *q=reloq61_melody_observer(d,&ticks);
-    const struct reloq61_accent *a=q&&q->guide_accent?q->guide_accent(q->syllable_context):NULL;
     if(a) {
         /* A carrier word cannot identify a clitic or the focus of a
          * question. Restore these roles only in the private guide.

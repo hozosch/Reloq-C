@@ -22,12 +22,21 @@ typedef void (*reloq61_index_sink)(void *, int32_t index, int64_t tick);
  * Word, syllable and within-word roles use the five shared stages. */
 struct reloq61_accent {
     int16_t stress,word,syllable,within_word;
+    int16_t level,effective; /* Lexical and context-adjusted word strength. */
+};
+/* Only the private planner gets these words. Its phrase analysis
+ * needs all their weights before it selects a nuclear word. */
+struct reloq61_guide {
+    const struct reloq61_accent *(*accent)(void *);
+    const int16_t *levels;
+    unsigned words;
+    int source_language;
 };
 struct reloq61_beat {
     int64_t ticks;
     int from,to;
     int nucleus_from,nucleus_to; /* Offsets in ms from syllable onset. */
-    int initial,word,final,kind,inflection;
+    int initial,word,final,kind,inflection,ellipsis;
     struct reloq61_accent accent;
 };
 struct reloq61_request {
@@ -65,7 +74,7 @@ struct reloq61_request {
     void (*syllable)(void *,const struct reloq61_beat *);
     void *syllable_context;
     /* Only the private contour planner borrows the reader's accent roles. */
-    const struct reloq61_accent *(*guide_accent)(void *);
+    const struct reloq61_guide *guide;
 };
 /* Lossless German onset facts collected during the existing phoneme pass.
  * The caller owns this scoped sink; no word or synthesis result is retained. */
