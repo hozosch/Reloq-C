@@ -65,11 +65,6 @@ const uint8_t *dm_GetAccentAt(uint16_t i)
     return jajp_s_aAccentTable + (uint32_t)i * 3;
 }
 
-uint8_t dm_GetKakariAt(uint16_t i)
-{
-    return jajp_s_aKakariTable[i];
-}
-
 uint8_t dm_GetPhrVectorAt(uint16_t i)
 {
     return jajp_s_aPhrVectorTable[i];

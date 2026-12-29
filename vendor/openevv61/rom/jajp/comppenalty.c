@@ -1,14 +1,4 @@
-/* What a phrase will attach to, worked out for a link rather than for a row.
- *
- * `PhraseTable::SetUkeTypePhrase' answers the same question for a phrase that
- * is becoming a row of the phrase table: which phrases may sit in front of
- * this one, as bits in the kakari. This object answers it for a link in the
- * search, before any of that is settled, and IBM keeps the answer in four
- * named methods rather than in one long one -- the two halves of a compound,
- * the function word on the end, and the extra bits a tag adds.
- *
- * The four are close to `SetUkeTypePhrase' but not the same, and the places
- * they differ are the reason this is a separate object rather than a call:
+/* Path search and the final phrase use different incoming features:
  * a phrase of the tenth kind is cleared here and set to 0xe4 there, the third
  * tag byte's bit two clears the answer here and is not asked there, and the
  * last test is the fourth tag byte's bit six here against bits six and two
@@ -21,42 +11,6 @@
 #include "phrasebuf.h"
 
 #define WP_B(w, off)    (*((uint8_t *)(w) + (off)))
-
-/* The extra bits a tag adds to a kakari that is already worked out. Six tags
-   each set one bit of the sixth byte, one sets two bits of the second, and
-   the last two set the top two bits of the first -- but only where the caller
-   says so through a flag of its own. */
-void ta_ExtKkrForLink(void *ta, uint8_t *kkr, int16_t tg, const uint8_t *other)
-{
-    (void)ta;
-    switch (tg) {
-    case 0x4c:
-        kkr[5] |= 0x10;
-        break;
-    case 0x50:
-        kkr[5] |= 0x08;
-        break;
-    case 0x51:
-        kkr[5] |= 0x04;
-        break;
-    case 0x53:
-        kkr[5] |= 0x02;
-        break;
-    case 0x54:
-        kkr[5] |= 0x01;
-        break;
-    case 0x55:
-        kkr[1] |= 0x0c;
-        break;
-    case 0x56:
-    case 0x57:
-        if (other[0] & 0x01)
-            kkr[0] |= 0xc0;
-        break;
-    default:
-        break;
-    }
-}
 
 /* A compound gets two answers rather than one: the first word's bits and the
    last word's, out of the same four tag bits apiece. Where the two want a bit

@@ -4,6 +4,63 @@
 
 #include <stdint.h>
 
+/* The low six bits identify a grammatical attachment class in the
+ * function index. The path search only needs to know which heads the
+ * ending can take. The high two bits of the input describe dictionary
+ * use, independent of the outgoing dependency. */
+enum { JP_PRIMARY = 0x80, JP_SECONDARY = 0x40, JP_NOMINAL = 0x20 };
+
+static inline uint8_t jp_attachment_targets(unsigned attachment)
+{
+    switch (attachment & 63) {
+    case 2: case 6: case 13: case 20: case 21: case 25: case 32: case 44:
+        return JP_PRIMARY;
+    case 23: /* adverbial ni */
+        return JP_SECONDARY;
+    case 4: case 7: case 11: case 15: case 16: case 37: case 41: case 43:
+        return JP_NOMINAL;
+    case 28: /* kara as a starting point */
+        return JP_PRIMARY | JP_NOMINAL;
+    case 8: case 9: case 10: case 14: case 18: case 22: case 24:
+    case 27: case 29: case 31: case 35: case 40: case 46:
+        return JP_PRIMARY | JP_SECONDARY;
+    case 19: case 33: case 34: case 36: /* no and alternative constructions */
+        return JP_PRIMARY | JP_SECONDARY | JP_NOMINAL;
+    default:
+        return 0;
+    }
+}
+
+/* Build only the features consumed by ip_PhraseParsing and link_detail.
+ * Topic markers can require agreement with the next phrase. A case
+ * marker selects one of three effects on the pitch transition: subject,
+ * object/direction (also permits a fallback link), or other oblique. */
+static inline void jp_outgoing_link(uint8_t *link, unsigned attachment,
+                                    unsigned category, unsigned compound)
+{
+    unsigned role = attachment & 63;
+    unsigned heads = jp_attachment_targets(role);
+    if (category == 82 || category == 83) heads |= JP_PRIMARY | JP_SECONDARY | JP_NOMINAL;
+    if ((category == 86 || category == 87) && (compound & 1))
+        heads &= JP_PRIMARY | JP_SECONDARY;
+    link[0] = (uint8_t)heads;
+    link[1] = link[2] = link[3] = 0;
+    if (role == 8) link[2] = 0x10; /* clause connective */
+    if (role == 17) link[2] = 1; /* independent of any non-final head */
+    if (role == 21 || role == 24 || role == 29) {
+        link[2] = 1;
+        link[1] = role == 29 ? 0x34 : 0x55;
+        if (category == 85) link[1] &= 0x0c;
+    }
+    switch (role) {
+    case 18: case 35: link[3] = 0x80; break; /* ga, mo ga */
+    case 20: case 25: case 46: link[3] = 8; break; /* o, e, compound */
+    case 19: case 22: case 26: case 27: case 28: case 34:
+        link[3] = 1;
+        break;
+    }
+}
+
 /* Function words are identified by their grammatical category (1..112).
  * Share the predicate between compound scoring and the final phrase. */
 static inline int jp_links_modifier(unsigned category)

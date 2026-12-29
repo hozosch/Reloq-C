@@ -1,21 +1,10 @@
-/* Retained Japanese attachment, word class and accent data. */
+/* Retained Japanese connection costs, word class and accent data. */
 #include "rom_tables_jajp.h"
 
 /* Original-derived. The generated function word records reference at most
  * 187 link vectors of 14 bytes and 38 penalty vectors of 14 bytes. */
-static const uint8_t dictman_tables[3880] __attribute__((aligned(8))) = {
-    0,0,0,0,0,0,128,85,0,0,0,0,0,0,4,0,0,0,32,0,32,0,0,0,
-    0,0,0,0,8,0,128,85,0,0,8,0,32,0,32,0,8,0,192,85,16,0,0,0,
-    192,85,0,0,0,0,192,85,4,0,0,0,32,0,4,0,0,0,0,0,0,0,2,0,
-    128,85,0,0,2,0,192,85,0,0,2,0,32,0,0,0,0,0,32,0,0,0,2,0,
-    0,0,9,0,0,0,192,85,0,128,0,0,224,223,32,16,0,0,128,85,0,32,0,0,
-    128,85,1,0,0,0,192,85,0,64,0,0,64,85,0,0,0,0,192,85,1,0,0,0,
-    128,85,0,8,0,0,0,0,0,4,0,0,192,85,0,2,0,0,160,117,0,1,0,0,
-    192,52,1,0,0,0,0,0,8,0,0,0,192,85,8,0,0,0,128,85,8,0,0,0,
-    224,85,72,0,0,0,224,223,40,16,0,0,192,85,8,128,0,0,224,85,64,0,0,0,
-    32,0,64,0,0,0,0,0,0,0,4,0,0,0,4,0,8,0,192,85,0,0,4,0,
-    32,0,0,0,4,0,0,0,4,0,4,0,32,0,32,0,4,0,128,85,0,0,128,0,
-    0,0,0,0,128,0,192,85,0,32,0,0,0,0,0,0,0,0,0,1,64,0,8,0,
+static const uint8_t dictman_tables[3600] __attribute__((aligned(8))) = {
+    0,0,0,1,64,0,8,0,
     0,2,0,68,8,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,32,8,16,
     0,0,1,0,8,177,191,160,0,0,0,32,8,16,0,0,1,0,8,161,191,160,0,0,
     0,32,8,16,0,0,0,0,0,32,3,128,0,0,0,32,0,16,0,0,0,0,0,0,
@@ -168,13 +157,10 @@ static const uint8_t dictman_tables[3880] __attribute__((aligned(8))) = {
     192,48,200,0,192,0,0,0,0,40,40,0,0,0,0,0,
 };
 
-const uint8_t *const jajp_s_aKakariTable = dictman_tables + 0x0;
-const int32_t jajp_s_aKakariTable_n = 280;
-
-const uint8_t *const jajp_s_aPenaltyTable = dictman_tables + 0x118;
+const uint8_t *const jajp_s_aPenaltyTable = dictman_tables + 0x0;
 const int32_t jajp_s_aPenaltyTable_n = 536;
 
-const uint8_t *const jajp_s_aPhrVectorTable = dictman_tables + 0x330;
+const uint8_t *const jajp_s_aPhrVectorTable = dictman_tables + 0x218;
 const int32_t jajp_s_aPhrVectorTable_n = 2624;
 
 static const uint8_t japanese_accent_table[273]={
@@ -196,4 +182,4 @@ const int32_t jajp_s_aAccentTable_n = 273;
 
 /* Class IDs 0..85, 117..126 and 166..179. The four-byte records
  * describe lexical features and are still reference-derived. */
-const uint8_t *const jajp_s_aLexicalClasses = dictman_tables + 0xd70;
+const uint8_t *const jajp_s_aLexicalClasses = dictman_tables + 0xc58;

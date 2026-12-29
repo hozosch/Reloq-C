@@ -1,5 +1,4 @@
-/* A do-support question can put an entire subject before the verb.
- * Only extend the native infinitive choice for the complete word "read".
+/* Resolve the long vowel in complete instances of the English verb "read".
  * The ordinary lexical and phonetic paths still supply its pronunciation. */
 #ifndef RELOQ61_ENGLISH_READ_H
 #define RELOQ61_ENGLISH_READ_H
@@ -73,13 +72,196 @@ static inline int english_read_take_who(delta_state *d, struct english_read_curs
     return 1;
 }
 
-static inline int reloq61_english_read_after_do(delta_state *d, int32_t start, int32_t end)
+/* Only the character projection is complete on both sides of the verb.
+ * Keep commas visible and stop at sentence boundaries. A truncated word,
+ * tag or exhausted scan is never evidence for a tense. */
+enum read_token { READ_UNKNOWN, READ_END, READ_COMMA, READ_WORD, READ_NAME };
+
+/* With spoken punctuation a name arrives as a single phonetic word
+ * or a spelling-mode run. Never treat its internal dots as stops. */
+static inline int read_inline_name(delta_state *d, int32_t *at)
+{
+    int c = reloq61_english_context_character(d, at, 0);
+    if (c == '[') {
+        for (unsigned i = 0; i < 64; ++i) {
+            c = reloq61_english_context_character(d, at, 0);
+            if (c == ']') return i > 0;
+            if (c <= ' ' || c == '`') return 0;
+        }
+    } else if (c == 't' && reloq61_english_context_character(d, at, 0) == 's' &&
+               reloq61_english_context_character(d, at, 0) == '2') {
+        for (unsigned i = 0; i < 48; ++i) {
+            c = reloq61_english_context_character(d, at, 0);
+            if (c < 0) return 0;
+            if (c == '`')
+                return reloq61_english_context_character(d, at, 0) == 't' &&
+                       reloq61_english_context_character(d, at, 0) == 's' &&
+                       reloq61_english_context_character(d, at, 0) == '0';
+        }
+    }
+    return 0;
+}
+
+static inline enum read_token read_token_at(delta_state *d, int32_t *at, int back,
+                                            char word[32])
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < 64; ++i) {
+        int32_t before = *at;
+        int c = reloq61_english_context_character(d, at, back);
+        if (c == 0x92) c = '\'';
+        if ((c >= 'a' && c <= 'z') || c == '\'') {
+            if (n == 31) return READ_UNKNOWN;
+            word[n++] = (char)c;
+        } else if (n) {
+            *at = before;
+            word[n] = 0;
+            if (back) for (unsigned j = 0; j < n / 2; ++j) {
+                char t = word[j];
+                word[j] = word[n-1-j];
+                word[n-1-j] = t;
+            }
+            return READ_WORD;
+        } else if (c == '`' && !back && read_inline_name(d, at)) return READ_NAME;
+        else if (c == ',') return READ_COMMA;
+        else if (c < 0 || c == '.' || c == '!' || c == '?') return READ_END;
+        else if (c != ' ' && c != '\t') return READ_UNKNOWN;
+    }
+    return READ_UNKNOWN;
+}
+
+static inline enum read_token read_next(delta_state *d, int32_t *at, int back,
+                                        char word[32])
+{
+    enum read_token t = read_token_at(d, at, back, word);
+    return t == READ_NAME ? read_token_at(d, at, back, word) : t;
+}
+
+/* When the apostrophe itself is spoken the planner spells the suffix
+ * separately. Recognize it only immediately after an inline name. */
+static inline int read_contraction(delta_state *d, int32_t *at, int negative)
+{
+    char w[32];
+    int32_t p = *at;
+    if (read_token_at(d, &p, 0, w) != READ_NAME ||
+        read_token_at(d, &p, 0, w) != READ_WORD) return 0;
+    if (negative) {
+        if (strcmp(w, "tea")) return 0;
+    } else if (strcmp(w, "ell") || read_token_at(d, &p, 0, w) != READ_WORD ||
+               strcmp(w, "ell")) return 0;
+    *at = p;
+    return 1;
+}
+
+static inline int read_subject(const char *w)
+{
+    return !strcmp(w, "i") || !strcmp(w, "you") || !strcmp(w, "we") ||
+           !strcmp(w, "they") || !strcmp(w, "people") || !strcmp(w, "children");
+}
+
+static inline int read_past_cue(const char *w)
+{
+    return !strcmp(w, "yesterday") || !strcmp(w, "ago") ||
+           !strcmp(w, "earlier") || !strcmp(w, "previously") || !strcmp(w, "then");
+}
+
+static inline int read_future_subject(const char *w)
+{
+    return read_subject(w) || !strcmp(w, "he") || !strcmp(w, "she") || !strcmp(w, "it");
+}
+
+static inline int read_contracted_future(const char *w)
+{
+    return !strcmp(w, "i'll") || !strcmp(w, "you'll") || !strcmp(w, "we'll") ||
+           !strcmp(w, "they'll") || !strcmp(w, "he'll") || !strcmp(w, "she'll") ||
+           !strcmp(w, "it'll");
+}
+
+/* A result clause must start with a subject and future auxiliary.
+ * "would" in that position leaves the hypothetical preterite alone. */
+static inline int read_result(delta_state *d, int32_t at, const char *subject)
+{
+    char w[32];
+    if (!read_contracted_future(subject)) {
+        if (!read_future_subject(subject)) return 0;
+        if (!read_contraction(d, &at, 0)) {
+            if (read_next(d, &at, 0, w) != READ_WORD) return 0;
+            if (strcmp(w, "will") && strcmp(w, "won't") &&
+                (strcmp(w, "won") || !read_contraction(d, &at, 1))) return 0;
+        }
+    }
+    return read_next(d, &at, 0, w) == READ_WORD;
+}
+
+/* "but <subject> don't" repeats the first predicate. A following
+ * lexical verb ("but they don't agree") gives no such evidence. */
+static inline int read_ellipsis(delta_state *d, int32_t at)
+{
+    char w[32];
+    for (unsigned i = 0; i < 9 && read_next(d, &at, 0, w) == READ_WORD; ++i) {
+        if (!strcmp(w, "don't") || !strcmp(w, "doesn't") ||
+            ((!strcmp(w, "don") || !strcmp(w, "doesn")) && read_contraction(d, &at, 1)))
+            return i && read_next(d, &at, 0, w) == READ_END;
+        if (!strcmp(w, "do") || !strcmp(w, "does"))
+            return i && read_next(d, &at, 0, w) == READ_WORD && !strcmp(w, "not") &&
+                   read_next(d, &at, 0, w) == READ_END;
+        if (read_past_cue(w) || !strcmp(w, "that") || !strcmp(w, "if") ||
+            !strcmp(w, "but") || !strcmp(w, "who")) return 0;
+    }
+    return 0;
+}
+
+static inline int read_present_clause(delta_state *d, int32_t start, int32_t end)
+{
+    char w[32], subject[32];
+    if (read_next(d, &start, 1, subject) != READ_WORD) return 0;
+    if (!strcmp(subject, "often") || !strcmp(subject, "usually") ||
+        !strcmp(subject, "always") || !strcmp(subject, "sometimes")) {
+        if (read_next(d, &start, 1, subject) != READ_WORD) return 0;
+    }
+    enum read_token prev = read_next(d, &start, 1, w);
+    size_t n = strlen(subject);
+    int plural = n > 2 && subject[n-1] == 's' && subject[n-2] != 's' &&
+                 subject[n-2] != '\'' && strcmp(subject, "was") && strcmp(subject, "has") &&
+                 strcmp(subject, "this") && strcmp(subject, "his");
+    if (!read_subject(subject) && !plural && !(prev == READ_WORD && !strcmp(w, "and")))
+        return 0;
+    int conditional = prev == READ_WORD && !strcmp(w, "if");
+    if (prev == READ_WORD && read_past_cue(w)) return 0;
+    int comma = 0, determiner = 0;
+    for (unsigned i = 0; i < 12; ++i) {
+        enum read_token token = read_next(d, &end, 0, w);
+        if (token == READ_END && conditional && !comma) {
+            /* The result may come first: "You'll learn if you read." */
+            for (unsigned j = 0; j < 10 && read_next(d, &start, 1, w) == READ_WORD; ++j) {
+                if (read_contracted_future(w)) return j > 0;
+                if (!strcmp(w, "will") || !strcmp(w, "won't"))
+                    return j && read_next(d, &start, 1, w) == READ_WORD && read_future_subject(w);
+                if (!strcmp(w, "if") || !strcmp(w, "that") || !strcmp(w, "but")) break;
+            }
+            return 0;
+        }
+        if (token == READ_COMMA && !comma) { comma = 1; continue; }
+        if (token != READ_WORD || read_past_cue(w)) return 0;
+        /* Leave "last year" alone, but allow "the last page". */
+        if (!determiner && !strcmp(w, "last")) return 0;
+        determiner = !strcmp(w, "the") || !strcmp(w, "my") || !strcmp(w, "your");
+        if (!conditional && !strcmp(w, "but")) return read_ellipsis(d, end);
+        if (conditional && read_result(d, end, w)) return 1;
+        if (comma || !strcmp(w, "and") || !strcmp(w, "if") || !strcmp(w, "because") ||
+            !strcmp(w, "would") || !strcmp(w, "but")) return 0;
+    }
+    return 0;
+}
+
+static inline int reloq61_english_read_long_vowel(delta_state *d, int32_t start, int32_t end)
 {
     if (!d || !d->vars || !start || !end || deltaErrorThrown(d)) return 0;
     int32_t cursor = start;
     for (const char *p = "read"; *p; ++p)
         if (reloq61_english_context_character(d, &cursor, 0) != *p) return 0;
     if (cursor != end) return 0;
+    if (read_present_clause(d, start, end)) return 1;
 
     /* Scan backwards through one short subject or adverb group. The
      * recognizer can classify an attributive noun such as "print" as a

@@ -24,13 +24,23 @@ The Japanese adapter now registers zero generic sets and zero generic dictionary
 
 Development used synthetic text, public phoneme and audio comparisons and observations of input and output tokens at the existing internal rule boundary. The spelling choices use Japanese letter names and the existing romanization conventions. The new rule does not read a character action array. Its adapter retains the existing ABI, stream identifiers and record conventions. The change does not establish independent provenance for the surrounding romanizer, its constants or the word index.
 
-The removed 1,616-byte sequence is **also a subrange of each English action store**. The Linux x64 and Windows x64 dev26 images contained three complete occurrences. In the new source only the two English modules retain this sequence. The reference check verifies both overlaps. The scanner reports physical occurrences separately from distinct full arrays. Check a single-architecture image with `--max-character-copies 2` to catch a third copy. An optimizer may merge identical copies. The count alone cannot identify the corresponding module.
+The same 1,616-byte sequence also occupied a subrange of each English action store. The Linux x64 and Windows x64 dev26 images contained three complete occurrences. Dev27 and dev28 still contained the two English copies. The reference check verifies both overlaps.
 
 The [character tests](../tests/test_japanese_character_names.py) cover isolated, repeated, halfwidth and connected forms, literal command characters and source positions. A lone backquote now takes the same Japanese character-name path during a phoneme request as during synthesis. An empty normalized input no longer causes the reader to scan past its mark array.
 
 ### Japanese phrase lookahead in dev28
 
 The [lookahead step](../vendor/openevv61/rom/jajp/txtanal.c) now starts each search with an empty list of continuations. A prefix can still be spoken when no following word is available. The [history test](../tests/test_japanese_incomplete_input.py) feeds `いンー`, `いー`, then `いーー` on one handle. The last request used to replay the nasal from the first request, even on 2.7.0. The test checks both phonemes and indexed audio. This change uses the existing record layout, dictionary search and phrase matching functions. Their provenance remains under review.
+
+## English character names and Japanese dependencies in dev29
+
+Both English adapters now call [one character rule](../vendor/openevv61/src/reloq61_english_characters.h). It builds names from letters, accents, punctuation, digit context and the radio spelling alphabet. The ordinary English planner pronounces the resulting words. English names and spelling cues were chosen in this repository with access to the prior code and checks of dev28 expansions and speech. US and British Z, the name of zero in US telephone numbers and ZIP codes, and the difference between a standalone symbol and one inside a word are examples of compatibility requirements.
+
+The generated name routines and both 1,616-byte action ranges have been removed. Slot 20 has an empty descriptor to keep the other dictionary IDs stable. The old names are absent from that slot even in a binary without optimization. The source and image checks now reject a single complete match. The existing projections, mode fields, dictionary actions for other rules and downstream pronunciation data remain in use. The [English tests](../tests/test_eci_pronunciation_compat.py) compare character-mode audio and marks, running text, all four text modes and fragmented input against the release.
+
+In Japanese the [phrase rule](../vendor/openevv61/rom/jajp/reloq_japanese_phrase.h) computes possible target classes directly during search. It adds agreement conditions and pitch cues only when a phrase is committed. This removes the 280-byte outgoing dependency block including its padding and two extra processing steps. The [comparison](../tests/japanese_phrase_probe.c) exercises all 46 classes against the 2.7.0 decisions. It checks which links the planner accepts and the resulting transition, avoiding any requirement to preserve unused bits.
+
+The categories and matching behavior were analyzed using the previous implementation. The function word inventory, class assignments and the 38 penalty and 187 context vectors still need provenance work. These changes do not constitute a clean-room implementation or establish permission to bundle the complete synthesizer in Bear Rescue.
 
 ## What still needs work
 
@@ -42,7 +52,7 @@ The current Linux x64 build contains the following **selected complete byte sequ
 | Chinese lexical readings | 1 | Review `chinese_strings` in `rom/cjk/reloq_cjk_data.inc`. Test segmentation, alternatives, tones and both Mandarin locales when substituting a licensed lexicon. |
 | Current Japanese spelling index | 10 | See the [Japanese audit](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81). Separate the origin of the readings from the inventory of spellings, ranking, accents and flags. |
 
-The first 45 sequences are also listed in every image of the [2.7.0 inventory](issue81-release-270.json). The ten current Japanese banks have a different representation. Their generator still uses original-derived choices. A changed representation cannot resolve provenance.
+Of these sequences, 41 are also listed in every image of the [2.7.0 inventory](issue81-release-270.json). Removing character actions changed the two English stores and their two descriptor arrays. Most of their content remains, so the drop from 45 to 41 does not count four fully replaced dictionaries. The ten current Japanese banks have a different representation. Their generator still uses original-derived choices. A changed representation cannot resolve provenance.
 
 These probes omit the transcribed language and acoustic rules, constants, initial state, record layouts, symbol tables, other dictionaries and smaller fragments. Review those separately. The report counts definitions in mixed `delta_rules_cNN_*.c` files per module as a navigation aid. These include wrappers and code already maintained by ReLoq. The count measures neither original authorship nor the number of replacements needed. A shared module can affect several dialects.
 
@@ -51,14 +61,14 @@ These probes omit the transcribed language and acoustic rules, constants, initia
 Use the source commit recorded by the package. From its root, after building the Linux core, run
 
 ```sh
-python3 -B tools/audit_issue81_settings.py --check-source --max-character-copies 2 eci/libreloq_eci.so
+python3 -B tools/audit_issue81_settings.py --check-source --max-character-copies 0 eci/libreloq_eci.so
 python3 -B tests/test_eci_catalog.py --observe --library eci/libreloq_eci.so
 python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
 ```
 
 The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
 
-The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev27 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev29 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
 
 This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
 

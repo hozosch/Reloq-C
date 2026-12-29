@@ -31,6 +31,46 @@ static void check(int value)
     ++checks;
 }
 
+/* Compare actual decisions rather than preserving unused storage bits.
+ * Cover all attachment classes, category overrides and compound flags.
+ * Each incoming field has both single-bit and combined matches. */
+static void check_outgoing(void)
+{
+    const uint8_t categories[] = {0, 28, 76, 80, 81, 82, 83, 84, 85, 86, 87, 112};
+    const uint8_t groups[] = {0, 22, 30, 76, 85, 89, 90};
+    for (left = 1; left <= 46; ++left) {
+        for (variant = 0; variant < sizeof categories; ++variant) {
+            uint8_t kind = categories[variant], out[6] = {0};
+            phase = "lookahead targets";
+#ifdef REFERENCE
+            for (unsigned j = 0; j < 6; ++j) out[j] = dm_GetKakariAt((left-1)*6+j);
+            uint8_t plain[6], zero = 0;
+            memcpy(plain, out, sizeof out);
+            ta_ExtKkrForLink(NULL, plain, kind, &zero);
+            check(plain[0]);
+#else
+            check(jp_attachment_targets(left));
+#endif
+            phase = "outgoing connection";
+            for (uint8_t flag = 0; flag <= 1; ++flag) {
+#ifdef REFERENCE
+                for (unsigned j = 0; j < 6; ++j) out[j] = dm_GetKakariAt((left-1)*6+j);
+                ptb_ExtKKRPhrase(NULL, out, kind, &flag);
+#else
+                jp_outgoing_link(out, left | 0xc0, kind, flag);
+#endif
+                if (kind == 28) out[2] |= 0x80;
+                check(out[0]);
+                for (right = 0; right < 256; ++right)
+                    for (mode = 0; mode < 4; ++mode) {
+                        uint8_t in[4] = {right, right * 79, right >> 1, (mode & 2) << 5};
+                        check(ip_PhraseParsing(NULL, out, in, groups[right % sizeof groups], mode & 1));
+                    }
+            }
+        }
+    }
+}
+
 static void check_links(void)
 {
     phase = "breath boundary";
@@ -179,7 +219,6 @@ static void check_phrases(void)
         }
     }
     phase = "dictionary references";
-    for (left = 0; left < 46 * 6; ++left) check(dm_GetKakariAt(left));
     for (left = 0; left < 38 * 14; ++left) check(dm_GetPenaltyAt(left));
     for (left = 0; left < 187 * 14; ++left) check(dm_GetPhrVectorAt(left));
 }
@@ -198,6 +237,7 @@ static void compare(const uint8_t *lt, const uint8_t *rt)
 
 int main(void)
 {
+    check_outgoing();
     check_phrases();
     unsigned previous = checks;
 #ifndef REFERENCE

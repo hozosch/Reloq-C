@@ -4,7 +4,7 @@
  * reference to, and `rom/jajp/txtanal.h' is its record -- mapped before any of
  * this was written, because nothing below it could be built until it was. This
  * file is the code: twenty-one of the class's methods are in `txtanal.obj',
- * five more in `kakutei.obj', four in `comppenalty.obj', four in `unknown.obj'
+ * five more in `kakutei.obj', three in `comppenalty.obj', four in `unknown.obj'
  * and three in `jpnrom.obj' beside `Romanizer'.
  *
  * They go in from the leaves up, which is what the differential sweep wants:
@@ -18,6 +18,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "jprom.h"
+#include "reloq_japanese_phrase.h"
 #include "txtanal.h"
 #include "inputchar.h"
 #include "phrasebuf.h"
@@ -405,12 +406,9 @@ int16_t ta_SetPhraseMakeTable(void *ta, int16_t off)
  * of that area, which nothing then reads. IBM works its kakari out from the
  * phrase buffer's slot rather than from the copy.
  *
- * Where the phrase in front ends on a function word, its kakari comes whole
- * out of DictMan's table, six bytes indexed by what the extended function-word
- * dictionary says the word's rule is, with the extra bits that word's own
- * number adds. Where it does not, three bits of the last content word's tags
- * decide it between them, and one of those asks whether the phrase table has
- * anything in it at all.
+ * A function word specifies its own possible targets. Otherwise three
+ * properties of the last content word decide, one depending on whether
+ * the phrase table is empty. The search needs only the target mask.
  *
  * The last row settled is asked as well, and only where it is of the first
  * kind: a row that will take everything -- both bits of 0x23 -- is not asked
@@ -426,8 +424,7 @@ int16_t ta_CheckPhraseLink(void *ta, int16_t buf, int16_t slot, int16_t at)
     uint8_t *wp   = WP_SLOT((uint8_t *)pb + PB_BUFFER, slot);
     uint8_t  behind[4];
     uint8_t  front[4];
-    uint8_t  kkr[6];
-    uint8_t  flag = 0;
+    uint8_t  targets = 0;
     uint8_t *d;
     uint8_t *s;
     void    *tail;
@@ -438,8 +435,6 @@ int16_t ta_CheckPhraseLink(void *ta, int16_t buf, int16_t slot, int16_t at)
         front[i]  = 0;
         behind[i] = 0;
     }
-    for (i = 0; i < 6; i++)
-        kkr[i] = 0;
 
     d = work;
     s = (uint8_t *)ta + TA_BUFFERS + (size_t)buf * TA_BUFFER_SIZE
@@ -458,27 +453,22 @@ int16_t ta_CheckPhraseLink(void *ta, int16_t buf, int16_t slot, int16_t at)
 
     if (WP_B(wp, WP_FZKS) != 0) {
         int16_t last = (int16_t)(WP_B(wp, WP_FZKS) - 1);
-        int16_t code = (int16_t)(WF_SLOT(wp, last)[WF_CODE] & 0x7f);
         int16_t rule = *(int16_t *)(WF_SLOT(wp, last) + WF_AT);
-        int16_t row  = (int16_t)((dm_GetFuncDictEx()[rule + 3] - 1) & 0x3f);
-
-        for (i = 0; i < 6; i++)
-            kkr[i] = dm_GetKakariAt((uint16_t)(row * 6 + i));
-        ta_ExtKkrForLink(ta, kkr, code, &flag);
+        targets = jp_attachment_targets(dm_GetFuncDictEx()[rule + 3]);
     } else {
         int16_t last = (int16_t)(WP_B(wp, WP_WORDS) - 1);
         uint8_t tg   = dm_GetTGAt2(*(WW_SLOT(wp, last) + WW_POS), 2);
 
         if (tg & 0x1c) {
             if (tg & 0x04)
-                kkr[0] = *(void **)((uint8_t *)pt + PTB_TAIL_AT) != NULL
+                targets = *(void **)((uint8_t *)pt + PTB_TAIL_AT) != NULL
                          ? 0x00 : 0xfc;
             if (tg & 0x08)
-                kkr[0] = 0xd0;
+                targets = 0xd0;
             if (tg & 0x10)
-                kkr[0] = (uint8_t)(kkr[0] | 0x20);
+                targets = (uint8_t)(targets | 0x20);
         } else {
-            kkr[0] = 0;
+            targets = 0;
         }
     }
 
@@ -489,9 +479,9 @@ int16_t ta_CheckPhraseLink(void *ta, int16_t buf, int16_t slot, int16_t at)
             if (front[0] & ((uint8_t *)tail)[PT_RIGHT])
                 rc = (int16_t)(rc + 3);
         }
-        if (behind[0] & kkr[0])
+        if (behind[0] & targets)
             rc = (int16_t)(rc + 3);
-    } else if ((front[0] & 0x04) || (behind[0] & kkr[0])) {
+    } else if ((front[0] & 0x04) || (behind[0] & targets)) {
         rc = (int16_t)(rc + 3);
     }
     return rc;

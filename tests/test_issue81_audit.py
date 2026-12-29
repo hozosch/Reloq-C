@@ -49,6 +49,23 @@ class AuditTest(unittest.TestCase):
                 audit(self.image, self.blocks, max_copies=2)
             self.assertEqual(audit(self.image, self.blocks)['shared_character_action_copies'], 3)
 
+        with patch('audit_issue81_settings.character_action_copies', return_value=1):
+            with self.assertRaisesRegex(ValueError, '1 shared character block'):
+                audit(self.image, self.blocks, max_copies=0)
+        self.assertEqual(audit(self.image, self.blocks, max_copies=0)['shared_character_action_copies'], 0)
+
+    def test_restore_english_actions(self):
+        for tag in ('enus61', 'engb61'):
+            directory = self.directory / 'vendor/openevv61/lang' / tag
+            directory.mkdir(parents=True)
+            source = directory / f'delta_sets_{tag}.c'
+            source.write_text('static const uint8_t actent_store[] = {1,2,3};')
+            check_source(self.directory)
+            with patch('audit_issue81_settings.character_action_copies', return_value=1):
+                with self.assertRaisesRegex(ValueError, 'Restored character actions'):
+                    check_source(self.directory)
+            source.unlink()
+
     def test_restored_sources(self):
         directory = self.directory / 'vendor/openevv61/lang/example'
         directory.mkdir(parents=True)

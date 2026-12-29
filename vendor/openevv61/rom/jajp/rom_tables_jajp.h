@@ -4,8 +4,6 @@
 
 #include <stdint.h>
 
-extern const uint8_t *const jajp_s_aKakariTable;
-extern const int32_t jajp_s_aKakariTable_n;
 extern const uint8_t *const jajp_s_aPenaltyTable;
 extern const int32_t jajp_s_aPenaltyTable_n;
 extern const uint8_t *const jajp_s_aPhrVectorTable;

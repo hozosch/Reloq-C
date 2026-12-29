@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check ReLoq cores for retired settings and the Japanese character action store.
+"""Check ReLoq cores for retired settings and the shared character action store.
 
 Each module and its two record groups are independent probes. No historical
 settings are needed for candidate checks. This only tests exact copies.
@@ -20,7 +20,7 @@ MAGIC = (b'MZ', b'\x7fELF', b'!<arch>\n', b'\xcf\xfa\xed\xfe',
          b'\xce\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf')
 
 
-# Also occurs as a subrange of BOTH English action stores. Count matches
+# In 2.7.0 both English action stores also contained this range. Count matches
 # per native image. One occurrence cannot identify a language by itself.
 SHARED_CHARACTER_ACTIONS = '29a80a6beefcc29b43f5b52239bb4fc18671bdcf69da679fd8c958bc22cf0a1d'
 
@@ -83,6 +83,17 @@ def check_source(root=ROOT):
     if obsolete:
         raise ValueError(f'Retired source inputs found: {obsolete}')
 
+    from audit_issue81_payloads import arrays
+    for tag in ('enus61', 'engb61'):
+        source = directory / tag / f'delta_sets_{tag}.c'
+        if not source.exists():
+            continue  # The remaining sets can be retired independently.
+        for _, store in arrays(source, 'actent_store'):
+            if character_action_copies(store):
+                raise ValueError(f'Restored character actions in {source}')
+        if 'eng_char_name_actentries' in source.read_text(encoding='utf-8'):
+            raise ValueError(f'Restored character action slot in {source}')
+
 
 def check_reference(root, blocks):
     """Use a separate historical checkout only for testing the detector."""
@@ -141,7 +152,7 @@ def main():
     parser.add_argument('images', type=Path, nargs='*')
     parser.add_argument('--expect-present', action='store_true', help='require all 2.7.0 matches')
     parser.add_argument('--max-character-copies', type=int,
-                        help='upper bound per file, use 2 on single-architecture native images')
+                        help='upper bound per file, use 0 for current builds')
     parser.add_argument('--reference-source', type=Path)
     parser.add_argument('--check-source', action='store_true', help='check the active source tree')
     args = parser.parse_args()

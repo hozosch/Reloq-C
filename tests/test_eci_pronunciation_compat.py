@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
-from _reloq_eci_direct import (GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING,
+from _reloq_eci_direct import (EciText, GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING,
                                ORIGINAL_ACOUSTIC_CLOCK, ORIGINAL_QUESTIONS,
                                PUNCTUATION, PUNCTUATION_BASE)
 from test_eci_german_clock_native import phonemes
@@ -369,11 +369,65 @@ def check_closed_computer_compounds(release, candidate):
           "text fragments and personal entries")
 
 
+def check_english_characters(engines, language):
+    """Cover both the character API and the word planner's spelling fallback."""
+    previous, current = engines
+    for engine in engines:
+        engine.set_parameter(NATIVE_SPEED, 95)
+        engine.set_parameter(SAMPLE_RATE, 3)
+    samples = ("".join(map(chr, range(32, 127))) + "".join(map(chr, range(160, 256))) +
+               "ŠšŽžŒœŸ–—‘’“”…€•™")
+    checks = 0
+    for letter in samples:
+        parts = [EciIndex(1), EciText(letter, character_mode=True), EciIndex(2)]
+        if render_limited(previous, parts, 3) != render_limited(current, parts, 3):
+            raise AssertionError(("English spelling", hex(language), repr(letter)))
+        checks += 1
+    phrases = [
+        "A man. A book.", "I read a book.", 'The word "I" and "a".', "A. B. Smith.",
+        "I am a student.", "An A letter.", "I A two.", "2A", "A1B2", "I/O", "A-Z",
+        "§ 1", "§§ 3", "¶¶ 2", "A #10", "# 42", "555-0123", "800-123-4567", "-5",
+        "3/02/04", "Boston, MA 02108-0101.", "10 km/h", "12 ft/s", "A1@ab.net and b@c.de",
+        "0.0040", "12.33", "192.0.2.1", "a & b", "a@b", "www.example.com", "word.txt",
+        "NVDA", "x @ y.", "a.b+tag@example.net", "£45", "a's", "3/4", "C++", "• A",
+    ]
+    for mode in range(4):
+        for run in ("ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789", "abcdefghijklmnopqrstuvwxyz",
+                    """!#$% &'()*+,-./ :;<=>?@[]^_ {|}~"\\""",
+                    "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßŸ", "Œœ ÿ éåÜ × ÷ ¡ ¿ § ¶ £ © € ® ™ ± ½",
+                    "A a I i 0.5 & @ #123 $1.00 800-123-4567", "AB. C, a. i?! A@B.de."):
+            phrases.append(f"`ts{mode} {run}`ts0 .")
+    for text in phrases:
+        if phonemes(previous, text) != phonemes(current, text):
+            raise AssertionError(("English character context", hex(language), text))
+        checks += 1
+    for text in ("NVDA", "a@b.com", "12.33", "£45", "2A", "555-0123", "A. B. Smith."):
+        cut = len(text) // 2
+        parts = [EciIndex(1), text[:cut], EciIndex(2), text[cut:], EciIndex(3)]
+        audio, marks = render_limited(current, parts, 3)
+        if (not any(audio) or [i for i, _ in marks] != [1, 2, 3] or
+                (audio, marks) != render_limited(previous, parts, 3)):
+            raise AssertionError(("spelling marks", hex(language), text, marks))
+        checks += 1
+    print(f"English character names {hex(language)}: {checks} checks")
+
+
 def check_english_read(engines, language):
     """Issue 108. Compare full utterances and keep the ambiguous cases stable."""
     previous, current = engines
     question = "How do print disabled individuals read documents made accessible with Scribe?"
-    infinitives = (
+    conditional = "If you read more, you'll improve your vocabulary."
+    contrast = ("All engines like MS Neural, Phonon and eSpeak read this one properly, "
+                "but ReLoq/ Eloquence Classic don't.")
+    long_vowels = (
+        conditional, contrast, conditional.replace("'", "’"), contrast.replace("'", "’"),
+        "If they read more, they will learn more.", "If we read more we'll learn more.",
+        "If I read this, you won't have to.", "You'll understand if you read more.",
+        "You will understand if you read more.", "You would read more.",
+        "If you would read more, you would understand.", "Would you read this?",
+        "If you read the last chapter, you'll know.",
+        "They read, but we don't.", "We read the instructions, but he doesn't.",
+        "Some readers read this correctly, but others do not.",
         question, "How do print disabled individuals read",
         "How do print-disabled individuals read this?",
         "Why does the screen reader read the label?",
@@ -394,6 +448,18 @@ def check_english_read(engines, language):
         "Do you think the students have read it?", "They read the book.",
         "Do you want to enable read receipts?", "It is read-only.",
         "How do print disabled individuals record documents?",
+        "If you read more, you would improve your vocabulary.",
+        "If they read more, they'd learn more.", "If you read yesterday, you'll know.",
+        "If you read it last year, you will remember.", "If I read more, I might win.",
+        "If you have read it, you will know.", "If it was read, you will know.",
+        "If he read it, he will know.", "If you read the will, you would know.",
+        "If you read that book, I think you will agree.", "I read. You will know.",
+        "They read it yesterday, but I don't.", "I read it, but you don't know that.",
+        "They read that, but we didn't.", "They read it. We don't.",
+        "It was read, but we don't.", "Don't you think they read it yesterday?",
+        "I read your will.", "He would have read it.", "It would be read.",
+        "If you read more, you'd improve your vocabulary.",
+        "If you read this, you wouldn't forget.", "Will it be read?",
     )
     count = 0
     for original in (0, 1):
@@ -401,7 +467,7 @@ def check_english_read(engines, language):
             c.set_parameter(ORIGINAL_QUESTIONS, original)
             c.set_parameter(NATIVE_SPEED, 95)
             c.set_parameter(SAMPLE_RATE, 3)
-        for text in infinitives:
+        for text in long_vowels:
             prefix, suffix = text.rsplit(" read", 1)
             ref = prefix + " reed" + suffix
             actual = phonemes(current, text)
@@ -412,9 +478,10 @@ def check_english_read(engines, language):
             if phonemes(previous, text) != phonemes(current, text):
                 raise AssertionError(("unchanged reading", hex(language), original, text))
             count += 1
-        for text in (question, "How do print disabled individuals read", "It was read.", "I read."):
+        for text in (question, "How do print disabled individuals read", conditional,
+                     contrast, "It was read.", "I read."):
             left, right = text.split(" read", 1)
-            expected = "reed" if text.startswith("How") else "red"
+            expected = "reed" if text in long_vowels else "red"
 
             def indexed(word):
                 parts = [EciIndex(1), left + " ", EciIndex(2), word[:2],
@@ -431,6 +498,20 @@ def check_english_read(engines, language):
                     (not right and pcm != ref_pcm)):
                 raise AssertionError((hex(language), text, original, marks, ref_marks))
             count += 1
+    # Spoken marks split contractions into a name and separate letters.
+    # The punctuation and its pause must survive the pronunciation choice.
+    for level in range(5):
+        current.set_parameter(PUNCTUATION, level)
+        for text, sound in ((conditional, "reed"), (contrast, "reed"),
+                            (conditional.replace("'", "’"), "reed"),
+                            (contrast.replace("'", "’"), "reed"),
+                            (conditional.replace("you'll", "you would"), "red"),
+                            ("If you read it, I won't have to.", "reed")):
+            ref = text.replace(" read ", " " + sound + " ")
+            if phonemes(current, text) != phonemes(current, ref):
+                raise AssertionError(("punctuation", hex(language), level, text))
+            count += 1
+    current.set_parameter(PUNCTUATION, 0)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
         # A phonetic dictionary entry in the subject must not introduce
@@ -446,7 +527,7 @@ def check_english_read(engines, language):
         root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
         root.write_text("read\t`[.1tEst]\n", encoding="ascii")
         current.set_dictionary_path(Path(tmp))
-        for text in (question, "It was read."):
+        for text in (question, conditional, contrast, "It was read."):
             if ".1tEst" not in phonemes(current, text):
                 raise AssertionError(("read dictionary", hex(language), text))
             count += 1
@@ -673,6 +754,7 @@ def compare(release, candidate, development):
                 check_catalan_lateral(engines)
             sibilants += check_sibilants(engines, language)
             if language in (0x10000, 0x10001):
+                check_english_characters(engines, language)
                 check_english_read(engines, language)
     print(f"Head size and sibilants: {sibilants} checks")
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")

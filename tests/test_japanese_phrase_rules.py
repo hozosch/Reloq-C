@@ -21,7 +21,7 @@ def build(root, binary, sanitize, reference):
                     '-Wno-attributes', *('-I'+str(p) for p in dirs),
                     ROOT/'tests/japanese_phrase_probe.c', jp/'jpath.c',
                     jp/'dictman.c', jp/'intonphrase.c', jp/'rom_tables_jajp.c',
-                    '-o', binary], check=True)
+                    jp/'comppenalty.c', jp/'phrasetable.c', '-o', binary], check=True)
 
 
 def check(reference, sanitize):

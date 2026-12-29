@@ -194,43 +194,6 @@ void *ptb_GeneratePhraseTable(void *pt)
 
 /* ---- what a function word does to the phrase in front of it ---------- */
 
-/* A word's tag turned into bits on the phrase's own kakari record, which is
-   what says how the phrase before it may attach. The order is IBM's: two of
-   the arms clear a bit they have just set in the same byte. */
-void ptb_ExtKKRPhrase(void *pt, uint8_t *kkr, int16_t tg, uint8_t *other)
-{
-    (void)pt;
-    switch (tg) {
-    case 0x4c:
-        kkr[5] |= 0x10;
-        break;
-    case 0x50:
-        kkr[5] |= 0x08;
-        break;
-    case 0x51:
-        kkr[5] |= 0x04;
-        break;
-    case 0x52:
-    case 0x53:
-        kkr[5] |= 0x02;
-        kkr[0] |= 0xe0;
-        break;
-    case 0x54:
-        kkr[5] |= 0x01;
-        break;
-    case 0x55:
-        kkr[1] &= 0x0c;
-        break;
-    case 0x56:
-    case 0x57:
-        if (other[0] & 0x01)
-            kkr[0] &= 0xc0;
-        break;
-    default:
-        break;
-    }
-}
-
 /* Update the attachment features of a phrase inside a compound. */
 void ptb_SetSubUkeType(void *pt, uint8_t *uke, int16_t tg, uint8_t *flag)
 {
@@ -1335,12 +1298,7 @@ int16_t ptb_SetPhraseTable(void *pt, int16_t a, int16_t b, void *wp,
             && *(WW_SLOT(wp, 0) + WW_KANALEN) == 0) {
             PTB_B(row, PT_RIGHT) = 2;
         } else {
-            uint8_t at2 = (uint8_t)((rule[3] - 1) & 0x3f);
-
-            for (k = 0; k < 6; k++)
-                PTB_B(row, PT_RIGHT + k) = dm_GetKakariAt((uint16_t)
-                                                          (at2 * 6 + k));
-            ptb_ExtKKRPhrase(pt, (uint8_t *)row + PT_RIGHT, kind, &flag);
+            jp_outgoing_link((uint8_t *)row + PT_RIGHT, rule[3], kind, flag);
             if (PTB_B(wp, WP_FZKS) == 1 && kind == 0x1c)
                 PTB_B(row, PT_RIGHT + 2) =
                     (uint8_t)(PTB_B(row, PT_RIGHT + 2) | 0x80);

@@ -8,6 +8,8 @@ from pathlib import Path
 from check_legacy_japanese_numbers_absent import present
 
 BLOCKS = (
+    ('outgoing dependencies', '000000000000805500000000', 276,
+     'd358fa7239eb9f98c7fd4ad6bf786552a485c30068da95e65c2d7ab13510ef35'),
     ('word classes', '0000200000082000', 720,
      '8e1c71453af5e4ccffe1f31d0c5e707c2f192ecd67a87476bd43c3ee19a569fd'),
     ('connection scores', '09090909090909090909090cffffffff', 448,

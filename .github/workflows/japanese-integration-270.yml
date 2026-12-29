@@ -88,7 +88,7 @@ jobs:
       - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > /tmp/compile.log
       - name: Check removed language settings and inventory remaining inputs
         run: |
-          python3 -B tools/audit_issue81_settings.py --max-character-copies 2 eci/libreloq_eci.so vendor/openevv61/build/release/libreloq61.a
+          python3 -B tools/audit_issue81_settings.py --max-character-copies 0 eci/libreloq_eci.so vendor/openevv61/build/release/libreloq61.a
           python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > issue81-linux.json
       - uses: actions/upload-artifact@v7
         with:
@@ -164,7 +164,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
           make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=4 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix > /tmp/compile.log
-          python3 -B tools/audit_issue81_settings.py --max-character-copies 2 eci/eci.dll
+          python3 -B tools/audit_issue81_settings.py --max-character-copies 0 eci/eci.dll
           python3 -B tools/audit_issue81_candidate.py eci/eci.dll > issue81-windows.json
           for test in legacy_xml legacy_japanese_encoding legacy_japanese_kana legacy_japanese_numbers legacy_japanese_annotations legacy_japanese_phrases; do
             python3 -B "tests/check_${test}_absent.py" eci/eci.dll

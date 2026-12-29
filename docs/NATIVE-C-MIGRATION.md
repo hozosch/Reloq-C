@@ -647,6 +647,17 @@ scope of the implementation are documented in the
 [provenance review](ISSUE81-PROVENANCE.md). The packed-set and indexed
 dictionary tests enumerate all remaining generic table owners.
 
+## Shared English spelling and Japanese phrase connections
+
+In dev29 both English adapters use
+[one spelling implementation](../vendor/openevv61/src/reloq61_english_characters.h).
+The entry points still provide dialect-specific mode fields and the
+existing word separator. Keeping this separator inside the edit scope
+preserves the individual letters in acronyms and fractional digits.
+In Japanese the [phrase planner](../vendor/openevv61/rom/jajp/reloq_japanese_phrase.h)
+computes outgoing links for search and prosody from the attachment class.
+See the [review](ISSUE81-PROVENANCE.md) for retained inputs and tests.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

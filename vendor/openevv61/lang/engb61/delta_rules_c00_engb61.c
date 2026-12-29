@@ -11126,7 +11126,7 @@ L78171:;
 L78195:;
     r0 = reloq61_typed_testFldeq(DELTA_ENTRY_testFldeq, state, (uint8_t)((int32_t)AT(int32_t, -32)), (uint8_t)((int32_t)AT(int32_t, -36)), (uint8_t)((int32_t)AT(int32_t, -40)));
     if (r0 && AT(int32_t, -40) == 6 &&
-        reloq61_english_read_after_do(state, STATE(int32_t, w44), STATE(int32_t, w45)))
+        reloq61_english_read_long_vowel(state, STATE(int32_t, w44), STATE(int32_t, w45)))
         r0 = 0;
     AT(int32_t, -48) = (r0);
     AT(int32_t, -32) = ((int32_t)AT(int32_t, -44));

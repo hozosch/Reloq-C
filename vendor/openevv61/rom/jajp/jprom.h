@@ -181,7 +181,6 @@ uint32_t          ucs2len(const uint16_t *s);
 const uint8_t *dm_GetFuncDict(void);
 const uint8_t *dm_GetFuncDictEx(void);
 const uint8_t *dm_GetAccentAt(uint16_t i);
-uint8_t        dm_GetKakariAt(uint16_t i);
 uint8_t        dm_GetPhrVectorAt(uint16_t i);
 uint8_t        dm_GetPenaltyAt(uint16_t i);
 uint8_t        dm_GetTGAt2(uint8_t row, uint8_t col);
@@ -817,11 +816,7 @@ int16_t     ta_GenUnknownPhrase(void *ta, void *a, void *b, int16_t nFzk,
                                 int16_t at);
 void        ta_SetOneMoraWord(void *ta, void *row);
 
-/* And the four of `comppenalty.obj', which answer for a link in the search
-   what `PhraseTable::SetUkeTypePhrase' answers for a row: which phrases may
-   sit in front of this one. rom/jajp/comppenalty.c says where the two differ. */
-void        ta_ExtKkrForLink(void *ta, uint8_t *kkr, int16_t tg,
-                             const uint8_t *other);
+/* Match the following phrase during path search. */
 int16_t     ta_SetJWordUkeTypeForLink(void *ta, uint8_t *uke,
                                       const uint8_t *tg0, const uint8_t *tgL);
 void        ta_SetFWordUkeTypeForLink(void *ta, uint8_t at, uint8_t fzk,
@@ -846,8 +841,6 @@ int16_t     ptb_TableAllocPhrase(void *pt, uint16_t *first, uint16_t *last,
                                  uint16_t count);
 void       *ptb_PhraseAlloc(void *pt);
 void       *ptb_GeneratePhraseTable(void *pt);
-void        ptb_ExtKKRPhrase(void *pt, uint8_t *kkr, int16_t tg,
-                             uint8_t *other);
 void        ptb_SetSubUkeType(void *pt, uint8_t *uke, int16_t tg,
                               uint8_t *flag);
 void        ptb_SetNoneFzkKKR(void *pt, uint8_t *kkr, void *wp);
