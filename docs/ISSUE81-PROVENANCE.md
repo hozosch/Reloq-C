@@ -28,6 +28,10 @@ The removed 1,616-byte sequence is **also a subrange of each English action stor
 
 The [character tests](../tests/test_japanese_character_names.py) cover isolated, repeated, halfwidth and connected forms, literal command characters and source positions. A lone backquote now takes the same Japanese character-name path during a phoneme request as during synthesis. An empty normalized input no longer causes the reader to scan past its mark array.
 
+### Japanese phrase lookahead in dev28
+
+The [lookahead step](../vendor/openevv61/rom/jajp/txtanal.c) now starts each search with an empty list of continuations. A prefix can still be spoken when no following word is available. The [history test](../tests/test_japanese_incomplete_input.py) feeds `いンー`, `いー`, then `いーー` on one handle. The last request used to replay the nasal from the first request, even on 2.7.0. The test checks both phonemes and indexed audio. This change uses the existing record layout, dictionary search and phrase matching functions. Their provenance remains under review.
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

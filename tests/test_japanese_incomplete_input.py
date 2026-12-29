@@ -3,6 +3,8 @@ import argparse
 from pathlib import Path
 
 from test_japanese_width_integration import EciIndex, PROCESS_TAGS, engine, extract, render
+from test_eci_decimal_ranges import render_limited
+from _reloq_eci_direct import SAMPLE_RATE
 
 
 STEMS = (('扨置', 'く'), ('舐め尽く', 'す'))
@@ -19,6 +21,28 @@ def speak(core, *chunks):
     audio, marks = render(core, [EciIndex(1), *chunks, EciIndex(2)])
     assert marks == [(1, 0), (2, len(audio))], (chunks, len(audio), marks)
     return audio
+
+
+def check_empty_lookahead(library):
+    """A second length mark must not revive an earlier word candidate."""
+    core = engine(library)
+    try:
+        core.set_parameter(PROCESS_TAGS, 1)
+        core.set_parameter(SAMPLE_RATE, 3)
+
+        def indexed(text):
+            return render_limited(core, [EciIndex(1), text, EciIndex(2)], 3)
+
+        for kana in ('い', 'か'):
+            for read in (core._phonemes_for_probe, indexed):
+                expected = read(kana + 'ー')
+                if read(kana + 'ンー') == expected:
+                    raise AssertionError('The previous nasal should be audible')
+                for text in (kana + 'ー', kana + 'ーー', kana + 'ーー', kana + 'ー'):
+                    if read(text) != expected:
+                        raise AssertionError(('Stale Japanese phrase', text, read.__name__))
+    finally:
+        core.close()
 
 
 def check_history(library):
@@ -86,6 +110,7 @@ if __name__ == '__main__':
     parser.add_argument('--library', type=Path, required=True)
     lib = parser.parse_args().library
     check_history(lib)
+    check_empty_lookahead(lib)
     for stem, ending in STEMS:
         expected = check(lib, stem, ending, ())
         assert expected == check(lib, stem, ending, HISTORY)

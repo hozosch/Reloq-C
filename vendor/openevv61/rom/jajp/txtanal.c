@@ -283,52 +283,34 @@ int16_t ta_CheckPhraseLinkEnd(void *ta, int16_t slot)
     return rc;
 }
 
-/* ---- the next sentence's worth of candidates -------------------------- */
-
-/* The marks are shifted down by half their length -- what was the second half
-   becomes the first -- the dictionary search is run over what the reader has
-   next, and each of the three per-buffer entries that names a slot has a path
-   made through it and a phrase buffer filled from it.
- *
- * Minus one is the search finding nothing at all. Otherwise the answer is how
-   many buffers were filled, which is also written into the analysis.
- */
+/* ReLoq Japanese phrase lookahead. Only publish continuations from this
+ * search. A final length mark can leave a valid prefix with no following
+ * word. In that case the caller still settles the prefix, so both the
+ * number of choices and the length of even the fallback slot must be zero.
+ * The large scratch buffers themselves need no clearing. */
 int16_t ta_SetNextPhraseBuffer(void *ta, int16_t off)
 {
-    void   *pb = TA_AT(ta, TA_PHRASEBUF_AT);
-    void   *ds = TA_AT(ta, TA_DICTSEARCH_AT);
-    int16_t n = 0;
-    int16_t i;
+    uint8_t *state = ta;
+    void *search = TA_AT(ta, TA_DICTSEARCH_AT);
+    uint8_t *phrases = (uint8_t *)TA_AT(ta, TA_PHRASEBUF_AT) + PB_BUFFER;
+    int16_t *used = (int16_t *)(state + TA_USED);
+    TA_W(ta, TA_COUNT) = 0;
+    memset(used, 0, TA_BUFFER_N * sizeof *used);
+    memcpy(state + TA_MARKS, state + TA_MARKS2, TA_MARKS_HALF);
+    ds_Do(search);
+    if (!TA_W(search, DS_COUNT)) return -1;
 
-    for (i = 0; i < 0x2d6; i++)
-        *((uint8_t *)ta + TA_MARKS + i) = *((uint8_t *)ta + TA_MARKS + 0x2d6
-                                            + i);
-
-    ds_Do(ds);
-    if (*(int16_t *)((uint8_t *)ds + DS_COUNT) == 0)
-        return -1;
-
-    for (i = 0; i < TA_BUFFER_N; i++)
-        *(int16_t *)((uint8_t *)ta + TA_USED + i * 2) = 0;
-
-    for (i = 0; i < TA_BUFFER_N; i++) {
-        int16_t at = *(int16_t *)((uint8_t *)ta + TA_PERBUF
-                                  + (size_t)i * TA_PERBUF_SIZE);
-
-        if (at >= 0) {
-            int16_t where = (int16_t)
-                (*(uint16_t *)(WP_SLOT((uint8_t *)pb + PB_BUFFER, at)
-                               + WP_MORAS) + off);
-
-            jp_Make(TA_AT(ta, TA_JPATH_AT), where);
-            *(int16_t *)((uint8_t *)ta + TA_USED + n * 2) =
-                pb_SetPhraseBuffer(pb, (uint8_t *)ta + TA_BUFFERS
-                                       + (size_t)n * TA_BUFFER_SIZE);
-            n++;
-        }
+    int16_t count = 0;
+    for (int rank = 0; rank < TA_PERBUF_N && count < TA_BUFFER_N; ++rank) {
+        int16_t slot = TA_PERBUF_AT(ta, rank)[0];
+        if (slot < 0) continue;
+        int16_t span = TA_W(WP_SLOT(phrases, slot), WP_MORAS);
+        jp_Make(TA_AT(ta, TA_JPATH_AT), (int16_t)(off + span));
+        uint8_t *buf = state + TA_BUFFERS + (size_t)count * TA_BUFFER_SIZE;
+        used[count++] = pb_SetPhraseBuffer(TA_AT(ta, TA_PHRASEBUF_AT), buf);
     }
-    *(int16_t *)((uint8_t *)ta + TA_COUNT) = n;
-    return n;
+    TA_W(ta, TA_COUNT) = count;
+    return count;
 }
 
 /* ---- the three best phrases at each of three end positions ------------ */
