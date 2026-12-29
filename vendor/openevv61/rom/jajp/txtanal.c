@@ -1287,18 +1287,22 @@ int32_t ta_FormatAddText(void *ta, char *out, const char *text, int32_t len)
     int32_t     flagAnno = 0;
     int32_t     outLen   = 0;
     int32_t     n;
-    int16_t     charIndex = 0;
+    int32_t     charIndex = 0;
     int16_t     runLen    = 0;
 
-    (void)len;
     out[0] = '\0';
     *(int16_t *)((uint8_t *)ic + IC_LENGTH) = 0;
 
-    /* Whatever was read before is skipped: its marks are not 0xff. */
+    /* Normalizing an incomplete annotation can consume the whole input.
+       A continuation can also consist entirely of already read characters.
+       The mark array is sized in bytes and has no end sentinel. */
+    if (len <= 0 || !text || !*text)
+        return 0;
     p = text;
-    while (raw[charIndex] != 0xff) {
-        p += ju_IsDBCSLeadByte(*p) ? 2 : 1;
-        charIndex++;
+    while (p - text < len && *p && charIndex < len && raw[charIndex] != 0xff) {
+        size_t width = ju_IsDBCSLeadByte(*p) && p - text + 1 < len && p[1] ? 2 : 1;
+        p += width;
+        ++charIndex;
     }
     n = (int32_t)(p - text);
     if (n > 0) {

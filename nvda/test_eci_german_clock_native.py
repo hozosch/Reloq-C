@@ -11,7 +11,7 @@ def render(engine, parts):
     return bytes(audio),indices
 
 
-def phonemes(engine,text):
+def phonemes(engine,text,*,mode=0):
     dll=engine._dll;handle=engine._handle;chunks=[];buffer=c.create_string_buffer(8192)
     H,I=c.c_void_p,c.c_int
     dll.eciGeneratePhonemes.argtypes=(H,I,H);dll.eciGeneratePhonemes.restype=I
@@ -25,7 +25,7 @@ def phonemes(engine,text):
     try:
         assert dll.eciSetParam(handle,0,1)>=0
         payload=text.encode('utf8')
-        assert dll.eciAddTextUtf8(handle,payload,len(payload),0)
+        assert dll.eciAddTextUtf8(handle,payload,len(payload),mode)
         assert dll.eciGeneratePhonemes(handle,len(buffer),buffer)
     finally:
         dll.eciSetParam(handle,0,0);dll.eciRegisterCallback(handle,engine._callback,None)

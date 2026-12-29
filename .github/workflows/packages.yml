@@ -346,7 +346,7 @@ jobs:
           test "${#previous_apk[@]}" -eq 1
           python3 android/build.py --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/30.0.16248370" --java-home "$JAVA_HOME" --abi '${{ matrix.abi }}' --verified-dictionaries --replace-from "${previous_apk[0]}" --jobs 2
           python3 -B tests/check_legacy_xml_absent.py eci/libreloq_android.so
-          python3 -B tools/audit_issue81_settings.py eci/libreloq_android.so
+          python3 -B tools/audit_issue81_settings.py --max-character-copies 2 eci/libreloq_android.so
           python3 -B tests/check_legacy_japanese_encoding_absent.py eci/libreloq_android.so
       - uses: actions/upload-artifact@v7
         with:
@@ -763,7 +763,7 @@ jobs:
         run: make -C eci -j4 libreloq_eci.so sd_reloq PROVIDER_LTO=-flto=4
       - name: Check the C library the binaries need
         run: |
-          python3 -B tools/audit_issue81_settings.py eci/libreloq_eci.so eci/sd_reloq
+          python3 -B tools/audit_issue81_settings.py --max-character-copies 2 eci/libreloq_eci.so eci/sd_reloq
           python3 - <<'PY'
           import sys
           from pathlib import Path

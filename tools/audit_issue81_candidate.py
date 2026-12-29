@@ -14,7 +14,7 @@ import zipfile
 
 from audit_issue81_payloads import arrays
 from audit_issue81_releases import digest, images
-from audit_issue81_settings import MAGIC, ROOT, inventory, matches
+from audit_issue81_settings import MAGIC, ROOT, character_action_copies, inventory, matches
 
 PROVIDER = ROOT / 'vendor/openevv61'
 
@@ -76,6 +76,7 @@ def inspect(path, catalog, payloads, settings):
         found = [key for key, blob in payloads.items() if blob in image]
         results.append({'input': path.name, 'member': name, 'sha256': digest(image),
                         'historical_settings': sorted(matches(image, settings)),
+                        'shared_character_action_copies': character_action_copies(image),
                         'by_group': dict(Counter(catalog[key]['group'] for key in found)),
                         'also_in_all_270_images': sum(catalog[key]['in_all_270_images'] for key in found),
                         'matched': found})
@@ -97,7 +98,8 @@ def main():
               'rule_definitions_in_mixed_sources': rule_entries(),
               'probes': catalog, 'images': builds}
     print(json.dumps(report, indent=2, sort_keys=True))
-    if args.require_no_matches and any(b['matched'] or b['historical_settings'] for b in builds):
+    if args.require_no_matches and any(b['matched'] or b['historical_settings'] or
+                                       b['shared_character_action_copies'] for b in builds):
         return 1
     return 0
 

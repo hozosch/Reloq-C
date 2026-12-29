@@ -32,10 +32,12 @@ jobs:
           python -B -c "import zipfile,pathlib; [zipfile.ZipFile(next(pathlib.Path(f).glob('*.nvda-addon'))).extract('synthDrivers/reloqC/eci.dll',f) for f in ('baseline','candidate')]"
           if ($LASTEXITCODE) {throw 'DLL extraction failed'}
           $dll='candidate/synthDrivers/reloqC/eci.dll'
-          python -B tools/audit_issue81_settings.py $dll
+          python -B tools/audit_issue81_settings.py --max-character-copies 2 $dll
           if ($LASTEXITCODE) {throw 'Legacy settings in add-on'}
           python -B tests/test_eci_catalog.py --library $dll
           if ($LASTEXITCODE) {throw 'Initial voice controls changed'}
+          python -B tests/test_japanese_character_names.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
+          if ($LASTEXITCODE) {throw 'Japanese character naming failed'}
           python -B tests/test_japanese_incomplete_input.py --library $dll
           if ($LASTEXITCODE) {throw 'Japanese incomplete input failed'}
           python -B tests/test_eci_voice_controls.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll

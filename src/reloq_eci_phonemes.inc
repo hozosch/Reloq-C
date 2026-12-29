@@ -76,6 +76,11 @@ int ECICALL eciGeneratePhonemes(ECIHand handle,int room,void *buffer)
             at+=q->length;}
     }
     text[length]=0;
+    /* A lone Japanese command introducer is itself the requested
+     * character. Use the same localized name as the speech interface.
+     * Preserve literal fragments and protected dictionary replacements. */
+    if(e->language==RELOQ_ECI_JAPANESE && length==1 && text[0]==0x60 &&
+       !source_in_context && (!guards || !guards[0]))modes[0]=1;
     unsigned char *admitted=NULL;size_t admitted_length=0;
     int admission=reloq_unicode_admit_repeats(text,length,modes,e->language,
         e->process_tags,aragonese_dictionary_letters(e->rule_worker,e->language),

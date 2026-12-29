@@ -16,6 +16,10 @@ registers 17 dialects in `src/reloq61_languages.c` and uses ReLoq's own
 preset interface. See the [provenance review](../../docs/ISSUE81-PROVENANCE.md)
 for the remaining language and lexical data.
 
+Since dev27 the Japanese adapter has no generic sets or action store.
+The two English action stores still include a byte-identical range.
+The Japanese word index, phoneme alphabet and other rules are separate.
+
 This directory is a C source dependency, pinned to OpenEVV commit
 `d2bc0c68a7769967bb3dfdc86701f69bc53767b4`, with US-English and German 6.1
 rules transcribed from Apple's modules. See `LICENSE`, `NOTICE`, and the

@@ -109,7 +109,7 @@ jobs:
             provider=vendor/openevv61/build/windows-x86-release/libreloq61.a
           fi
           python3 -B tests/check_legacy_xml_absent.py "$core" --archive "$provider"
-          python3 -B tools/audit_issue81_settings.py "$core" "$provider"
+          python3 -B tools/audit_issue81_settings.py --max-character-copies 2 "$core" "$provider"
           python3 -B tests/check_legacy_japanese_encoding_absent.py "$core"
           python3 sapi/build.py --arch ${{ matrix.arch }} --cc $prefix-w64-mingw32-gcc-posix --objdump $prefix-w64-mingw32-objdump
       - uses: actions/upload-artifact@v7

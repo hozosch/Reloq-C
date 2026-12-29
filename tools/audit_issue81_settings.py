@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check ReLoq core images for the settings material present in 2.7.0.
+"""Check ReLoq cores for retired settings and the Japanese character action store.
 
 Each module and its two record groups are independent probes. No historical
 settings are needed for candidate checks. This only tests exact copies.
@@ -18,6 +18,22 @@ PATTERNS = {'voice': rb'(?:Voice[0-9]+=[^\x00]*\x00)+',
             'phone': rb'(?:Phoneme[0-9]+=[^\x00]*\x00)+'}
 MAGIC = (b'MZ', b'\x7fELF', b'!<arch>\n', b'\xcf\xfa\xed\xfe',
          b'\xce\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf')
+
+
+# Also occurs as a subrange of BOTH English action stores. Count matches
+# per native image. One occurrence cannot identify a language by itself.
+SHARED_CHARACTER_ACTIONS = '29a80a6beefcc29b43f5b52239bb4fc18671bdcf69da679fd8c958bc22cf0a1d'
+
+
+def character_action_copies(image):
+    marker = bytes.fromhex('fc002c015c')
+    count = 0
+    at = image.find(marker)
+    while at >= 0:
+        if hashlib.sha256(image[at:at + 1616]).hexdigest() == SHARED_CHARACTER_ACTIONS:
+            count += 1
+        at = image.find(marker, at + 1)
+    return count
 
 
 def inventory():
@@ -62,7 +78,7 @@ def check_source(root=ROOT):
     directory = root / 'vendor/openevv61/lang'
     if not directory.is_dir():
         raise ValueError('Missing language sources')
-    obsolete = [str(p) for pattern in ('*/*.settings', '*/eci_ini_*.c')
+    obsolete = [str(p) for pattern in ('*/*.settings', '*/eci_ini_*.c', 'jajp61/delta_sets_*.c')
                 for p in directory.glob(pattern)]
     if obsolete:
         raise ValueError(f'Retired source inputs found: {obsolete}')
@@ -88,10 +104,21 @@ def check_reference(root, blocks):
             if (digest not in expected or matches(changed, blocks) or
                     matches(b'!' + changed + group, blocks) != {digest}):
                 raise ValueError(f'{tag} failed the separate {kind} test')
+    from audit_issue81_payloads import arrays
+    source = directory / 'jajp61/delta_sets_jajp61.c'
+    (_, names), = arrays(source, 'actent_store')
+    if hashlib.sha256(names).hexdigest() != SHARED_CHARACTER_ACTIONS:
+        raise ValueError('Unexpected Japanese character name reference')
+    if character_action_copies(b'!' + names + names) != 2 or character_action_copies(names[:-1]):
+        raise ValueError('Japanese name detector control failed')
+    for tag in ('enus61', 'engb61'):
+        (_, english), = arrays(directory / tag / f'delta_sets_{tag}.c', 'actent_store')
+        if character_action_copies(english) != 1:
+            raise ValueError(f'Unexpected character action overlap in {tag}')
     print(f'Checked all {len(blocks)} settings fingerprints against {len(tags)} reference modules')
 
 
-def audit(path, blocks, expect_present=False):
+def audit(path, blocks, expect_present=False, *, max_copies=None):
     image = path.read_bytes()
     if not image.startswith(MAGIC):
         raise ValueError(f'Expected an ELF, PE, Mach-O or library archive: {path}')
@@ -100,7 +127,11 @@ def audit(path, blocks, expect_present=False):
     if found != expected:
         details = [(b['type'], b['adapters']) for b in blocks if b['sha256'] in found ^ expected]
         raise ValueError(f'Unexpected settings result in {path}: {details}')
+    copies = character_action_copies(image)
+    if max_copies is not None and copies > max_copies:
+        raise ValueError(f'{path} has {copies} shared character blocks, expected at most {max_copies}')
     return {'file': path.name, 'sha256': hashlib.sha256(image).hexdigest(),
+            'shared_character_action_copies': copies,
             'matched': {kind: sum(b['sha256'] in found and b['type'] == kind for b in blocks)
                         for kind in MARKERS}}
 
@@ -109,9 +140,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('images', type=Path, nargs='*')
     parser.add_argument('--expect-present', action='store_true', help='require all 2.7.0 matches')
+    parser.add_argument('--max-character-copies', type=int,
+                        help='upper bound per file, use 2 on single-architecture native images')
     parser.add_argument('--reference-source', type=Path)
     parser.add_argument('--check-source', action='store_true', help='check the active source tree')
     args = parser.parse_args()
+    if args.max_character_copies is not None and (not args.images or args.max_character_copies < 0):
+        parser.error('A character copy limit requires an image and a nonnegative bound')
     if not args.images and (args.expect_present or not (args.check_source or args.reference_source)):
         parser.error('Supply native images or a source check')
     blocks = inventory()
@@ -120,7 +155,8 @@ def main():
     if args.reference_source:
         check_reference(args.reference_source, blocks)
     for path in args.images:
-        print(json.dumps(audit(path, blocks, args.expect_present), sort_keys=True))
+        result = audit(path, blocks, args.expect_present, max_copies=args.max_character_copies)
+        print(json.dumps(result, sort_keys=True))
 
 
 if __name__ == '__main__':

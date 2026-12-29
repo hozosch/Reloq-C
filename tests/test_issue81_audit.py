@@ -42,6 +42,13 @@ class AuditTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(self.image, self.blocks)
 
+    def test_shared_character_limits(self):
+        self.image.write_bytes(b'\x7fELF!')
+        with patch('audit_issue81_settings.character_action_copies', return_value=3):
+            with self.assertRaisesRegex(ValueError, '3 shared character blocks'):
+                audit(self.image, self.blocks, max_copies=2)
+            self.assertEqual(audit(self.image, self.blocks)['shared_character_action_copies'], 3)
+
     def test_restored_sources(self):
         directory = self.directory / 'vendor/openevv61/lang/example'
         directory.mkdir(parents=True)

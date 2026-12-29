@@ -94,6 +94,11 @@ def main():
 
         cases = sets = 0
         paths = sorted(LANGUAGES.glob("*/delta_sets_*.c"))
+        # Japanese has no generic sets or action store since dev27.
+        expected = {p.parent.name for p in LANGUAGES.glob("*/delta_lang_*.c")}
+        expected -= {"jajp61", "elgr61"}
+        if {path.parent.name for path in paths} != expected:
+            raise AssertionError("Unexpected language coverage for provider tables")
         for path in paths:
             for index, data, size in read_sets(path):
                 storage = ctypes.create_string_buffer(data, len(data))
@@ -121,7 +126,7 @@ def main():
                         )
                     cases += 1
                 sets += 1
-        if len(paths) < 14 or sets < 2000 or cases < 500000:
+        if len(paths) < 13 or sets < 2000 or cases < 500000:
             raise AssertionError("language corpus unexpectedly incomplete")
         print(f"Packed sets: {cases} probes on {sets} sets in {len(paths)} language modules matched 2.4.1")
 

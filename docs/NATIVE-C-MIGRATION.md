@@ -638,6 +638,15 @@ documents the initial control comparison and tests for the retired arrays
 and remaining data. The voice layout and the pronunciation rules require
 separate review.
 
+## Japanese spelling without a generic action store
+
+The dev27 character rule reads the romanized input alphabet from the
+adapter and writes only the selected name. Connected words stay on the
+existing path. The table overlap with both English adapters and the
+scope of the implementation are documented in the
+[provenance review](ISSUE81-PROVENANCE.md). The packed-set and indexed
+dictionary tests enumerate all remaining generic table owners.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
