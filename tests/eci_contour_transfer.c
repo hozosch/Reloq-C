@@ -21,19 +21,71 @@ static int ECICALL emit(ECIHand e, int type, int param, void *ptr) {
     } else if(type==eciIndexReply && param==1)w->cut=w->n;
     return eciDataProcessed;
 }
-static void run(ECIHand e,struct wave *w,const char *prefix) {
+static void speak(ECIHand e,struct wave *w,const char *prefix,const char *first,const char *second) {
     w->n=w->cut=0;
     eciRegisterCallback(e,emit,w);
     assert(eciSetOutputBuffer(e,1024,w->buf));
     if(*prefix)assert(eciAddText(e,prefix));
-    assert(eciAddText(e,"Wollen wir heute "));
+    assert(eciAddText(e,first));
     assert(eciInsertIndex(e,1));
-    assert(eciAddText(e,"ins Kino gehen?"));
+    assert(eciAddText(e,second));
     assert(eciSynthesize(e));
     assert(eciSynchronize(e));
     assert(w->n && w->cut && w->cut<w->n);
+}
+static void run(ECIHand e,struct wave *w,const char *prefix) {
+    speak(e,w,prefix,"Wollen wir heute ","ins Kino gehen?");
     assert(eciGetParam(e,eciLanguageDialect)==RELOQ_ECI_GERMAN);
 }
+/* Estimate the period on a voiced 48 ms window at 16 kHz. Compare
+ * normalized autocorrelation over the test voice's pitch range. */
+static int period(const struct wave *w,int before_end_ms)
+{
+    size_t offset=(size_t)before_end_ms*16;
+    assert(offset>=384&&w->n>=offset+384);
+    size_t center=w->n-offset;
+    const short *x=w->pcm+center-384;
+    double best=0;
+    int period_samples=0;
+    for(int lag=90;lag<=190;++lag) {
+        double product=0,power=0;
+        for(int i=lag;i<768;++i) {
+            double u=x[i],v=x[i-lag];
+            product+=u*v;
+            power+=u*u+v*v;
+        }
+        if(power&&2*product>best*power) {
+            best=2*product/power;
+            period_samples=lag;
+        }
+    }
+    assert(best>0.3);
+    return period_samples;
+}
+
+static void check_question(const char *first,const char *last,int early_ms,int late_ms)
+{
+    ECIHand e=eciNewEx(RELOQ_ECI_ENGLISH);
+    assert(e);
+    assert(eciSetParam(e,RELOQ_ECI_VOICE_MODE,RELOQ_ECI_VOICE_GENERIC)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_PROCESS_TAGS,1)>=0);
+    assert(eciSetParam(e,eciSampleRate,3)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,50)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_PITCH,65)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,30)>=0);
+    speak(e,&a,"",first,last);
+    speak(e,&b,"`vfc4 ",first,last);
+    assert(eciGetParam(e,eciLanguageDialect)==RELOQ_ECI_ENGLISH);
+    assert(a.n==b.n&&a.cut==b.cut&&memcmp(a.pcm,b.pcm,a.n*sizeof *a.pcm));
+    int start=period(&b,early_ms),end=period(&b,late_ms);
+    int native_rise=period(&a,early_ms)-period(&a,late_ms);
+    /* Both planners use a rise here. Allow the German slope to differ
+     * while requiring at least half the native change before closure. */
+    assert(native_rise>0&&2*(start-end)>=native_rise);
+    printf("%s%s Period in samples %d to %d\n",first,last,start,end);
+    eciDelete(e);
+}
+
 int main(void) {
     ECIHand e=eciNewEx(RELOQ_ECI_GERMAN);
     assert(e);
@@ -54,5 +106,9 @@ int main(void) {
     assert(eciSetParam(e,RELOQ_ECI_F0_CONTOUR,0x60000)<0);
     printf("German speech with British English contour, index at %zu of %zu samples. Native ECI passed.\n",a.cut,a.n);
     eciDelete(e);
+    /* Finish the rise while the vowel in "book" is still voiced.
+     * Keep "read" as the main accent when "it" follows. */
+    check_question("Would you like to read this ","book?",690,590);
+    check_question("Did you ","read it?",710,590);
     return 0;
 }

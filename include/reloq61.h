@@ -18,9 +18,17 @@ typedef int (*reloq61_span_sink)(void *,int32_t from,int32_t to,
 struct reloq61_mark { size_t offset; int32_t index, pitch; };
 typedef int (*reloq61_frame_sink)(void *, const int32_t frame[62], int32_t volume);
 typedef void (*reloq61_index_sink)(void *, int32_t index, int64_t tick);
+/* Stress and the position of the principal accent in the phrase.
+ * Word, syllable and within-word roles use the five shared stages. */
+struct reloq61_accent {
+    int16_t stress,word,syllable,within_word;
+};
 struct reloq61_beat {
     int64_t ticks;
-    int from,to,initial,word,stress,final,kind,inflection;
+    int from,to;
+    int nucleus_from,nucleus_to; /* Offsets in ms from syllable onset. */
+    int initial,word,final,kind,inflection;
+    struct reloq61_accent accent;
 };
 struct reloq61_request {
     int language, annotations, phonemes_only;
@@ -56,6 +64,8 @@ struct reloq61_request {
      * need to cross the boundary to a different melody planner. */
     void (*syllable)(void *,const struct reloq61_beat *);
     void *syllable_context;
+    /* Only the private contour planner borrows the reader's accent roles. */
+    const struct reloq61_accent *(*guide_accent)(void *);
 };
 /* Lossless German onset facts collected during the existing phoneme pass.
  * The caller owns this scoped sink; no word or synthesis result is retained. */

@@ -676,6 +676,12 @@ Ten modules now call `reloq61_melody.c` for `generate_intonation` and `insert_ph
 
 The public C test `tests/eci_contour_transfer.c` runs under `make -C eci test`. It checks the dialect, sample count, reading position, persistence, reset and direct parameter interface. NVDA passes the command through symbol processing and shares the native setting between language handles. It does no contour calculation.
 
+## Matching pitch to voiced syllables in 3.0.0-dev33
+
+The host now reports its vowel boundaries on the native duration track. It identifies the stressed syllable within each word and the word carrying the phrase accent. The private guide receives those roles before its own tone selection. This keeps the emphasis on “read” in “Did you read it?” even when the carrier syllables would ordinarily move the accent to the last word. Each language still decides which syllables can take its tones.
+
+The transfer joins vowel centers, and maps the end of a tone to the last voiced part of a syllable before a voiceless coda. The last target is held through any remaining voiced release. Mapping by whole syllable length could place the final pitch rise inside the closure of the “k” in “book”. A regression test in `tests/eci_contour_transfer.c` compares the actual pitch periods in both English questions with and without a German contour. Both runs must keep the original duration and index positions.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

@@ -3362,7 +3362,7 @@ static int render_until(struct rule_plan *s,int64_t limit)
             p->pitch_glide.elapsed_ms=500;
         }
         if(s->pitch_markers)pitch_scale/=pitch_ratio(p->cjk_marker_native_pitch,s->base_voice[2]);
-        if(s->transfer)controls[1]=borrowed_pitch(s,p->intonation.contour,tick,controls[1]);
+        if(s->transfer)controls[1]=borrowed_pitch(s,p->intonation.contour,tick,controls[1],controls[2]);
         if(pitch_scale!=1)controls[1]=(float)(controls[1]*pitch_scale);
         if(p->intonation.range_percent!=100||p->intonation.minimum_hz||p->intonation.maximum_hz) {
             /* Match the whole-tenths reference used by pitch_ratio so a

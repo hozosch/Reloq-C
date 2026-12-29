@@ -79,6 +79,10 @@ def check_transfer(lib):
     for dialect, first, second in (
             (0x40000, 'Die Sprachausgabe ist klar. ', 'Wollen wir heute ins Kino gehen?'),
             (0x10000, 'Your computer is ready. ', 'Would you like to read this book?'),
+            # French marks additional syllables that are not valid targets
+            # for the Italian planner. Exercise that pair in both directions.
+            (0x30000, 'La communauté utilise un téléphone. ', 'Bonjour !'),
+            (0x50000, 'La comunità usa il telefono. ', 'Buongiorno!'),
             (0x80000, '今日は ', '世界。')):
         eng = DirectEciEngine(lib, dialect=dialect, encoding='utf8', native_voice=True)
         try:

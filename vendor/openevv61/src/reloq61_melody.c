@@ -6,15 +6,33 @@
 /* The first part of the phrase record has a common layout. Each module
  * supplies the offsets beyond the language-specific working area. */
 enum {
-    FINAL_WORD=210, FINAL_SYLLABLE=326, FINAL_BOUNDARY=334,
-    IN_WORD=338, IN_PHRASE=342, STRESS=346, ACCENT=350, PRENUCLEAR=366,
-    NUCLEAR=374, POSTNUCLEAR=378, BOUNDARY=414, PHRASE_REF=648
+    FINAL_WORD=210, WORD_ROLE=214, SYLLABLE_START=248, NUCLEUS_START=264,
+    NUCLEUS_END=272, FINAL_SYLLABLE=326, FINAL_BOUNDARY=334,
+    IN_WORD=338, IN_PHRASE=342, STRESS=346, ACCENT=350, IN_WORD_ROLE=354,
+    PRENUCLEAR=366, NUCLEAR=374, POSTNUCLEAR=378, BOUNDARY=414, PHRASE_REF=648
 };
 static int field(const unsigned char *cells,unsigned at)
 {
     int16_t v;
     memcpy(&v,cells+at,sizeof v);
     return v;
+}
+
+static void set_field(unsigned char *cells,unsigned at,int16_t value)
+{
+    memcpy(cells+at,&value,sizeof value);
+}
+
+/* Use temporary cursors on the same duration track as the phone planner.
+ * A long onset or a voiceless coda can put the middle of a syllable
+ * entirely outside its vowel. */
+static int nucleus_offset(delta_state *d,const unsigned char *c,unsigned boundary)
+{
+    delta_tpos begin={.flags=1},end={.flags=1};
+    memcpy(&begin.node,c+SYLLABLE_START,4);
+    memcpy(&end.node,c+boundary,4);
+    if(!begin.node||!end.node||!vtimept_tv(d,&begin,0)||!vtimept_tv(d,&end,1))return -1;
+    return vdur(d,&begin,&end,8);
 }
 
 static void final_tones(delta_state *d,int32_t p,const struct reloq61_melody *m,
@@ -28,11 +46,10 @@ static void final_tones(delta_state *d,int32_t p,const struct reloq61_melody *m,
 
 /* Observe only on an explicit request. No text or audio leaves the
  * language adapter. Times include the original acoustic transitions. */
-static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned char *c)
+static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned char *c,
+                    const struct reloq61_request *q,int64_t ticks)
 {
-    struct reloq61_beat b;
-    const struct reloq61_request *q=reloq61_melody_observer(d,&b.ticks);
-    if(!q)return;
+    struct reloq61_beat b={.ticks=ticks};
     int32_t from,to,phrase;
     memcpy(&from,c+m->start,4);
     memcpy(&to,c+m->start+8,4);
@@ -40,7 +57,10 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
     b.from=from/10000;b.to=to/10000;
     b.initial=field(c,IN_PHRASE)==1;
     b.word=field(c,IN_WORD)==1;
-    b.stress=field(c,STRESS);
+    b.nucleus_from=nucleus_offset(d,c,NUCLEUS_START);
+    b.nucleus_to=nucleus_offset(d,c,NUCLEUS_END);
+    b.accent=(struct reloq61_accent){field(c,STRESS),field(c,WORD_ROLE),
+                                     field(c,ACCENT),field(c,IN_WORD_ROLE)};
     b.final=field(c,FINAL_WORD)==field(c,m->yes)&&field(c,FINAL_SYLLABLE)==field(c,m->yes);
     b.inflection=field(c,m->inflection);
     b.kind=0;
@@ -53,15 +73,27 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
 }
 
 static void realize(delta_state *d,int32_t p,const struct reloq61_melody *m,
-                    const unsigned char *c)
+                    unsigned char *c)
 {
     if(field(c,IN_WORD)==1)m->enter_voice(d,p);
     if(field(c,IN_PHRASE)==1)m->enter_phrase(d,p);
     if(field(c,IN_WORD)==1)m->enter_word(d,p);
     m->enter_syllable(d,p);
+    int64_t ticks=0;
+    const struct reloq61_request *q=reloq61_melody_observer(d,&ticks);
+    const struct reloq61_accent *a=q&&q->guide_accent?q->guide_accent(q->syllable_context):NULL;
+    if(a) {
+        /* A carrier word cannot identify a clitic or the focus of a
+         * question. Restore these roles only in the private guide.
+         * Its native target test still decides which tones are legal. */
+        set_field(c,STRESS,a->stress);
+        set_field(c,WORD_ROLE,a->word);
+        set_field(c,ACCENT,a->syllable);
+        set_field(c,IN_WORD_ROLE,a->within_word);
+    }
     if(field(c,IN_PHRASE)==1)m->initial(d,p);
     int target=!m->target(d,p);
-    observe(d,m,c);
+    if(q)observe(d,m,c,q,ticks);
     if(target) {
         int stage=field(c,ACCENT);
         if(stage==field(c,NUCLEAR))m->peak(d,p);
@@ -88,7 +120,7 @@ int32_t reloq61_melody_run(void *state,int32_t p,const struct reloq61_melody *m,
         scope->fence[2],scope->landing))goto done;
     entered=1;
     fence(d,0,NULL);
-    const unsigned char *cells=(unsigned char *)d+DG_BASE;
+    unsigned char *cells=(unsigned char *)d+DG_BASE;
     if(closing)final_tones(d,p,m,cells);
     else realize(d,p,m,cells);
     status=0;
