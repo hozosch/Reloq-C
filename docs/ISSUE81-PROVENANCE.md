@@ -52,6 +52,12 @@ The provider now uses a shared implementation of the logarithmic pitch step in 1
 
 The earlier code was available during development. This change documents and consolidates the calculations, including the existing 0.86 decay factor. It does not establish independent provenance for the formulas, coefficients, language-specific choice of accents or supporting data. The inventory below still applies. The optional range and limits in the renderer are separate ReLoq controls.
 
+## Phrase accents and final tones in dev32
+
+The [shared C implementation](../vendor/openevv61/src/reloq61_melody.c) replaces two generated routines in each of ten language modules. It schedules accents around the main stress and selects phrase and boundary tone calls. The regeneration tests check the twenty bindings and the record offsets. With contour transfer off, comparisons cover the complete waveform and index positions.
+
+The previous implementation was available when identifying the call order, conditions and fields. The language-specific tone functions, voice records and underlying language data remain in use. This step reduces duplicated generated code. It establishes neither independent provenance nor redistribution rights for the remaining material. The optional contour transfer uses the existing planners without extracting or adding a bank of recorded pitch curves.
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

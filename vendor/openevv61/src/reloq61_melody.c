@@ -1,0 +1,100 @@
+#include "reloq61_melody.h"
+#include "reloq61.h"
+#include "delta_rules_c.h"
+#include <string.h>
+
+/* The first part of the phrase record has a common layout. Each module
+ * supplies the offsets beyond the language-specific working area. */
+enum {
+    FINAL_WORD=210, FINAL_SYLLABLE=326, FINAL_BOUNDARY=334,
+    IN_WORD=338, IN_PHRASE=342, STRESS=346, ACCENT=350, PRENUCLEAR=366,
+    NUCLEAR=374, POSTNUCLEAR=378, BOUNDARY=414, PHRASE_REF=648
+};
+static int field(const unsigned char *cells,unsigned at)
+{
+    int16_t v;
+    memcpy(&v,cells+at,sizeof v);
+    return v;
+}
+
+static void final_tones(delta_state *d,int32_t p,const struct reloq61_melody *m,
+                        const unsigned char *c)
+{
+    if(field(c,m->yes)!=field(c,FINAL_WORD))return;
+    m->phrase(d,p);
+    m->preset(d,p);
+    if(field(c,BOUNDARY)==field(c,FINAL_BOUNDARY))m->boundary(d,p);
+}
+
+/* Observe only on an explicit request. No text or audio leaves the
+ * language adapter. Times include the original acoustic transitions. */
+static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned char *c)
+{
+    struct reloq61_beat b;
+    const struct reloq61_request *q=reloq61_melody_observer(d,&b.ticks);
+    if(!q)return;
+    int32_t from,to,phrase;
+    memcpy(&from,c+m->start,4);
+    memcpy(&to,c+m->start+8,4);
+    memcpy(&phrase,c+PHRASE_REF,4);
+    b.from=from/10000;b.to=to/10000;
+    b.initial=field(c,IN_PHRASE)==1;
+    b.word=field(c,IN_WORD)==1;
+    b.stress=field(c,STRESS);
+    b.final=field(c,FINAL_WORD)==field(c,m->yes)&&field(c,FINAL_SYLLABLE)==field(c,m->yes);
+    b.inflection=field(c,m->inflection);
+    b.kind=0;
+    if(b.initial&&phrase) {
+        int32_t n=vgetsc(d,0,0,phrase,5);
+        if(n&&!(*EVV_AT(unsigned char *,n)&2))
+            b.kind=*(unsigned char *)delta_record_field(&vstmtbl[5],1,TFLDS(EVV_AT(void *,n)));
+    }
+    q->syllable(q->syllable_context,&b);
+}
+
+static void realize(delta_state *d,int32_t p,const struct reloq61_melody *m,
+                    const unsigned char *c)
+{
+    if(field(c,IN_WORD)==1)m->enter_voice(d,p);
+    if(field(c,IN_PHRASE)==1)m->enter_phrase(d,p);
+    if(field(c,IN_WORD)==1)m->enter_word(d,p);
+    m->enter_syllable(d,p);
+    if(field(c,IN_PHRASE)==1)m->initial(d,p);
+    int target=!m->target(d,p);
+    observe(d,m,c);
+    if(target) {
+        int stage=field(c,ACCENT);
+        if(stage==field(c,NUCLEAR))m->peak(d,p);
+        else if(stage==field(c,PRENUCLEAR)&&stage!=field(c,POSTNUCLEAR)&&
+                field(c,m->no_accent)!=field(c,m->nucleus))m->before(d,p);
+        else m->after(d,p);
+    }
+    m->tail(d,p);
+    m->transition(d,p);
+    m->finish(d,p);
+    if(field(c,m->yes)==field(c,FINAL_SYLLABLE))m->leave_voice(d,p);
+}
+
+int32_t reloq61_melody_run(void *state,int32_t p,const struct reloq61_melody *m,int closing)
+{
+    delta_state *d=state;
+    if(!d||!d->vars||deltaErrorThrown(d))return 94;
+    delta_rule_block *scope=evv_frame_push(sizeof *scope);
+    if(!scope)return 94;
+    memset(scope,0,sizeof *scope);
+    volatile int entered=0,status=94;
+    if(EVV_LAND_SAVE((intptr_t)scope->landing))goto done;
+    if(ventproc(d,&scope->rec,scope->fence[0],scope->fence[1],
+        scope->fence[2],scope->landing))goto done;
+    entered=1;
+    fence(d,0,NULL);
+    const unsigned char *cells=(unsigned char *)d+DG_BASE;
+    if(closing)final_tones(d,p,m,cells);
+    else realize(d,p,m,cells);
+    status=0;
+done:
+    if(entered&&vretproc(d,status?94:1))status=94;
+    evv_land_forget((uintptr_t)scope,(uintptr_t)scope+sizeof *scope);
+    evv_frame_pop(scope);
+    return status;
+}

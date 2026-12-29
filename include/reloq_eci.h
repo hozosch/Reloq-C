@@ -197,6 +197,9 @@ enum {
     RELOQ_ECI_F0_MIN_HZ = 0x104a,
     RELOQ_ECI_F0_MAX_HZ = 0x104b,
     RELOQ_ECI_F0_RANGE = 0x104c,
+    /* 0 follows the text language. Otherwise use a supported ECI dialect
+     * number for melodic planning alone. */
+    RELOQ_ECI_F0_CONTOUR = 0x104d,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

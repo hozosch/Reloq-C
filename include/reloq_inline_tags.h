@@ -2,6 +2,7 @@
 #define RELOQ_INLINE_TAGS_H
 #include <stddef.h>
 #include "reloq_voice_controls.h"
+#include "reloq_intonation.h"
 
 /* Independent, bounded recognizer. Unknown/malformed tags remain text.
  * VP is a private annotation carrier for a validated public p command;
@@ -12,9 +13,9 @@ enum reloq_inline_kind { RELOQ_TAG_NONE, RELOQ_TAG_SPR, RELOQ_TAG_SPELL,
     RELOQ_TAG_GENDER, RELOQ_TAG_HEAD_SIZE, RELOQ_TAG_ROUGHNESS,
     RELOQ_TAG_BREATHINESS, RELOQ_TAG_PRESET, RELOQ_TAG_LANGUAGE,
     RELOQ_TAG_DICTIONARY, RELOQ_TAG_PREDICTION, RELOQ_TAG_WPM,
-    RELOQ_TAG_F0_GLIDE, RELOQ_TAG_F0_MIN, RELOQ_TAG_F0_MAX, RELOQ_TAG_F0_RANGE };
+    RELOQ_TAG_F0_GLIDE, RELOQ_TAG_F0_MIN, RELOQ_TAG_F0_MAX, RELOQ_TAG_F0_RANGE, RELOQ_TAG_F0_CONTOUR };
 static inline int reloq_intonation_tag(enum reloq_inline_kind kind)
-{return kind>=RELOQ_TAG_F0_MIN && kind<=RELOQ_TAG_F0_RANGE;}
+{return kind>=RELOQ_TAG_F0_MIN && kind<=RELOQ_TAG_F0_CONTOUR;}
 struct reloq_inline_tag { enum reloq_inline_kind kind; size_t length; int value; };
 struct reloq_inline_word {
     int pitch,speed,volume,inflection,pause,explicit_pause;
@@ -47,6 +48,9 @@ static inline struct reloq_inline_tag reloq_inline_tag_read(
     }
     else if(n>5 && s[1]=='v' && s[2]=='b' && s[3]=='h' && s[4]=='z') {
         t.kind=RELOQ_TAG_PITCH;at=5;limit=RELOQ_PITCH_HZ_MAX;pitch_hz=1;
+    }
+    else if(n>4 && s[1]=='v' && s[2]=='f' && s[3]=='c') {
+        t.kind=RELOQ_TAG_F0_CONTOUR;at=4;limit=9;
     }
     else if(n>4 && s[1]=='v' && s[2]=='f' && s[3]=='g') {
         t.kind=RELOQ_TAG_F0_GLIDE;at=4;limit=500;
@@ -88,7 +92,7 @@ static inline struct reloq_inline_tag reloq_inline_tag_read(
         if(value<RELOQ_PITCH_HZ_MIN)return (struct reloq_inline_tag){0};
         value+=RELOQ_PITCH_HZ_OFFSET;
     }
-    if(t.kind==RELOQ_TAG_LANGUAGE) {
+    if(t.kind==RELOQ_TAG_LANGUAGE||t.kind==RELOQ_TAG_F0_CONTOUR) {
         unsigned dialect=0;
         if(at+1<n && s[at]=='.' && s[at+1]>='0' && s[at+1]<='9') {
             ++at;
@@ -97,6 +101,11 @@ static inline struct reloq_inline_tag reloq_inline_tag_read(
                 if(dialect>6553 || dialect*10+d>65535)return (struct reloq_inline_tag){0};
                 dialect=dialect*10+d;
             } while(at<n && s[at]>='0' && s[at]<='9');
+        }
+        if(t.kind==RELOQ_TAG_F0_CONTOUR) {
+            unsigned language=(value<<16)|dialect;
+            if(language&&!reloq_contour_supported((int)language))return (struct reloq_inline_tag){0};
+            t.length=at;t.value=(int)language;return t;
         }
         /* The UTF-8 entry point already decoded the input. Accept the
            optional ECI encoding suffix without reinterpreting its bytes. */

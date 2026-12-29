@@ -5,13 +5,24 @@
 /* Controls for the sound of one voice, independent of the language's
  * choice of accents and its scheduling of syllables and pauses. */
 struct reloq_intonation {
-    int minimum_hz, maximum_hz, range_percent;
+    int minimum_hz, maximum_hz, range_percent, contour;
 };
 
 static inline struct reloq_intonation reloq_default_intonation(void)
 {
-    const struct reloq_intonation settings={0,0,100};
+    const struct reloq_intonation settings={0,0,100,0};
     return settings;
+}
+
+/* Only adapters that expose stressed syllables to the shared planner
+ * can supply a transferable contour. Zero follows the current language. */
+static inline int reloq_contour_supported(int language)
+{
+    switch(language) {
+    case 0x10000:case 0x10001:case 0x20000:case 0x20001:case 0x30000:case 0x30001:
+    case 0x40000:case 0x50000:case 0x70000:case 0x90000:return 1;
+    default:return 0;
+    }
 }
 
 /* Frequencies in the synthesis frame use tenths of a Hz. Do not start

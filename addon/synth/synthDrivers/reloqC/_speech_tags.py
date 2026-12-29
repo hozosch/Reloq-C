@@ -200,11 +200,11 @@ def register_remote_commands():
             setattr(commands, command.__name__, command)
 
 
-_NUMBER = re.compile(r"`(vbhz|vwpm|vfg|vfmin|vfmax|vfrange|v[bsvfghry]|ts|da|pp|l|p|v(?=[1-9])|(?=[0-9]))([0-9]+)")
+_NUMBER = re.compile(r"`(vbhz|vwpm|vfg|vfmin|vfmax|vfrange|vfc|v[bsvfghry]|ts|da|pp|l|p|v(?=[1-9])|(?=[0-9]))([0-9]+)")
 _LIMITS = {"vs": 250, "vg": 1, "ts": 2, "da": 1, "pp": 1,
            "l": 32767, "p": 60000, "v": 9, "": 9, "vbhz": 24000, "vwpm": 6000, "vfg": 500,
-           "vfmin": 24000, "vfmax": 24000, "vfrange": 200}
-_WORD_CONTROLS = {"vb", "vbhz", "vs", "vwpm", "vv", "vf", "vfg", "vfmin", "vfmax", "vfrange", "vg", "vh", "vr", "vy", "v"}
+           "vfmin": 24000, "vfmax": 24000, "vfrange": 200, "vfc": 9}
+_WORD_CONTROLS = {"vb", "vbhz", "vs", "vwpm", "vv", "vf", "vfg", "vfmin", "vfmax", "vfrange", "vfc", "vg", "vh", "vr", "vy", "v"}
 
 
 def _read(text, at):
@@ -229,8 +229,8 @@ def _read(text, at):
     if name == "" and len(digits) > 1 and digits != "00":
         return None
     end = match.end()
-    if name == "l":
-        for _ in range(2):
+    if name in ("l", "vfc"):
+        for _ in range(2 if name == "l" else 1):
             suffix = re.match(r"\.([0-9]+)", text[end:])
             if suffix is None:
                 break
@@ -238,6 +238,8 @@ def _read(text, at):
             if len(value) > 5 or int(value) > 65535:
                 return None
             end += suffix.end()
+    if name == "vfc" and not re.fullmatch(r"0*(?:[01234579](?:\.0+)?|[123]\.0*1)", text[at + 4:end]):
+        return None
     return end, name
 
 

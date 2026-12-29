@@ -4,7 +4,7 @@ from pathlib import Path
 import threading
 from _reloq_eci_direct import (DirectEciEngine, EciText, EciLanguage, EciIndex,
                                PROCESS_TAGS, PITCH_GLIDE_MS, SAMPLE_RATE,
-                               F0_MIN_HZ, F0_MAX_HZ, F0_RANGE)
+                               F0_MIN_HZ, F0_MAX_HZ, F0_RANGE, F0_CONTOUR)
 from _reloq_languages import LanguageEngine
 from test_eci_german_clock_native import render, phonemes
 
@@ -70,11 +70,58 @@ def check_contour(lib):
             eng.close()
 
 
+def check_transfer(lib):
+    # The donor changes F0 alone. The ECI handle retains the original
+    # dialect and all indices on the native sample clock.
+    donors = {'1': 0x10000, '1.1': 0x10001, '2': 0x20000, '2.1': 0x20001,
+              '3': 0x30000, '3.1': 0x30001, '4': 0x40000, '5': 0x50000,
+              '7': 0x70000, '9': 0x90000}
+    for dialect, first, second in (
+            (0x40000, 'Die Sprachausgabe ist klar. ', 'Wollen wir heute ins Kino gehen?'),
+            (0x10000, 'Your computer is ready. ', 'Would you like to read this book?'),
+            (0x80000, '今日は ', '世界。')):
+        eng = DirectEciEngine(lib, dialect=dialect, encoding='utf8', native_voice=True)
+        try:
+            eng.set_parameter(SAMPLE_RATE, 3)
+            eng.set_parameter(PROCESS_TAGS, 1)
+            parts = [first, EciIndex(2), second]
+            original, marks = render(eng, parts)
+            for tag, target in donors.items():
+                changed, indices = render(eng, ['`vf', 'c' + tag + ' '] + parts)
+                assert eng.get_parameter(F0_CONTOUR) == target
+                assert len(changed) == len(original) and indices == marks, (dialect, target)
+                assert (changed == original) == (target == dialect or dialect == 0x80000), (dialect, target)
+            assert render(eng, parts) == (changed, marks)
+            assert render(eng, ['`vfc0 '] + parts) == (original, marks)
+            for invalid in ('`vfc6', '`vfc8', '`vfc10', '`vfc4.1', '`vfc3.65536'):
+                render(eng, [invalid + ' Test.'])
+                assert eng.get_parameter(F0_CONTOUR) == 0, invalid
+            eng.set_parameter(PROCESS_TAGS, 0)
+            render(eng, ['`vfc1.1 Test.'])
+            assert eng.get_parameter(F0_CONTOUR) == 0
+            eng.set_parameter(PROCESS_TAGS, 1)
+            if dialect != 0x80000:
+                switched, indices = render(eng, [first, EciIndex(2), '`vfc1.1 ', second])
+                cut = marks[0][1]
+                assert indices == marks and len(original) == len(switched)
+                assert switched[:cut] == original[:cut] and switched[cut:] != original[cut:]
+                full = render(eng, parts)
+                assert full[0][:cut] != original[:cut]
+                assert render(eng, ['`vfc0']) == (b'', [])
+                eng.set_parameter(F0_CONTOUR, 0x10001)
+                assert render(eng, parts) == full
+                assert render(eng, ['`vfc0 `vfrange0 '] + parts) == render(eng, ['`vfc3 '] + parts)
+                assert phonemes(eng, first + second) == phonemes(eng, '`vfc4 ' + first + second)
+        finally:
+            eng.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
     lib = parser.parse_args().library.resolve()
     check_contour(lib)
+    check_transfer(lib)
     count = 0
     for dialect, phrase in ((0x40000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
                             (0x10000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
@@ -198,15 +245,16 @@ def main():
         assert multi.speak([EciLanguage(0x10000, '1'), vfg(0), 'Hello world.'], out.extend, lambda _: None)
         assert multi._parameters[PITCH_GLIDE_MS] == 0
         assert multi._engines[0x40000].get_parameter(PITCH_GLIDE_MS) == 0
-        commands = [EciText(t, tag_control=t) for t in ('`vfmin90', '`vfmax160', '`vfrange50')]
+        commands = [EciText(t, tag_control=t) for t in ('`vfmin90', '`vfmax160', '`vfrange50', '`vfc3.1')]
         assert multi.speak(commands + [' Guten Tag.', EciLanguage(0x10000, '1'), ' Hello.'],
                            out.extend, lambda _: None)
-        for parameter, value in ((F0_MIN_HZ, 90), (F0_MAX_HZ, 160), (F0_RANGE, 50)):
+        for parameter, value in ((F0_MIN_HZ, 90), (F0_MAX_HZ, 160), (F0_RANGE, 50),
+                                 (F0_CONTOUR, 0x30001)):
             assert multi._parameters[parameter] == value
             for dialect in (0x10000, 0x40000):
                 assert multi._engines[dialect].get_parameter(parameter) == value
-        assert multi.speak(['`vfra', 'nge100 Hallo.'], out.extend, lambda _: None)
-        assert multi._parameters[F0_RANGE] == 100
+        assert multi.speak(['`vfra', 'nge100 `vf', 'c0 Hallo.'], out.extend, lambda _: None)
+        assert multi._parameters[F0_RANGE] == 100 and multi._parameters[F0_CONTOUR] == 0
         count += 4
     finally:
         multi.close()
@@ -224,7 +272,7 @@ def main():
                     first_audio.set()
                     assert release.wait(5), 'cancellation did not arrive'
                 shared['success'] = e.speak([text], on_pcm, lambda _: None)
-                shared['glide'] = (e.get_parameter(PITCH_GLIDE_MS), e.get_parameter(F0_RANGE))
+                shared['glide'] = (e.get_parameter(PITCH_GLIDE_MS), e.get_parameter(F0_RANGE), e.get_parameter(F0_CONTOUR))
             except BaseException as error:
                 shared['error'] = error
                 first_audio.set()
@@ -242,8 +290,8 @@ def main():
             raise shared['error']
         assert shared['success'] is False
         return shared['glide']
-    assert cancelled_state('`vfg40 `vfrange70 Die ersten Worte werden gesprochen. Noch ein Satz.') == (40, 70)
-    assert cancelled_state('Die ersten Worte werden gesprochen. `vfg40 `vfrange70 Noch ein Satz.') == (0, 100)
+    assert cancelled_state('`vfg40 `vfrange70 `vfc5 Die ersten Worte werden gesprochen. Noch ein Satz.') == (40, 70, 0x50000)
+    assert cancelled_state('Die ersten Worte werden gesprochen. `vfg40 `vfrange70 `vfc5 Noch ein Satz.') == (0, 100, 0)
     count += 2
     print(f'F0 controls: contour tests and {count} glide comparisons passed')
 

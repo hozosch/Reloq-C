@@ -1148,6 +1148,7 @@ int ECICALL eciSynthesize(ECIHand handle)
             else if(!spelling&&tag.kind==RELOQ_TAG_F0_MIN)final_intonation.minimum_hz=tag.value;
             else if(!spelling&&tag.kind==RELOQ_TAG_F0_MAX)final_intonation.maximum_hz=tag.value;
             else if(!spelling&&tag.kind==RELOQ_TAG_F0_RANGE)final_intonation.range_percent=tag.value;
+            else if(!spelling&&tag.kind==RELOQ_TAG_F0_CONTOUR)final_intonation.contour=tag.value;
             at+=tag.length?tag.length:1;
         }
     }
@@ -1559,6 +1560,7 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_F0_MIN_HZ: return e->intonation.minimum_hz;
     case RELOQ_ECI_F0_MAX_HZ: return e->intonation.maximum_hz;
     case RELOQ_ECI_F0_RANGE: return e->intonation.range_percent;
+    case RELOQ_ECI_F0_CONTOUR: return e->intonation.contour;
     case RELOQ_ECI_PITCH_GLIDE_MS: return e->pitch_glide_ms;
     case RELOQ_ECI_FRAGMENT_PITCH: return e->fragment_pitch;
     case RELOQ_ECI_PITCH_SMOOTHING: return e->pitch_smoothing;
@@ -1754,6 +1756,9 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_F0_RANGE:
         if(value<0||value>200)return eci_refuse(e,-1);
         e->intonation.range_percent=value;break;
+    case RELOQ_ECI_F0_CONTOUR:
+        if(value&&!reloq_contour_supported(value))return eci_refuse(e,-1);
+        e->intonation.contour=value;break;
     case RELOQ_ECI_PITCH_GLIDE_MS:
         if(value<0 || value>500)return eci_refuse(e,-1);
         e->pitch_glide_ms=value;break;

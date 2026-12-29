@@ -23,7 +23,7 @@ def shared_bindings(tag):
         if not path.is_file():
             continue
         source=path.read_text()
-        for family in ('segment','timing','voice','phone','step','contour'):
+        for family in ('segment','timing','voice','phone','step','contour','melody'):
             header=f'reloq61_{family}_bindings.h'
             if f'#include "{header}"' not in source:
                 continue

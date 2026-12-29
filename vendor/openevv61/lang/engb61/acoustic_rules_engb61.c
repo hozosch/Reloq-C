@@ -81,3 +81,8 @@ static const struct reloq61_contour_layout contour_layout={
 };
 #define RELOQ61_CONTOUR(name) reloq_engb61_##name
 #include "reloq61_contour_bindings.h"
+
+#define RELOQ61_MELODY(name) reloq_engb61_##name
+#define RELOQ61_TONE(name) reloq_call_engb61_##name
+#define RELOQ61_MELODY_FIELDS 1226,1394,2068,1168,3224
+#include "reloq61_melody_bindings.h"

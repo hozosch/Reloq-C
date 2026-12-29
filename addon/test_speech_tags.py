@@ -40,13 +40,15 @@ class Tags(unittest.TestCase):
                          [("control", "`vfmin80"), ("control", "`vfrange150"), "Hallo"])
 
     def test_public_syntax(self):
-        for tag in ("vfmin0", "vfmin85", "vfmax24000", "vfmax0", "vfrange0", "vfrange100", "vfrange200",
+        for tag in ("vfc0", "vfc1", "vfc1.1", "vfc3.1", "vfc9",
+                    "vfmin0", "vfmin85", "vfmax24000", "vfmax0", "vfrange0", "vfrange100", "vfrange200",
                     "vfg0", "vfg40", "vfg500", "vb0", "vb100", "vbhz1", "vbhz39", "vbhz150", "vbhz423", "vbhz1000", "vbhz24000", "vwpm1", "vwpm50", "vwpm150", "vwpm6000", "vs250", "vv50", "vf10", "vg1", "vh60",
                     "vr20", "vy0", "v1", "v9", "l4.0.1252", "l32767.65535.65535",
                     "ts2", "da1", "pp0", "p60000", "00", "9", "[.1tEst]"):
             with self.subTest(tag=tag):
                 self.assertEqual(protected("`" + tag), [("control", "`" + tag)])
-        for tag in ("vfmin-1", "vfmax24001", "vfrange201", "vfrange", "vfrange-1",
+        for tag in ("vfc", "vfc6", "vfc8", "vfc4.1", "vfc1.2", "vfc10",
+                    "vfmin-1", "vfmax24001", "vfrange201", "vfrange", "vfrange-1",
                     "vfg501", "vfg-1", "vfg999999999999", "vv101", "vb101", "vbhz0", "vbhz24001", "vbhz-1", "vwpm0", "vwpm6001", "vwpm-1", "vs251", "vg2", "vh-1", "v0", "v22", "l32768",
                     "l4.65536", "p60001", "ts3", "da2", "pp2", "11", "000", "vp50",
                     "vv", "other", "[unclosed", "[bad[nesting]"):

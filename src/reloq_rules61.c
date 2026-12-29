@@ -136,11 +136,13 @@ static int english_input(const unsigned char *text,size_t length,int tags,int un
                 }
             }
             if(!count){
-                /* Never let an invalid VWPM control reach the native
-                 * divisor. Unknown text remains available to be spoken. */
-                int invalid_wpm=cp=='`'&&tags&&end+4<=length&&
-                    !memcmp(text+end,"vwpm",4);
-                encoded[0]=cp=='`'&&(!tags||invalid_wpm)?' ':
+                /* An invalid speed command can reach a native divisor.
+                 * The Japanese annotation reader can also mistake a rejected
+                 * contour for a voice command. Keep the digits as plain text. */
+                int invalid_control=cp=='`'&&tags&&
+                    ((length-end>=4&&!memcmp(text+end,"vwpm",4))||
+                     (length-end>=3&&!memcmp(text+end,"vfc",3)));
+                encoded[0]=cp=='`'&&(!tags||invalid_control)?' ':
                     cp=='-'&&!spelling&&dash_before_number(text,length,at,end)?',':(unsigned char)cp;
                 count=1;
                 if(!spelling&&cp==' '&&isolated_letter_sentence_space(text,length,at))
@@ -2457,13 +2459,14 @@ struct rule_span {
 struct quiet_cut { int64_t from,to,after; int milliseconds,trim_onset; };
 /* Internal marker IDs 0..7 are the native voice fields, 8 and 9
  * carry slow speed and pitch glide. Contour controls travel beside words. */
-enum { CONTROL_F0_MIN=10, CONTROL_F0_MAX, CONTROL_F0_RANGE };
+enum { CONTROL_F0_MIN=10, CONTROL_F0_MAX, CONTROL_F0_RANGE, CONTROL_F0_CONTOUR };
 static int contour_parameter(enum reloq_inline_kind kind)
 {
     switch(kind) {
     case RELOQ_TAG_F0_MIN:return CONTROL_F0_MIN;
     case RELOQ_TAG_F0_MAX:return CONTROL_F0_MAX;
     case RELOQ_TAG_F0_RANGE:return CONTROL_F0_RANGE;
+    case RELOQ_TAG_F0_CONTOUR:return CONTROL_F0_CONTOUR;
     default:return -1;
     }
 }
@@ -2472,6 +2475,7 @@ static void set_contour(struct reloq_intonation *c,int parameter,int value)
     if(parameter==CONTROL_F0_MIN)c->minimum_hz=value;
     else if(parameter==CONTROL_F0_MAX)c->maximum_hz=value;
     else if(parameter==CONTROL_F0_RANGE)c->range_percent=value;
+    else if(parameter==CONTROL_F0_CONTOUR)c->contour=value;
 }
 
 struct rule_control { int64_t tick;size_t ordinal;int parameter,value,projected; };
@@ -2506,6 +2510,7 @@ struct rule_plan {
     int language,memory,retracted_filter,retracted_st,word_volume,cjk_volume,managed_voice_controls,word_pitch,native_pitch,word_speed,german_af_markers,original_clock;
     struct reloq_german_voice_model word_model;
     int base_voice[8];
+    struct contour_transfer *transfer;
     struct rule_playback *playback;
 };
 static int process_spans(struct rule_plan *,int final);
@@ -2603,6 +2608,8 @@ static int32_t curve_value(const struct reloq61_curve *c,int32_t at)
     offset*=(float)(c->val_r-c->val_l);offset/=(float)(c->at_r-c->at_l);
     return (int32_t)((float)c->val_l+offset);
 }
+#include "reloq_contour_transfer.inc"
+
 /* A native span has immutable endpoints. Prepare its constant controls once,
  * then evaluate only changing fields at the original integer frame times. */
 struct span_controls {
@@ -3355,6 +3362,7 @@ static int render_until(struct rule_plan *s,int64_t limit)
             p->pitch_glide.elapsed_ms=500;
         }
         if(s->pitch_markers)pitch_scale/=pitch_ratio(p->cjk_marker_native_pitch,s->base_voice[2]);
+        if(s->transfer)controls[1]=borrowed_pitch(s,p->intonation.contour,tick,controls[1]);
         if(pitch_scale!=1)controls[1]=(float)(controls[1]*pitch_scale);
         if(p->intonation.range_percent!=100||p->intonation.minimum_hz||p->intonation.maximum_hz) {
             /* Match the whole-tenths reference used by pitch_ratio so a
@@ -3443,9 +3451,9 @@ static int process_spans(struct rule_plan *s,int final)
     struct rule_playback *p=s->playback;
     if(p->result)return 1;
     p->final=final;
-    if(!p->pause_mode)return render_until(s,s->ticks);
     int64_t limit=s->ticks;
-    if(!final&&s->cut_count) {
+    if(!final&&s->transfer)limit=contour_ready(s->transfer,limit);
+    if(!final&&p->pause_mode&&s->cut_count) {
         const struct quiet_cut *tail=s->cuts+s->cut_count-1;
         /* A following spoken span proves this was an internal pause.
            Until then hold only its known quiet body, never stop closures. */
@@ -3771,6 +3779,16 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     q.voice[6]=settings->native_speed?(settings->native_speed<0?0:settings->native_speed):settings->rate;
     q.voice[7]=managed_controls?100:native_volume;
     memcpy(plan.base_voice,q.voice,sizeof plan.base_voice);
+    if(!plan.cjk_volume) {
+        int transfer=intonation.contour&&intonation.contour!=language;
+        for(size_t i=0;i<volume_count&&!transfer;++i)
+            transfer=volumes[i].pitch==CONTROL_F0_CONTOUR&&volumes[i].index&&volumes[i].index!=language;
+        if(transfer) {
+            plan.transfer=calloc(1,sizeof *plan.transfer);
+            if(!plan.transfer)goto memory;
+            q.syllable=observe_meter;q.syllable_context=plan.transfer;
+        }
+    }
     /* Only an explicit trailing pause protects the final silence. A p0
        reset or an earlier pause must not disable the entire policy. */
     int explicit_pause=0;
@@ -3857,7 +3875,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     }
     result=RELOQ_DE_UTTERANCE_OK;goto done;
 memory:result=RELOQ_DE_UTTERANCE_MEMORY;
-done:free(a);free(map);free(marks);free(volumes);free(control_sources);free(control_glides);free(plan.controls);free(plan.pitch_markers);free(plan.spans);free(plan.cuts);free(plan.indices);return result;
+done:free_transfer(plan.transfer);free(a);free(map);free(marks);free(volumes);free(control_sources);free(control_glides);free(plan.controls);free(plan.pitch_markers);free(plan.spans);free(plan.cuts);free(plan.indices);return result;
 }
 
 int reloq_english_rules_render(const unsigned char *text,size_t length,int tags,int native_volume,

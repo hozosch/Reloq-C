@@ -3,7 +3,7 @@
  * new native language plan. Indices, pitch marks and cancellation retain
  * their source positions. No text result survives this request. */
 struct language_run {size_t begin,end;int language;};
-struct language_controls {struct reloq_inline_word voice;unsigned mask;int spelling,emphasis,dictionary,prediction,wpm,glide_plus_one,min_plus_one,max_plus_one,range_plus_one;};
+struct language_controls {struct reloq_inline_word voice;unsigned mask;int spelling,emphasis,dictionary,prediction,wpm,glide_plus_one,min_plus_one,max_plus_one,range_plus_one,contour_plus_one;};
 static struct reloq_inline_tag source_tag(const unsigned char *text,size_t n,
     const unsigned char *modes,size_t at)
 {
@@ -45,6 +45,7 @@ static void language_control(struct language_controls *c,struct reloq_inline_tag
     case RELOQ_TAG_F0_MIN:c->min_plus_one=tag.value+1;break;
     case RELOQ_TAG_F0_MAX:c->max_plus_one=tag.value+1;break;
     case RELOQ_TAG_F0_RANGE:c->range_plus_one=tag.value+1;break;
+    case RELOQ_TAG_F0_CONTOUR:c->contour_plus_one=tag.value+1;break;
     case RELOQ_TAG_F0_GLIDE:c->glide_plus_one=tag.value+1;break;
     case RELOQ_TAG_VOLUME:v->volume=tag.value;c->mask|=128;break;
     case RELOQ_TAG_SPELL:c->spelling=tag.value;break;
@@ -70,6 +71,10 @@ static size_t language_prefix(const struct language_controls *c,char prefix[192]
     if(c->min_plus_one)n+=(size_t)snprintf(prefix+n,192-n,"`vfmin%d ",c->min_plus_one-1);
     if(c->max_plus_one)n+=(size_t)snprintf(prefix+n,192-n,"`vfmax%d ",c->max_plus_one-1);
     if(c->range_plus_one)n+=(size_t)snprintf(prefix+n,192-n,"`vfrange%d ",c->range_plus_one-1);
+    if(c->contour_plus_one) {
+        int language=c->contour_plus_one-1;
+        n+=(size_t)snprintf(prefix+n,192-n,"`vfc%d.%d ",language>>16,language&65535);
+    }
     if(c->glide_plus_one)n+=(size_t)snprintf(prefix+n,192-n,"`vfg%d ",c->glide_plus_one-1);
     if(c->spelling)n+=(size_t)snprintf(prefix+n,192-n,"`ts%d ",c->spelling);
     if(c->emphasis) {

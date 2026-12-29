@@ -326,6 +326,9 @@ class AuthoredRuleBindings(unittest.TestCase):
             ):
                 rules[rule] = (module, arity)
             rules["f0_step"] = ("acoustic", 6)
+            if tag not in ("zhcn61", "kokr61", "jajp61"):
+                rules["generate_intonation"] = ("acoustic", 1)
+                rules["insert_phrase_final_tones"] = ("acoustic", 1)
             if tag != "zhcn61":
                 rules["modulate_pwind"] = ("acoustic", 2)
                 rules["valid_f0_posn"] = ("acoustic", 3)
@@ -363,11 +366,26 @@ class AuthoredRuleBindings(unittest.TestCase):
                     continue
                 self.assertIn('#include "reloq61_contour_bindings.h"', source)
                 compiled = (directory / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
-                offsets = dict(re.findall(r"#define DG_(w24|f\d+)\s+\(DG_BASE \+\s*(\d+)\)", compiled))
+                offsets = dict(re.findall(r"#define DG_(w24|w52|c14|[fs]\d+)\s+\(DG_BASE \+\s*(\d+)\)", compiled))
                 self.assertEqual(offsets["w24"], "248")
                 layout = source.split("contour_layout={", 1)[1].split("}", 1)[0]
                 self.assertEqual(dict(re.findall(r"\.(\w+)=(\d+)", layout)),
                                  {name: offsets[field] for name, field in fields.items()})
+
+                if tag in ("kokr61", "jajp61"):
+                    self.assertNotIn("reloq61_melody_bindings.h", source)
+                    continue
+                self.assertIn('#include "reloq61_melody_bindings.h"', source)
+                common = dict(s4=210, s13=326, s15=334, s16=338, s17=342, s18=346,
+                              s19=350, s23=366, s25=374, s26=378, s35=414, w52=648)
+                self.assertEqual({key: int(offsets[key]) for key in common}, common)
+                self.assertEqual(int(offsets["f14"]), int(offsets["f13"]) + 8)
+                nucleus = "s272" if tag in ("dede61", "frfr61", "frca61") else "s271"
+                inflection = int(offsets["c14"]) + (36 if tag == "ptbr" else 28)
+                binding = re.search(r"#define RELOQ61_MELODY_FIELDS (.*)", source)[1]
+                self.assertEqual(binding.split(","), [
+                    offsets["s90"], offsets["s113"], offsets[nucleus],
+                    offsets["f13"], str(inflection)])
 
     def test_phone_and_synthesis_records_match_all_adapters(self):
         for tag in MATH_TAGS:

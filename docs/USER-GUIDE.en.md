@@ -229,6 +229,12 @@ Under **NVDA settings → ReLoq C → Equalizer**, bass, midrange and treble can
 
 With ECI commands enabled, these settings persist across utterances and language changes until restart. Use `` `vfmin0 `vfmax0 `vfrange100 `` to reset all three. For Chinese, Japanese and Korean, place commands before the text. A change within a sentence may arrive late.
 
+Use `` `vfc4 `` to give an English sentence a German pitch contour. With an English voice, try `` `vfc4 Would you like to read this book? ``. Use `` `vfc0 `` to restore the current language's own melody. A change starts at the next word and stays active until you change it or restart the engine.
+
+The numbers follow the ECI language codes. Choose 1 for US English, 1.1 for British English, 2 for Castilian Spanish, 2.1 for Latin American Spanish, 3 for French, 3.1 for Canadian French, 4 for German, 5 for Italian, 7 for Brazilian Portuguese or 9 for Finnish. Use a period before the dialect number, as in `` `vfc3.1 ``.
+
+The engine plans a pitch curve using the syllables and stresses of the text. Pronunciation, word boundaries, pauses and reading positions stay intact. Pitch limits and range still apply. Chinese, Japanese and Korean retain their own melody. If the syllables cannot be aligned, the engine keeps the original curve for that phrase.
+
 **Use abbreviation dictionary** controls native abbreviation expansion and starts enabled. Main and Root pronunciation dictionaries remain active independently. **Phrase prediction** is off by default. When enabled, it can insert a pause where there is no punctuation. For example, in “I think I'm confused why the program isn't handling this properly”, you may hear a pause between “confused” and “why”. Turn it off if you find these extra pauses distracting. The voice will still pause at punctuation. Both settings also appear on Android and apply to the next synthesis request. Equal speed values retain each language’s own duration model; they do not promise equal words or syllables per minute.
 
 German uses the built-in C dictionary, as do the other languages. The supplemental German lexicon from earlier versions is no longer required. Optional pronunciation dictionaries remain available.

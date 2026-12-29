@@ -18,6 +18,10 @@ typedef int (*reloq61_span_sink)(void *,int32_t from,int32_t to,
 struct reloq61_mark { size_t offset; int32_t index, pitch; };
 typedef int (*reloq61_frame_sink)(void *, const int32_t frame[62], int32_t volume);
 typedef void (*reloq61_index_sink)(void *, int32_t index, int64_t tick);
+struct reloq61_beat {
+    int64_t ticks;
+    int from,to,initial,word,stress,final,kind,inflection;
+};
 struct reloq61_request {
     int language, annotations, phonemes_only;
     int voice[8];
@@ -48,6 +52,10 @@ struct reloq61_request {
     /* Preserve native CJK word scheduling for explicit 1--4 WPM tags. */
     int cjk_slow_wpm;
     int cjk_has_wpm;
+    /* Optional metrical observations. No text, phones or dictionary data
+     * need to cross the boundary to a different melody planner. */
+    void (*syllable)(void *,const struct reloq61_beat *);
+    void *syllable_context;
 };
 /* Lossless German onset facts collected during the existing phoneme pass.
  * The caller owns this scoped sink; no word or synthesis result is retained. */

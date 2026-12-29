@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "reloq61.h"
+#include "reloq61_melody.h"
 #include "reloq61_english_plan.h"
 #include "reloq61_english_phonetics.h"
 #include "reloq61_acoustic_output.h"
@@ -569,6 +570,17 @@ static int32_t STDCALL message(void *h,int32_t kind,int32_t value,void *context)
     }
     return 1;
 }
+const struct reloq61_request *reloq61_melody_observer(void *state,int64_t *ticks)
+{
+    delta_state *d=state;
+    if(!d->dlang)return NULL;
+    DeltaLang *dl=EVV_AT(DeltaLang *,d->dlang);
+    struct capture *c=dl->reloq_context;
+    if(!dl->reloq_frame||!c||!c->q->syllable)return NULL;
+    *ticks=c->r->ticks;
+    return c->q;
+}
+
 static int frame(void *context,const int32_t *p,int32_t volume)
 {
     struct capture *c=context;

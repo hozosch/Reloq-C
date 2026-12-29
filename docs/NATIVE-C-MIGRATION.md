@@ -666,6 +666,16 @@ The Mandarin adapter shares only the step. The other twelve modules supply the s
 
 The optional renderer controls for issue 109 apply after pitch scaling and glide, before waveform synthesis. At the defaults they bypass the transformation. They preserve the voicing flag, duration and index times. English present-tense detection for issue 108 now crosses the internal CamelCase stress separator inside coordinated subjects and subjects after “but”. It leaves the marks, dictionary selection and pronunciation of the names intact.
 
+## Phrase accents and optional contour transfer in 3.0.0-dev32
+
+Ten modules now call `reloq61_melody.c` for `generate_intonation` and `insert_phrase_final_tones`. Each adapter provides its own record offsets and tone functions. The shared code schedules word, syllable and phrase events, then chooses the accent and closing tones. The earlier implementation informed these decisions. The remaining language rules and data still require provenance review.
+
+`` `vfc `` accepts an ECI language and optional dialect. The equivalent native parameter `RELOQ_ECI_F0_CONTOUR` accepts a dialect ID or zero to follow the current language. With no change requested the normal streaming path needs no guide. With a different contour, the host keeps the spans of the current phrase until its syllable times and stresses are known. A private planner receives neutral voiced syllables, word breaks and punctuation. It uses no user dictionary and emits no audio. The requested language can normalize stress and has no access to the original words or their grammar. Alternative and WH questions supply a question ending.
+
+`reloq_contour_transfer.inc` aligns the guide's fundamental frequency at syllable midpoints and phrase endpoints. The host retains its segments, voice, pauses, indices and playback clock. Pitch shifts, glide, range and bounds still operate on that track. Tone-sensitive CJK voices bypass transfer. Phrases over 256 syllables, guides over 180 seconds and unmatched syllable counts fall back to the host contour. The optional transfer can add planning latency for long phrases.
+
+The public C test `tests/eci_contour_transfer.c` runs under `make -C eci test`. It checks the dialect, sample count, reading position, persistence, reset and direct parameter interface. NVDA passes the command through symbol processing and shares the native setting between language handles. It does no contour calculation.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

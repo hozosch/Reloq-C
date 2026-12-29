@@ -218,8 +218,12 @@ test_reloq_hearing_profiles: ../tests/test_reloq_hearing_profiles.c build/posix/
 test_reloq_classic_body: ../tests/test_reloq_classic_body.c ../src/reloq_session.c $(HEADERS) build/posix/reloq_core.o build/posix/reloq_rate_transfer.o build/posix/reloq_noise_profile.o build/posix/reloq_frame_adapter.o build/posix/reloq_german_voice_defaults.o build/posix/reloq_voice_controls.o
 	$(CC) $(CFLAGS) $(SECTIONS) -ffp-contract=off -I../include $< build/posix/reloq_core.o build/posix/reloq_rate_transfer.o build/posix/reloq_noise_profile.o build/posix/reloq_frame_adapter.o build/posix/reloq_german_voice_defaults.o build/posix/reloq_voice_controls.o -Wl,--gc-sections -lm -o $@
 
-test: test_reloq_eci test_reloq_german_context test_reloq_german_cancel test_reloq_hash_delete test_reloq_rate_dispatch test_reloq_silence_cut test_reloq_classic_source libreloq_eci.so
+build/posix/test_eci_contour_transfer: ../tests/eci_contour_transfer.c libreloq_eci.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I../include $< ./libreloq_eci.so -o $@
+
+test: build/posix/test_eci_contour_transfer test_reloq_eci test_reloq_german_context test_reloq_german_cancel test_reloq_hash_delete test_reloq_rate_dispatch test_reloq_silence_cut test_reloq_classic_source libreloq_eci.so
 	./test_reloq_eci
+	./build/posix/test_eci_contour_transfer
 	./test_reloq_german_context
 	./test_reloq_german_cancel
 	./test_reloq_hash_delete

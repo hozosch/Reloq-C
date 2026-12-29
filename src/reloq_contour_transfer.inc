@@ -1,0 +1,220 @@
+/* A metrical phrase contains timing, prominence, word boundaries and a
+ * punctuation class. The melody planner receives no spelling, dictionary,
+ * host callbacks, language commands or output buffer from the reader. */
+/* Bound both the retained phrase and the duration of a guide. An
+ * oversize or unalignable phrase keeps the original F0 track. */
+enum { METER_LIMIT=256, GUIDE_MAX_MS=180000 };
+struct beat {
+    int64_t from,to;
+    unsigned char word,stress,inflection;
+};
+struct meter {
+    struct beat *beat;
+    unsigned count,capacity;
+    int kind,complete,overflow;
+    struct meter *next;
+};
+struct pitch_guide {
+    struct meter meter;
+    int16_t *f0;
+    size_t count,capacity;
+    int language,failed;
+    unsigned segment;
+};
+struct contour_transfer {
+    struct meter *first,*last;
+    struct pitch_guide guide;
+    int64_t offset;
+    int previous,failed;
+};
+
+static int beat_append(struct meter *m,int64_t from,int64_t to,const struct reloq61_beat *b)
+{
+    if(m->count>=METER_LIMIT){m->overflow=1;return 0;}
+    if(m->count==m->capacity) {
+        unsigned n=m->capacity?m->capacity*2:16;
+        struct beat *next=realloc(m->beat,n*sizeof *next);
+        if(!next)return -1;
+        m->beat=next;m->capacity=n;
+    }
+    m->beat[m->count++]=(struct beat){from,to,b->word!=0,(unsigned char)b->stress,(unsigned char)b->inflection};
+    return 0;
+}
+
+static void drop_meter(struct contour_transfer *s)
+{
+    struct meter *m=s->first;
+    s->first=m->next;
+    if(!s->first)s->last=NULL;
+    free(m->beat);free(m);
+    s->guide.language=0;
+}
+
+static void free_transfer(struct contour_transfer *s)
+{
+    if(!s)return;
+    while(s->first)drop_meter(s);
+    free(s->guide.meter.beat);free(s->guide.f0);free(s);
+}
+
+static void observe_meter(void *context,const struct reloq61_beat *b)
+{
+    int from=b->from,to=b->to;
+    struct contour_transfer *s=context;
+    if(s->failed)return;
+    struct meter *m=s->last;
+    if(b->initial||!m||m->complete) {
+        /* A new sentence can restart the local acoustic clock. A comma
+         * keeps the clock running across two separate melodic phrases. */
+        if(from<s->previous)s->offset=b->ticks;
+        if(m)m->complete=1;
+        m=calloc(1,sizeof *m);
+        if(!m){s->failed=1;return;}
+        if(s->last)s->last->next=m;
+        else s->first=m;
+        s->last=m;m->kind=b->kind;
+    }
+    s->previous=to;
+    if(from<0||to<from||beat_append(m,s->offset+from,s->offset+to,b))s->failed=1;
+    m->complete=b->final;
+}
+
+static int64_t contour_ready(const struct contour_transfer *s,int64_t limit)
+{
+    const struct meter *m=s->last;
+    if(!s->failed&&m&&m->count&&!m->complete&&!m->overflow&&m->beat[0].from<limit)
+        return m->beat[0].from;
+    return limit;
+}
+
+static void guide_syllable(void *context,const struct reloq61_beat *b)
+{
+    struct pitch_guide *g=context;
+    if(g->meter.complete||g->failed)return;
+    if(b->from<0||b->to<b->from||beat_append(&g->meter,b->from,b->to,b))g->failed=1;
+    g->meter.complete=b->final;
+}
+
+static int guide_span(void *context,int32_t from,int32_t to,
+                      const struct reloq61_curve curves[62],int32_t volume)
+{
+    (void)volume;
+    struct pitch_guide *g=context;
+    if(g->failed||to<=from||from<0||to>GUIDE_MAX_MS)return 1;
+    size_t n=g->count+(size_t)(to-from);
+    if(n>GUIDE_MAX_MS)return 1;
+    if(n>g->capacity) {
+        size_t size=n+n/2+128;
+        int16_t *next=realloc(g->f0,size*sizeof *next);
+        if(!next)return 1;
+        g->f0=next;g->capacity=size;
+    }
+    for(int32_t i=from;i<to;++i)
+        g->f0[g->count++]=(int16_t)curve_value(curves+1,i);
+    return 0;
+}
+
+static int guide_frame(void *context,const int32_t frame[62],int32_t volume)
+{
+    struct reloq61_curve curves[62]={{0}};
+    curves[1].val_l=curves[1].val_r=frame[1];
+    return guide_span(context,0,frame[0],curves,volume);
+}
+
+/* Use a voiced carrier for each beat, with word breaks and the stresses
+ * available in the donor language. Keep only the fundamental frequency.
+ * A one-syllable word consumes at most eight bytes including its space
+ * and at most seven more for a change in expressive range. */
+static void plan_guide(struct rule_plan *s,const struct meter *m,int language)
+{
+    struct pitch_guide *g=&s->transfer->guide;
+    g->meter.count=g->meter.overflow=g->meter.complete=0;
+    g->language=language;g->segment=0;g->count=0;g->failed=0;
+    char score[METER_LIMIT*16+32];size_t n=0;
+    int family=language>>16;
+    int french=family==3,italian=family==5;
+    int inflection=m->beat[0].inflection;
+    for(unsigned i=0;i<m->count;++i) {
+        const struct beat *b=m->beat+i;
+        if(!i||b->word) {
+            if(i) {
+                if(!italian)score[n++]=']';
+                score[n++]=' ';
+            }
+            if(b->inflection!=inflection&&b->inflection<=100) {
+                inflection=b->inflection;
+                int written=snprintf(score+n,sizeof score-n,"`vf%d ",inflection);
+                if(written<0||(size_t)written>=sizeof score-n){g->failed=1;return;}
+                n+=(size_t)written;
+            }
+            if(!italian){score[n++]='`';score[n++]='[';}
+        }
+        /* Italian phonetic input drops stress on the isolated carrier.
+         * Group open syllables with a Latin-1 grave on the stressed a. */
+        if(italian) {
+            score[n++]='m';
+            score[n++]=b->stress==1?(char)0xe0:'a';
+            continue;
+        }
+        /* French marks the vowel. Spanish has no secondary stress
+         * digit and would read out the entire annotation as text. */
+        score[n++]='.';
+        if(french)score[n++]='m';
+        score[n++]=b->stress==1?'1':(b->stress==2&&family!=2?'2':'0');
+        if(!french)score[n++]='m';
+        score[n++]='a';
+    }
+    if(!italian)score[n++]=']';
+    /* Map both WH labels and alternative questions to a question.
+     * Preserve emphatic punctuation without copying a lexical cue. */
+    static const char ending[]={'.',',',';','?','?','!','!','?','?','?'};
+    char mark=(unsigned)m->kind<sizeof ending?ending[m->kind]:'.';
+    score[n++]=mark;
+    if(m->kind==4||m->kind==6)score[n++]=mark;
+    score[n]=0;
+    struct reloq61_request q={.text=score,.language=language,.annotations=1,
+        .context=g,.frame=guide_frame,.span=guide_span,
+        .syllable=guide_syllable,.syllable_context=g};
+    memcpy(q.voice,s->base_voice,sizeof q.voice);
+    if(m->beat[0].inflection<=100)q.voice[3]=m->beat[0].inflection;
+    q.voice[7]=100;
+    struct reloq61_result result={0};
+    void *owner=reloq61_worker_scope(NULL);
+    struct reloq61_text_options options=reloq61_text_options_current();
+    options.dictionary_disabled=1;
+    struct reloq61_text_options previous=reloq61_text_options_scope(options);
+    int status=reloq61_generate_with_pauses(&q,&result,0,NULL,NULL);
+    reloq61_text_options_scope(previous);
+    reloq61_worker_scope(owner);
+    if(status||result.error||result.unsupported||!g->count||g->meter.overflow||
+       g->meter.count!=m->count)g->failed=1;
+}
+
+/* Join corresponding syllable midpoints. Matching interval ends too
+ * ensures that a final rise reaches its target before the host pause. */
+static int64_t meter_anchor(const struct meter *m,unsigned i)
+{
+    if(!i)return m->beat[0].from;
+    if(i>m->count)return m->beat[m->count-1].to;
+    const struct beat *b=m->beat+i-1;
+    return b->from+(b->to-b->from)/2;
+}
+
+static float borrowed_pitch(struct rule_plan *s,int language,int64_t tick,float original)
+{
+    struct contour_transfer *t=s->transfer;
+    if(t->failed)return original;
+    while(t->first&&t->first->complete&&t->first->count&&
+          tick>t->first->beat[t->first->count-1].to)drop_meter(t);
+    const struct meter *m=t->first;
+    if(!language||language==s->language||!m||!m->count||m->overflow||original<=0||
+       tick<m->beat[0].from||tick>m->beat[m->count-1].to)return original;
+    struct pitch_guide *g=&t->guide;
+    if(g->language!=language)plan_guide(s,m,language);
+    if(g->failed)return original;
+    while(g->segment<m->count&&tick>=meter_anchor(m,g->segment+1))++g->segment;
+    int64_t begin=meter_anchor(m,g->segment),end=meter_anchor(m,g->segment+1);
+    int64_t a=meter_anchor(&g->meter,g->segment),b=meter_anchor(&g->meter,g->segment+1);
+    int64_t at=end>begin?a+(tick-begin)*(b-a)/(end-begin):b;
+    return at>=0&&(uint64_t)at<g->count&&g->f0[at]>0?g->f0[at]:original;
+}
