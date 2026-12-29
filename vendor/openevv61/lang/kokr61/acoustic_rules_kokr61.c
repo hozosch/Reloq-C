@@ -70,3 +70,14 @@ static const struct reloq61_phone_layout phones={
 };
 #define RELOQ61_PHONE(name) reloq_kokr61_##name
 #include "reloq61_phone_bindings.h"
+
+#include "reloq61_contour.h"
+#define RELOQ61_STEP(name) reloq_kokr61_##name
+#include "reloq61_step_bindings.h"
+
+static const struct reloq61_contour_layout contour_layout={
+    .origin=1080,.last_time=3088,.baseline=3320,
+    .extent=3328,.next_time=3380,.initial_extent=3584
+};
+#define RELOQ61_CONTOUR(name) reloq_kokr61_##name
+#include "reloq61_contour_bindings.h"

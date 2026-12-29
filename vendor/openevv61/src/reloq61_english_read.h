@@ -204,12 +204,39 @@ static inline int read_result(delta_state *d, int32_t at, const char *subject)
     return read_next(d, &at, 0, w) == READ_WORD;
 }
 
+/* The English CamelCase splitter gives each component its own prominence.
+ * Read across that exact separator only inside a subject, on either side
+ * of the verb. Leave the marks and the pronounced components untouched. */
+static inline enum read_token read_subject_word(delta_state *d, int32_t *at,
+                                                int back, char word[32])
+{
+    enum read_token t = read_next(d, at, back, word);
+    if (t != READ_WORD) return t;
+    size_t used = strlen(word);
+    for (;;) {
+        int32_t cursor = *at;
+        for (const char *p = back ? " 1` " : " `1 "; *p; ++p)
+            if (reloq61_english_context_character(d, &cursor, back) != *p)
+                return READ_WORD;
+        char part[32];
+        if (read_token_at(d, &cursor, back, part) != READ_WORD) return READ_UNKNOWN;
+        size_t length = strlen(part);
+        if (!length || used + length >= 32) return READ_UNKNOWN;
+        if (back) {
+            memmove(word + length, word, used + 1);
+            memcpy(word, part, length);
+        } else memcpy(word + used, part, length + 1);
+        used += length;
+        *at = cursor;
+    }
+}
+
 /* "but <subject> don't" repeats the first predicate. A following
  * lexical verb ("but they don't agree") gives no such evidence. */
 static inline int read_ellipsis(delta_state *d, int32_t at)
 {
     char w[32];
-    for (unsigned i = 0; i < 9 && read_next(d, &at, 0, w) == READ_WORD; ++i) {
+    for (unsigned i = 0; i < 9 && read_subject_word(d, &at, 0, w) == READ_WORD; ++i) {
         if (!strcmp(w, "don't") || !strcmp(w, "doesn't") ||
             ((!strcmp(w, "don") || !strcmp(w, "doesn")) && read_contraction(d, &at, 1)))
             return i && read_next(d, &at, 0, w) == READ_END;
@@ -225,10 +252,10 @@ static inline int read_ellipsis(delta_state *d, int32_t at)
 static inline int read_present_clause(delta_state *d, int32_t start, int32_t end)
 {
     char w[32], subject[32];
-    if (read_next(d, &start, 1, subject) != READ_WORD) return 0;
+    if (read_subject_word(d, &start, 1, subject) != READ_WORD) return 0;
     if (!strcmp(subject, "often") || !strcmp(subject, "usually") ||
         !strcmp(subject, "always") || !strcmp(subject, "sometimes")) {
-        if (read_next(d, &start, 1, subject) != READ_WORD) return 0;
+        if (read_subject_word(d, &start, 1, subject) != READ_WORD) return 0;
     }
     enum read_token prev = read_next(d, &start, 1, w);
     size_t n = strlen(subject);

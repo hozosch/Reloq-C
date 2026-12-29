@@ -70,6 +70,9 @@ CAMEL_IGNORE_DICTIONARY = 0x101f
 UTF8_INPUT_MODES = 0x101e
 EQ_FILTER_BASE, EQ_FILTER_COUNT, EQ_FILTER_STRIDE = 0x1020, 5, 4
 PITCH_GLIDE_MS = 0x1034
+F0_MIN_HZ, F0_MAX_HZ, F0_RANGE = 0x104a, 0x104b, 0x104c
+INTONATION_TAGS = {"`vfg": PITCH_GLIDE_MS, "`vfmin": F0_MIN_HZ,
+                   "`vfmax": F0_MAX_HZ, "`vfrange": F0_RANGE}
 # Adapter-only control: exact ECI pitch in Hz; zero restores the VB scale.
 PITCH_HZ = 0x2000
 _log = logging.getLogger(__name__)
@@ -115,7 +118,7 @@ def persistent_tag_control(part):
     """
     if not isinstance(part, EciText) or not part.tag_control:
         return None
-    match = re.fullmatch(r'`(vbhz|vfg|v[bfghryv])([0-9]+)', part.tag_control)
+    match = re.fullmatch(r'`(vbhz|vfg|vfmin|vfmax|vfrange|v[bfghryv])([0-9]+)', part.tag_control)
     if match is None:
         return None
     name = match.group(1)
@@ -335,12 +338,14 @@ class DirectEciEngine:
         eq_filter = EQ_FILTER_BASE <= parameter < EQ_FILTER_BASE + EQ_FILTER_COUNT * EQ_FILTER_STRIDE
         custom_pause = PAUSE_PERIOD <= parameter < PAUSE_PERIOD + PAUSE_COUNT
         custom_mark = PUNCTUATION_BASE <= parameter < PUNCTUATION_BASE + PUNCTUATION_LIMIT
-        if not eq_filter and not custom_pause and not custom_mark and parameter not in (PUNCTUATION, VOLUME_BOOST, READ_EMOJI, GENERIC_RATE, GENERIC_PITCH, GENERIC_VOLUME,
+        if not eq_filter and not custom_pause and not custom_mark and parameter not in (F0_MIN_HZ, F0_MAX_HZ, F0_RANGE, PUNCTUATION, VOLUME_BOOST, READ_EMOJI, GENERIC_RATE, GENERIC_PITCH, GENERIC_VOLUME,
                              NATIVE_SPEED, NATIVE_PITCH, NATIVE_INFLECTION,
                              NATIVE_VOLUME, NATIVE_WPM, PROCESS_TAGS, DICTIONARY, PHRASE_PREDICTION, ORIGINAL_QUESTIONS, MELLOW_MODE, ORIGINAL_ACOUSTIC_CLOCK, PITCH_SMOOTHING, PITCH_DECLINATION, REPEAT_COUNTS, NUMBER_READING, DIGIT_THRESHOLD, WORD_SEGMENTATION, CAMEL_CASE, CAMEL_IGNORE_DICTIONARY, PITCH_GLIDE_MS, EQ_LOW, EQ_MID, EQ_HIGH, PAUSE_MODE, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, SAMPLE_RATE, HIGH_RATE_PROFILE, GERMAN_GLIDE_OPENING, GERMAN_GLIDE_BACKNESS, GERMAN_GLIDE_SOFTNESS):
             raise ValueError("unsupported generic voice parameter")
         low, high = (((0,1),(1,24000),(0,24),(10,400))[(parameter-EQ_FILTER_BASE)%EQ_FILTER_STRIDE] if eq_filter else
                      (0, 500) if parameter == PITCH_GLIDE_MS else
+                     (0, 24000) if parameter in (F0_MIN_HZ, F0_MAX_HZ) else
+                     (0, 200) if parameter == F0_RANGE else
                      (0, 24) if parameter in (EQ_LOW, EQ_MID, EQ_HIGH) else
                      (0, 6000) if parameter == NATIVE_WPM else
                      (0, 250) if parameter == NATIVE_SPEED else

@@ -325,6 +325,10 @@ class AuthoredRuleBindings(unittest.TestCase):
                 ("assign_acoustic_vals", 1), ("insert_acoustic_vals", 1),
             ):
                 rules[rule] = (module, arity)
+            rules["f0_step"] = ("acoustic", 6)
+            if tag != "zhcn61":
+                rules["modulate_pwind"] = ("acoustic", 2)
+                rules["valid_f0_posn"] = ("acoustic", 3)
             directory = PROVIDER / "lang" / tag
             authored = scalar_rules.authored_names(tag)
             sources = [p.read_text(encoding="utf-8")
@@ -345,6 +349,25 @@ class AuthoredRuleBindings(unittest.TestCase):
                         taiwan = (directory.parent / "zhtw61").glob("delta_rules_c??_zhtw61.c")
                         self.assertEqual(sum(p.read_text(encoding="utf-8").count(
                             f"return {name}(state,") for p in taiwan), 1)
+
+    def test_intonation_layouts_match_language_fields(self):
+        fields = {"origin": "f13", "last_time": "f34", "baseline": "f36",
+                  "extent": "f37", "next_time": "f38", "initial_extent": "f43"}
+        for tag in MATH_TAGS:
+            with self.subTest(language=tag):
+                directory = PROVIDER / "lang" / tag
+                source = (directory / f"acoustic_rules_{tag}.c").read_text(encoding="utf-8")
+                self.assertIn('#include "reloq61_step_bindings.h"', source)
+                if tag == "zhcn61":
+                    self.assertNotIn("reloq61_contour_bindings.h", source)
+                    continue
+                self.assertIn('#include "reloq61_contour_bindings.h"', source)
+                compiled = (directory / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
+                offsets = dict(re.findall(r"#define DG_(w24|f\d+)\s+\(DG_BASE \+\s*(\d+)\)", compiled))
+                self.assertEqual(offsets["w24"], "248")
+                layout = source.split("contour_layout={", 1)[1].split("}", 1)[0]
+                self.assertEqual(dict(re.findall(r"\.(\w+)=(\d+)", layout)),
+                                 {name: offsets[field] for name, field in fields.items()})
 
     def test_phone_and_synthesis_records_match_all_adapters(self):
         for tag in MATH_TAGS:

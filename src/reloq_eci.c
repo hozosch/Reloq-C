@@ -193,6 +193,7 @@ struct reloq_eci_engine {
     int eq_filters[RELOQ_EQ_FILTER_COUNT][RELOQ_ECI_EQ_FILTER_STRIDE];
     int pause_mode, read_emoji, punctuation;
     uint32_t custom_punctuation[RELOQ_ECI_PUNCTUATION_LIMIT+1];
+    struct reloq_intonation intonation;
     int pause_ms[RELOQ_ECI_PAUSE_OTHER-RELOQ_ECI_PAUSE_PERIOD+1];
     int head_size,roughness,breathiness,gender;
     int german_glide_opening,german_glide_backness,german_glide_softness;
@@ -602,7 +603,7 @@ static int synthesize_generic(struct reloq_eci_engine *e,
         frame_volume?(e->native_volume_active?e->native_volume:e->generic_volume):100,
         e->native_wpm,e->original_acoustic_clock==1||(e->original_acoustic_clock==2&&
             (e->language==0x20000||e->language==0x120000||e->language==0x130000||e->language==0x140000)),e->pitch_glide_ms,&e->pitch_glide_ms,
-        e->fragment_pitch,overrides,original_length,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
+        &e->intonation,e->fragment_pitch,overrides,original_length,&settings,english_indices,mark_count,english_pitch,pitch_count,e->text_session,
         send_pcm,send_generic_index,&bridge);
     reloq61_pitch_declination_scope(previous_declination);
     reloq_wordseg_scope(wordseg);
@@ -778,6 +779,7 @@ ECIHand ECICALL eciNewEx(int language)
     e->dictionary_disabled=eciGetDefaultParam(RELOQ_ECI_DICTIONARY);
     e->real_world_units=eciGetDefaultParam(RELOQ_ECI_REAL_WORLD_UNITS);
     e->pitch_declination=100;
+    e->intonation=reloq_default_intonation();
     e->number_reading=0;e->digit_threshold=5;reading_defaults(e);
     e->head_size=50;
     e->german_glide_opening=85;
@@ -997,6 +999,7 @@ int ECICALL eciSynthesize(ECIHand handle)
     int result = RELOQ_ECI_OK;
     struct queued_voice saved_voice=capture_voice(e),initial_voice=saved_voice,last_voice=saved_voice;
     int saved_tags=e->process_tags,have_voice=0,last_glide_tag=-1;
+    struct reloq_intonation final_intonation=e->intonation;
     struct queued_control *controls=NULL;size_t control_count=0;
     struct reloq_session *saved_text_session=NULL;
     size_t text_bytes = 0;
@@ -1142,6 +1145,9 @@ int ECICALL eciSynthesize(ECIHand handle)
             struct reloq_inline_tag tag=source_tag(phrase,text_bytes,modes,at);
             if(tag.kind==RELOQ_TAG_SPELL)spelling=tag.value;
             else if(!spelling&&tag.kind==RELOQ_TAG_F0_GLIDE)last_glide_tag=tag.value;
+            else if(!spelling&&tag.kind==RELOQ_TAG_F0_MIN)final_intonation.minimum_hz=tag.value;
+            else if(!spelling&&tag.kind==RELOQ_TAG_F0_MAX)final_intonation.maximum_hz=tag.value;
+            else if(!spelling&&tag.kind==RELOQ_TAG_F0_RANGE)final_intonation.range_percent=tag.value;
             at+=tag.length?tag.length:1;
         }
     }
@@ -1395,6 +1401,7 @@ done:
     free(source_map);free(modes);free(guards);
     if (result == RELOQ_ECI_OK && epoch_get(&e->stop_epoch) != before)
         result = RELOQ_ECI_CANCELLED;
+    if(result==RELOQ_ECI_OK)e->intonation=final_intonation;
     if(result==RELOQ_ECI_OK&&last_glide_tag>=0)e->pitch_glide_ms=last_glide_tag;
     free(boundaries);
     free(spans);
@@ -1549,6 +1556,9 @@ int ECICALL eciGetParam(ECIHand handle, int parameter)
     case RELOQ_ECI_WORD_SEGMENTATION: return e->word_segmentation;
     case RELOQ_ECI_CAMEL_CASE: return e->camel_case;
     case RELOQ_ECI_CAMEL_IGNORE_DICTIONARY: return e->camel_ignore_dictionary;
+    case RELOQ_ECI_F0_MIN_HZ: return e->intonation.minimum_hz;
+    case RELOQ_ECI_F0_MAX_HZ: return e->intonation.maximum_hz;
+    case RELOQ_ECI_F0_RANGE: return e->intonation.range_percent;
     case RELOQ_ECI_PITCH_GLIDE_MS: return e->pitch_glide_ms;
     case RELOQ_ECI_FRAGMENT_PITCH: return e->fragment_pitch;
     case RELOQ_ECI_PITCH_SMOOTHING: return e->pitch_smoothing;
@@ -1735,6 +1745,15 @@ int ECICALL eciSetParam(ECIHand handle, int parameter, int value)
     case RELOQ_ECI_CAMEL_IGNORE_DICTIONARY:
         if(value!=0 && value!=1)return eci_refuse(e,-1);
         e->camel_ignore_dictionary=value;break;
+    case RELOQ_ECI_F0_MIN_HZ:
+    case RELOQ_ECI_F0_MAX_HZ:
+        if(value<0||value>RELOQ_PITCH_HZ_MAX)return eci_refuse(e,-1);
+        if(parameter==RELOQ_ECI_F0_MIN_HZ)e->intonation.minimum_hz=value;
+        else e->intonation.maximum_hz=value;
+        break;
+    case RELOQ_ECI_F0_RANGE:
+        if(value<0||value>200)return eci_refuse(e,-1);
+        e->intonation.range_percent=value;break;
     case RELOQ_ECI_PITCH_GLIDE_MS:
         if(value<0 || value>500)return eci_refuse(e,-1);
         e->pitch_glide_ms=value;break;

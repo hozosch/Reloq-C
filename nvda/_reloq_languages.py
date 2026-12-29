@@ -23,9 +23,9 @@ def N_(message: str) -> str:
     return message
 
 if __package__:
-    from ._reloq_eci_direct import DirectEciEngine, EciBreak, SAMPLE_RATE, SAMPLE_RATES, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
+    from ._reloq_eci_direct import DirectEciEngine, EciBreak, SAMPLE_RATE, SAMPLE_RATES, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, INTONATION_TAGS, PAUSE_MODE
 else:
-    from _reloq_eci_direct import DirectEciEngine, EciBreak, SAMPLE_RATE, SAMPLE_RATES, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, PITCH_GLIDE_MS, PAUSE_MODE
+    from _reloq_eci_direct import DirectEciEngine, EciBreak, SAMPLE_RATE, SAMPLE_RATES, EciText, EciCapitalWord, EciLanguage, EciPitch, EciPitchHz, EciProsody, persistent_tag_control, GERMAN_DIALECT, ENGLISH_DIALECT, NATIVE_PITCH, NATIVE_INFLECTION, HEAD_SIZE, ROUGHNESS, BREATHINESS, GENDER, ORIGINAL_ACOUSTIC_CLOCK, INTONATION_TAGS, PAUSE_MODE
 
 
 def speech_has_context(parts):
@@ -367,13 +367,19 @@ class LanguageEngine:
                 if suppress_tail_cut:
                     engine.set_parameter(PAUSE_MODE, 1)
                     self._engine_parameters[key[0]][PAUSE_MODE] = 1
-            # Handles are per language. Carry the last accepted glide tag to
-            # other and future handles after its audio has actually rendered.
-            tagged = any((isinstance(part, EciText) and '`vfg' in part.text) or
-                         (isinstance(part, str) and '`vfg' in part) for part in chunk)
+            # Carry only commands accepted by the engine to other and
+            # future language handles, once the audio has been rendered.
             getter = getattr(engine, 'get_parameter', None)
-            if tagged and getter is not None:
-                self.set_parameter(PITCH_GLIDE_MS, getter(PITCH_GLIDE_MS))
+            if getter is not None and any(
+                    "`" in (part.text if isinstance(part, EciText) else part)
+                    for part in chunk if isinstance(part, (str, EciText))):
+                # A command may span adjacent text fragments. Query each
+                # setting once, even if a command occurs several times.
+                text = ''.join(part.text if isinstance(part, EciText) else part
+                               for part in chunk if isinstance(part, (str, EciText)))
+                for tag, parameter in INTONATION_TAGS.items():
+                    if tag in text:
+                        self.set_parameter(parameter, getter(parameter))
             pending.clear()
             return result and not self._cancelled.is_set()
 

@@ -192,6 +192,11 @@ enum {
     RELOQ_ECI_PAUSE_CLOSE_PAREN,
     RELOQ_ECI_PAUSE_DASH,
     RELOQ_ECI_PAUSE_OTHER,
+    /* Rendered F0 limits, 0 (off) or 1..24000 Hz. Range 0..200 percent
+     * around the active voice baseline. Default 100 preserves all targets. */
+    RELOQ_ECI_F0_MIN_HZ = 0x104a,
+    RELOQ_ECI_F0_MAX_HZ = 0x104b,
+    RELOQ_ECI_F0_RANGE = 0x104c,
     RELOQ_ECI_ENGLISH = 0x00010000,
     RELOQ_ECI_ENGLISH_BRITAIN = 0x00010001,
     RELOQ_ECI_SPANISH_SPAIN = 0x00020000,

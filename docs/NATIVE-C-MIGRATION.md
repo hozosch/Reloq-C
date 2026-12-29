@@ -658,6 +658,14 @@ In Japanese the [phrase planner](../vendor/openevv61/rom/jajp/reloq_japanese_phr
 computes outgoing links for search and prosody from the attachment class.
 See the [review](ISSUE81-PROVENANCE.md) for retained inputs and tests.
 
+## Shared pitch steps, accent windows and timing in 3.0.0-dev31
+
+The native adapters call `reloq61_contour.c` for three phrase-level operations. The pitch step uses the logarithm of the ratio of the initial frequency to the requested endpoint, divided by the interval length. The endpoint has a 1 Hz floor. Rounding the ratio before the logarithm matters for compatibility. The accent window scales its extent geometrically and moves its baseline according to the distance from level five. The position check measures duration from the phrase origin with scoped track cursors. It accepts a forward position or a second zero at the origin.
+
+The Mandarin adapter shares only the step. The other twelve modules supply the six offsets for their respective layouts. `tests/test_reloq_rule_migration.py` checks the field offsets, binding markers, regeneration and the Taiwanese wrapper. See [the provenance notes](ISSUE81-PROVENANCE.md#phrase-pitch-calculations-in-dev31) for the limits of this change.
+
+The optional renderer controls for issue 109 apply after pitch scaling and glide, before waveform synthesis. At the defaults they bypass the transformation. They preserve the voicing flag, duration and index times. English present-tense detection for issue 108 now crosses the internal CamelCase stress separator inside coordinated subjects and subjects after “but”. It leaves the marks, dictionary selection and pronunciation of the names intact.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

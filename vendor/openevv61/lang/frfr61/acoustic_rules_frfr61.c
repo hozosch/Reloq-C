@@ -77,3 +77,14 @@ int32_t reloq_frfr61_set_seg_default_acoustic_vals(void *state,int32_t p0)
 
 int32_t reloq_frfr61_modulate_burst(void *state,int32_t p0,int32_t p1)
 {return reloq61_phone_burst(state,&phones,p0,p1);}
+
+#include "reloq61_contour.h"
+#define RELOQ61_STEP(name) reloq_frfr61_##name
+#include "reloq61_step_bindings.h"
+
+static const struct reloq61_contour_layout contour_layout={
+    .origin=1168,.last_time=3152,.baseline=3384,
+    .extent=3392,.next_time=3444,.initial_extent=3636
+};
+#define RELOQ61_CONTOUR(name) reloq_frfr61_##name
+#include "reloq61_contour_bindings.h"

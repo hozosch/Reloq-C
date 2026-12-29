@@ -2351,6 +2351,24 @@ int reloq_rules61_phonemes(int language,const unsigned char *text,size_t length,
     int status=english_input(text,length,tags,
         family==6||family==8||family==10||family==18,&input,&map,&n);
     if(status)return status;
+    /* The three contour controls act solely on the rendered F0. Do not
+     * feed them to a phoneme-only request as words or voice changes. */
+    if(tags) {
+        size_t out=0;
+        for(size_t i=0;i<n;) {
+            struct reloq_inline_tag t=reloq_inline_tag_read(input+i,n-i,1);
+            size_t take=t.length?t.length:1;
+            if(!reloq_intonation_tag(t.kind)) {
+                if(out!=i) {
+                    memmove(input+out,input+i,take);
+                    memmove(map+out,map+i,take*sizeof *map);
+                }
+                out+=take;
+            }
+            i+=take;
+        }
+        if(out<n){input[out]=0;map[out]=map[n];n=out;}
+    }
     struct wordseg_marks wordseg_marks={.phoneme=indices,.phoneme_count=count};
     int trusted_tags=0;
     if(context_before_wordseg(&input,&map,&n,language,&wordseg_marks)||
@@ -2437,6 +2455,25 @@ struct rule_span {
     struct reloq_german_voice_model model;
 };
 struct quiet_cut { int64_t from,to,after; int milliseconds,trim_onset; };
+/* Internal marker IDs 0..7 are the native voice fields, 8 and 9
+ * carry slow speed and pitch glide. Contour controls travel beside words. */
+enum { CONTROL_F0_MIN=10, CONTROL_F0_MAX, CONTROL_F0_RANGE };
+static int contour_parameter(enum reloq_inline_kind kind)
+{
+    switch(kind) {
+    case RELOQ_TAG_F0_MIN:return CONTROL_F0_MIN;
+    case RELOQ_TAG_F0_MAX:return CONTROL_F0_MAX;
+    case RELOQ_TAG_F0_RANGE:return CONTROL_F0_RANGE;
+    default:return -1;
+    }
+}
+static void set_contour(struct reloq_intonation *c,int parameter,int value)
+{
+    if(parameter==CONTROL_F0_MIN)c->minimum_hz=value;
+    else if(parameter==CONTROL_F0_MAX)c->maximum_hz=value;
+    else if(parameter==CONTROL_F0_RANGE)c->range_percent=value;
+}
+
 struct rule_control { int64_t tick;size_t ordinal;int parameter,value,projected; };
 struct cjk_pitch_marker { int code,pitch,native_pitch,volume,glide_ms; };
 static int cjk_has_latin_words(const unsigned char *a,size_t n)
@@ -2922,6 +2959,8 @@ struct rule_playback {
     size_t last_pitch_source;
     int pause_mode,final,result,fragment_pitch;
     double pitch_scale,base_pitch,time_fraction;
+    struct reloq_intonation intonation;
+    struct reloq_intonation *intonation_state;
     int pitch_glide_ms;
     int *pitch_glide_state;
     size_t next_pitch_marker;
@@ -3259,6 +3298,10 @@ static int render_until(struct rule_plan *s,int64_t limit)
                 else if(parameter==5)p->voice.model.breathiness=value;
                 else if(parameter==8)p->slow_wpm=value;
                 else if(parameter==9)set_glide_time(p,value);
+                else {
+                    set_contour(&p->intonation,parameter,value);
+                    if(p->intonation_state)*p->intonation_state=p->intonation;
+                }
             }
             if(s->managed_voice_controls)voice=&p->voice;
         }
@@ -3313,6 +3356,16 @@ static int render_until(struct rule_plan *s,int64_t limit)
         }
         if(s->pitch_markers)pitch_scale/=pitch_ratio(p->cjk_marker_native_pitch,s->base_voice[2]);
         if(pitch_scale!=1)controls[1]=(float)(controls[1]*pitch_scale);
+        if(p->intonation.range_percent!=100||p->intonation.minimum_hz||p->intonation.maximum_hz) {
+            /* Match the whole-tenths reference used by pitch_ratio so a
+             * flat contour follows both fixed-Hz requests and pitch glides. */
+            double base=0;
+            if(p->intonation.range_percent!=100) {
+                int native=s->pitch_markers?p->cjk_marker_native_pitch:voice->native_pitch;
+                base=trunc(1189.15*reloq_voice_pitch_f0_scale(native))*pitch_scale;
+            }
+            controls[1]=reloq_intonation_target(p->intonation,controls[1],base);
+        }
         if(memcmp(&p->model,&voice->model,sizeof p->model)) {
             p->model=voice->model;
             int head=p->model.head_size,gender=p->model.gender;
@@ -3404,7 +3457,7 @@ static int rule_cancelled(void *context)
 {return reloq_session_cancelled(context);}
 
 int reloq_language_rules_render(int language,const unsigned char *text,size_t length,int tags,int native_volume,int default_wpm,int original_clock,int pitch_glide_ms,int *pitch_glide_state,
-    int fragment_pitch,const int *pause_ms,size_t original_length,
+    struct reloq_intonation *intonation_state,int fragment_pitch,const int *pause_ms,size_t original_length,
     const struct reloq_german_generic_settings *settings,
     const struct reloq_german_generic_index *indices,size_t index_count,
     const struct reloq_german_generic_pitch_mark *pitches,size_t pitch_count,
@@ -3437,10 +3490,11 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     int input_status=english_input(text,length,tags,family==6||family==8||family==10||family==18,&a,&map,&n);
     if(input_status==-2)goto memory;
     if(input_status)goto done;
-    /* Leading glide controls are already in force at the first sound. Do
+    /* Leading pitch controls are already in force at the first sound. Do
      * not insert an acoustic word marker for them: in CJK that marker can
      * otherwise arrive after the first word has begun. Keep tag-only input
      * on the ordinary path so its state and indices are still delivered. */
+    struct reloq_intonation intonation=intonation_state?*intonation_state:reloq_default_intonation();
     int leading_glide=0,has_payload=0;
     if(tags)for(size_t i=0;i<n;) {
         struct reloq_inline_tag t=reloq_inline_tag_read(a+i,n-i,1);
@@ -3451,8 +3505,9 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
     }
     if(has_payload)for(size_t i=0;i<n;) {
         struct reloq_inline_tag t=reloq_inline_tag_read(a+i,n-i,1);
-        if(t.kind==RELOQ_TAG_F0_GLIDE) {
-            pitch_glide_ms=t.value;leading_glide=1;
+        if(t.kind==RELOQ_TAG_F0_GLIDE||reloq_intonation_tag(t.kind)) {
+            if(t.kind==RELOQ_TAG_F0_GLIDE){pitch_glide_ms=t.value;leading_glide=1;}
+            else set_contour(&intonation,contour_parameter(t.kind),t.value);
             memmove(a+i,a+i+t.length,n-i-t.length+1);
             memmove(map+i,map+i+t.length,(n-i-t.length+1)*sizeof *map);
             n-=t.length;continue;
@@ -3586,7 +3641,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
      * callback. Native analysis must see the unchanged lexical sentence. */
     for(size_t i=0;i<n;) {
         struct reloq_inline_tag t=reloq_inline_tag_read(a+i,n-i,1);
-        if(t.kind==RELOQ_TAG_F0_GLIDE)++volume_count;
+        if(t.kind==RELOQ_TAG_F0_GLIDE||reloq_intonation_tag(t.kind))++volume_count;
         if(has_very_slow_wpm&&!plan.cjk_volume&&(t.kind==RELOQ_TAG_WPM||t.kind==RELOQ_TAG_SPEED||
                               t.kind==RELOQ_TAG_PRESET))++volume_count;
         if(managed_controls) {
@@ -3629,7 +3684,8 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
                     a[i+count-1]='5';
                 }
             }
-            int parameter=t.kind==RELOQ_TAG_F0_GLIDE?9:!managed_controls?-1:
+            int parameter=reloq_intonation_tag(t.kind)?contour_parameter(t.kind):
+                t.kind==RELOQ_TAG_F0_GLIDE?9:!managed_controls?-1:
                 t.kind==RELOQ_TAG_GENDER?0:t.kind==RELOQ_TAG_HEAD_SIZE?1:
                 t.kind==RELOQ_TAG_PITCH?2:
                 t.kind==RELOQ_TAG_ROUGHNESS?4:t.kind==RELOQ_TAG_BREATHINESS?5:
@@ -3739,6 +3795,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
             .model={q.voice[1],q.voice[4],q.voice[5],q.voice[0],reloq_session_sample_rate(session)}},
         .model={q.voice[1],q.voice[4],q.voice[5],q.voice[0],reloq_session_sample_rate(session)},
         .settings=settings,.pitches=pitches,.index_count=index_count,.pitch_count=pitch_count,
+        .intonation=intonation,.intonation_state=intonation_state,
         .pitch_glide_ms=pitch_glide_ms,.pitch_glide_state=pitch_glide_state,
         .cjk_prepared_code=-1,
         .cjk_marker_code=native_volume,.cjk_marker_pitch=configured_pitch,
@@ -3756,6 +3813,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         .index_sink=index_sink,.context=context};
     plan.playback=&playback;
     if(leading_glide&&pitch_glide_state)*pitch_glide_state=pitch_glide_ms;
+    if(intonation_state)*intonation_state=intonation;
     struct reloq61_result r;
     /* A refused PCM/span callback need not stop the frontend's remaining
      * input. Let native text rules observe the same owner cancellation so
@@ -3810,5 +3868,5 @@ int reloq_english_rules_render(const unsigned char *text,size_t length,int tags,
     reloq_german_generic_index_sink index_sink,void *context)
 {
     return reloq_language_rules_render(0x10000,text,length,tags,native_volume,0,0,0,NULL,
-        0,NULL,length,settings,indices,index_count,pitches,pitch_count,session,sink,index_sink,context);
+        NULL,0,NULL,length,settings,indices,index_count,pitches,pitch_count,session,sink,index_sink,context);
 }

@@ -3,15 +3,78 @@ import argparse
 from pathlib import Path
 import threading
 from _reloq_eci_direct import (DirectEciEngine, EciText, EciLanguage, EciIndex,
-                               PROCESS_TAGS, PITCH_GLIDE_MS, SAMPLE_RATE)
+                               PROCESS_TAGS, PITCH_GLIDE_MS, SAMPLE_RATE,
+                               F0_MIN_HZ, F0_MAX_HZ, F0_RANGE)
 from _reloq_languages import LanguageEngine
-from test_eci_german_clock_native import render
+from test_eci_german_clock_native import render, phonemes
+
+
+def check_contour(lib):
+    fields = (F0_MIN_HZ, F0_MAX_HZ, F0_RANGE)
+    defaults = (0, 0, 100)
+    for dialect, first, second in (
+            (0x10000, 'Would you like ', 'to read this book?'),
+            (0x40000, 'Wollen wir heute ', 'ins Kino gehen?'),
+            (0x120000, 'γεια ', 'σου.'),
+            (0x80000, '今日は ', '世界。')):
+        eng = DirectEciEngine(lib, dialect=dialect, encoding='utf8', native_voice=True)
+        try:
+            def settings():
+                return tuple(eng.get_parameter(p) for p in fields)
+
+            def reset():
+                for p, value in zip(fields, defaults):
+                    eng.set_parameter(p, value)
+
+            assert settings() == defaults
+            eng.set_parameter(PROCESS_TAGS, 1)
+            eng.set_parameter(SAMPLE_RATE, 3)
+            phrase = [first, EciIndex(9), second]
+            normal, marks = render(eng, phrase)
+            for tag, values in (('`vfrange50 ', (0, 0, 50)), ('`vfrange150 ', (0, 0, 150)),
+                                ('`vfmin210 ', (210, 0, 100)), ('`vfmax90 ', (0, 90, 100))):
+                reset()
+                changed, indices = render(eng, [tag[:3], tag[3:]] + phrase)
+                assert settings() == values, (hex(dialect), tag, settings())
+                assert marks == indices and len(normal) == len(changed) and changed != normal
+                assert render(eng, phrase) == (changed, marks)
+                reset()
+                for param, value in zip(fields, values):
+                    eng.set_parameter(param, value)
+                assert render(eng, phrase) == (changed, marks)
+            assert render(eng, ['`vfmin80 `vfmax150 `vfrange60'])[0] == b''
+            assert settings() == (80, 150, 60)
+            assert render(eng, ['`vfmin0 `vfmax0 `vfrange100 '] + phrase) == (normal, marks)
+            assert settings() == defaults
+            for tag in ('`vfmin24001', '`vfmax-1', '`vfrange201', '`vfrange999999999'):
+                render(eng, [tag + ' Test.'])
+                assert settings() == defaults, tag
+            eng.set_parameter(PROCESS_TAGS, 0)
+            render(eng, ['`vfmin110 `vfmax140 `vfrange50 Test.'])
+            assert settings() == defaults
+            eng.set_parameter(PROCESS_TAGS, 1)
+            flat = render(eng, ['`vbhz130 `vfrange0 '] + phrase)
+            assert flat == render(eng, ['`vbhz130 `vfrange100 `vfmin130 `vfmax130 '] + phrase)
+            reset()
+            if dialect in (0x10000, 0x40000):
+                assert flat == render(eng, ['`vbhz130 `vf0 '] + phrase)
+                switched, indices = render(eng, [first, EciIndex(9), '`vfrange0 ', second])
+                assert indices == marks and len(switched) == len(normal)
+                cut = marks[0][1]
+                assert cut and switched[:cut] == normal[:cut] and switched[cut:] != normal[cut:]
+                reset()
+                assert render(eng, [first, EciIndex(9), '`vfrange100 ', second]) == (normal, marks)
+                assert phonemes(eng, first + second) == phonemes(eng, '`vfmin80 `vfmax150 `vfrange50 ' + first + second)
+                assert settings() == defaults
+        finally:
+            eng.close()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
     lib = parser.parse_args().library.resolve()
+    check_contour(lib)
     count = 0
     for dialect, phrase in ((0x40000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
                             (0x10000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
@@ -135,6 +198,15 @@ def main():
         assert multi.speak([EciLanguage(0x10000, '1'), vfg(0), 'Hello world.'], out.extend, lambda _: None)
         assert multi._parameters[PITCH_GLIDE_MS] == 0
         assert multi._engines[0x40000].get_parameter(PITCH_GLIDE_MS) == 0
+        commands = [EciText(t, tag_control=t) for t in ('`vfmin90', '`vfmax160', '`vfrange50')]
+        assert multi.speak(commands + [' Guten Tag.', EciLanguage(0x10000, '1'), ' Hello.'],
+                           out.extend, lambda _: None)
+        for parameter, value in ((F0_MIN_HZ, 90), (F0_MAX_HZ, 160), (F0_RANGE, 50)):
+            assert multi._parameters[parameter] == value
+            for dialect in (0x10000, 0x40000):
+                assert multi._engines[dialect].get_parameter(parameter) == value
+        assert multi.speak(['`vfra', 'nge100 Hallo.'], out.extend, lambda _: None)
+        assert multi._parameters[F0_RANGE] == 100
         count += 4
     finally:
         multi.close()
@@ -152,7 +224,7 @@ def main():
                     first_audio.set()
                     assert release.wait(5), 'cancellation did not arrive'
                 shared['success'] = e.speak([text], on_pcm, lambda _: None)
-                shared['glide'] = e.get_parameter(PITCH_GLIDE_MS)
+                shared['glide'] = (e.get_parameter(PITCH_GLIDE_MS), e.get_parameter(F0_RANGE))
             except BaseException as error:
                 shared['error'] = error
                 first_audio.set()
@@ -170,10 +242,10 @@ def main():
             raise shared['error']
         assert shared['success'] is False
         return shared['glide']
-    assert cancelled_state('`vfg40 Die ersten Worte werden gesprochen. Noch ein Satz.') == 40
-    assert cancelled_state('Die ersten Worte werden gesprochen. `vfg40 Noch ein Satz.') == 0
+    assert cancelled_state('`vfg40 `vfrange70 Die ersten Worte werden gesprochen. Noch ein Satz.') == (40, 70)
+    assert cancelled_state('Die ersten Worte werden gesprochen. `vfg40 `vfrange70 Noch ein Satz.') == (0, 100)
     count += 2
-    print(f'F0 tag: {count} persisted, disabled, positioned, multilingual and API comparisons passed')
+    print(f'F0 controls: contour tests and {count} glide comparisons passed')
 
 if __name__ == '__main__':
     main()

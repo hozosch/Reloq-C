@@ -12,7 +12,9 @@ enum reloq_inline_kind { RELOQ_TAG_NONE, RELOQ_TAG_SPR, RELOQ_TAG_SPELL,
     RELOQ_TAG_GENDER, RELOQ_TAG_HEAD_SIZE, RELOQ_TAG_ROUGHNESS,
     RELOQ_TAG_BREATHINESS, RELOQ_TAG_PRESET, RELOQ_TAG_LANGUAGE,
     RELOQ_TAG_DICTIONARY, RELOQ_TAG_PREDICTION, RELOQ_TAG_WPM,
-    RELOQ_TAG_F0_GLIDE };
+    RELOQ_TAG_F0_GLIDE, RELOQ_TAG_F0_MIN, RELOQ_TAG_F0_MAX, RELOQ_TAG_F0_RANGE };
+static inline int reloq_intonation_tag(enum reloq_inline_kind kind)
+{return kind>=RELOQ_TAG_F0_MIN && kind<=RELOQ_TAG_F0_RANGE;}
 struct reloq_inline_tag { enum reloq_inline_kind kind; size_t length; int value; };
 struct reloq_inline_word {
     int pitch,speed,volume,inflection,pause,explicit_pause;
@@ -48,6 +50,14 @@ static inline struct reloq_inline_tag reloq_inline_tag_read(
     }
     else if(n>4 && s[1]=='v' && s[2]=='f' && s[3]=='g') {
         t.kind=RELOQ_TAG_F0_GLIDE;at=4;limit=500;
+    }
+    else if(n>6 && s[1]=='v' && s[2]=='f' && s[3]=='m' &&
+            ((s[4]=='i' && s[5]=='n') || (s[4]=='a' && s[5]=='x'))) {
+        t.kind=s[4]=='i'?RELOQ_TAG_F0_MIN:RELOQ_TAG_F0_MAX;at=6;limit=RELOQ_PITCH_HZ_MAX;
+    }
+    else if(n>8 && s[1]=='v' && s[2]=='f' && s[3]=='r' && s[4]=='a' &&
+            s[5]=='n' && s[6]=='g' && s[7]=='e') {
+        t.kind=RELOQ_TAG_F0_RANGE;at=8;limit=200;
     }
     else if(n>3 && s[1]=='v') {
         at=3;

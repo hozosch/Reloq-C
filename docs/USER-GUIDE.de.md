@@ -221,6 +221,14 @@ Mit `` `vbhz150 `` lässt sich die Grundtonhöhe für den folgenden Text auf 150
 
 Mit `` `vfg40 `` wird die F0-Gleitzeit auf 40 Millisekunden gesetzt. Ganzzahlen von 0 bis 500 sind möglich; `` `vfg0 `` schaltet das Gleiten aus. Der Wert bleibt für spätere Sprachausgaben und Sprachwechsel aktiv, bis ein neuer `` `vfg ``-Befehl ihn ersetzt; nach dem Neustart ist er 0. Die Glättung wirkt auf ausdrückliche Tonhöhenwechsel, etwa `` `vbhz `` oder NVDA-Tonhöhenmarken. Die gewöhnliche Sprachmelodie bleibt erhalten. Bei chinesischen Mischtexten mit lateinischen Wörtern und bei NVDA-Tonhöhenmarken innerhalb japanischer Texte wirkt sie noch nicht in jedem Fall. Ein Tonhöhen-Tag kann bei manchen kurzen japanischen Kana-Folgen eine zusätzliche Pause erzeugen.
 
+**Satzmelodie mit ECI-Befehlen anpassen**
+
+Mit `` `vfrange50 `` bewegt sich die Tonhöhe nur halb so weit um die Grundtonhöhe der Stimme. `` `vfrange150 `` verstärkt die Bewegung. Erlaubt sind 0 bis 200 Prozent. Bei 0 bleibt der Ton auf der jeweiligen Grundtonhöhe, bei 100 gilt die normale Satzmelodie. Ausdrückliche Tonhöhenwechsel bleiben möglich.
+
+`` `vfmin90 `` setzt die Untergrenze auf 90 Hz, `` `vfmax160 `` die Obergrenze auf 160 Hz. Jede Grenze lässt sich einzeln auf 1 bis 24000 Hz setzen und mit 0 ausschalten. Die Grenzen gelten auch für ausdrücklich gesetzte Tonhöhen. Liegt die Obergrenze unter der Untergrenze, hat die Obergrenze Vorrang.
+
+Bei aktivierten ECI-Befehlen gelten die Werte auch für weitere Äußerungen und Sprachwechsel bis zum Neustart. Zum Zurücksetzen aller drei Werte genügt `` `vfmin0 `vfmax0 `vfrange100 ``. Für Chinesisch, Japanisch und Koreanisch am besten alle drei Befehle vor den Text stellen. Innerhalb des Satzes kann ein Wechsel verspätet eintreffen.
+
 **Abkürzungswörterbuch verwenden** schaltet die native Abkürzungsauflösung und ist zunächst eingeschaltet. Haupt- und Stammwörterbücher für die Aussprache bleiben davon unabhängig aktiv. **Satzvorhersage** ist standardmäßig ausgeschaltet. Ist sie eingeschaltet, kann die Stimme auch ohne Satzzeichen eine Pause machen. Im englischen Satz „I think I'm confused why the program isn't handling this properly“ kann man das zwischen „confused“ und „why“ hören. Wenn dich solche zusätzlichen Pausen stören, schalte die Satzvorhersage aus. Pausen an Satzzeichen bleiben erhalten. Beide Einstellungen stehen auch unter Android zur Verfügung und gelten ab der nächsten Syntheseanfrage. Gleiche Geschwindigkeitswerte behalten das Dauermodell der jeweiligen Sprache bei; sie garantieren keine gleiche Anzahl Wörter oder Silben pro Minute.
 
 Deutsch verwendet wie die übrigen Sprachen das eingebaute C-Wörterbuch. Die zusätzliche deutsche Lexikondatei früherer Versionen wird nicht mehr benötigt; die optionalen Aussprachewörterbücher bleiben verfügbar.

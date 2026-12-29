@@ -30,7 +30,8 @@ static int german_wachsen_subject_tag(enum reloq_inline_kind kind)
     case RELOQ_TAG_PROMINENCE:case RELOQ_TAG_PITCH:case RELOQ_TAG_SPEED:
     case RELOQ_TAG_VOLUME:case RELOQ_TAG_INFLECTION:case RELOQ_TAG_GENDER:
     case RELOQ_TAG_HEAD_SIZE:case RELOQ_TAG_ROUGHNESS:case RELOQ_TAG_BREATHINESS:
-    case RELOQ_TAG_PRESET:case RELOQ_TAG_WPM:case RELOQ_TAG_F0_GLIDE:return 1;
+    case RELOQ_TAG_PRESET:case RELOQ_TAG_WPM:case RELOQ_TAG_F0_GLIDE:
+    case RELOQ_TAG_F0_MIN:case RELOQ_TAG_F0_MAX:case RELOQ_TAG_F0_RANGE:return 1;
     default:return 0;
     }
 }

@@ -221,6 +221,14 @@ Under **NVDA settings → ReLoq C → Equalizer**, bass, midrange and treble can
 
 `` `vfg40 `` sets the F0 transition time to 40 milliseconds. Whole numbers from 0 to 500 are supported; `` `vfg0 `` turns smoothing off. The value remains active for later speech and language changes until another `` `vfg `` command replaces it; it resets to 0 on restart. Smoothing applies to explicit pitch changes, such as `` `vbhz `` or NVDA pitch marks. Normal speech inflection remains in place. Smoothing is not yet reliable for Chinese text mixed with Latin words or for NVDA pitch marks within Japanese text. A pitch tag can also introduce an extra pause in some short Japanese kana sequences.
 
+**Adjusting intonation with ECI commands**
+
+`` `vfrange50 `` halves pitch excursions around the current voice pitch. `` `vfrange150 `` makes them 50 percent wider. The range is 0 to 200 percent. At 0 the voice follows the baseline alone. At 100 it uses its normal intonation. Explicit pitch changes still work.
+
+`` `vfmin90 `` sets a floor of 90 Hz and `` `vfmax160 `` sets a ceiling of 160 Hz. Set either limit independently to 1 through 24000 Hz or use 0 to disable it. Limits also apply to explicit pitch changes. If the ceiling falls below the floor, the ceiling takes priority.
+
+With ECI commands enabled, these settings persist across utterances and language changes until restart. Use `` `vfmin0 `vfmax0 `vfrange100 `` to reset all three. For Chinese, Japanese and Korean, place commands before the text. A change within a sentence may arrive late.
+
 **Use abbreviation dictionary** controls native abbreviation expansion and starts enabled. Main and Root pronunciation dictionaries remain active independently. **Phrase prediction** is off by default. When enabled, it can insert a pause where there is no punctuation. For example, in “I think I'm confused why the program isn't handling this properly”, you may hear a pause between “confused” and “why”. Turn it off if you find these extra pauses distracting. The voice will still pause at punctuation. Both settings also appear on Android and apply to the next synthesis request. Equal speed values retain each language’s own duration model; they do not promise equal words or syllables per minute.
 
 German uses the built-in C dictionary, as do the other languages. The supplemental German lexicon from earlier versions is no longer required. Optional pronunciation dictionaries remain available.

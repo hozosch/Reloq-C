@@ -110,3 +110,7 @@ static const struct reloq61_phone_layout phones={
 
 int32_t reloq_zhcn61_set_seg_default_acoustic_vals(void *state,int32_t p0)
 {(void)p0;return reloq61_phone_defaults(state,&phones);}
+
+#include "reloq61_contour.h"
+#define RELOQ61_STEP(name) reloq_zhcn61_##name
+#include "reloq61_step_bindings.h"

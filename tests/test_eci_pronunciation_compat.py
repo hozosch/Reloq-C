@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from test_eci_decimal_ranges import (DirectEciEngine, EciIndex, NATIVE_SPEED,
                                      PROCESS_TAGS, SAMPLE_RATE, render_limited)
-from _reloq_eci_direct import (EciText, GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING,
+from _reloq_eci_direct import (CAMEL_CASE, CAMEL_IGNORE_DICTIONARY, EciText, GENDER, HEAD_SIZE, NATIVE_VOLUME, NUMBER_READING,
                                ORIGINAL_ACOUSTIC_CLOCK, ORIGINAL_QUESTIONS,
                                PUNCTUATION, PUNCTUATION_BASE)
 from test_eci_german_clock_native import phonemes
@@ -514,12 +514,43 @@ def check_english_read(engines, language):
                 raise AssertionError(("punctuation", hex(language), level, text))
             count += 1
     current.set_parameter(PUNCTUATION, 0)
+    def camel_cases(with_dictionary):
+        # Both subjects can contain prominence marks. Keep actual splitting
+        # and whole-name dictionary priority independent of the vowel.
+        checked = 0
+        current.set_parameter(CAMEL_CASE, 1)
+        for override in (0, 1):
+            current.set_parameter(CAMEL_IGNORE_DICTIONARY, override)
+            for level in range(5):
+                current.set_parameter(PUNCTUATION, level)
+                for text in (conditional, contrast, contrast.replace("eSpeak", "ESpeak"),
+                             contrast.replace("ReLoq", "Reloq"), contrast.replace("eSpeak", "Espeak"),
+                             "One and MyScreenReader read it, but NextReader and OtherReader don't."):
+                    actual = phonemes(current, text)
+                    if actual != phonemes(current, text.replace(" read ", " reed ")) or not re.search(r"\.1ri[dF]\]", actual):
+                        raise AssertionError(("CamelCase read", hex(language), override, level, text, actual))
+                    if text == contrast and (".1i.2spik" in actual) != (with_dictionary and not override):
+                        raise AssertionError(("CamelCase dictionary priority", hex(language), override, actual))
+                    checked += 1
+            current.set_parameter(PUNCTUATION, 0)
+            for text in (contrast.replace("don't", "didn't"), contrast.replace("don't", "don't agree"),
+                         contrast.replace("properly", "yesterday"), "It was read by MyReader, but we don't.",
+                         "If you read more, you would improve your vocabulary."):
+                if phonemes(current, text) != phonemes(current, text.replace(" read ", " red ")):
+                    raise AssertionError(("CamelCase past", hex(language), text, phonemes(current, text)))
+                checked += 1
+        current.set_parameter(CAMEL_IGNORE_DICTIONARY, 0)
+        current.set_parameter(CAMEL_CASE, 0)
+        return checked
+
+    count += camel_cases(False)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
         # A phonetic dictionary entry in the subject must not introduce
         # a clause boundary at each syllable dot.
         root.write_text("assistive\t`[.0x.1sI.0stXv]\nespeak\t`[.1i.2spik]\n", encoding="ascii")
         current.set_dictionary_path(Path(tmp))
+        count += camel_cases(True)
         subject = "Why do assistive technology users read this?"
         speech = phonemes(current, subject)
         if ".1rid]" not in speech or speech != phonemes(current, subject.replace("read", "reed")):
