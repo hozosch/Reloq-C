@@ -9,6 +9,13 @@ a separate `BUILD` directory. Only that comparison uses the two local
 inputs. No release build needs an earlier checkout. This change does
 not cover the remaining language data or confer distribution rights.
 
+ReLoq 3.0 dev26 removed the 14 source settings arrays and their text
+counterparts. The old extraction utilities are historical development
+tools. Do not generate their settings output in this tree. The provider
+registers 17 dialects in `src/reloq61_languages.c` and uses ReLoq's own
+preset interface. See the [provenance review](../../docs/ISSUE81-PROVENANCE.md)
+for the remaining language and lexical data.
+
 This directory is a C source dependency, pinned to OpenEVV commit
 `d2bc0c68a7769967bb3dfdc86701f69bc53767b4`, with US-English and German 6.1
 rules transcribed from Apple's modules. See `LICENSE`, `NOTICE`, and the

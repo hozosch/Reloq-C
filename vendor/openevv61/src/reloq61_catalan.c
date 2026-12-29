@@ -10,7 +10,6 @@
 
 extern delta_language delta_lang_eses61;
 delta_language delta_lang_caes61;
-static char settings[4096];
 static unsigned char input_code[256];
 
 void delta_lang_bind_caes61(void)
@@ -18,8 +17,6 @@ void delta_lang_bind_caes61(void)
     delta_lang_caes61=delta_lang_eses61;
     delta_lang_caes61.tag="caes61";
     delta_lang_caes61.name="Central Catalan";
-    delta_lang_caes61.id=RELOQ61_CATALAN;
-    delta_lang_caes61.library_name="Static Engine Central Catalan";
     /* Input keys are indices into the shared alphabet. Only the encoding
      * is shared. Never take a name from the parent character dictionary. */
     const delta_fielddesc *alphabet=&delta_lang_caes61.stmtbl[1].fields[0];
@@ -27,19 +24,6 @@ void delta_lang_bind_caes61(void)
     for(int i=1;i<alphabet->nvalues&&i<=UINT8_MAX;++i)
         if(glyph[i]&&glyph[i][0]&&!glyph[i][1])
             input_code[(unsigned char)glyph[i][0]]=(unsigned char)i;
-    const char *source=delta_lang_eses61.ini;
-    size_t used=0;
-    for(int i=0;i<delta_lang_eses61.ini_size;) {
-        if(i+5<=delta_lang_eses61.ini_size&&!memcmp(source+i,"[2.0]",5)) {
-            if(used>sizeof settings-6)abort();
-            memcpy(settings+used,"[20.0]",6);used+=6;i+=5;
-        } else {
-            if(used==sizeof settings)abort();
-            settings[used++]=source[i++];
-        }
-    }
-    delta_lang_caes61.ini=settings;
-    delta_lang_caes61.ini_size=(int32_t)used;
 }
 
 /* The input projection disappears before acoustic scheduling. Store the

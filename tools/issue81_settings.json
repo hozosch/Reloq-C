@@ -1,0 +1,257 @@
+{
+  "reference": "d402d1693b382d42a275b49edc0364129a01d129",
+  "blocks": [
+    {
+      "type": "module",
+      "size": 1641,
+      "sha256": "323218151440a1164e0529cbf86251d5afb821fcfd13270f69ea4834d8ba7398",
+      "adapters": [
+        "jajp61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 1961,
+      "sha256": "9b61c735c79901eab235992f2c877cc2a050640d0e92e259590612d70b3e4249",
+      "adapters": [
+        "itit61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2013,
+      "sha256": "fd9481c257c86ccb56ae163c72928b515b2043fae1ce7f767a01f9d46fb80550",
+      "adapters": [
+        "esmx61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2112,
+      "sha256": "3065384791b2080ec82b918a956cd5bbc1ca23bf126c7a6fa5e937a7f2efd7ad",
+      "adapters": [
+        "fifi"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2121,
+      "sha256": "938e5aada5a903209ebe1d898e4005698cf9b4fb4830b0370b32cb9d8a0eb377",
+      "adapters": [
+        "eses61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2196,
+      "sha256": "fe7ca60031fa99f896d34087a0081a15053209d9664826cd0b404969af266985",
+      "adapters": [
+        "kokr61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2280,
+      "sha256": "6ccf1053f1abb21cfd6e3e408f7169aaac76b7219d2ba2614da216b1e4bf9a26",
+      "adapters": [
+        "ptbr"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2288,
+      "sha256": "c9e565b2b9ce61cd271e60885db01c02f9f414aff3a367f297149f7303d2f046",
+      "adapters": [
+        "frfr61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2316,
+      "sha256": "e7fceffd2834549cfb616c8f5341397cab05d4a91786a5cae8c86801432c17ee",
+      "adapters": [
+        "enus61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2372,
+      "sha256": "a345f730401659b1797f4cd5c9f580cd2d404d1dd39efb7a358ac18a4db74956",
+      "adapters": [
+        "engb61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2554,
+      "sha256": "1a0f6c82cddc5dfa2e5bb02f0ed9b33bebd57520d7e2a4d5874ec1cbcc17337b",
+      "adapters": [
+        "frca61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2640,
+      "sha256": "6def9309effc386a0499fc4e87230843544a18f83cb5d9368c8da14d05353849",
+      "adapters": [
+        "dede61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2777,
+      "sha256": "4c9d56d4a3ce9b307963293062bea8c60bed8ca6ff3a0e0c1da4cd8f30f0296d",
+      "adapters": [
+        "zhcn61"
+      ]
+    },
+    {
+      "type": "module",
+      "size": 2777,
+      "sha256": "c56ee89c08a65071327d1c1260aacf7f833824ad832059a11eccef4b39de85a8",
+      "adapters": [
+        "zhtw61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1241,
+      "sha256": "861eba0a350a0e779f6c60299bc609d7e54d5693c001adc9247388cb24329410",
+      "adapters": [
+        "jajp61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1561,
+      "sha256": "f1e4ee37029df91f3dc892552cc617ae7e66977ec0d6e3f7c6c90f5464ee6f23",
+      "adapters": [
+        "itit61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1613,
+      "sha256": "31870501ba2a91edbd684e4f9243daa7f3dbef739c4bfe8149cd1299ce49d483",
+      "adapters": [
+        "esmx61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1714,
+      "sha256": "55375a00c83404bd14c08c6cf2f395aa80145f6cab62ee745582315e12bd8d0a",
+      "adapters": [
+        "fifi"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1721,
+      "sha256": "7003c38cae17a1dc324d30f0d241e73857efbfc05b7cebdcde49c9fb68fa843e",
+      "adapters": [
+        "eses61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1795,
+      "sha256": "4dec5044f1fedc5f20556d11b231567922c67d8b932b53af628c76085ce87e62",
+      "adapters": [
+        "kokr61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1882,
+      "sha256": "e8472d2ca6b7690981c8236ecb3810bea9993897351932aa97a9ac2c9d66dfbf",
+      "adapters": [
+        "ptbr"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1888,
+      "sha256": "7b4e25d33825c8cdf68e6d6f83062a7d61325c0cbd5ed3b52bc5f1bb51ddc4f4",
+      "adapters": [
+        "frfr61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1916,
+      "sha256": "889b9908468e3737e9ab73348d05dbe5a0063385cd18b0e1774ea5393ed8e1ef",
+      "adapters": [
+        "enus61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 1972,
+      "sha256": "32478646583875accbb2d38d73e19aca94660861a805eba2a9d73890506142d0",
+      "adapters": [
+        "engb61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 2154,
+      "sha256": "e668d20e07bf1393e5a7cf50e2cf8ffa693111d806ad5c459e2c624218c91a94",
+      "adapters": [
+        "frca61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 2240,
+      "sha256": "9efe4f569e70431c83b9b30c92e7644c76cc91b6eca89b3f646f90dc82d6b6f5",
+      "adapters": [
+        "dede61"
+      ]
+    },
+    {
+      "type": "phone",
+      "size": 2377,
+      "sha256": "c694a6759dee2c165f5412b49b685284e480b6f71675045298c56658aa63a002",
+      "adapters": [
+        "zhcn61",
+        "zhtw61"
+      ]
+    },
+    {
+      "type": "voice",
+      "size": 230,
+      "sha256": "5ff53b64dcce2e2f3e777347bc0e74526628fae2d33df8e612eee4ea9014eae3",
+      "adapters": [
+        "jajp61"
+      ]
+    },
+    {
+      "type": "voice",
+      "size": 230,
+      "sha256": "dee971327a1e87a04dd7ff0964c69eeb0f9c1492fd60bc2a72bcfd74d36170de",
+      "adapters": [
+        "frfr61",
+        "zhcn61",
+        "zhtw61"
+      ]
+    },
+    {
+      "type": "voice",
+      "size": 230,
+      "sha256": "f137428877d7f5ee30a4ce8dab62683d2899ef630362568078d3eeba05cfce9f",
+      "adapters": [
+        "dede61",
+        "engb61",
+        "enus61",
+        "eses61",
+        "esmx61",
+        "fifi",
+        "frca61",
+        "itit61",
+        "kokr61",
+        "ptbr"
+      ]
+    }
+  ]
+}

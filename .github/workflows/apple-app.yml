@@ -107,6 +107,8 @@ jobs:
             exit 1
           }
           lipo -info build/apple/macos/libreloq.a build/apple/ios-sim/libreloq.a build/apple/ios/libreloq.a
+      - name: Check language settings in fresh and cached native libraries
+        run: python3 -B tools/audit_issue81_settings.py build/apple/*/libreloq.a
       - name: Save native libraries for Swift-only changes
         if: steps.core.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         uses: actions/cache/save@v6

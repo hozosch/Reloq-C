@@ -10,10 +10,6 @@
 #include "delta_rules_c.h"
 #include "delta_rules_ptbr.h"
 
-extern const int32_t ptbr_eci_library_lang;
-extern const char    ptbr_eci_library_name[];
-extern const char    ptbr_eciIni[];
-extern const int32_t ptbr_eciIniSize;
 extern const int32_t ptbr_delta_state_bytes;
 
 extern const int8_t              ptbr_delta_globals[];
@@ -151,7 +147,6 @@ delta_language delta_lang_ptbr = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -159,14 +154,10 @@ void delta_lang_bind_ptbr(void)
 {
     delta_language *l = &delta_lang_ptbr;
 
-    l->id             = ptbr_eci_library_lang;
-    l->library_name   = ptbr_eci_library_name;
     l->state_bytes    = ptbr_delta_state_bytes;
     l->rule_sym_count = ptbr_delta_rule_sym_count;
     l->rule_count     = ptbr_delta_rule_count;
     l->rule_setjmp    = ptbr_delta_rule_setjmp;
     l->globals_n      = ptbr_delta_globals_n;
     l->codepoints_n   = ptbr_delta_codepoints_n;
-    l->ini            = ptbr_eciIni;
-    l->ini_size       = ptbr_eciIniSize;
 }

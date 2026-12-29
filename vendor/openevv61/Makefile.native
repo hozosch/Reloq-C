@@ -13,6 +13,11 @@ BUILD ?= build/native
 PORT ?= posix
 DIRS := rom/jajp rom/cjk rom/greek src $(patsubst %/,%,$(wildcard src/*/ src/*/*/))
 LANGUAGES := enus61 dede61 ptbr fifi engb61 eses61 esmx61 frfr61 frca61 itit61 jajp61 kokr61 zhcn61 zhtw61 elgr61
+# Offline module extraction must never silently add old settings via *.c.
+RETIRED_SETTINGS := $(wildcard lang/*/eci_ini_*.c lang/*/*.settings)
+ifneq ($(strip $(RETIRED_SETTINGS)),)
+$(error Keep historical language settings outside the provider tree: $(RETIRED_SETTINGS))
+endif
 INCLUDES := -Iinclude -I../../include $(addprefix -I,$(DIRS)) $(addprefix -Ilang/,$(LANGUAGES))
 SOURCES := $(filter-out src/port/port_$(if $(filter win32,$(PORT)),posix,win32).c,$(foreach d,$(DIRS),$(wildcard $(d)/*.c)))
 SOURCES += $(foreach lang,$(LANGUAGES),$(wildcard lang/$(lang)/*.c))

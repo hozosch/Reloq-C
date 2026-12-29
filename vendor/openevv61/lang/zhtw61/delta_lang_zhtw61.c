@@ -11,10 +11,6 @@
 #include "delta_rules_zhtw61.h"
 #include "foreign_bank_zhcn61.h"
 
-extern const int32_t zhtw61_eci_library_lang;
-extern const char    zhtw61_eci_library_name[];
-extern const char    zhtw61_eciIni[];
-extern const int32_t zhtw61_eciIniSize;
 extern const int32_t zhtw61_delta_state_bytes;
 
 extern const int8_t              zhtw61_delta_globals[];
@@ -153,7 +149,6 @@ delta_language delta_lang_zhtw61 = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -161,14 +156,10 @@ void delta_lang_bind_zhtw61(void)
 {
     delta_language *l = &delta_lang_zhtw61;
 
-    l->id             = zhtw61_eci_library_lang;
-    l->library_name   = zhtw61_eci_library_name;
     l->state_bytes    = zhtw61_delta_state_bytes;
     l->rule_sym_count = zhtw61_delta_rule_sym_count;
     l->rule_count     = zhtw61_delta_rule_count;
     l->rule_setjmp    = zhtw61_delta_rule_setjmp;
     l->globals_n      = zhtw61_delta_globals_n;
     l->codepoints_n   = zhtw61_delta_codepoints_n;
-    l->ini            = zhtw61_eciIni;
-    l->ini_size       = zhtw61_eciIniSize;
 }

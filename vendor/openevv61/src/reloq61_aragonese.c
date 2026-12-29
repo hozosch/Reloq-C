@@ -10,28 +10,12 @@
 
 extern delta_language delta_lang_eses61;
 delta_language delta_lang_anar61;
-static char settings[4096];
 
 void delta_lang_bind_anar61(void)
 {
     delta_lang_anar61=delta_lang_eses61;
     delta_lang_anar61.tag="anar61";
     delta_lang_anar61.name="Aragonese";
-    delta_lang_anar61.id=RELOQ61_ARAGONESE;
-    delta_lang_anar61.library_name="Static Engine Aragonese";
-    const char *source=delta_lang_eses61.ini;
-    size_t used=0;
-    for(int i=0;i<delta_lang_eses61.ini_size;) {
-        if(i+5<=delta_lang_eses61.ini_size&&!memcmp(source+i,"[2.0]",5)) {
-            if(used>sizeof settings-6)abort();
-            memcpy(settings+used,"[19.0]",6);used+=6;i+=5;
-        } else {
-            if(used==sizeof settings)abort();
-            settings[used++]=source[i++];
-        }
-    }
-    delta_lang_anar61.ini=settings;
-    delta_lang_anar61.ini_size=(int32_t)used;
 }
 
 /* Save every cursor and fence cell we alter; these rules run in a provider

@@ -5,8 +5,8 @@
  * phonemes it offers, so that something else can read it later. All four
  * of these are reached only from reg(), an entry point an installer calls
  * once; nothing in a speaking engine calls it, nothing reads back what it
- * writes, and the settings the engine actually runs on are the built-in
- * ones in eci_ini_enus.c rather than anything in that file.
+ * writes, and ReLoq supplies the available languages and voice controls
+ * from its native catalog and public presets.
  *
  * The rules name all four in their table of primitives, so the table needs
  * an address for each. These are those addresses and nothing more. A port

@@ -30,6 +30,8 @@ jobs:
         run: |
           cmp .github/release.json packages/manifest.json
           python3 -B tests/check_legacy_xml_absent.py --reference-source release-source
+          python3 -B tests/test_issue81_audit.py
+          python3 -B tools/audit_issue81_settings.py --check-source --reference-source release-source
           python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest packages/manifest.json packages > inventory270.json
           if test -f docs/issue81-release-270.json; then
             diff -u docs/issue81-release-270.json inventory270.json
@@ -82,6 +84,14 @@ jobs:
         with:
           persist-credentials: false
       - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > /tmp/compile.log
+      - name: Check removed language settings and inventory remaining inputs
+        run: |
+          python3 -B tools/audit_issue81_settings.py eci/libreloq_eci.so vendor/openevv61/build/release/libreloq61.a
+          python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > issue81-linux.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue81-linux
+          path: issue81-linux.json
       - uses: actions/upload-artifact@v7
         with:
           name: japanese-linux-270
@@ -95,6 +105,8 @@ jobs:
       - name: Compare Japanese speech and ECI positions with 2.7.0
         run: |
           lib=eci/libreloq_eci.so
+          python3 -B tools/audit_issue81_settings.py --expect-present previous/libreloq_eci.so
+          python3 -B tests/test_eci_catalog.py --library "$lib" --observe
           python3 -B tests/check_legacy_xml_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_encoding_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_kana_absent.py "$lib"
@@ -149,9 +161,15 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends gcc-mingw-w64-x86-64-posix gettext
           make -C eci -j4 windows-x64 PROVIDER_LTO=-flto=4 WINDOWS_CC=x86_64-w64-mingw32-gcc-posix > /tmp/compile.log
+          python3 -B tools/audit_issue81_settings.py eci/eci.dll
+          python3 -B tools/audit_issue81_candidate.py eci/eci.dll > issue81-windows.json
           for test in legacy_xml legacy_japanese_encoding legacy_japanese_kana legacy_japanese_numbers legacy_japanese_annotations legacy_japanese_phrases; do
             python3 -B "tests/check_${test}_absent.py" eci/eci.dll
           done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue81-windows
+          path: issue81-windows.json
       - name: Build a development add-on with current community dictionaries
         env:
           RELOQ_BUILD_GITHUB_TOKEN: ${{ github.token }}

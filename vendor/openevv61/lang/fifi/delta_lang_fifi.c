@@ -10,10 +10,6 @@
 #include "delta_rules_c.h"
 #include "delta_rules_fifi.h"
 
-extern const int32_t fifi_eci_library_lang;
-extern const char    fifi_eci_library_name[];
-extern const char    fifi_eciIni[];
-extern const int32_t fifi_eciIniSize;
 extern const int32_t fifi_delta_state_bytes;
 
 extern const int8_t              fifi_delta_globals[];
@@ -151,7 +147,6 @@ delta_language delta_lang_fifi = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -159,14 +154,10 @@ void delta_lang_bind_fifi(void)
 {
     delta_language *l = &delta_lang_fifi;
 
-    l->id             = fifi_eci_library_lang;
-    l->library_name   = fifi_eci_library_name;
     l->state_bytes    = fifi_delta_state_bytes;
     l->rule_sym_count = fifi_delta_rule_sym_count;
     l->rule_count     = fifi_delta_rule_count;
     l->rule_setjmp    = fifi_delta_rule_setjmp;
     l->globals_n      = fifi_delta_globals_n;
     l->codepoints_n   = fifi_delta_codepoints_n;
-    l->ini            = fifi_eciIni;
-    l->ini_size       = fifi_eciIniSize;
 }

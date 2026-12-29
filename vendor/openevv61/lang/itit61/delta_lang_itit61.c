@@ -10,10 +10,6 @@
 #include "delta_rules_c.h"
 #include "delta_rules_itit61.h"
 
-extern const int32_t itit61_eci_library_lang;
-extern const char    itit61_eci_library_name[];
-extern const char    itit61_eciIni[];
-extern const int32_t itit61_eciIniSize;
 extern const int32_t itit61_delta_state_bytes;
 
 extern const int8_t              itit61_delta_globals[];
@@ -151,7 +147,6 @@ delta_language delta_lang_itit61 = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -159,14 +154,10 @@ void delta_lang_bind_itit61(void)
 {
     delta_language *l = &delta_lang_itit61;
 
-    l->id             = itit61_eci_library_lang;
-    l->library_name   = itit61_eci_library_name;
     l->state_bytes    = itit61_delta_state_bytes;
     l->rule_sym_count = itit61_delta_rule_sym_count;
     l->rule_count     = itit61_delta_rule_count;
     l->rule_setjmp    = itit61_delta_rule_setjmp;
     l->globals_n      = itit61_delta_globals_n;
     l->codepoints_n   = itit61_delta_codepoints_n;
-    l->ini            = itit61_eciIni;
-    l->ini_size       = itit61_eciIniSize;
 }

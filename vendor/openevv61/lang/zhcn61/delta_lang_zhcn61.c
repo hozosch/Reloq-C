@@ -11,10 +11,6 @@
 #include "delta_rules_c.h"
 #include "delta_rules_zhcn61.h"
 
-extern const int32_t zhcn61_eci_library_lang;
-extern const char    zhcn61_eci_library_name[];
-extern const char    zhcn61_eciIni[];
-extern const int32_t zhcn61_eciIniSize;
 extern const int32_t zhcn61_delta_state_bytes;
 
 extern const int8_t              zhcn61_delta_globals[];
@@ -153,7 +149,6 @@ delta_language delta_lang_zhcn61 = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -161,14 +156,10 @@ void delta_lang_bind_zhcn61(void)
 {
     delta_language *l = &delta_lang_zhcn61;
 
-    l->id             = zhcn61_eci_library_lang;
-    l->library_name   = zhcn61_eci_library_name;
     l->state_bytes    = zhcn61_delta_state_bytes;
     l->rule_sym_count = zhcn61_delta_rule_sym_count;
     l->rule_count     = zhcn61_delta_rule_count;
     l->rule_setjmp    = zhcn61_delta_rule_setjmp;
     l->globals_n      = zhcn61_delta_globals_n;
     l->codepoints_n   = zhcn61_delta_codepoints_n;
-    l->ini            = zhcn61_eciIni;
-    l->ini_size       = zhcn61_eciIniSize;
 }

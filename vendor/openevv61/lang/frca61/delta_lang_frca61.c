@@ -10,10 +10,6 @@
 #include "delta_rules_c.h"
 #include "delta_rules_frca61.h"
 
-extern const int32_t frca61_eci_library_lang;
-extern const char    frca61_eci_library_name[];
-extern const char    frca61_eciIni[];
-extern const int32_t frca61_eciIniSize;
 extern const int32_t frca61_delta_state_bytes;
 
 extern const int8_t              frca61_delta_globals[];
@@ -151,7 +147,6 @@ delta_language delta_lang_frca61 = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -159,14 +154,10 @@ void delta_lang_bind_frca61(void)
 {
     delta_language *l = &delta_lang_frca61;
 
-    l->id             = frca61_eci_library_lang;
-    l->library_name   = frca61_eci_library_name;
     l->state_bytes    = frca61_delta_state_bytes;
     l->rule_sym_count = frca61_delta_rule_sym_count;
     l->rule_count     = frca61_delta_rule_count;
     l->rule_setjmp    = frca61_delta_rule_setjmp;
     l->globals_n      = frca61_delta_globals_n;
     l->codepoints_n   = frca61_delta_codepoints_n;
-    l->ini            = frca61_eciIni;
-    l->ini_size       = frca61_eciIniSize;
 }

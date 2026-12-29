@@ -10,10 +10,6 @@
 #include "delta_rules_c.h"
 #include "delta_rules_jajp61.h"
 
-extern const int32_t jajp61_eci_library_lang;
-extern const char    jajp61_eci_library_name[];
-extern const char    jajp61_eciIni[];
-extern const int32_t jajp61_eciIniSize;
 extern const int32_t jajp61_delta_state_bytes;
 
 extern const int8_t              jajp61_delta_globals[];
@@ -151,7 +147,6 @@ delta_language delta_lang_jajp61 = {
     proc_process_remaining,
     proc_main,
 
-    0, 0,                /* the settings blob and its size */
     1,                   /* settings sent only when changed */
 };
 
@@ -159,14 +154,10 @@ void delta_lang_bind_jajp61(void)
 {
     delta_language *l = &delta_lang_jajp61;
 
-    l->id             = jajp61_eci_library_lang;
-    l->library_name   = jajp61_eci_library_name;
     l->state_bytes    = jajp61_delta_state_bytes;
     l->rule_sym_count = jajp61_delta_rule_sym_count;
     l->rule_count     = jajp61_delta_rule_count;
     l->rule_setjmp    = jajp61_delta_rule_setjmp;
     l->globals_n      = jajp61_delta_globals_n;
     l->codepoints_n   = jajp61_delta_codepoints_n;
-    l->ini            = jajp61_eciIni;
-    l->ini_size       = jajp61_eciIniSize;
 }

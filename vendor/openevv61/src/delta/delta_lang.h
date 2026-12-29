@@ -169,10 +169,6 @@ typedef struct delta_language {
        module's entries belong. */
     int32_t (*proc_main)(struct delta_state *);
 
-    /* the settings this language carries in the image */
-    const char *ini;
-    int32_t     ini_size;
-
     /* Whether the interface tells a machine of this language a setting only
        when the caller has changed it, as 6.1's interface does. 4.3's sends
        every setting the first time an instance speaks, as annotations ahead
@@ -236,11 +232,5 @@ const delta_rule *delta_find_rule(const char *name);
    and the language is remembered in front of the block. */
 struct delta_state *delta_lang_alloc(const delta_language *l);
 void                delta_lang_free(struct delta_state *d);
-
-/* The settings of every language linked in, as one blob with a section
-   apiece, which is the shape the original's reader expects and what
-   eciGetAvailableLanguages walks. Built once, on the first ask. */
-const char *delta_lang_ini(void);
-int32_t     delta_lang_ini_size(void);
 
 #endif

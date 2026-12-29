@@ -1,104 +1,57 @@
+/* One catalog for language binding, enumeration and voice initialization.
+ * IDs come from ReLoq's public API. The internal section spelling is used
+ * only by callers of the old language iterator. Bind parents before the
+ * adapters that share their analysis state. */
 #include "delta_lang.h"
+#include "reloq61_catalog.h"
+#include "reloq_eci.h"
 
-extern delta_language delta_lang_enus61;
-void delta_lang_bind_enus61(void);
-extern delta_language delta_lang_dede61;
-void delta_lang_bind_dede61(void);
-extern delta_language delta_lang_ptbr;
-void delta_lang_bind_ptbr(void);
-extern delta_language delta_lang_fifi;
-void delta_lang_bind_fifi(void);
-extern delta_language delta_lang_engb61;
-void delta_lang_bind_engb61(void);
-extern delta_language delta_lang_eses61;
-void delta_lang_bind_eses61(void);
-extern delta_language delta_lang_esmx61;
-void delta_lang_bind_esmx61(void);
-extern delta_language delta_lang_frfr61;
-void delta_lang_bind_frfr61(void);
-extern delta_language delta_lang_frca61;
-void delta_lang_bind_frca61(void);
-extern delta_language delta_lang_itit61;
-void delta_lang_bind_itit61(void);
-extern delta_language delta_lang_jajp61;
-void delta_lang_bind_jajp61(void);
-extern delta_language delta_lang_kokr61;
-void delta_lang_bind_kokr61(void);
-extern delta_language delta_lang_zhcn61;
-void delta_lang_bind_zhcn61(void);
-extern delta_language delta_lang_zhtw61;
-void delta_lang_bind_zhtw61(void);
+#define LOCALES(X) \
+    X(enus61, ENGLISH,          "[1.0]") \
+    X(dede61, GERMAN,           "[4.0]") \
+    X(ptbr,   PORTUGUESE_BRAZIL,"[7.0]") \
+    X(fifi,   FINNISH,          "[9.0]") \
+    X(engb61, ENGLISH_BRITAIN,  "[1.1]") \
+    X(eses61, SPANISH_SPAIN,    "[2.0]") \
+    X(esmx61, SPANISH_MEXICO,   "[2.1]") \
+    X(frfr61, FRENCH_FRANCE,    "[3.0]") \
+    X(frca61, FRENCH_CANADA,    "[3.1]") \
+    X(itit61, ITALIAN,          "[5.0]") \
+    X(jajp61, JAPANESE,         "[8.0]") \
+    X(kokr61, KOREAN,           "[10.0]") \
+    X(zhcn61, CHINESE_CHINA,    "[6.0]") \
+    X(zhtw61, CHINESE_TAIWAN,   "[6.1]") \
+    X(elgr61, GREEK,            "[18.0]") \
+    X(anar61, ARAGONESE,        "[19.0]") \
+    X(caes61, CATALAN,          "[20.0]")
 
-extern delta_language delta_lang_elgr61;
-void delta_lang_bind_elgr61(void);
-extern delta_language delta_lang_anar61;
-extern delta_language delta_lang_caes61;
-void delta_lang_bind_caes61(void);
-void delta_lang_bind_anar61(void);
+#define DECLARE(tag,code,section) \
+    extern delta_language delta_lang_##tag; \
+    void delta_lang_bind_##tag(void);
+LOCALES(DECLARE)
+#undef DECLARE
 
-const delta_language *const delta_languages[] = {
-    &delta_lang_enus61,
-    &delta_lang_dede61,
-    &delta_lang_ptbr,
-    &delta_lang_fifi,
-    &delta_lang_engb61,
-    &delta_lang_eses61,
-    &delta_lang_esmx61,
-    &delta_lang_frfr61,
-    &delta_lang_frca61,
-    &delta_lang_itit61,
-    &delta_lang_jajp61,
-    &delta_lang_kokr61,
-    &delta_lang_zhcn61,
-    &delta_lang_zhtw61,
-    &delta_lang_elgr61,
-    &delta_lang_anar61,
-    &delta_lang_caes61,
-    0,
-};
+#define MODULE(tag,code,section) &delta_lang_##tag,
+const delta_language *const delta_languages[] = { LOCALES(MODULE) 0 };
+#undef MODULE
+
+#define LOCALE(tag,code,section) { RELOQ_ECI_##code, section },
+const struct reloq61_locale reloq61_locales[] = { LOCALES(LOCALE) {0,0} };
+#undef LOCALE
 
 void delta_lang_bind_all(void)
 {
-    delta_lang_bind_enus61();
-    delta_lang_bind_dede61();
-    delta_lang_bind_ptbr();
-    delta_lang_bind_fifi();
-    delta_lang_bind_engb61();
-    delta_lang_bind_eses61();
-    delta_lang_bind_esmx61();
-    delta_lang_bind_frfr61();
-    delta_lang_bind_frca61();
-    delta_lang_bind_itit61();
-    delta_lang_bind_jajp61();
-    delta_lang_bind_kokr61();
-    delta_lang_bind_zhcn61();
-    delta_lang_bind_zhtw61();
-    delta_lang_bind_elgr61();
-    delta_lang_bind_anar61();
-    delta_lang_bind_caes61();
+#define BIND(tag,code,section) \
+    delta_lang_bind_##tag(); \
+    delta_lang_##tag.id=RELOQ_ECI_##code; \
+    delta_lang_##tag.library_name="ReLoq " #tag;
+    LOCALES(BIND)
+#undef BIND
 }
 
 int reloq61_language_supported(int language)
 {
-    switch(language) {
-    case 0x10000:
-    case 0x10001:
-    case 0x20000:
-    case 0x20001:
-    case 0x30000:
-    case 0x30001:
-    case 0x40000:
-    case 0x50000:
-    case 0x70000:
-    case 0x90000:
-    case 0x80000:
-    case 0xa0000:
-    case 0x60000:
-    case 0x60001:
-    case 0x120000:
-    case 0x130000:
-    case 0x140000:
-        return 1;
-    default:return 0;
-    }
+    for(const struct reloq61_locale *p=reloq61_locales;p->id;++p)
+        if(p->id==language)return 1;
+    return 0;
 }

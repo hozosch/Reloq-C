@@ -16,7 +16,9 @@ Third-party files and separately licensed data retain their own notices and
 licenses. This project notice does not replace them. In particular:
 - vendor/openevv61: OpenEVV-authored code is offered under MIT; its NOTICE
   separately identifies original-derived code and data that this grant does
-  not license. Preserve its LICENSE and NOTICE.
+  not license. Preserve its LICENSE and NOTICE. Some transcribed language
+  rules and data remain in the native builds. See docs/ISSUE81-PROVENANCE.md
+  at the source commit for the scope of the review and the checks performed.
 - data/community: CC0 1.0; see LICENSE.md and manifest.json.
   The German entries in vendor/openevv61/lang/dede61/computer_terms_dede61.inc
   were selected from DEURoot.dic in this snapshot.

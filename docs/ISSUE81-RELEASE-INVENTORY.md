@@ -1,5 +1,8 @@
 # Issue 81 release inventory
 
+For current development builds see the [provenance review](ISSUE81-PROVENANCE.md)
+and its instructions for auditing an individual package.
+
 This is a baseline for the published packages, separate from the
 [Japanese development branch results](JAPANESE-ISSUE81-ENCODING.md).
 It compares complete byte sequences from selected arrays with the native

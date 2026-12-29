@@ -628,6 +628,16 @@ including these changes. The migration does not replace the remaining
 allophone decisions, acoustic data or pronunciation dictionaries. The
 provider's provenance notes still apply.
 
+## Native language catalog and initial voice controls
+
+In dev26 the provider no longer stores a settings string per language or
+constructs one for each additional Spanish-based adapter. The internal
+section iterator walks the native registry. Standard slots are filled
+from ReLoq's public presets. The [provenance review](ISSUE81-PROVENANCE.md)
+documents the initial control comparison and tests for the retired arrays
+and remaining data. The voice layout and the pronunciation rules require
+separate review.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

@@ -1,0 +1,55 @@
+# ReLoq language data and redistribution review
+
+[Issue 81](https://github.com/hozosch/Reloq-C/issues/81) asks whether a distribution such as Bear Rescue can include the complete synthesizer. **The provenance review is still open.** The GPL covers ReLoq's own work. The upstream MIT grant covers the code identified in the [provider notice](../vendor/openevv61/NOTICE). Neither notice establishes permission for all of the language inputs. A native C build and unchanged speech establish technical properties only.
+
+## What changed in 3.0 dev26
+
+ReLoq now builds its catalog from its public language IDs and initializes the eight voice slots using its existing [voice preset function](../include/reloq_inline_tags.h). The [catalog](../vendor/openevv61/src/reloq61_languages.c) registers 17 dialects, including Greek, Aragonese and Catalan. These three previously constructed settings by copying and patching Spanish text. They still share some Spanish analysis and acoustic resources.
+
+The 14 complete settings arrays (32,048 bytes) and the corresponding 14 text files were removed. The old settings parser no longer assembles or reads any of them. The provider does not offer external concatenative voices or visual mouth-shape maps. The ECI phoneme interface and ReLoq's public presets remain in use.
+
+We measured which initial controls produce no inline change command in the public phoneme output of [dev25](https://github.com/hozosch/Reloq-C/commit/22ff6819c9136c1d8cc5474ec010187f3c4b0e71). These comparison points prevent an unintended first-utterance change. They do not change a user's settings.
+
+| Dialect | Pitch | Inflection | Volume |
+| --- | ---: | ---: | ---: |
+| Japanese | 74 | 35 | 92 |
+| French (France), Mandarin (both variants) | 69 | 30 | 92 |
+| Other registered dialects | 65 | 30 | 92 |
+
+The [control test](../tests/test_eci_catalog.py) can repeat the observations on either side of the change. The implementation uses the existing internal voice layout. It was developed in the existing repository with knowledge of the previous implementation. This is not a claim of clean-room development.
+
+## What still needs work
+
+The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
+
+| Input | Matches | Where to start |
+| --- | ---: | --- |
+| Lookup and action data | 45 | Review the individual sets in `vendor/openevv61/lang/*/delta_sets_*.c`, their keys, priorities, actions and callers. Replace a complete set from documented sources, then remove the obsolete entries. |
+| Chinese lexical readings | 1 | Review `chinese_strings` in `rom/cjk/reloq_cjk_data.inc`. Test segmentation, alternatives, tones and both Mandarin locales when substituting a licensed lexicon. |
+| Current Japanese spelling index | 10 | See the [Japanese audit](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81). Separate the origin of the readings from the inventory of spellings, ranking, accents and flags. |
+
+The first 46 sequences are also listed in every image of the [2.7.0 inventory](issue81-release-270.json). The ten current Japanese banks have a different representation. Their generator still uses original-derived choices. A changed representation cannot resolve provenance.
+
+These probes omit the transcribed language and acoustic rules, constants, initial state, record layouts, symbol tables, other dictionaries and smaller fragments. Review those separately. The report counts definitions in mixed `delta_rules_cNN_*.c` files per module as a navigation aid. These include wrappers and code already maintained by ReLoq. The count measures neither original authorship nor the number of replacements needed. A shared module can affect several dialects.
+
+## How to verify a build
+
+Use the source commit recorded by the package. From its root, after building the Linux core, run
+
+```sh
+python3 -B tools/audit_issue81_settings.py --check-source eci/libreloq_eci.so
+python3 -B tests/test_eci_catalog.py --observe --library eci/libreloq_eci.so
+python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
+```
+
+The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
+
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev26 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+
+This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
+
+## Contributing a replacement
+
+Choose a concrete behavior and its inputs. Record the source, revision, license and generator for each new dataset. For new rules, document the intended behavior, boundary cases and independent evidence used to implement it. A useful contribution can start with ordinary text and expected readings without supplying a proprietary file.
+
+Compare pronunciations, accent, PCM and ECI positions with the accepted version. Record intentional improvements separately. Check that the old material is absent from both source inputs and packaged cores. Keep attribution for all data that remain. If the origin is unresolved, record that uncertainty even if the implementation passes every speech test.
