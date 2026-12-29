@@ -7,7 +7,6 @@
    Native entry metadata is collected from these translation units. */
 
 #include <string.h>
-#include "reloq61_english_plan.h"
 
 #include "delta_rules_enus61.h"
 #include "delta_rules_c.h"
@@ -3474,26 +3473,7 @@ static int32_t evv_reset_eng_sent_vars(void *state, const int32_t *args, int nar
     return reloq_enus61_reset_eng_sent_vars(state, nargs>0?args[0]:0);
 }
 
-#include "reloq61_english_characters.h"
-
-static int32_t eng_char_name_native(void *state, int32_t owner, int32_t begin, int32_t end)
-{
-    (void)owner;
-    if (!state) return 94;
-    const struct english_character_context context = {
-        .british = 0, .mode = STATE(int16_t, s163), .number = STATE(int16_t, s183),
-        .previous = STATE(int16_t, s130), .per = STATE(int16_t, s179) != 0,
-        .separate = reloq_enus61_insert_space
-    };
-    return english_character(state, begin, end, &context);
-}
-
-int32_t reloq_enus61_eng_char_name(void*state,int32_t p0,int32_t a,int32_t b)
-{
- struct reloq61_english_letter_mark mark;int capture=reloq61_english_letter_begin(state,a,b,&mark);
- int32_t result=eng_char_name_native(state,p0,a,b);
- if(capture&&!result)reloq61_english_letter_end(&mark);return result;
-}
+/* reloq_enus61_eng_char_name is implemented in character_rules_enus61.c. */
 
 static int32_t evv_eng_char_name(void *state, const int32_t *args, int nargs)
 {

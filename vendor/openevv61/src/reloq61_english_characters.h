@@ -4,17 +4,39 @@
 #ifndef RELOQ61_ENGLISH_CHARACTERS_H
 #define RELOQ61_ENGLISH_CHARACTERS_H
 
+#include <string.h>
 #include "delta.h"
 #include "delta_rules_c.h"
 
 enum { EN_TEXT, EN_LETTERS, EN_SYMBOLS, EN_RADIO };
-enum { EN_INITIAL = 0, EN_TOKEN = 2, EN_NUMERIC = 3, EN_PUNCTUATION = 10 };
+enum { EN_INITIAL = 0, EN_NUMERIC = 3, EN_PUNCTUATION = 10, EN_DASH = 13 };
 enum { EN_SHORT_YEAR = 3, EN_SIGNED = 6, EN_PHONE = 11, EN_FRACTION = 12, EN_ZIP = 13 };
 
 struct english_character_context {
     int british, mode, number, previous, per;
     int32_t (*separate)(void *, int32_t, int32_t);
 };
+
+/* Both English modules expose the same 16-bit grammar fields. The
+ * binding test compares these offsets to each adapter's declarations. */
+static inline int16_t english_character_field(const void *state, size_t offset)
+{
+    int16_t value;
+    memcpy(&value, (const uint8_t *)state + DG_BASE + offset, sizeof value);
+    return value;
+}
+
+static inline struct english_character_context english_spelling_context(
+    const void *state, int british, int32_t (*separate)(void *, int32_t, int32_t))
+{
+    return (struct english_character_context){
+        .british = british, .separate = separate,
+        .mode = english_character_field(state, 1594),
+        .number = english_character_field(state, 1674),
+        .previous = english_character_field(state, 1462),
+        .per = english_character_field(state, 1658) != 0
+    };
+}
 
 static inline int english_glyph(delta_state *d, int32_t *position, int back,
                                 void **record)
@@ -37,6 +59,32 @@ static inline int english_glyph(delta_state *d, int32_t *position, int back,
         return (unsigned char)*name;
     }
     return -1;
+}
+
+/* Reading commands such as speed or spelling mode can stand between
+ * the previous word and A. They also precede the very first word of an
+ * address, when its later parts have already updated the token class. */
+static inline int english_article_boundary(delta_state *d, int32_t left)
+{
+    for (unsigned i = 0; i < 8; ++i) {
+        void *prior = NULL;
+        int last = english_glyph(d, &left, 1, &prior);
+        if (last < 0 || last == ')') return 1;
+        if (last < '0' || last > '9')
+            return *(const uint8_t *)delta_record_field(&vstmtbl[1], 1, prior) == 2;
+        unsigned digits = 1;
+        while ((last = english_glyph(d, &left, 1, NULL)) >= '0' && last <= '9')
+            if (++digits > 10) return 0;
+        unsigned letters = 0;
+        while (last >= 'a' && last <= 'z') {
+            if (++letters > 5) return 0;
+            last = english_glyph(d, &left, 1, NULL);
+        }
+        if (!letters || last != 96) return 0;
+        last = english_glyph(d, &left, 1, NULL);
+        if (last != ' ') return last < 0;
+    }
+    return 0;
 }
 
 static inline const char *english_letter_name(int letter, int british, int mode)
@@ -191,17 +239,10 @@ static inline const char *english_name(delta_state *d, int c, void *fields,
             if (c == 'a' && after == ' ') {
                 int previous = context->previous;
                 if (!upper || previous == EN_INITIAL || previous == EN_NUMERIC ||
-                    previous == EN_PUNCTUATION || before == '(' || before == '"' || before == 39)
+                    previous == EN_PUNCTUATION || previous == EN_DASH ||
+                    before == '(' || before == '"' || before == 39)
                     return NULL;
-                if (previous == EN_TOKEN && before == ' ') {
-                    void *prior = NULL;
-                    int last = english_glyph(d, &left, 1, &prior);
-                    /* Later parts of an address may already have been
-                     * classified even at the beginning of the text. */
-                    if (last < 0 || (last >= '0' && last <= '9')) return NULL;
-                    if (last == 'i' && *(const uint8_t *)
-                        delta_record_field(&vstmtbl[1], 1, prior) == 2) return NULL;
-                }
+                if (before == ' ' && english_article_boundary(d, left)) return NULL;
             }
             if (c == 'i' && upper && !(before == after && (before == '"' || before == 39))) return NULL;
         }

@@ -42,6 +42,10 @@ In Japanese the [phrase rule](../vendor/openevv61/rom/jajp/reloq_japanese_phrase
 
 The categories and matching behavior were analyzed using the previous implementation. The function word inventory, class assignments and the 38 penalty and 187 context vectors still need provenance work. These changes do not constitute a clean-room implementation or establish permission to bundle the complete synthesizer in Bear Rescue.
 
+### Regenerating the English adapters in dev30
+
+The [US](../vendor/openevv61/lang/enus61/character_rules_enus61.c) and [British](../vendor/openevv61/lang/engb61/character_rules_engb61.c) entries now live outside the generated units. The [action writer](../vendor/openevv61/tools/module/sets.py) removes the named range on both the text and C output paths. The [binding tests](../tests/test_reloq_rule_migration.py) verify the grammar field offsets, stable IDs for the other action slots and repeatable generation. Both 2.7.0 English set files regenerate to the current files after removing the shared action.
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

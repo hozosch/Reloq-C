@@ -2655,19 +2655,7 @@ static int32_t evv_delete_syll_from_left(void *state, const int32_t *args, int n
     return reloq_engb61_delete_syll_from_left(state, nargs>0?args[0]:0, nargs>1?args[1]:0, nargs>2?args[2]:0);
 }
 
-#include "reloq61_english_characters.h"
-
-int32_t reloq_engb61_eng_char_name(void *state, int32_t owner, int32_t begin, int32_t end)
-{
-    (void)owner;
-    if (!state) return 94;
-    const struct english_character_context context = {
-        .british = 1, .mode = STATE(int16_t, s163), .number = STATE(int16_t, s183),
-        .previous = STATE(int16_t, s130), .per = STATE(int16_t, s179) != 0,
-        .separate = reloq_engb61_insert_space
-    };
-    return english_character(state, begin, end, &context);
-}
+/* reloq_engb61_eng_char_name is implemented in character_rules_engb61.c. */
 
 static int32_t evv_eng_char_name(void *state, const int32_t *args, int nargs)
 {

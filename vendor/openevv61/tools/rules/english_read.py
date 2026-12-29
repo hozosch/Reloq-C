@@ -1,9 +1,9 @@
-"""Extend the do-support alternative of the two English homograph readers."""
+"""Keep contextual vowel selection in the two English homograph readers."""
 import re
 
 
 def bind(tag, body):
-    if tag not in ("enus61", "engb61") or "reloq61_english_read_after_do(" in body:
+    if tag not in ("enus61", "engb61") or "reloq61_english_read_long_vowel(" in body:
         return body
     # In both adapters the auxiliary test (6) and the modal test (17)
     # share the same word-subcategory comparison. Resolve its local label
@@ -18,7 +18,7 @@ def bind(tag, body):
     at = matches[0].end()
     return ('#include "reloq61_english_read.h"\n' + body[:at] +
             '    if (r0 && AT(int32_t, -40) == 6 &&\n'
-            '        reloq61_english_read_after_do(state, STATE(int32_t, w44), STATE(int32_t, w45)))\n'
+            '        reloq61_english_read_long_vowel(state, STATE(int32_t, w44), STATE(int32_t, w45)))\n'
             '        r0 = 0;\n' + body[at:])
 
 

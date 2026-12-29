@@ -56,6 +56,7 @@ def move(tag,units):
             'digit_rules_'if m[1].endswith(('_token_to_number','_token_to_digit'))else \
             'acoustic_rules_'if m[1].endswith(('_do_fric_amps','_addStreamArraySsVal','_add_filtered_val','_run_filters','_doF','_span_ph_L','_span_ph_L_dur',
                                          '_set_seg_default_acoustic_vals','_modulate_burst'))else \
+            'character_rules_'if m[1].endswith('_eng_char_name')else \
             'spelling_rules_'if m[1].endswith(('_print_eng_SPR','_print_ger_SPR','_lang_specific_SPR'))else \
             'text_rules_'if m[1].endswith('_convert_to_lowercase')else \
             'token_rules_'if m[1].endswith('_reset_token_vars')else \

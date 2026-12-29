@@ -75,6 +75,41 @@ class AuthoredRuleBindings(unittest.TestCase):
             self.assertEqual(scalar_rules.move("eses61", [("span_char_name", source)]),
                              [("span_char_name", bound)])
 
+    def test_english_character_bindings(self):
+        shared = (PROVIDER / "src/reloq61_english_characters.h").read_text()
+        for tag, unit in (("enus61", "10"), ("engb61", "12")):
+            directory = PROVIDER / "lang" / tag
+            source = (directory / f"delta_rules_c{unit}_{tag}.c").read_text()
+            binding = f"character_rules_{tag}.c"
+            name = f"reloq_{tag}_eng_char_name"
+            marker = f"/* {name} is implemented in {binding}. */"
+            self.assertIn(name, scalar_rules.authored_names(tag))
+            self.assertEqual(source.count(marker), 1)
+            bare = f"int32_t {name}(void *state, int32_t p0, int32_t p1, int32_t p2)\n{{\n    return 0;\n}}"
+            expected = [("eng_char_name", marker)]
+            self.assertEqual(scalar_rules.move(tag, [("eng_char_name", bare)]), expected)
+            self.assertEqual(scalar_rules.move(tag, expected), expected)
+            fields = dict(re.findall(r'#define DG_(s\d+)\s+\(DG_BASE \+\s*(\d+)\)', source))
+            for key, slot in (("previous", "s130"), ("mode", "s163"), ("per", "s179"), ("number", "s183")):
+                self.assertIn(f".{key} = english_character_field(state, {fields[slot]})", shared)
+
+    def test_english_action_removal_keeps_other_slots(self):
+        spec = importlib.util.spec_from_file_location(
+            "reloq_sets", PROVIDER / "tools/module/sets.py")
+        sets = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sets)
+        entries = [(i, f"before{i}", i) for i in range(20)]
+        entries.extend([(20, "eng_char_name_actentries", 20), (21, "next", 24)])
+        model = dict(acts=dict(at=entries, store=bytes(range(20)) + b"NAMErest"),
+                     act_table=b"x" * 800 + b"y" * 40 + b"z" * 40)
+        for tag in ("enus61", "engb61"):
+            out = sets.native_actions(model, tag)
+            self.assertEqual(out["acts"]["at"], entries[:20] + [(20, "vacant", 0), (21, "next", 20)])
+            self.assertEqual(out["act_table"], b"x" * 800 + bytes(40) + b"z" * 40)
+            self.assertEqual(out["acts"]["store"], bytes(range(20)) + b"rest")
+            self.assertEqual(sets.native_actions(out, tag), out)
+        self.assertIs(sets.native_actions(model, "frfr61"), model)
+
     def test_english_read_survives_regeneration(self):
         spec = importlib.util.spec_from_file_location(
             "english_read", PROVIDER / "tools/rules/english_read.py")
@@ -86,9 +121,9 @@ class AuthoredRuleBindings(unittest.TestCase):
             end = unit.index("\n}", start) + 2
             bound = unit[start:end]
             bare = re.sub(r"    if \(r0 && AT\(int32_t, -40\) == 6 &&\n"
-                          r"        reloq61_english_read_after_do\(.*?\n        r0 = 0;\n",
+                          r"        reloq61_english_read_long_vowel\(.*?\n        r0 = 0;\n",
                           "", bound.split("\n", 1)[1])
-            self.assertNotIn("reloq61_english_read_after_do", bare)
+            self.assertNotIn("reloq61_english_read_long_vowel", bare)
             self.assertEqual(rule.convert_bodies(tag, [("homog_roots", bare)]),
                              [("homog_roots", bound)])
             self.assertEqual(rule.bind(tag, bound), bound)

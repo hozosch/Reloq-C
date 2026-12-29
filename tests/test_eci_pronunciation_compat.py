@@ -384,6 +384,8 @@ def check_english_characters(engines, language):
             raise AssertionError(("English spelling", hex(language), repr(letter)))
         checks += 1
     phrases = [
+        "A A B", "a A B", "A - A B", "Part — A book", "NASA A book", "A (test) A book",
+        "WA A book", "The `ts0 A letter.", "I `vs95 A letter.", "Send A1@ab.net",
         "A man. A book.", "I read a book.", 'The word "I" and "a".', "A. B. Smith.",
         "I am a student.", "An A letter.", "I A two.", "2A", "A1B2", "I/O", "A-Z",
         "§ 1", "§§ 3", "¶¶ 2", "A #10", "# 42", "555-0123", "800-123-4567", "-5",
@@ -516,13 +518,21 @@ def check_english_read(engines, language):
         root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
         # A phonetic dictionary entry in the subject must not introduce
         # a clause boundary at each syllable dot.
-        root.write_text("assistive\t`[.0x.1sI.0stXv]\n", encoding="ascii")
+        root.write_text("assistive\t`[.0x.1sI.0stXv]\nespeak\t`[.1i.2spik]\n", encoding="ascii")
         current.set_dictionary_path(Path(tmp))
         subject = "Why do assistive technology users read this?"
         speech = phonemes(current, subject)
         if ".1rid]" not in speech or speech != phonemes(current, subject.replace("read", "reed")):
             raise AssertionError(("subject dictionary", hex(language), speech))
         count += 1
+        for level in range(5):
+            current.set_parameter(PUNCTUATION, level)
+            actual = phonemes(current, contrast)
+            if (".1i.2spik" not in actual or
+                    actual != phonemes(current, contrast.replace(" read ", " reed "))):
+                raise AssertionError(("coordinated dictionary subject", hex(language), level, actual))
+            count += 1
+        current.set_parameter(PUNCTUATION, 0)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
         root.write_text("read\t`[.1tEst]\n", encoding="ascii")

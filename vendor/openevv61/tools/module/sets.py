@@ -246,8 +246,33 @@ LINK_ORDER = ("fence_room", "chars", "index", "marks", "statements",
               "set_room", "act_room")
 
 
+def native_actions(m, tag):
+    """Keep English character names out of regenerated modules and text."""
+    if tag not in ("enus61", "engb61"):
+        return m
+    entries = m["acts"]["at"]
+    found = [(slot, off) for slot, name, off in entries if name == "eng_char_name_actentries"]
+    if not found:
+        return m
+    (slot, first), = found
+    store = m["acts"]["store"]
+    end = min((n for _, _, n in entries if n > first), default=len(store))
+    table = m["act_table"]
+    if (slot != 20 or len(table) != 40 * len(entries) or
+            not 0 <= first < end <= len(store) or
+            any(i != slot and off == first for i, _, off in entries)):
+        raise ValueError(f"{tag}: inconsistent character action range")
+    # Keep all other action IDs stable. A vacant descriptor has no keys.
+    positions = [(i, "vacant", 0) if i == slot else
+                 (i, name, off if off < first else off - (end - first))
+                 for i, name, off in entries]
+    return dict(m, acts=dict(at=positions, store=store[:first] + store[end:]),
+                act_table=table[:40*slot] + bytes(40) + table[40*(slot+1):])
+
+
 def emit(m, out_c, tag):
     """One writer, whether the model came out of the objects or out of text."""
+    m = native_actions(m, tag)
     nsets = len(m["set_table"]) // 0x24
     nacts = len(m["act_table"]) // 0x28
 
@@ -417,6 +442,7 @@ def hexes(word, data, out):
 
 
 def write_text(m, path, tag):
+    m = native_actions(m, tag)
     out = [HEAD % {"tag": tag}, ""]
     if m.get("link") and dict(LINK, **m["link"]) != LINK:
         k = dict(LINK, **m["link"])

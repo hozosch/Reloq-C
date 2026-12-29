@@ -13,6 +13,18 @@ struct english_read_cursor {
     char spelling[65];
 };
 
+/* A dictionary pronunciation is one opaque word. Scan from the closing
+ * bracket back to the opening command, never across a word boundary. */
+static inline int english_read_skip_pronunciation(delta_state *d, int32_t *at)
+{
+    for (unsigned n = 0; n < 64 && *at; ++n) {
+        int c = reloq61_english_context_character(d, at, 1);
+        if (c == '[') return n && reloq61_english_context_character(d, at, 1) == 96;
+        if (c <= ' ' || c == ']' || c == 96) return 0;
+    }
+    return 0;
+}
+
 static inline const char *english_read_previous(delta_state *d, struct english_read_cursor *scan)
 {
     if (!scan->words || !scan->letters) return NULL;
@@ -39,16 +51,9 @@ static inline const char *english_read_previous(delta_state *d, struct english_r
          * phonetic token. Keep its grammatical category, and never
          * interpret the dots separating its syllables as punctuation. */
         if (p == end && c == ']') {
-            for (unsigned n = 0; n < 64 && at; ++n) {
-                c = reloq61_english_context_character(d, &at, 1);
-                if (c == '[') {
-                    if (!n || reloq61_english_context_character(d, &at, 1) != '`') return NULL;
-                    scan->letters = at;
-                    return "<spr>";
-                }
-                if (c <= ' ' || c == ']' || c == '`') return NULL;
-            }
-            return NULL;
+            if (!english_read_skip_pronunciation(d, &at)) return NULL;
+            scan->letters = at;
+            return "<spr>";
         }
         if ((c >= 'a' && c <= 'z') || (p < end && c == '\'')) {
             *--p = (char)c;
@@ -121,6 +126,12 @@ static inline enum read_token read_token_at(delta_state *d, int32_t *at, int bac
                 word[j] = word[n-1-j];
                 word[n-1-j] = t;
             }
+            return READ_WORD;
+        } else if (back && c == ']') {
+            if (!english_read_skip_pronunciation(d, at)) return READ_UNKNOWN;
+            /* A pronunciation can be the last name in "X and Y read".
+             * It cannot supply an auxiliary or a subject on its own. */
+            strcpy(word, "<spr>");
             return READ_WORD;
         } else if (c == '`' && !back && read_inline_name(d, at)) return READ_NAME;
         else if (c == ',') return READ_COMMA;
