@@ -18,7 +18,7 @@ struct meter {
 };
 struct pitch_anchor { int64_t tick,at; };
 struct guide_sample { int16_t f0; unsigned char voiced; };
-struct pitch_point { float f0,at; };
+struct pitch_point { float f0,at,native; };
 struct pitch_guide {
     struct pitch_point *track;
     size_t length,cursor,track_capacity;
@@ -398,9 +398,6 @@ static float aligned_pitch(struct pitch_guide *g,int64_t tick,float original)
     return pitch;
 }
 
-/* For short vowels the time to the center can be much smaller than the
- * time after it. Use both sides of the vowel for a rapid pitch movement,
- * keeping the pitch targets in order and both voiced edges in place. */
 static double semitone_distance(double a,double b)
 {
     /* Approximate the absolute value of 12 log2(b/a) locally. */
@@ -412,7 +409,48 @@ static double pitch_step(const struct pitch_point *p)
     return semitone_distance(p[0].f0,p[1].f0);
 }
 
-static void retime_voicing(struct pitch_point *p,size_t n,double rate,double native)
+/* The reading voice and the donor can put a peak on the same
+ * transition but use different pitch ranges. Compare where each
+ * sample lies within its own movement, then measure the reading
+ * rhythm at the donor's range. This affects the clock alone. */
+static double reference_rate(const struct pitch_point *p,size_t n)
+{
+    double low=p->f0,high=low,base=p->native,top=base;
+    for(size_t i=1;i<n;++i) {
+        if(p[i].f0<low)low=p[i].f0;
+        if(p[i].f0>high)high=p[i].f0;
+        if(p[i].native<base)base=p[i].native;
+        if(p[i].native>top)top=p[i].native;
+    }
+    if(base<=0||top==base||high==low)return 0;
+    double span=high-low,factor=span/(top-base);
+    /* Avoid turning tiny variations on a nearly level syllable into
+     * an arbitrarily fast reference movement. */
+    if(factor>2)factor=2;
+    double squares=0,previous=0,fastest=0;
+    for(size_t i=0;i<n;++i) {
+        double f=low+(p[i].native-base)*factor;
+        double diff=f-p[i].f0;
+        squares+=diff*diff;
+        if(i) {
+            double step=semitone_distance(previous,f);
+            if(step>fastest)fastest=step;
+        }
+        previous=f;
+    }
+    /* Average over the run so a small lead-in from the previous
+     * syllable cannot move a matching peak. Taper the allowance
+     * between 1/16 and 1/8 of the borrowed pitch excursion. */
+    double error=sqrt(squares/n)/span;
+    if(error>=0.125)return 0;
+    if(error>0.0625)fastest*=2-16*error;
+    return fastest;
+}
+
+/* For short vowels the time to the center can be much smaller than the
+ * time after it. Use both sides of the vowel for a rapid pitch movement,
+ * keeping the pitch targets in order and both voiced edges in place. */
+static void retime_voicing(struct pitch_point *p,size_t n,double rate)
 {
     if(n<3)return;
     double total=0,peak=0;
@@ -426,7 +464,9 @@ static void retime_voicing(struct pitch_point *p,size_t n,double rate,double nat
      * even if the full movement has to fit a very short vowel. */
     const double base=0.2,end=n-1;
     double scale=8*rate;
-    if(base+scale*peak<=1||peak<=native)return;
+    if(base+scale*peak<=1)return;
+    double native=reference_rate(p,n);
+    if(peak<=native)return;
     if(scale*native>1-base)scale=(1-base)/native;
     if(scale*total>(1-base)*end)scale=(1-base)*end/total;
     /* Find how late a target would have to move if it could only take
@@ -464,21 +504,20 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
     double rate=reloq_voice_speed_time_scale(s->base_voice[6]);
     size_t span=0,run=0;
     unsigned beat=1;
-    double fastest=0;
-    int follows=1,previous=0;
     for(size_t i=0;i<n;++i) {
         int64_t tick=start+(int64_t)i;
         float pitch=aligned_pitch(g,tick,0);
-        g->track[i]=(struct pitch_point){pitch,(float)i};
         while(span<s->count&&s->spans[span].tick+s->spans[span].to-s->spans[span].from<=tick)
             ++span;
         int voiced=0;
         int native=0;
         if(pitch>0&&span<s->count&&s->spans[span].tick<=tick) {
             const struct rule_span *v=s->spans+span;
-            voiced=curve_value(v->curve+2,v->from+(int32_t)(tick-v->tick))>0;
-            if(voiced)native=curve_value(v->curve+1,v->from+(int32_t)(tick-v->tick));
+            int32_t at=v->from+(int32_t)(tick-v->tick);
+            voiced=curve_value(v->curve+2,at)>0;
+            if(voiced)native=curve_value(v->curve+1,at);
         }
+        g->track[i]=(struct pitch_point){pitch,(float)i,(float)native};
         /* Divide a continuous transition halfway between syllables.
          * A closure already separates the runs. In that case keep the
          * release with the previous vowel and the new attack with the
@@ -491,23 +530,12 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
                 boundary=1;
             ++beat;
         }
-        /* A rapid fall can be natural on a short syllable. Allow the
-         * rate already present on this run only when both tracks stay
-         * within a semitone. Different contours keep the usual limit. */
-        int near_native=voiced&&native>0&&semitone_distance(pitch,native)<=1;
-        if(voiced&&!near_native)follows=0;
-        if(follows&&near_native&&previous>0) {
-            double step=semitone_distance(previous,native);
-            if(step>fastest)fastest=step;
-        }
         if(!voiced||boundary) {
-            retime_voicing(g->track+run,i-run+voiced,rate,follows?fastest:0);
-            fastest=0;follows=!voiced||near_native;
+            retime_voicing(g->track+run,i-run+voiced,rate);
             run=voiced?i:i+1;
         }
-        previous=native;
     }
-    retime_voicing(g->track+run,n-run,rate,follows?fastest:0);
+    retime_voicing(g->track+run,n-run,rate);
     g->length=n;
 }
 

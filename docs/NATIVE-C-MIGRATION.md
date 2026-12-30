@@ -720,6 +720,14 @@ A borrowed contour can use the acoustic nucleus boundaries that the planner has 
 
 The native ECI tests measure a fall across the vowel in English “five”, the nasal in German “fünf” and the shorter vowel in “six”. They compare periods for an English sentence with both Mandarin voices reading the English words, including reduced words, and check the language, sample count, reading position and reset.
 
+## Timing sentence accents across different pitch ranges in 3.0.0-dev39
+
+A borrowed accent can reach its peak at the right moment and still differ from the reading voice by more than a semitone. In dev38 that difference could switch on extra smoothing and pull the peak into the preceding consonant. The effect was especially noticeable at higher inflection settings.
+
+For rapid pitch movements the engine now compares the shapes of the two curves over the voiced part of the syllable. It measures the reading voice's timing at the borrowed pitch range, with a twofold limit on expansion. The allowance for a matching movement fades as the root mean square difference grows from one sixteenth to one eighth of the borrowed range. Only the time adjustment uses this comparison. The selected language still sets the pitch targets.
+
+The native ECI tests measure the rise on “list” after “Desktop” and “I read the”. They compare “checked” in a checkbox label and after two different sentence openings. They use increased inflection to expose early peaks in the audio.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

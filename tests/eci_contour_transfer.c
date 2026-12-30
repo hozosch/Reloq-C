@@ -234,6 +234,35 @@ static void check_acoustic_timing(void)
     eciDelete(german);
 }
 
+static void check_sentence_timing(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,50)>=0);
+    /* Increasing inflection makes the German excursion wider. It
+     * should still rise through the l before falling on the vowel.
+     * Sample the same final word after a closure and after a vowel. */
+    static const char *heads[]={"Desktop ","I read the "};
+    for(size_t i=0;i<sizeof heads/sizeof heads[0];++i) {
+        speak(e,&a,"`vfc0 ",heads[i],"list");
+        speak(e,&b,"`vfc4 ",heads[i],"list");
+        assert(a.n==b.n&&a.cut==b.cut&&memcmp(a.pcm,b.pcm,a.n*sizeof *a.pcm));
+        int onset=period(&b,811),vowel=period(&b,766);
+        printf("%slist, periods in samples %d and %d\n",heads[i],onset,vowel);
+        assert(onset>vowel+6);
+    }
+    /* The final rise on checked is already very short after the
+     * affricate. A weaker preceding word should not be necessary to
+     * keep the high target at the beginning of the voiced part. */
+    speak(e,&a,"`vfc4 ","It is ","checked.");
+    speak(e,&b,"`vfc4 ","Checkbox ","checked");
+    speak(e,&c,"`vfc4 ","The box is ","checked.");
+    int weak=period(&a,749),label=period(&b,749),sentence=period(&c,749);
+    printf("Final checked, periods in samples %d, %d, %d\n",weak,label,sentence);
+    assert(weak-label<4&&label-weak<4);
+    assert(weak-sentence<4&&sentence-weak<4);
+    eciDelete(e);
+}
+
 static void check_mandarin_english(void)
 {
     ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
@@ -301,6 +330,7 @@ int main(void) {
     check_question("Did you ","read it?",710,590);
     check_voiced_attack();
     check_acoustic_timing();
+    check_sentence_timing();
     check_mandarin_english();
     return 0;
 }
