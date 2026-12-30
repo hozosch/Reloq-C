@@ -386,6 +386,29 @@ static void check_voiced_attack(void)
     eciDelete(e);
 }
 
+static void check_french_in_spanish(void)
+{
+    const int dialects[]={RELOQ_ECI_SPANISH_SPAIN,RELOQ_ECI_SPANISH_MEXICO};
+    const char *french[]={"`vfc3 ","`vfc3.1 "};
+    for(unsigned i=0;i<2;++i) {
+        ECIHand e=test_voice(dialects[i],65);
+        speak(e,&a,"","La ","casa.");
+        for(unsigned j=0;j<2;++j) {
+            speak(e,&b,french[j],"La ","casa.");
+            assert(eciGetParam(e,eciLanguageDialect)==dialects[i]);
+            assert(a.n==b.n && a.cut && a.cut==b.cut);
+            /* The penultimate vowel should still be high. The French
+             * fall belongs on the final vowel of the accent group. */
+            int ca=period(&b,(int)(b.n/16)-250);
+            int sa=period(&b,(int)(b.n/16)-405);
+            assert(ca+20<sa);
+            speak(e,&c,"`vfc0 ","La ","casa.");
+            assert(c.n==a.n && c.cut==a.cut && !memcmp(c.pcm,a.pcm,c.n*sizeof *a.pcm));
+        }
+        eciDelete(e);
+    }
+}
+
 int main(void) {
     ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
     run(e,&a,"");
@@ -415,5 +438,6 @@ int main(void) {
     check_word_rise();
     check_mandarin_english();
     check_mandarin_declination();
+    check_french_in_spanish();
     return 0;
 }

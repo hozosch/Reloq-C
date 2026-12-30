@@ -431,6 +431,13 @@ def check_english_read(engines, language):
         "As they read, we expect that they will notice the difference.",
         "Before you read the story, look at its title.",
         "As you read, think about the question.",
+        "As you read the story, take notes.",
+        "As you read them, do you notice the difference?",
+        "When you read this, please let me know.",
+        "As you read this, don't forget the first chapter.",
+        "As you read the text and the notes, ask yourself a question.",
+        "When you read a book, you learn new things.",
+        "As you read these words, I am writing this.",
         "You will see it when you read the text.",
         conditional, contrast, conditional.replace("'", "’"), contrast.replace("'", "’"),
         "If they read more, they will learn more.", "If we read more we'll learn more.",
@@ -457,6 +464,9 @@ def check_english_read(engines, language):
         "As you read them yesterday, I took notes.", "While you read, I was waiting.",
         "When you read this last week, did you notice it?",
         "As you read them, I thought you would notice.",
+        "When you read it, what did you think?",
+        "While we read it, he was asleep.",
+        "As you read it yesterday, do you remember it?",
         "As she read the book, I think she smiled.",
         "As you read it. Ask yourself a question.", "As it was read, ask yourself.",
         "When you have read them, ask yourself.", "As I read the news, I felt sad.",
@@ -609,12 +619,20 @@ def check_english_lead(engines, language):
         "He has a very slim lead.", "The lead in this film is unforgettable.",
         "We interviewed the lead researcher.", "He played the lead in the musical.",
         "The lead singer called.", "Take the lead.", "The lead developer arrived.",
+        "Our lead grew.", "The lead changed hands twice.",
+        "She was cast as the lead.", "She sang the lead.",
+        "We have a new lead in the case.", "The lead on this project resigned.",
+        "The lead in today's newspaper was a surprise.",
+        "His lead over the other candidates grew.",
     )
     metal = (
         "There is no safe amount of lead exposure in food products.",
         "Scientists detected an infinitesimal amount of mercury and lead in the city's tap water.",
         "They found traces of lead.", "The lead in the drinking water was measured.",
         "The sample contained copper and lead.", "They tested for lead.",
+        "They detected silver and lead.", "They found traces of both copper and lead.",
+        "Copper and lead.", "How much lead is in the water?",
+        "The metal lead is toxic.", "I know that lead is a metal.",
         "They were exposed to lead.", "The lead pipes were replaced.",
         "The report discussed lead and cadmium.", "She tested the paint for lead.",
     )
@@ -653,7 +671,7 @@ def check_english_lead(engines, language):
         current.set_parameter(CAMEL_CASE, option)
         for level in range(5):
             current.set_parameter(PUNCTUATION, level)
-            for text in (front[0], front[4], metal[0], metal[1]):
+            for text in (front[0], front[4], metal[0], metal[1], metal[4], metal[6]):
                 ref = text.replace("lead", "leed" if text in front else "led")
                 if phonemes(current, text) != phonemes(current, ref):
                     raise AssertionError(("lead punctuation", hex(language), level, option, text))

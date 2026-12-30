@@ -201,6 +201,10 @@ static inline int read_instruction(const char *w)
            !strcmp(w, "make") || !strcmp(w, "mark") || !strcmp(w, "note") ||
            !strcmp(w, "notice") || !strcmp(w, "pay") || !strcmp(w, "remember") ||
            !strcmp(w, "see") || !strcmp(w, "stop") || !strcmp(w, "think") ||
+           !strcmp(w, "take") || !strcmp(w, "underline") || !strcmp(w, "learn") ||
+           !strcmp(w, "let") || !strcmp(w, "forget") || !strcmp(w, "review") ||
+           !strcmp(w, "pause") || !strcmp(w, "repeat") || !strcmp(w, "select") ||
+           !strcmp(w, "answer") || !strcmp(w, "decide") || !strcmp(w, "explain") ||
            !strcmp(w, "try") || !strcmp(w, "watch") || !strcmp(w, "write");
 }
 
@@ -228,8 +232,26 @@ static inline int read_time_result(delta_state *d, int32_t at, const char *first
         first = w;
     }
     if (read_instruction(first)) return 1;
+    if (!strcmp(first, "don't") ||
+        (!strcmp(first, "don") && read_contraction(d, &at, 1)))
+        return read_next(d, &at, 0, w) == READ_WORD;
+    if (!strcmp(first, "do") || !strcmp(first, "does")) {
+        int negative = !strcmp(first, "do");
+        return read_next(d, &at, 0, w) == READ_WORD &&
+               (read_future_subject(w) || (negative && !strcmp(w, "not"))) &&
+               read_next(d, &at, 0, w) == READ_WORD;
+    }
     if (read_result(d, at, first)) return 1;
-    if (!read_subject(first) || read_next(d, &at, 0, w) != READ_WORD) return 0;
+    if (!read_future_subject(first)) return 0;
+    int plural = read_subject(first);
+    if (read_next(d, &at, 0, w) != READ_WORD) return 0;
+    /* The present in the main clause can also be explicit, as in
+       "you notice", "I am writing", "it is" or "you don't". */
+    if ((plural && (read_instruction(w) || !strcmp(w, "want") ||
+                    !strcmp(w, "am") || !strcmp(w, "are") ||
+                    !strcmp(w, "do") || !strcmp(w, "don't"))) ||
+        (!plural && (!strcmp(w, "is") || !strcmp(w, "does")))) return 1;
+    if (!plural) return 0;
     if (!strcmp(w, "can") || !strcmp(w, "may") || !strcmp(w, "should"))
         return read_next(d, &at, 0, w) == READ_WORD;
     if (strcmp(w, "think") && strcmp(w, "expect") && strcmp(w, "believe") &&
@@ -303,6 +325,12 @@ static inline int read_present_clause(delta_state *d, int32_t start, int32_t end
     int temporal = prev == READ_WORD && (!strcmp(w, "as") || !strcmp(w, "when") ||
         !strcmp(w, "while") || !strcmp(w, "whenever") || !strcmp(w, "once") ||
         !strcmp(w, "before") || !strcmp(w, "after") || !strcmp(w, "until"));
+    if (prev == READ_WORD && !strcmp(w, "time")) {
+        int32_t earlier = start;
+        char det[32];
+        temporal = read_next(d, &earlier, 1, det) == READ_WORD &&
+                   (!strcmp(det, "every") || !strcmp(det, "each"));
+    }
     if (prev == READ_WORD && read_past_cue(w)) return 0;
     int comma = 0, determiner = 0;
     for (unsigned i = 0; i < 12; ++i) {
@@ -323,6 +351,14 @@ static inline int read_present_clause(delta_state *d, int32_t start, int32_t end
         if (!determiner && !strcmp(w, "last")) return 0;
         determiner = !strcmp(w, "the") || !strcmp(w, "my") || !strcmp(w, "your");
         if (temporal && comma) return read_time_result(d, end, w);
+        if (temporal && !strcmp(w, "and")) {
+            /* Permit one coordinated object, not another clause. */
+            int32_t after = end;
+            char det[32];
+            if (read_next(d, &after, 0, det) == READ_WORD &&
+                (!strcmp(det, "the") || !strcmp(det, "a") || !strcmp(det, "an") ||
+                 !strcmp(det, "these") || !strcmp(det, "those"))) continue;
+        }
         if (!conditional && !strcmp(w, "but")) return read_ellipsis(d, end);
         if ((conditional || temporal) && read_result(d, end, w)) return 1;
         if (comma || !strcmp(w, "and") || !strcmp(w, "if") || !strcmp(w, "because") ||

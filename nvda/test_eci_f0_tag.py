@@ -79,6 +79,8 @@ def check_transfer(lib):
     for dialect, first, second in (
             (0x40000, 'Die Sprachausgabe ist klar. ', 'Wollen wir heute ins Kino gehen?'),
             (0x10000, 'Your computer is ready. ', 'Would you like to read this book?'),
+            (0x20000, 'La casa de mi madre. ', '¿Dónde está la música?'),
+            (0x20001, 'La casa, la mesa y la puerta. ', '¿Quieres abrir el archivo?'),
             # French marks additional syllables that are not valid targets
             # for the Italian planner. Exercise that pair in both directions.
             (0x30000, 'La communauté utilise un téléphone. ', 'Bonjour !'),

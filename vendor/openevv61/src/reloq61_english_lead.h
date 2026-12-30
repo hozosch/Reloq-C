@@ -95,6 +95,52 @@ static inline int lead_substance(const char *w)
                        "metal metals pollutants contaminants chemicals toxins");
 }
 
+/* The analysis of a neighboring word may have restored a silent e or
+ * removed a doubled consonant before the suffix. Its spelling on the
+ * input track then differs from the original, but the two character
+ * counts at the word boundary still measure the original span. Only
+ * undo one of these changes when the counts confirm it. */
+static inline int lead_count(delta_state *d, int32_t at, int back)
+{
+    for (unsigned i = 0; i < 16 && at; ++i) {
+        int32_t node = vgetsc(d, back, 0, at, 0);
+        if (!node || node == at) return back && i ? 0 : -1;
+        if (!(*EVV_AT(const int32_t *, node) & 2)) {
+            uint16_t count;
+            memcpy(&count, TFLDS(EVV_AT(void *, node)), sizeof count);
+            return count;
+        }
+        at = node;
+    }
+    return -1;
+}
+
+static inline void lead_context_spelling(delta_state *d, int32_t at, int back, char word[32])
+{
+    size_t n = strlen(word);
+    if (n < 5) return;
+    size_t end;
+    if (lead_member(word + n - 2, "ed er es")) end = n - 2;
+    else if (lead_member(word + n - 3, "ing est")) end = n - 3;
+    else return;
+    if (!back) {
+        /* A forward token ends just before the separator. Return to
+         * its beginning to read both neighbors on the count track. */
+        for (size_t i = n; i; --i)
+            if (reloq61_english_context_character(d, &at, 1) != word[i-1]) return;
+    }
+    int before = lead_count(d, at, 1), after = lead_count(d, at, 0);
+    if (before < 0 || after <= before) return;
+    size_t width = (size_t)(after - before);
+    if (width + 1 == n && word[end-1] == 'e') {
+        memmove(word + end - 1, word + end, n - end + 1);
+    } else if (width == n + 1 && width < 32 && end >= 3 &&
+               strchr("bdfgklmnprstz", word[end-1]) && strchr("aeiou", word[end-2])) {
+        memmove(word + end + 1, word + end, n - end + 1);
+        word[end] = word[end-1];
+    }
+}
+
 /* Read a bounded noun phrase, stopping at punctuation, tags or exhaustion.
  * A missing word is never evidence for a particular pronunciation. */
 static inline void lead_context(delta_state *d, int32_t at, int back,
@@ -104,6 +150,7 @@ static inline void lead_context(delta_state *d, int32_t at, int back,
         char w[32];
         if (read_subject_word(d, &at, back, w) != READ_WORD) break;
         if (!strcmp(w, "<spr>")) break;
+        lead_context_spelling(d, at, back, w);
         strcpy(words[i], w);
     }
 }
@@ -129,14 +176,19 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
     if (head == LEAD_FRONT && !lead_member(next, "off up down back around straight"))
         return LEAD_FRONT;
     if (head == LEAD_METAL && strcmp(next, "out")) return LEAD_METAL;
-    if ((!strcmp(prev, "to") && lead_member(left[1], "exposure exposed allergic")) ||
+    if ((!strcmp(prev, "to") && lead_member(left[1], "exposure exposed allergic sensitive")) ||
         (!strcmp(prev, "for") &&
             (lead_member(left[1], "tested testing test screened screen") ||
              (lead_member(left[1], "paint dust water soil blood samples") &&
               lead_member(left[2 + lead_member(left[2], "the this that our")],
                           "tested testing test screened screen")))) ||
         (!strcmp(prev, "with") && lead_member(left[1], "contaminated tainted polluted")) ||
-        lead_member(prev, "contains containing contained ingested inhaled detected") ||
+        lead_member(prev, "contains containing contained ingested inhaled detected "
+                    "metal element") ||
+        (!strcmp(prev, "much") && !strcmp(left[1], "how")) ||
+        (!strcmp(next, "is") && lead_member(right[1], "toxic poisonous radioactive")) ||
+        (!strcmp(next, "is") && !strcmp(right[1], "a") &&
+            lead_member(right[2], "metal toxin contaminant pollutant")) ||
         (lead_member(prev, "and or with plus") && lead_substance(left[1])) ||
         (lead_member(next, "and or with plus") && lead_substance(right[1])) ||
         lead_member(prev, "molten pure metallic elemental toxic inorganic organic "
@@ -147,13 +199,17 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
                     "sample particle atom isotope piece sheet block bar")))
         return LEAD_METAL;
 
+    if (!strcmp(prev, "of") && !strcmp(left[1], "point") &&
+        lead_member(left[2], "melting boiling freezing")) return LEAD_METAL;
+
     /* Only inspect the complement of this noun. 'The lead in the film'
        and 'the lead in the drinking water' have the same syntactic frame. */
     const char *object = "";
     if (lead_member(next, "in from on")) {
         unsigned i = 1;
-        if (lead_member(right[i], "a an the our their your his her my its this that")) ++i;
-        if (lead_member(right[i], "new local daily national drinking tap "
+        if (lead_member(right[i], "a an the our their your his her my its this that "
+                        "today's yesterday's tomorrow's")) ++i;
+        if (lead_member(right[i], "new local daily national drinking tap contaminated "
                         "old public first latest upcoming")) ++i;
         object = right[i];
         if (lead_member(object, "water paint blood dust air pipes soil gasoline fuel "
@@ -165,13 +221,25 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
 
     if (lead_noun(object, "play film movie show production musical opera drama series "
                   "newspaper paper magazine article story report race tournament "
-                  "league poll game match election competition championship") ||
+                  "league poll game match election competition championship "
+                  "case investigation project campaign team division ranking") ||
         lead_member(object, "stage television polls print"))
         return LEAD_FRONT;
 
+    /* A change of position, its extent, or a gap to another player. */
+    if (lead_member(prev, "the his her its our their your my a an")) {
+        if (lead_member(next, "grows grew widened widens increased increases "
+                        "shrinks shrank narrowed narrows disappeared evaporated "
+                        "doubled over") ||
+            (lead_member(next, "changes changed") && !strcmp(right[1], "hands")) ||
+            (lead_member(next, "starts began begins") && !strcmp(right[1], "on") &&
+             !strcmp(right[2], "page")) ||
+            (!strcmp(left[1], "as") && lead_member(left[2], "cast chosen selected starred")))
+            return LEAD_FRONT;
+    }
     /* A measure of advantage or a role may be separated from its
        determiner by one or two modifiers. */
-    if (lead_member(prev, "point goal stroke run lap seat length vote percentage"))
+    if (lead_member(prev, "point goal stroke run lap seat length vote percentage second minute"))
         return LEAD_FRONT;
     unsigned article = lead_member(left[1], "very quite fairly relatively surprisingly "
                                   "increasingly seemingly") ? 2 : 1;
@@ -189,7 +257,7 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
                     "maintain maintained maintains retain retained retains extend "
                     "extended extends increase increased cut reduced surrender "
                     "surrendered follow follows followed following share shares shared "
-                    "play plays played playing cast landed won win wins"))
+                    "play plays played playing cast landed won win wins sing sings sang sung"))
         return LEAD_FRONT;
     return LEAD_UNRESOLVED;
 }

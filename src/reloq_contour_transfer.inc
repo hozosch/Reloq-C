@@ -23,7 +23,8 @@ struct pitch_guide {
     struct pitch_point *track;
     size_t length,cursor,track_capacity;
     struct meter meter;
-    const struct meter *pattern;
+    struct reloq61_accent accent[METER_LIMIT];
+    unsigned syllables;
     struct guide_sample *samples;
     size_t count,capacity;
     int language,failed;
@@ -113,11 +114,49 @@ static int64_t contour_ready(const struct contour_transfer *s,int64_t limit)
     return limit;
 }
 
+/* French plans the main turn at the end of the accent group. A Spanish
+ * stressed vowel can be followed by two weak syllables. Giving those
+ * syllables to the French planner as a post-accent tail starts the turn
+ * early. Project only the guide. The reader keeps its lexical stress,
+ * vowel durations, voicing and index positions.
+ *
+ * The shared within-word roles are 0 (earlier), 1 (immediately before),
+ * 2 (accent), 3 and 4 (following). Only move a single primary accent
+ * with a complete unstressed tail. Keep weak words and clitics intact. */
+static void guide_accents(struct pitch_guide *g,const struct meter *m,int source)
+{
+    g->syllables=m->count;
+    for(unsigned i=0;i<m->count;++i)g->accent[i]=m->beat[i].accent;
+    if((g->language>>16)!=3||(source>>16)!=2)return;
+    for(unsigned first=0;first<m->count;) {
+        unsigned start=first;
+        while(++first<m->count&&!m->beat[first].word){}
+        unsigned last=first-1;
+        const struct reloq61_accent *end=g->accent+last;
+        if(start==last||end->stress||end->level<1||end->effective<1||
+           end->within_word<3||m->beat[last].voiced_end<=m->beat[last].voiced_start)continue;
+        unsigned at=last;
+        while(at>start&&!g->accent[at].stress&&g->accent[at].within_word>=3)--at;
+        struct reloq61_accent *a=g->accent+at;
+        if(a->stress!=1||a->within_word!=2||a->word!=end->word||
+           (a->syllable!=0&&a->syllable!=2))continue;
+        int role=a->syllable;
+        for(unsigned j=at;j<last;++j) {
+            g->accent[j].stress=0;
+            g->accent[j].syllable=0;
+            g->accent[j].within_word=j+1==last?1:0;
+        }
+        g->accent[last].stress=1;
+        g->accent[last].syllable=role;
+        g->accent[last].within_word=2;
+    }
+}
+
 static const struct reloq61_accent *guide_accent(void *context)
 {
     struct pitch_guide *g=context;
-    if(g->failed||g->meter.complete||g->meter.count>=g->pattern->count)return NULL;
-    return &g->pattern->beat[g->meter.count].accent;
+    if(g->failed||g->meter.complete||g->meter.count>=g->syllables)return NULL;
+    return g->accent+g->meter.count;
 }
 
 static void guide_syllable(void *context,const struct reloq61_beat *b)
@@ -165,8 +204,8 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
 {
     struct pitch_guide *g=&s->transfer->guide;
     g->meter.count=g->meter.overflow=g->meter.complete=0;
-    g->pattern=m;
     g->language=language;g->segment=0;g->count=0;g->failed=0;
+    guide_accents(g,m,s->language);
     int16_t levels[METER_LIMIT];
     struct reloq61_guide guide={.accent=guide_accent,.levels=levels,.source_language=s->language};
     char score[METER_LIMIT*17+32];size_t n=0;
@@ -209,7 +248,8 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         }
         /* Italian uses a Latin-1 grave and separates adjacent vowels.
          * French marks the vowel. Spanish has no secondary digit. */
-        char stress=b->accent.stress==1?'1':(b->accent.stress==2&&family!=2?'2':'0');
+        int strength=g->accent[i].stress;
+        char stress=strength==1?'1':(strength==2&&family!=2?'2':'0');
         if(italian) {
             if(!initial&&!b->word)initial='m';
         } else {
@@ -219,7 +259,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         if(initial)score[n++]=initial;
         if(liquid)score[n++]=liquid;
         if(french)score[n++]=stress;
-        score[n++]=italian&&b->accent.stress==1?(char)0xe0:'a';
+        score[n++]=italian&&strength==1?(char)0xe0:'a';
         if(final)score[n++]=final;
     }
     if(!italian)score[n++]=']';
@@ -264,7 +304,6 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     if(mandarin)reloq61_pitch_declination_scope(saved_limit);
     reloq61_text_options_scope(previous);
     reloq61_worker_scope(owner);
-    g->pattern=NULL;
     if(status||result.error||result.unsupported||!g->count||g->meter.overflow||
        g->meter.count!=m->count)g->failed=1;
     if(g->failed)return;
