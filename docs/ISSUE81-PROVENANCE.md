@@ -58,6 +58,35 @@ The [shared C implementation](../vendor/openevv61/src/reloq61_melody.c) replaces
 
 The previous implementation was available when identifying the call order, conditions and fields. The language-specific tone functions, voice records and underlying language data remain in use. This step reduces duplicated generated code. It establishes neither independent provenance nor redistribution rights for the remaining material. The optional contour transfer uses the existing planners without extracting or adding a bank of recorded pitch curves.
 
+## Spelling dispatch in dev43
+
+Eleven further modules now select the character-name rule from the active
+alphabet, the local order of letters, the digit order and punctuation groups.
+[The resolver](../vendor/openevv61/src/reloq61_spelling.h) covers German, Spanish
+(Spain and Mexico), French (France and Canada), Brazilian Portuguese, Italian,
+Finnish, Korean and both Mandarin locales. Greek, Aragonese and Catalan share
+the Castilian grammar for this step. Their own text processing remains in place.
+English and Japanese use their separate spelling paths.
+
+The [writer](../vendor/openevv61/tools/module/sets.py) removes 2,230 indexed
+entries across these eleven modules, or 17,872 bytes with alignment before
+linker deduplication. No named character action store remains. Other action
+numbers remain stable. [The comparison](../tests/test_reloq_spelling_actions.py)
+checks all 256 field values in each of the 14 affected locales against a
+separate 2.7.0 checkout. This includes duplicate keys, unmatched codes, Italian
+case distinctions, uppercase and lowercase Ü in Mandarin, and the two grave
+accent positions. It also checks regeneration and the absence of the removed
+blocks in the new stores. To check a built core as well, run
+
+```sh
+python3 tests/test_reloq_spelling_actions.py --reference-source release-source --image eci/libreloq_eci.so
+```
+
+The previous dictionaries were available when determining which cases the
+grammar expects. The alphabet metadata, case numbering and pronunciation rules
+still need provenance review. This removes a lookup layer and its stored keys.
+It does not establish independent authorship of the pronunciation rules.
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -68,7 +97,13 @@ The current Linux x64 build contains the following **selected complete byte sequ
 | Chinese lexical readings | 1 | Review `chinese_strings` in `rom/cjk/reloq_cjk_data.inc`. Test segmentation, alternatives, tones and both Mandarin locales when substituting a licensed lexicon. |
 | Current Japanese spelling index | 10 | See the [Japanese audit](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81). Separate the origin of the readings from the inventory of spellings, ranking, accents and flags. |
 
-Of these sequences, 41 are also listed in every image of the [2.7.0 inventory](issue81-release-270.json). Removing character actions changed the two English stores and their two descriptor arrays. Most of their content remains, so the drop from 45 to 41 does not count four fully replaced dictionaries. The ten current Japanese banks have a different representation. Their generator still uses original-derived choices. A changed representation cannot resolve provenance.
+Of these sequences, 23 are also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
+Those are 22 complete set arrays and the Chinese lexical data. Removing the
+character blocks changed the surrounding action arrays. A byte comparison
+can no longer match those complete arrays even though 17,152 other indexed
+entries remain. The ten current Japanese banks have a different representation.
+Their generator still uses original-derived choices. A changed representation
+cannot resolve provenance.
 
 These probes omit the transcribed language and acoustic rules, constants, initial state, record layouts, symbol tables, other dictionaries and smaller fragments. Review those separately. The report counts definitions in mixed `delta_rules_cNN_*.c` files per module as a navigation aid. These include wrappers and code already maintained by ReLoq. The count measures neither original authorship nor the number of replacements needed. A shared module can affect several dialects.
 

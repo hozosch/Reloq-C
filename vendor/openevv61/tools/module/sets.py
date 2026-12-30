@@ -246,19 +246,34 @@ LINK_ORDER = ("fence_room", "chars", "index", "marks", "statements",
               "set_room", "act_room")
 
 
+# The grammar still uses the same slot numbers for every other dictionary.
+# English spells in the language adapter. The other modules dispatch the
+# character field in reloq61_spelling.h, before any indexed search.
+CHARACTER_ACTIONS = {
+    "enus61": ("eng", 20), "engb61": ("eng", 20),
+    "dede61": ("ger", 12), "fifi": ("fin", 4),
+    "eses61": ("span", 2), "esmx61": ("span", 2),
+    "frfr61": ("fren", 3), "frca61": ("fren", 3),
+    "itit61": ("ital", 8), "ptbr": ("por", 3),
+    "kokr61": ("kor", 0), "zhcn61": ("chi", 1), "zhtw61": ("chi", 1),
+}
+
+
 def native_actions(m, tag):
-    """Keep English character names out of regenerated modules and text."""
-    if tag not in ("enus61", "engb61"):
+    """Keep retired character actions out of regenerated modules and text."""
+    if tag not in CHARACTER_ACTIONS:
         return m
+    prefix, expected = CHARACTER_ACTIONS[tag]
     entries = m["acts"]["at"]
-    found = [(slot, off) for slot, name, off in entries if name == "eng_char_name_actentries"]
+    found = [(slot, off) for slot, name, off in entries
+             if name == f"{prefix}_char_name_actentries"]
     if not found:
         return m
     (slot, first), = found
     store = m["acts"]["store"]
     end = min((n for _, _, n in entries if n > first), default=len(store))
     table = m["act_table"]
-    if (slot != 20 or len(table) != 40 * len(entries) or
+    if (slot != expected or len(table) != 40 * len(entries) or
             not 0 <= first < end <= len(store) or
             any(i != slot and off == first for i, _, off in entries)):
         raise ValueError(f"{tag}: inconsistent character action range")

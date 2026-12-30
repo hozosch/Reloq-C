@@ -21,6 +21,7 @@
 #include "delta.h"
 #include "reloq_packed_set.h"
 #include "reloq_indexed_dict.h"
+#include "reloq61_spelling.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
    and is the shape the language wrote it, so the store it names is four bytes
@@ -93,6 +94,22 @@ int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
 
     int32_t bytes = E_WIDTH(set) * E_SETN(set);
     return bytes > 0 && reloq_packed_set_contains(E_STORE(set), (size_t)bytes, buf);
+}
+
+/* Spelling actions only select a pronunciation case. Use the same fenced
+   field as the other searches. Keep the full extraction limit so skipped
+   markers cannot turn a multi-character span into a one-character match. */
+int reloq61_spelling_lookup(delta_state *d, int16_t slot)
+{
+    const struct reloq_spelling *s = reloq_spelling_for(delta_lang_now()->id, slot);
+    if (!s) return -1;
+    const delta_fielddesc *alphabet = &vstmtbl[1].fields[0];
+    uint8_t key[BUF_BYTES];
+    if (alphabet->kind != -1 ||
+        !extract(d, d->lpta.node, d->rpta.node, 1, key, BUF_ROOM, 1) ||
+        !key[0] || key[1] || key[0] >= alphabet->nvalues) return 0;
+    const char *const *names = alphabet->values;
+    return reloq_spelling_case(s, key[0], names[key[0]]);
 }
 
 /* And what does the dictionary say about it? Nought for not found. */

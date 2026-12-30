@@ -84,14 +84,26 @@ def main():
         search.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
         search.restype = ctypes.c_ssize_t
 
+        # Spelling cases have their own exhaustive comparison to 2.7.0.
+        # Verify the remaining dictionaries per module to detect a missing
+        # action even when another module gained entries.
+        inventory = {
+            "dede61": 1240, "engb61": 4224, "enus61": 3434,
+            "eses61": 509, "esmx61": 509, "fifi": 368,
+            "frca61": 1022, "frfr61": 1509, "itit61": 670,
+            "kokr61": 2731, "ptbr": 416, "zhcn61": 260, "zhtw61": 260,
+        }
         cases = actions = entries_count = 0
         paths = sorted(LANGUAGES.glob("*/delta_sets_*.c"))
         # Japanese has no generic sets or action store since dev27.
         expected = {p.parent.name for p in LANGUAGES.glob("*/delta_lang_*.c")}
         expected -= {"jajp61", "elgr61"}
-        if {path.parent.name for path in paths} != expected:
+        if {path.parent.name for path in paths} != expected or set(inventory) != expected:
             raise AssertionError("Unexpected language coverage for provider tables")
         for path in paths:
+            before = entries_count
+            if "_char_name_actentries" in path.read_text(encoding="utf-8"):
+                raise AssertionError(f"Retired spelling dictionary restored in {path}")
             for action, store, index, base, entries in read_actions(path):
                 storage = ctypes.create_string_buffer(store + b"\0\0", len(store) + 2)
                 address = ctypes.addressof(storage)
@@ -115,7 +127,9 @@ def main():
                     cases += 1
                 actions += 1
                 entries_count += len(entries)
-        if len(paths) < 13 or actions < 100 or entries_count < 19000 or cases < 50000:
+            if entries_count - before != inventory[path.parent.name]:
+                raise AssertionError(f"{path}: unexpected dictionary size {entries_count - before}")
+        if actions != 157 or cases < 65000:
             raise AssertionError("language dictionary corpus unexpectedly incomplete")
         print(f"Indexed dictionaries: {cases} probes on {entries_count} entries in "
               f"{actions} actions across {len(paths)} language modules matched 2.4.1")

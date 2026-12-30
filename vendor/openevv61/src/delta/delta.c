@@ -7430,6 +7430,14 @@ int actd_lookup(delta_state *d, int16_t n, delta_token *outl,
     if (!vprt_range(d, &d->lpta, &d->rpta))
         forceErrorBacktrack(d);
 
+    /* A spelling case never moves either output token. */
+    int spelling = reloq61_spelling_lookup(d, n);
+    if (spelling >= 0) {
+        if (!spelling) return 1;
+        v->unknown_11ec = (int16_t)spelling;
+        return 0;
+    }
+
     entry = EVV_AT(uint8_t *, d->act_table) + (int32_t)n * 0x28;
     p = actdlookup(d, d->lpta.node, d->rpta.node, entry);
     if (p == NULL)
