@@ -20,7 +20,7 @@ static inline int reloq_contour_supported(int language)
 {
     switch(language) {
     case 0x10000:case 0x10001:case 0x20000:case 0x20001:case 0x30000:case 0x30001:
-    case 0x40000:case 0x50000:case 0x70000:case 0x90000:return 1;
+    case 0x40000:case 0x50000:case 0x60000:case 0x60001:case 0x70000:case 0x90000:return 1;
     default:return 0;
     }
 }

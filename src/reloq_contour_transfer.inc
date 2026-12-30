@@ -6,7 +6,8 @@
 enum { METER_LIMIT=256, GUIDE_MAX_MS=180000 };
 struct beat {
     int64_t from,to,center,vowel_start,vowel_end,voiced_start,voiced_end;
-    unsigned char word,inflection,frication,onset_tail;
+    int64_t pitch_start,pitch_end;
+    unsigned char word,inflection,frication,onset_tail,onset_noise;
     struct reloq61_accent accent;
 };
 struct meter {
@@ -55,6 +56,7 @@ static int beat_append(struct meter *m,int64_t from,int64_t to,const struct relo
     if(m->count&&from<m->beat[m->count-1].to)m->overflow=1;
     m->beat[m->count++]=(struct beat){.from=from,.to=to,.center=center,
         .vowel_start=vowel_start,.vowel_end=vowel_end,
+        .pitch_start=from+b->pitch_from,.pitch_end=from+b->pitch_to,
         .voiced_start=from,.voiced_end=to>from?to-1:from,
         .word=b->word!=0,.onset_tail=b->onset_tail,.inflection=b->inflection,.accent=b->accent};
     return 0;
@@ -169,7 +171,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     struct reloq61_guide guide={.accent=guide_accent,.levels=levels,.source_language=s->language};
     char score[METER_LIMIT*17+32];size_t n=0;
     int family=language>>16;
-    int french=family==3,italian=family==5;
+    int french=family==3,italian=family==5,mandarin=family==6;
     int inflection=m->beat[0].inflection;
     for(unsigned i=0;i<m->count;++i) {
         const struct beat *b=m->beat+i;
@@ -179,7 +181,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
                 if(!italian)score[n++]=']';
                 score[n++]=' ';
             }
-            if(b->inflection!=inflection&&b->inflection<=100) {
+            if(!mandarin&&b->inflection!=inflection&&b->inflection<=100) {
                 inflection=b->inflection;
                 int written=snprintf(score+n,sizeof score-n,"`vf%d ",inflection);
                 if(written<0||(size_t)written>=sizeof score-n){g->failed=1;return;}
@@ -196,10 +198,14 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
                 if(b->onset_tail&&b->voiced_start<b->vowel_start) {
                     initial='p';
                     liquid=b->onset_tail==RELOQ61_RHOTIC_TAIL?'r':'l';
-                } else initial='t';
+                } else initial=mandarin&&b->onset_noise?'f':'t';
             }
-            if(b->vowel_end<b->to)
-                final=b->voiced_end+1==b->to?'n':b->frication?'s':'t';
+            /* Mandarin uses the English consonants to place the
+             * transition between successive foreign word tones. */
+            if(b->vowel_end<b->to) {
+                int sustained=b->voiced_end+1==b->to&&!(mandarin&&b->frication);
+                final=sustained?'n':b->frication?'s':'t';
+            }
         }
         /* Italian uses a Latin-1 grave and separates adjacent vowels.
          * French marks the vowel. Spanish has no secondary digit. */
@@ -217,6 +223,17 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         if(final)score[n++]=final;
     }
     if(!italian)score[n++]=']';
+    const char *text=score;
+    if(mandarin) {
+        /* Ask Mandarin to plan an English run. The single Latin word
+         * opens the bank, whose two English passes use the private
+         * carrier. Only Mandarin sees the phrase punctuation. */
+        guide.english_score=score;
+        score[n++]=0;
+        text=score+n;
+        static const char carrier[]="hello";
+        memcpy(score+n,carrier,sizeof carrier-1);n+=sizeof carrier-1;
+    }
     /* Map both WH labels and alternative questions to a question.
      * Preserve emphatic punctuation without copying a lexical cue. */
     static const char ending[]={'.',',',';','?','?','!','!','?','?','?'};
@@ -228,7 +245,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         if(m->kind==4||m->kind==6)score[n++]=mark;
     }
     score[n]=0;
-    struct reloq61_request q={.text=score,.language=language,.annotations=1,
+    struct reloq61_request q={.text=text,.language=language,.annotations=1,
         .context=g,.frame=guide_frame,.span=guide_span,
         .syllable=guide_syllable,.syllable_context=g,.guide=&guide};
     memcpy(q.voice,s->base_voice,sizeof q.voice);
@@ -286,7 +303,7 @@ static void align_voicing(const struct rule_plan *s,struct meter *m)
         struct beat *b=m->beat+n;
         while(i<s->count&&s->spans[i].tick<b->to)++i;
         /* Ignore a voiced release before a silent closure. */
-        int64_t stop=last_voicing_tick(s->spans,i,b->from,b->center,0,NULL);
+        int64_t stop=last_voicing_tick(s->spans,i,b->from,b->center,0,&b->onset_noise);
         if(stop>=0)b->voiced_start=stop+1;
         int64_t last=last_voicing_tick(s->spans,i,b->center,b->to,1,&b->frication);
         if(last>=0)b->voiced_end=last;
@@ -312,6 +329,26 @@ static void align_anchors(struct pitch_guide *g,const struct meter *m)
     g->anchor[g->anchors++]=(struct pitch_anchor){m->beat[0].from,g->meter.beat[0].from};
     for(unsigned i=0;i<m->count;++i) {
         const struct beat *b=m->beat+i,*d=g->meter.beat+i;
+        /* The pitch movement starts in the acoustic transition into
+         * a vowel. Its end may be in the gap before the next syllable.
+         * Use both edges together, leaving shortened or overlapping
+         * movements to the vowel alignment below. */
+        int more=i+1<m->count;
+        int64_t stop=more?b[1].from:b->to,guide_stop=more?d[1].from:d->to;
+        if(b->pitch_start>=b->from&&b->pitch_start<b->pitch_end&&b->pitch_end<=stop&&
+           d->pitch_start>=d->from&&d->pitch_start<d->pitch_end&&d->pitch_end<=guide_stop&&
+           (b->pitch_start==b->from)==(d->pitch_start==d->from)&&
+           (!more||(b->pitch_end==stop)==(d->pitch_end==guide_stop))&&
+           vowel_edge_fits(b->pitch_end-b->pitch_start,d->pitch_end-d->pitch_start)) {
+            if(b->from>g->anchor[g->anchors-1].tick)
+                g->anchor[g->anchors++]=(struct pitch_anchor){b->from,d->from};
+            if(b->pitch_start>b->from)
+                g->anchor[g->anchors++]=(struct pitch_anchor){b->pitch_start,d->pitch_start};
+            g->anchor[g->anchors++]=(struct pitch_anchor){b->pitch_end,d->pitch_end};
+            if(b->voiced_end+1<b->to&&b->voiced_end>b->pitch_end&&d->voiced_end>=d->pitch_end)
+                g->anchor[g->anchors++]=(struct pitch_anchor){b->voiced_end,d->voiced_end};
+            continue;
+        }
         int gap=b->voiced_start>b->from||(i&&b->from>m->beat[i-1].voiced_end+1);
         int onset=b->vowel_start>b->from&&d->vowel_start>d->from;
         int open_start=b->vowel_start==b->from&&d->vowel_start==d->from&&
@@ -364,14 +401,18 @@ static float aligned_pitch(struct pitch_guide *g,int64_t tick,float original)
 /* For short vowels the time to the center can be much smaller than the
  * time after it. Use both sides of the vowel for a rapid pitch movement,
  * keeping the pitch targets in order and both voiced edges in place. */
-static double pitch_step(const struct pitch_point *p)
+static double semitone_distance(double a,double b)
 {
-    /* Approximate 12 log2(f1/f0) at adjacent millisecond samples.
-     * The relative distance is independent of the voice pitch. */
-    return 34.625*fabs(p[1].f0-p[0].f0)/(p[0].f0+p[1].f0);
+    /* Approximate the absolute value of 12 log2(b/a) locally. */
+    return 34.625*fabs(b-a)/(a+b);
 }
 
-static void retime_voicing(struct pitch_point *p,size_t n,double rate)
+static double pitch_step(const struct pitch_point *p)
+{
+    return semitone_distance(p[0].f0,p[1].f0);
+}
+
+static void retime_voicing(struct pitch_point *p,size_t n,double rate,double native)
 {
     if(n<3)return;
     double total=0,peak=0;
@@ -385,7 +426,8 @@ static void retime_voicing(struct pitch_point *p,size_t n,double rate)
      * even if the full movement has to fit a very short vowel. */
     const double base=0.2,end=n-1;
     double scale=8*rate;
-    if(base+scale*peak<=1)return;
+    if(base+scale*peak<=1||peak<=native)return;
+    if(scale*native>1-base)scale=(1-base)/native;
     if(scale*total>(1-base)*end)scale=(1-base)*end/total;
     /* Find how late a target would have to move if it could only take
      * time from its right, then how early if only from its left. Split
@@ -422,6 +464,8 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
     double rate=reloq_voice_speed_time_scale(s->base_voice[6]);
     size_t span=0,run=0;
     unsigned beat=1;
+    double fastest=0;
+    int follows=1,previous=0;
     for(size_t i=0;i<n;++i) {
         int64_t tick=start+(int64_t)i;
         float pitch=aligned_pitch(g,tick,0);
@@ -429,9 +473,11 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
         while(span<s->count&&s->spans[span].tick+s->spans[span].to-s->spans[span].from<=tick)
             ++span;
         int voiced=0;
+        int native=0;
         if(pitch>0&&span<s->count&&s->spans[span].tick<=tick) {
             const struct rule_span *v=s->spans+span;
             voiced=curve_value(v->curve+2,v->from+(int32_t)(tick-v->tick))>0;
+            if(voiced)native=curve_value(v->curve+1,v->from+(int32_t)(tick-v->tick));
         }
         /* Divide a continuous transition halfway between syllables.
          * A closure already separates the runs. In that case keep the
@@ -445,12 +491,23 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
                 boundary=1;
             ++beat;
         }
+        /* A rapid fall can be natural on a short syllable. Allow the
+         * rate already present on this run only when both tracks stay
+         * within a semitone. Different contours keep the usual limit. */
+        int near_native=voiced&&native>0&&semitone_distance(pitch,native)<=1;
+        if(voiced&&!near_native)follows=0;
+        if(follows&&near_native&&previous>0) {
+            double step=semitone_distance(previous,native);
+            if(step>fastest)fastest=step;
+        }
         if(!voiced||boundary) {
-            retime_voicing(g->track+run,i-run+voiced,rate);
+            retime_voicing(g->track+run,i-run+voiced,rate,follows?fastest:0);
+            fastest=0;follows=!voiced||near_native;
             run=voiced?i:i+1;
         }
+        previous=native;
     }
-    retime_voicing(g->track+run,n-run,rate);
+    retime_voicing(g->track+run,n-run,rate,follows?fastest:0);
     g->length=n;
 }
 

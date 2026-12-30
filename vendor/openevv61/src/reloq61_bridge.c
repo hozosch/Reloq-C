@@ -804,6 +804,12 @@ static int bank_generate(void*state,struct reloq61_english_bank*p,int lexical)
  q.language=0x10000;q.text=p->text;q.marks=NULL;q.mark_count=0;q.annotations=0;q.index=NULL;q.phonemes_only=lexical;
  q.controls=NULL;q.control_count=0;q.control=NULL;
  char timed[sizeof p->text+32];
+ if(q.guide&&q.guide->english_score) {
+  /* The host has already opened its foreign word bank. Both passes
+   * need the same syllables. Only the acoustic pass reports timing. */
+  q.text=q.guide->english_score;q.annotations=1;
+  if(lexical)q.syllable=NULL;
+ }
  if(!lexical&&c->q->cjk_has_wpm) {
   int32_t factor;memcpy(&factor,(char *)d+DG_BASE+464,sizeof factor);
   if(factor>0) {
@@ -826,6 +832,12 @@ static int bank_generate(void*state,struct reloq61_english_bank*p,int lexical)
  struct provider_worker*w=owner_worker;void*previous_worker=reloq61_worker_scope(w?w->english:NULL);void*previous_bank=reloq61_english_bank_scope(p);
  int status=reloq61_generate_with_pauses(&q,&result,c->pause_policy,bank_pause,p);
  reloq61_english_bank_scope(previous_bank);reloq61_worker_scope(previous_worker);
+ /* Mandarin reads the levels from the lexical pass, before the
+  * English pitch planner has a chance to restore a reduced word. */
+ if(lexical&&q.guide&&q.guide->english_score) {
+  if(q.guide->words!=p->word_count)return -1;
+  for(unsigned i=0;i<q.guide->words;++i)p->pitch_word_stress[i]=q.guide->levels[i];
+ }
  return status||p->failed?-1:0;
 }
 struct reloq61_english_bank *reloq61_english_bank_build(void*state,const char*text)

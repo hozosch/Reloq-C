@@ -75,7 +75,7 @@ def check_transfer(lib):
     # dialect and all indices on the native sample clock.
     donors = {'1': 0x10000, '1.1': 0x10001, '2': 0x20000, '2.1': 0x20001,
               '3': 0x30000, '3.1': 0x30001, '4': 0x40000, '5': 0x50000,
-              '7': 0x70000, '9': 0x90000}
+              '6': 0x60000, '6.1': 0x60001, '7': 0x70000, '9': 0x90000}
     for dialect, first, second in (
             (0x40000, 'Die Sprachausgabe ist klar. ', 'Wollen wir heute ins Kino gehen?'),
             (0x10000, 'Your computer is ready. ', 'Would you like to read this book?'),
@@ -117,7 +117,7 @@ def check_transfer(lib):
                     comma, dots, unicode_dots = audio
                     assert dots == unicode_dots and dots != comma, (dialect, end)
                 assert render(eng, ['`vfc0']) == (b'', [])
-            for invalid in ('`vfc6', '`vfc8', '`vfc10', '`vfc4.1', '`vfc3.65536'):
+            for invalid in ('`vfc6.2', '`vfc8', '`vfc10', '`vfc4.1', '`vfc3.65536'):
                 render(eng, [invalid + ' Test.'])
                 assert eng.get_parameter(F0_CONTOUR) == 0, invalid
             eng.set_parameter(PROCESS_TAGS, 0)

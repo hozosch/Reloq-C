@@ -238,7 +238,7 @@ def _read(text, at):
             if len(value) > 5 or int(value) > 65535:
                 return None
             end += suffix.end()
-    if name == "vfc" and not re.fullmatch(r"0*(?:[01234579](?:\.0+)?|[123]\.0*1)", text[at + 4:end]):
+    if name == "vfc" and not re.fullmatch(r"0*(?:[012345679](?:\.0+)?|[1236]\.0*1)", text[at + 4:end]):
         return None
     return end, name
 

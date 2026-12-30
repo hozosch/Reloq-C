@@ -231,7 +231,9 @@ Bei aktivierten ECI-Befehlen gelten die Werte auch für weitere Äußerungen und
 
 Mit `` `vfc1 `` erhält ein deutscher Satz die Satzmelodie des amerikanischen Englisch. Zum Ausprobieren mit einer deutschen Stimme kannst du `` `vfc1 Wollen wir heute ins Kino gehen? `` eingeben. `` `vfc0 `` stellt die eigene Satzmelodie wieder her. Der Befehl gilt ab dem nächsten Wort und bleibt bis zur Änderung oder zum Neustart aktiv.
 
-Die Nummern entsprechen den ECI-Sprachen. Zur Auswahl stehen 1 für US-Englisch, 1.1 für britisches Englisch, 2 für Spanisch aus Spanien, 2.1 für lateinamerikanisches Spanisch, 3 für Französisch aus Frankreich, 3.1 für kanadisches Französisch, 4 für Deutsch, 5 für Italienisch, 7 für brasilianisches Portugiesisch und 9 für Finnisch. Verwende für Varianten einen Punkt, etwa bei `` `vfc3.1 ``.
+Die Nummern entsprechen den ECI-Sprachen. Zur Auswahl stehen 1 für US-Englisch, 1.1 für britisches Englisch, 2 für Spanisch aus Spanien, 2.1 für lateinamerikanisches Spanisch, 3 für Französisch aus Frankreich, 3.1 für kanadisches Französisch, 4 für Deutsch, 5 für Italienisch, 6 und 6.1 für englische Passagen der Mandarin-Stimmen aus China und Taiwan, 7 für brasilianisches Portugiesisch und 9 für Finnisch. Verwende für Varianten einen Punkt, etwa bei `` `vfc3.1 ``.
+
+Mit `` `vfc6 The time is five. `` hörst du bei einer englischen Stimme die Melodie, die die chinesische Stimme für englische Wörter verwendet. Du kannst sie auch auf deutsche Sätze anwenden. Die Lesesprache bleibt gleich. Bei `` `vfc6 5 `` sagt die englische Stimme also weiterhin „five“.
 
 Die Engine plant mit dem Silben- und Betonungsmuster des Textes eine neue Tonhöhenkurve. Aussprache, Wortgrenzen, Pausen und Lesemarken bleiben erhalten. Die Grenzen und der Umfang der Tonhöhenbewegung gelten weiter. Chinesisch, Japanisch und Koreanisch behalten ihre eigene Melodie. Kann die Engine die Silben einer Phrase nicht sicher zuordnen, verwendet sie für diese Phrase die ursprüngliche Kurve.
 

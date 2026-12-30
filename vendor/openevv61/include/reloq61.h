@@ -31,6 +31,7 @@ struct reloq61_guide {
     const int16_t *levels;
     unsigned words;
     int source_language;
+    const char *english_score; /* Private English carrier for Mandarin. */
 };
 /* Shape of the audible part of a consonant cluster after a closure. */
 enum reloq61_onset_tail { RELOQ61_NO_TAIL, RELOQ61_VOICED_TAIL, RELOQ61_RHOTIC_TAIL };
@@ -41,6 +42,7 @@ struct reloq61_beat {
     int initial,word,final,kind,inflection,ellipsis;
     struct reloq61_accent accent;
     enum reloq61_onset_tail onset_tail;
+    int pitch_from,pitch_to; /* Acoustic timing offsets in ms. */
 };
 struct reloq61_request {
     int language, annotations, phonemes_only;

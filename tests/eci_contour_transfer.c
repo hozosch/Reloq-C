@@ -27,11 +27,13 @@ static void speak(ECIHand e,struct wave *w,const char *prefix,const char *first,
     assert(eciSetOutputBuffer(e,1024,w->buf));
     if(*prefix)assert(eciAddText(e,prefix));
     assert(eciAddText(e,first));
-    assert(eciInsertIndex(e,1));
-    assert(eciAddTextUtf8(e,second,strlen(second),0));
+    if(second) {
+        assert(eciInsertIndex(e,1));
+        assert(eciAddTextUtf8(e,second,strlen(second),0));
+    }
     assert(eciSynthesize(e));
     assert(eciSynchronize(e));
-    assert(w->n && w->cut && w->cut<w->n);
+    assert(w->n && (!second || (w->cut && w->cut<w->n)));
 }
 static void run(ECIHand e,struct wave *w,const char *prefix) {
     speak(e,w,prefix,"Wollen wir heute ","ins Kino gehen?");
@@ -198,6 +200,68 @@ static void check_german_contour(ECIHand german)
     eciDelete(english);
 }
 
+static void compare_periods(const struct wave *native,const struct wave *transfer,int ms)
+{
+    int x=period(native,(int)(native->n/16)-ms);
+    int y=period(transfer,(int)(transfer->n/16)-ms);
+    printf("At %d ms, periods in samples %d and %d\n",ms,x,y);
+    assert(x-y<7&&y-x<7);
+}
+
+static void check_acoustic_timing(void)
+{
+    ECIHand english=test_voice(RELOQ_ECI_ENGLISH,65);
+    ECIHand german=test_voice(RELOQ_ECI_GERMAN,65);
+    /* Both planners give isolated numbers the same nuclear fall.
+     * Sample it before the voiced fricative in five and on the nasal
+     * in fuenf. A transfer to the last voiced frame runs late in both. */
+    speak(english,&a,"","5",NULL);
+    speak(english,&b,"`vfc4 ","5",NULL);
+    assert(a.n==b.n);
+    compare_periods(&a,&b,210);
+    compare_periods(&a,&b,310);
+    speak(german,&a,"","5",NULL);
+    speak(german,&b,"`vfc1 ","5",NULL);
+    assert(a.n==b.n);
+    compare_periods(&a,&b,180);
+    compare_periods(&a,&b,240);
+    /* Keep a naturally fast fall on a shorter vowel, too. */
+    speak(english,&a,"`vfc0 ","6",NULL);
+    speak(english,&b,"`vfc4 ","6",NULL);
+    assert(a.n==b.n);
+    compare_periods(&a,&b,215);
+    eciDelete(english);
+    eciDelete(german);
+}
+
+static void check_mandarin_english(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
+    speak(e,&a,"","The time ","is five.");
+    for(int taiwan=0;taiwan<=1;++taiwan) {
+        int id=taiwan?RELOQ_ECI_CHINESE_TAIWAN:RELOQ_ECI_CHINESE_CHINA;
+        ECIHand mandarin=test_voice(id,65);
+        /* Use English words in the actual Mandarin voice as a reference.
+         * A digit in that voice would select a lexical Mandarin tone. */
+        speak(mandarin,&b,"","The time is five.",NULL);
+        speak(e,&c,taiwan?"`vfc6.1 ":"`vfc6 ","The time ","is five.");
+        assert(eciGetParam(e,eciLanguageDialect)==RELOQ_ECI_ENGLISH);
+        assert(eciGetParam(e,RELOQ_ECI_F0_CONTOUR)==id);
+        assert(a.n==c.n&&a.cut==c.cut&&memcmp(a.pcm,c.pcm,c.n*sizeof *c.pcm));
+        compare_periods(&b,&c,50);
+        compare_periods(&b,&c,335);
+        compare_periods(&b,&c,545);
+        speak(mandarin,&b,"","five",NULL);
+        speak(e,&c,"","5",NULL);
+        compare_periods(&b,&c,200);
+        compare_periods(&b,&c,320);
+        eciDelete(mandarin);
+    }
+    speak(e,&c,"`vfc0 ","The time ","is five.");
+    assert(c.n==a.n&&c.cut==a.cut&&!memcmp(a.pcm,c.pcm,c.n*sizeof *c.pcm));
+    eciDelete(e);
+}
+
 static void check_voiced_attack(void)
 {
     ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
@@ -225,7 +289,7 @@ int main(void) {
     assert(eciSetParam(e,RELOQ_ECI_F0_CONTOUR,RELOQ_ECI_ENGLISH_BRITAIN)==0);
     run(e,&c,"");
     assert(c.n==b.n && c.cut==b.cut && !memcmp(c.pcm,b.pcm,c.n*sizeof *c.pcm));
-    assert(eciSetParam(e,RELOQ_ECI_F0_CONTOUR,0x60000)<0);
+    assert(eciSetParam(e,RELOQ_ECI_F0_CONTOUR,0x60002)<0);
     printf("German speech with British English contour, index at %zu of %zu samples. Native ECI passed.\n",a.cut,a.n);
     check_us_contour(e);
     check_finnish_timing(e);
@@ -236,5 +300,7 @@ int main(void) {
     check_question("Would you like to read this ","book?",690,590);
     check_question("Did you ","read it?",710,590);
     check_voiced_attack();
+    check_acoustic_timing();
+    check_mandarin_english();
     return 0;
 }

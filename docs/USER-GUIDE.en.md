@@ -231,7 +231,9 @@ With ECI commands enabled, these settings persist across utterances and language
 
 Use `` `vfc4 `` to give an English sentence a German pitch contour. With an English voice, try `` `vfc4 Would you like to read this book? ``. Use `` `vfc0 `` to restore the current language's own melody. A change starts at the next word and stays active until you change it or restart the engine.
 
-The numbers follow the ECI language codes. Choose 1 for US English, 1.1 for British English, 2 for Castilian Spanish, 2.1 for Latin American Spanish, 3 for French, 3.1 for Canadian French, 4 for German, 5 for Italian, 7 for Brazilian Portuguese or 9 for Finnish. Use a period before the dialect number, as in `` `vfc3.1 ``.
+The numbers follow the ECI language codes. Choose 1 for US English, 1.1 for British English, 2 for Castilian Spanish, 2.1 for Latin American Spanish, 3 for French, 3.1 for Canadian French, 4 for German, 5 for Italian, 6 and 6.1 for English passages in the Mandarin voices for China and Taiwan, 7 for Brazilian Portuguese or 9 for Finnish. Use a period before the dialect number, as in `` `vfc3.1 ``.
+
+Try `` `vfc6 The time is five. `` with an English voice to hear how the Mandarin voice pitches English words. You can also apply this melody to German sentences. The reading language stays the same, so an English voice still says “five” for `` `vfc6 5 ``.
 
 The engine plans a pitch curve using the syllables and stresses of the text. Pronunciation, word boundaries, pauses and reading positions stay intact. Pitch limits and range still apply. Chinese, Japanese and Korean retain their own melody. If the syllables cannot be aligned, the engine keeps the original curve for that phrase.
 

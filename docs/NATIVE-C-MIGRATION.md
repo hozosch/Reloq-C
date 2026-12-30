@@ -712,6 +712,14 @@ The reading planner also reports whether an onset cluster ends in a voiced conso
 
 The ECI tests compare pitch periods in native German and US English with German intonation at corresponding points in the onset and in the voiced part of a syllable ending in n. They also check that the reading voice keeps its duration and index positions.
 
+## Acoustic timing and the Mandarin English contour in 3.0.0-dev38
+
+A borrowed contour can use the acoustic nucleus boundaries that the planner has already computed. The interval can begin in the transition into the vowel, extend over a following nasal or end before a voiced fricative becomes silent. Both voices must have compatible boundaries. The previous vowel alignment handles overlapping or severely shortened intervals. Where a voiced run stays within one semitone of its native curve, the retiming pass allows the native rate of pitch movement. This preserves short, steep falls.
+
+`` `vfc6 `` and `` `vfc6.1 `` select the melody used for English passages by the China and Taiwan Mandarin voices. Mandarin opens its existing English bank on a private carrier. The bank receives the metrical score for both passes, including word reductions before the host assigns the foreign syllable tones. The reading voice keeps its own pronunciation and clock. The text of the request never enters the bank. The existing limit of 255 bank phones still applies. An unaligned guide falls back to the original contour.
+
+The native ECI tests measure a fall across the vowel in English “five”, the nasal in German “fünf” and the shorter vowel in “six”. They compare periods for an English sentence with both Mandarin voices reading the English words, including reduced words, and check the language, sample count, reading position and reset.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

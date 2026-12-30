@@ -8,7 +8,8 @@
 enum {
     WORD_START=160, FINAL_WORD=210, WORD_ROLE=214, PROMINENCE=218, WORD_LEVEL=222,
     SYLLABLE_START=248, NUCLEUS_START=264,
-    NUCLEUS_END=272, FINAL_SYLLABLE=326, FINAL_BOUNDARY=334,
+    NUCLEUS_END=272, ACOUSTIC_START=280, ACOUSTIC_END=288,
+    FINAL_SYLLABLE=326, FINAL_BOUNDARY=334,
     IN_WORD=338, IN_PHRASE=342, STRESS=346, ACCENT=350, IN_WORD_ROLE=354,
     PRENUCLEAR=366, NUCLEAR=374, POSTNUCLEAR=378, BOUNDARY=414, PHRASE_REF=648, PHRASE_END=656
 };
@@ -77,13 +78,50 @@ static int ends_in_ellipsis(delta_state *d,const unsigned char *c)
 /* Use temporary cursors on the same duration track as the phone planner.
  * A long onset or a voiceless coda can put the middle of a syllable
  * entirely outside its vowel. */
-static int nucleus_offset(delta_state *d,const unsigned char *c,unsigned boundary)
+static int node_offset(delta_state *d,const unsigned char *c,int32_t node)
 {
     delta_tpos begin={.flags=1},end={.flags=1};
     memcpy(&begin.node,c+SYLLABLE_START,4);
-    memcpy(&end.node,c+boundary,4);
+    end.node=node;
     if(!begin.node||!end.node||!vtimept_tv(d,&begin,0)||!vtimept_tv(d,&end,1))return -1;
     return vdur(d,&begin,&end,8);
+}
+
+static int nucleus_offset(delta_state *d,const unsigned char *c,unsigned boundary)
+{
+    int32_t node;
+    memcpy(&node,c+boundary,4);
+    return node_offset(d,c,node);
+}
+
+static uint8_t phone_track(void)
+{
+    return vstmtbl[2].name&&!strcmp(vstmtbl[2].name,"phone")?2:4;
+}
+
+/* A nasal following the vowel carries the nuclear pitch movement.
+ * Frication can still be voiced after the target has been reached. */
+static int pitch_end(delta_state *d,const unsigned char *c,int duration,int vowel_end)
+{
+    int end=nucleus_offset(d,c,ACOUSTIC_END);
+    if(vowel_end<0||vowel_end>=duration)return end;
+    uint8_t type=phone_track();
+    const delta_stmt *phones=&vstmtbl[type];
+    if(!phones->name||strcmp(phones->name,"phone")||phones->nfields<5)return end;
+    const delta_fielddesc *manner=phones->fields+4;
+    if(!manner->name||strcmp(manner->name,"manner_of_artic")||!manner->values)return end;
+    int32_t at;
+    memcpy(&at,c+NUCLEUS_END,4);
+    void *body=next_record(d,&at,type);
+    if(!body||!at)return end;
+    int id=*(unsigned char *)delta_record_field(phones,4,body);
+    if(id>=manner->nvalues)return end;
+    const char *name=((const char *const *)manner->values)[id];
+    if(name&&!strcmp(name,"nas")) {
+        int stop=node_offset(d,c,at);
+        if(stop>end&&stop<=duration)end=stop;
+    }
+    return end;
 }
 
 /* A single stop can have a voiced release as long as a consonant in a
@@ -91,7 +129,7 @@ static int nucleus_offset(delta_state *d,const unsigned char *c,unsigned boundar
  * Only the timing class of the cluster leaves the reading language. */
 static enum reloq61_onset_tail onset_tail(delta_state *d,const unsigned char *c)
 {
-    uint8_t type=vstmtbl[2].name&&!strcmp(vstmtbl[2].name,"phone")?2:4;
+    uint8_t type=phone_track();
     const delta_stmt *phones=&vstmtbl[type];
     if(!phones->name||strcmp(phones->name,"phone")||phones->nfields<3||
        !phones->fields[2].name||strcmp(phones->fields[2].name,"voicing"))
@@ -143,6 +181,8 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
     b.word=field(c,IN_WORD)==1;
     b.nucleus_from=nucleus_offset(d,c,NUCLEUS_START);
     b.nucleus_to=nucleus_offset(d,c,NUCLEUS_END);
+    b.pitch_from=nucleus_offset(d,c,ACOUSTIC_START);
+    b.pitch_to=pitch_end(d,c,b.to-b.from,b.nucleus_to);
     if(!q->guide&&b.nucleus_from>0)b.onset_tail=onset_tail(d,c);
     b.accent=(struct reloq61_accent){field(c,STRESS),field(c,WORD_ROLE),
                                      field(c,ACCENT),field(c,IN_WORD_ROLE),
