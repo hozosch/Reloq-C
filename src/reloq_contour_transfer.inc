@@ -285,9 +285,18 @@ static void align_voicing(const struct rule_plan *s,struct meter *m)
     m->aligned=1;
 }
 
-/* Match the vowel separately from the consonants on either side.
- * Anchor each voiced ending before any silent closure. If the carrier
- * has no corresponding boundary, interpolate through the vowel center. */
+/* Some reduced vowels have only a few steady frames. If a matching
+ * half vowel would be compressed more than fourfold, let its pitch
+ * movement extend into the transition instead of pinning that edge.
+ * The ratio works at different speaking rates. */
+static int vowel_edge_fits(int64_t voice,int64_t guide)
+{
+    return 4*voice>=guide;
+}
+
+/* Match onsets and open vowel edges as well as vowel centers. Otherwise
+ * a long transition can take part of the preceding vowel's pitch curve.
+ * Keep the stressed attacks and the last voiced frame before a closure. */
 static void align_anchors(struct pitch_guide *g,const struct meter *m)
 {
     g->anchors=0;
@@ -295,17 +304,22 @@ static void align_anchors(struct pitch_guide *g,const struct meter *m)
     for(unsigned i=0;i<m->count;++i) {
         const struct beat *b=m->beat+i,*d=g->meter.beat+i;
         int gap=b->voiced_start>b->from||(i&&b->from>m->beat[i-1].voiced_end+1);
-        if(gap&&b->accent.stress==1&&b->from>g->anchor[g->anchors-1].tick)
+        int onset=b->vowel_start>b->from&&d->vowel_start>d->from;
+        int open_start=b->vowel_start==b->from&&d->vowel_start==d->from&&
+            vowel_edge_fits(b->center-b->from,d->center-d->from);
+        if((onset||open_start||(gap&&b->accent.stress==1))&&b->from>g->anchor[g->anchors-1].tick)
             g->anchor[g->anchors++]=(struct pitch_anchor){b->from,d->from};
-        if(b->vowel_start>b->from&&b->vowel_start<b->center&&
-           d->vowel_start>d->from&&d->vowel_start<d->center)
+        if(onset&&b->vowel_start<b->center&&d->vowel_start<d->center)
             g->anchor[g->anchors++]=(struct pitch_anchor){b->vowel_start,d->vowel_start};
         if(b->center>g->anchor[g->anchors-1].tick&&b->center<b->voiced_end)
             g->anchor[g->anchors++]=(struct pitch_anchor){b->center,d->center};
         if(b->vowel_end>b->center&&b->vowel_end<b->voiced_end&&
            d->vowel_end>d->center&&d->vowel_end<d->voiced_end)
             g->anchor[g->anchors++]=(struct pitch_anchor){b->vowel_end,d->vowel_end};
-        if(i+1==m->count||b->voiced_end+1<b->to||d->vowel_end<d->voiced_end)
+        int open_end=b->vowel_end==b->to&&d->vowel_end==d->to&&
+            vowel_edge_fits(b->voiced_end-b->center,d->voiced_end-d->center);
+        if(i+1==m->count||b->voiced_end+1<b->to||d->vowel_end<d->voiced_end||
+           (open_end&&b->voiced_end>g->anchor[g->anchors-1].tick))
             g->anchor[g->anchors++]=(struct pitch_anchor){b->voiced_end,d->voiced_end};
     }
 }
@@ -398,12 +412,21 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
             const struct rule_span *v=s->spans+span;
             voiced=curve_value(v->curve+2,v->from+(int32_t)(tick-v->tick))>0;
         }
-        /* Voiced syllables can share a fixed boundary point. Never
-         * take time from a neighbouring syllable or an unvoiced gap. */
-        if(!voiced||(beat<m->count&&tick>=m->beat[beat].from)) {
+        /* Divide a continuous transition halfway between syllables.
+         * A closure already separates the runs. In that case keep the
+         * release with the previous vowel and the new attack with the
+         * next one, even if it starts before the nominal syllable. */
+        int boundary=0;
+        while(beat<m->count) {
+            const struct beat *prev=m->beat+beat-1,*next=prev+1;
+            if(tick<prev->to+(next->from-prev->to)/2)break;
+            if(start+(int64_t)run<=prev->voiced_end&&next->voiced_start==next->from)
+                boundary=1;
+            ++beat;
+        }
+        if(!voiced||boundary) {
             retime_voicing(g->track+run,i-run+voiced,rate);
             run=voiced?i:i+1;
-            while(beat<m->count&&tick>=m->beat[beat].from)++beat;
         }
     }
     retime_voicing(g->track+run,n-run,rate);

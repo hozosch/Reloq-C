@@ -696,6 +696,14 @@ The transfer lines up the beginning, center and end of the vowel where both voic
 
 `tests/eci_contour_transfer.c` compares pitch periods in Finnish speech and German speech with Finnish intonation. The test samples corresponding points in the vowels of “a”, “ta”, “an”, “man” and “mas” at each voice's own timing. It also checks the progression of a fall through the last syllable of a German question.
 
+## Voiced transitions in 3.0.0-dev36
+
+The transfer aligns matching syllable onsets and the ends of open vowels. This keeps the fall on an unstressed syllable from starting in the preceding vowel. A reduced vowel may have only a few steady frames. When an extra alignment point would compress its half vowel by more than a factor of four, the curve can use the adjacent transition as well. This timing rule leaves the reading voice's accents and phone lengths intact.
+
+The two syllables share a continuously voiced transition at its midpoint. A break in voicing already separates the two movements. If the voice resumes before the planned start of the next syllable, the new attack can continue into its vowel.
+
+The public ECI tests compare pitch periods at the join between two open syllables in native Finnish and in German with a Finnish contour. They sample the join both inside the phrase and at its final accent. A separate Spanish contour test checks the rise through the English vowel in “it” after “read”.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

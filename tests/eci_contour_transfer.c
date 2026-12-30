@@ -116,6 +116,22 @@ static void check_finnish_timing(ECIHand german)
         assert(native-transferred<8&&transferred-native<8);
         printf("Finnish %s periods in samples %d and %d\n",cases[i].last,native,transferred);
     }
+    /* Compare the voiced transition between two open syllables. Put
+     * the pair first inside the phrase and then at its last accent.
+     * A match at the vowel center alone misses a premature fall here. */
+    static const struct { const char *head,*tail;int fi,de; } joins[]={
+        {"`[.1ma.0ma] ","`[.1ta.0ta] `[.1ma.0man].",946,1226},
+        {"`[.1ta.0ma.0man] ","`[.1ma] `[.1ta.0ta].",587,704}
+    };
+    for(size_t i=0;i<sizeof joins/sizeof joins[0];++i) {
+        speak(finnish,&a,"`vfc0 ",joins[i].head,joins[i].tail);
+        speak(german,&b,"`vfc4 ",joins[i].head,joins[i].tail);
+        speak(german,&c,"`vfc9 ",joins[i].head,joins[i].tail);
+        assert(b.n==c.n&&b.cut==c.cut);
+        int native=period(&a,joins[i].fi),transferred=period(&c,joins[i].de);
+        printf("Finnish syllable join, periods in samples %d and %d\n",native,transferred);
+        assert(native-transferred<5&&transferred-native<5);
+    }
     eciDelete(finnish);
     /* The fall in "ist" should progress through the vowel. A step
      * either side of the midpoint misses one of the two changes. */
@@ -157,6 +173,20 @@ static void check_us_contour(ECIHand e)
            comma,dots,article,noun,verb,adverb);
 }
 
+static void check_voiced_attack(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
+    speak(e,&a,"","Did you ","read it?");
+    speak(e,&b,"`vfc2 ","Did you ","read it?");
+    assert(a.n==b.n&&a.cut==b.cut);
+    /* The voice resumes before the planned start of "it". The Spanish
+     * rise should continue into the vowel after that initial attack. */
+    int start=period(&b,636),middle=period(&b,616),end=period(&b,586);
+    printf("Spanish rise in English, periods in samples %d, %d, %d\n",start,middle,end);
+    assert(start>middle+6&&middle>end+5);
+    eciDelete(e);
+}
+
 int main(void) {
     ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
     run(e,&a,"");
@@ -179,5 +209,6 @@ int main(void) {
      * Keep "read" as the main accent when "it" follows. */
     check_question("Would you like to read this ","book?",690,590);
     check_question("Did you ","read it?",710,590);
+    check_voiced_attack();
     return 0;
 }
