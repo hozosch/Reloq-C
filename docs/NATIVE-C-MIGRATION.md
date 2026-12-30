@@ -734,6 +734,14 @@ The Mandarin planner uses falling pitch within individual syllables, including E
 
 A final stop can have a voiced release after the last scheduled syllable. The engine keeps a borrowed contour available across the silent closure until the following phrase begins. The native ECI test compares the full audio and index position for “The end.” at 100%, 4% and 0% for both variants. It then switches back to the English contour and checks that the saved limit still works.
 
+## Word transitions in 3.0.0-dev41
+
+The reading voice can start the next voiced consonant during the release of a stop, before the next word's nominal start. For a shared rising accent the planner checks for a preceding closure and a level lead-in. It spreads the rise over the audible onset. If the word starts with an unvoiced consonant, the low point on the reading voice's pitch track determines how much of the rise should remain when voicing begins.
+
+The borrowed peak keeps its height. A late peak can move to the reader's accent when both turns occur in the same part of the syllable. The end of the fall stays in place. Consonant clusters with a separate voiced tail retain their existing timing. Mandarin keeps its independent tone track.
+
+The ECI tests measure the onset and height of “list” in “Desktop list”, the turn in “Desktop list item” and the rise on “five” in “1 of 5”. They also check the sample count and word index against native English.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

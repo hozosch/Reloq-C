@@ -263,6 +263,42 @@ static void check_sentence_timing(void)
     eciDelete(e);
 }
 
+static void check_word_rise(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
+    /* The l becomes audible during the p release. The rise should
+     * already be moving in the first half of the l. */
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,50)>=0);
+    speak(e,&a,"`vfc0 ","Desktop ","list");
+    speak(e,&b,"`vfc4 ","Desktop ","list");
+    assert(a.n==b.n&&a.cut==b.cut);
+    int early=period(&b,855),middle=period(&b,825),high=period(&b,780);
+    printf("Desktop list onset periods %d, %d, %d\n",early,middle,high);
+    assert(early>middle&&middle>high&&2*(early-middle)>middle-high);
+    /* The donor keeps its higher accent, including after retiming. */
+    assert(period(&a,780)>high+5);
+
+    /* With another word following, the short vowel of list has to
+     * carry the turn before the final consonants. */
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,30)>=0);
+    speak(e,&a,"`vfc0 ","Desktop ","list item");
+    speak(e,&b,"`vfc4 ","Desktop ","list item");
+    assert(a.n==b.n&&a.cut==b.cut);
+    early=period(&b,1040);middle=period(&b,1000);high=period(&b,965);
+    printf("Medial list periods %d, %d, %d\n",early,middle,high);
+    assert(early>middle+5&&high>middle+2);
+
+    /* The unvoiced f must leave part of the rise for the vowel. */
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,50)>=0);
+    speak(e,&a,"`vfc0 ","1 of ","5");
+    speak(e,&b,"`vfc4 ","1 of ","5");
+    assert(a.n==b.n&&a.cut==b.cut);
+    early=period(&b,878);high=period(&b,838);
+    printf("One of five onset periods %d and %d\n",early,high);
+    assert(early>high+3);
+    eciDelete(e);
+}
+
 static void check_mandarin_english(void)
 {
     ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
@@ -357,6 +393,7 @@ int main(void) {
     check_voiced_attack();
     check_acoustic_timing();
     check_sentence_timing();
+    check_word_rise();
     check_mandarin_english();
     check_mandarin_declination();
     return 0;
