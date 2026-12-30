@@ -76,7 +76,8 @@ def compare(reference, images, tmp):
                  if name.endswith("_char_name_actentries")]
         (slot, first), = slots
         actual = sets.model_from_c(new)
-        if sets.native_actions(original, tag) != actual or sets.native_actions(actual, tag) != actual:
+        expected = sets.native_sets(sets.native_actions(original, tag), tag)
+        if expected != actual or sets.native_actions(actual, tag) != actual:
             raise AssertionError(f"{tag}: regeneration changed other actions or is unstable")
         if (actual["acts"]["at"][slot] != (slot, "vacant", 0) or
                 actual["act_table"][40 * slot:40 * (slot + 1)] != bytes(40)):

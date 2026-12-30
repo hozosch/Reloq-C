@@ -24,6 +24,11 @@ struct reloq61_accent {
     int16_t stress,word,syllable,within_word;
     int16_t level,effective; /* Lexical and context-adjusted word strength. */
 };
+/* French plans an initial accent independently of the main word tone.
+ * Keep the native punctuation-dependent target of the nuclear word. */
+enum reloq61_french_target {
+    RELOQ61_FR_RISE=1, RELOQ61_FR_INITIAL=2, RELOQ61_FR_NUCLEAR=4
+};
 /* Only the private planner gets these words. Its phrase analysis
  * needs all their weights before it selects a nuclear word. */
 struct reloq61_guide {
@@ -32,6 +37,7 @@ struct reloq61_guide {
     unsigned words;
     int source_language;
     const char *english_score; /* Private English carrier for Mandarin. */
+    const uint8_t *french_targets; /* Per word, only for a French guide. */
 };
 /* Shape of the audible part of a consonant cluster after a closure. */
 enum reloq61_onset_tail { RELOQ61_NO_TAIL, RELOQ61_VOICED_TAIL, RELOQ61_RHOTIC_TAIL };

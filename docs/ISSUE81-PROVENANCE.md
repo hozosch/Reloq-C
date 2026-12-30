@@ -111,6 +111,33 @@ the existing grammar, inflection rules and pronunciation templates remain
 part of the provenance review. These changes do not establish independent
 origin for all of the linguistic decisions.
 
+## Calendar words in dev49
+
+The [calendar rule](../vendor/openevv61/src/reloq61_calendar.h) identifies
+weekday and month names for English, French, Spanish, German, Italian,
+Brazilian Portuguese and Finnish. Ten modules share this code across 22
+requests. The existing lexers still decide when to ask and whether the
+initial letter has already been normalized. The Spanish module also
+serves Greek, Catalan and Aragonese. This does not add translated calendar
+names for those adapters.
+
+The names were written here in calendar order using ordinary spellings.
+Initial case, short forms and the bindings were checked against 2.7.0.
+The Finnish rule recognizes the partitive ending on the month stem.
+The standard forms `septembre` and `toukokuuta` are accepted in addition
+to `séptembre` and `toukukuuta` for compatibility. The old sets were
+inspected, so this is not a claim of independent clean-room provenance.
+
+The generator vacates the old descriptors, removes 348 entries (2,517
+bytes including padding) and adjusts the offsets of later sets without
+renumbering them. The [comparison](../tests/test_reloq_calendar.py) checks
+the bindings, positive and negative word forms, regeneration from 2.7.0
+and the absence of the old blocks in candidate images.
+
+```sh
+python3 tests/test_reloq_calendar.py --reference-source release-source --image eci/libreloq_eci.so
+```
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -121,9 +148,9 @@ The current Linux x64 build contains the following **selected complete byte sequ
 | Chinese lexical readings | 1 | Review `chinese_strings` in `rom/cjk/reloq_cjk_data.inc`. Test segmentation, alternatives, tones and both Mandarin locales when substituting a licensed lexicon. |
 | Current Japanese spelling index | 10 | See the [Japanese audit](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81). Separate the origin of the readings from the inventory of spellings, ranking, accents and flags. |
 
-Of these sequences, 19 are also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
-Those are 18 complete set arrays and the Chinese lexical data. Removing the
-character blocks and the lead sets changed the surrounding arrays. A byte comparison
+Of these sequences, five are also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
+Those are four complete set arrays and the Chinese lexical data. Removing the
+character blocks, lead sets and calendar sets changed the surrounding arrays. A byte comparison
 can no longer match those complete arrays even though 17,152 other indexed
 entries remain. The ten current Japanese banks have a different representation.
 Their generator still uses original-derived choices. A changed representation
@@ -143,7 +170,7 @@ python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
 
 The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
 
-The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev29 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev49 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
 
 This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
 

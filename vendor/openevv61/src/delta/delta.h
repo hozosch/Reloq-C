@@ -1300,6 +1300,7 @@ int32_t delta_save_read(delta_state *d, void *buf, int32_t n);
 int32_t delta_save_write(delta_state *d, const void *buf, int32_t n);
 
 /* Negative for ordinary dictionaries, zero for a miss, positive for a case. */
+int reloq61_calendar_lookup(delta_state *d, int16_t slot, int32_t field);
 int reloq61_spelling_lookup(delta_state *d, int16_t slot);
 const uint8_t *actdlookup(delta_state *d, int32_t l, int32_t r,
                           const void *entry);

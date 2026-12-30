@@ -240,8 +240,8 @@ static const uint8_t set_table[] = {
     254,248,3,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,1,0,0,0,22,0,0,0,
     181,0,0,0,222,251,3,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,
-    12,0,0,0,129,0,0,0,147,252,3,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     1,0,0,0,50,0,0,0,214,1,0,0,20,253,3,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -16668,15 +16668,6 @@ static const uint8_t setent_store[] = {
     3,27,27,1,0,29,5,4,27,3,27,28,1,0,29,5,
     4,28,2,2,23,0,29,5,4,28,2,23,1,0,29,5,
     4,28,28,1,0,0,0,0,0,0,0,0,0,0,0,0,
-    2,21,4,20,5,5,28,1,0,18,2,3,23,131,20,5,
-    5,28,1,0,18,2,21,22,3,20,5,5,28,1,0,18,
-    5,18,28,3,20,5,5,28,1,0,19,4,5,21,5,20,
-    5,5,28,1,0,20,2,27,131,20,5,5,28,1,0,21,
-    4,20,1,20,5,5,28,1,0,22,1,1,21,3,27,20,
-    5,5,28,1,0,22,1,26,26,1,27,20,5,5,28,1,
-    0,27,6,6,27,20,5,5,28,1,0,28,1,22,22,3,
-    20,5,5,28,1,0,28,4,5,20,5,20,5,5,28,1,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     2,18,15,4,28,28,1,1,0,2,18,15,4,28,28,1,
     29,1,28,0,2,18,15,4,28,28,3,0,2,18,15,4,
     28,28,3,29,1,28,0,3,21,22,4,3,28,28,1,1,
@@ -17237,18 +17228,18 @@ static const uint8_t *const setent_all[] = {
     setent_store + 261024,   /* fin_function_words_setentries */
     setent_store + 261040,   /* fin_acros_setentries */
     setent_store + 261776,   /* year_words_setentries */
-    setent_store + 261968,   /* partitive_months_setentries */
-    setent_store + 262112,   /* said_verbs_setentries */
-    setent_store + 262582,   /* ai_pronounced_e_setentries */
-    setent_store + 262586,   /* c_pronounced_s_setentries */
-    setent_store + 262596,   /* ch_pronounced_S_setentries */
-    setent_store + 262604,   /* ch_pronounced_C_setentries */
-    setent_store + 262610,   /* final_ey_pronounced_i_setentries */
-    setent_store + 262624,   /* ph_pronounced_f_setentries */
-    setent_store + 262631,   /* s_pronounced_S_setentries */
-    setent_store + 262640,   /* y_pronounced_j_setentries */
-    setent_store + 262672,   /* y_pronounced_i_setentries */
-    setent_store + 262704,   /* geminating_roots_setentries */
+    setent_store + 0,   /* vacant */
+    setent_store + 261968,   /* said_verbs_setentries */
+    setent_store + 262438,   /* ai_pronounced_e_setentries */
+    setent_store + 262442,   /* c_pronounced_s_setentries */
+    setent_store + 262452,   /* ch_pronounced_S_setentries */
+    setent_store + 262460,   /* ch_pronounced_C_setentries */
+    setent_store + 262466,   /* final_ey_pronounced_i_setentries */
+    setent_store + 262480,   /* ph_pronounced_f_setentries */
+    setent_store + 262487,   /* s_pronounced_S_setentries */
+    setent_store + 262496,   /* y_pronounced_j_setentries */
+    setent_store + 262528,   /* y_pronounced_i_setentries */
+    setent_store + 262560,   /* geminating_roots_setentries */
 };
 
 /* The actions, as they lie. */

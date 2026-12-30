@@ -22,6 +22,7 @@
 #include "reloq_packed_set.h"
 #include "reloq_indexed_dict.h"
 #include "reloq61_spelling.h"
+#include "reloq61_calendar.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
    and is the shape the language wrote it, so the store it names is four bytes
@@ -94,6 +95,30 @@ int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
 
     int32_t bytes = E_WIDTH(set) * E_SETN(set);
     return bytes > 0 && reloq_packed_set_contains(E_STORE(set), (size_t)bytes, buf);
+}
+
+/* Only the text track can supply a calendar word. Decode through the
+   active alphabet rather than assuming a shared order for letters.
+   Extract the full span first, so a long token cannot match a prefix. */
+int reloq61_calendar_lookup(delta_state *d, int16_t slot, int32_t field)
+{
+    enum calendar_class kind = calendar_request(delta_lang_now()->id, slot);
+    if (kind == CAL_NONE || field != 1) return 0;
+    const delta_fielddesc *alphabet = &vstmtbl[1].fields[0];
+    const char *const *names = alphabet->values;
+    uint8_t key[BUF_BYTES];
+    if (!names || alphabet->kind != -1 ||
+        !extract(d, d->lpta.node, d->rpta.node, 1, key, BUF_ROOM, 1)) return 0;
+    wchar_t word[24];
+    size_t i = 0;
+    for (; key[i]; ++i) {
+        if (i + 1 >= sizeof word / sizeof *word || key[i] >= alphabet->nvalues) return 0;
+        const char *s = names[key[i]];
+        if (!s || !s[0] || s[1]) return 0;
+        word[i] = (unsigned char)s[0];
+    }
+    word[i] = 0;
+    return calendar_word(kind, word);
 }
 
 /* Spelling actions only select a pronunciation case. Use the same fenced

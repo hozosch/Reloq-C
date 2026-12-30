@@ -201,6 +201,22 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
     q->syllable(q->syllable_context,&b);
 }
 
+/* The French planner tests the word tones separately from stress.
+ * The phonetic carrier alone can mark the first article as prominent
+ * and leave the rest without targets. Check the vocabulary of both
+ * fields before assigning any values in a private French word track. */
+static int french_tones(const delta_stmt *word,int index)
+{
+    if(index+2>=word->nfields)return 0;
+    const delta_fielddesc *main=word->fields+index+1,*second=main+1;
+    const char *const *a=main->values,*const *b=second->values;
+    return main->kind==-1&&second->kind==-1&&main->name&&second->name&&
+        !strcmp(main->name,"acc_valu")&&!strcmp(second->name,"second_acc")&&
+        a&&b&&main->nvalues>=2&&second->nvalues>=2&&
+        a[0]&&a[1]&&b[0]&&b[1]&&!strcmp(a[0],"undefined")&&!strcmp(a[1],"h")&&
+        !strcmp(b[0],"no_acci")&&!strcmp(b[1],"hi");
+}
+
 /* The private carrier normally gives every word equal weight and
  * the last one nuclear stress. Its phrase planner scans the word
  * records before visiting individual syllables. Supply the actual
@@ -219,6 +235,8 @@ static void phrase_weights(delta_state *d,const unsigned char *c,const struct re
         ++index;
     }
     if(index==word->nfields)return;
+    const uint8_t *targets=q->guide->french_targets;
+    if(targets&&!french_tones(word,index))targets=NULL;
     int32_t at;
     memcpy(&at,c+WORD_START,4);
     for(unsigned i=0;i<q->guide->words;++i) {
@@ -226,6 +244,11 @@ static void phrase_weights(delta_state *d,const unsigned char *c,const struct re
         if(!body)break;
         int16_t level=word_level(q,q->guide->levels[i]);
         memcpy(delta_record_field(word,index,body),&level,sizeof level);
+        if(targets) {
+            if(!(targets[i]&RELOQ61_FR_NUCLEAR))
+                *(uint8_t *)delta_record_field(word,index+1,body)=(targets[i]&RELOQ61_FR_RISE)!=0;
+            *(uint8_t *)delta_record_field(word,index+2,body)=(targets[i]&RELOQ61_FR_INITIAL)!=0;
+        }
     }
 }
 

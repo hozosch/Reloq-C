@@ -34,7 +34,7 @@ def check(reference, images, tmp):
         expected = sets.native_sets(sets.native_actions(original, tag), tag)
         if expected != candidate or sets.native_sets(candidate, tag) != candidate:
             raise AssertionError(f"{tag}: regeneration mismatch")
-        if len(original["sets"]["store"]) - len(candidate["sets"]["store"]) != 768:
+        if len(original["sets"]["store"]) - len(sets.without_lead(original, tag)["sets"]["store"]) != 768:
             raise AssertionError(f"{tag}: incorrect number of bytes retired")
         glyphs = alphabet(new.with_name(f"delta_link_{tag}.c"))
         for slot, data, size in read_sets(old):

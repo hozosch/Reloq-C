@@ -405,6 +405,16 @@ static void check_french_in_spanish(void)
             speak(e,&c,"`vfc0 ","La ","casa.");
             assert(c.n==a.n && c.cut==a.cut && !memcmp(c.pcm,a.pcm,c.n*sizeof *a.pcm));
         }
+        /* In a longer phrase the same word should rise before the
+         * final group. A stress shift alone leaves this turn missing.
+         * Use the two voiced vowels, clear of the intervening s. */
+        speak(e,&a,"`vfc0 ","La ","casa de mi madre.");
+        speak(e,&b,"`vfc3 ","La ","casa de mi madre.");
+        assert(a.n==b.n&&a.cut&&a.cut==b.cut);
+        int ca=period(&b,(int)(b.n/16)-250);
+        int sa=period(&b,(int)(b.n/16)-405);
+        printf("French prenuclear rise in Spanish %u, periods %d to %d\n",i,ca,sa);
+        assert(ca>sa+12);
         eciDelete(e);
     }
 }

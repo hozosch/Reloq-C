@@ -25,6 +25,7 @@ struct pitch_guide {
     struct meter meter;
     struct reloq61_accent accent[METER_LIMIT];
     unsigned syllables;
+    uint8_t french_targets[METER_LIMIT];
     struct guide_sample *samples;
     size_t count,capacity;
     int language,failed;
@@ -114,41 +115,62 @@ static int64_t contour_ready(const struct contour_transfer *s,int64_t limit)
     return limit;
 }
 
-/* French plans the main turn at the end of the accent group. A Spanish
- * stressed vowel can be followed by two weak syllables. Giving those
- * syllables to the French planner as a post-accent tail starts the turn
- * early. Project only the guide. The reader keeps its lexical stress,
- * vowel durations, voicing and index positions.
- *
- * The shared within-word roles are 0 (earlier), 1 (immediately before),
- * 2 (accent), 3 and 4 (following). Only move a single primary accent
- * with a complete unstressed tail. Keep weak words and clitics intact. */
+/* Project a principal accent onto the last sounding syllable of
+ * the word. A weak ending or a secondary stress in the reader should
+ * not force a post-nuclear fall there. Keep at most one earlier accent
+ * separated from the final one by a syllable. Only the guide changes. */
+static void french_word(struct pitch_guide *g,const struct meter *m,unsigned start,unsigned last)
+{
+    const struct beat *b=m->beat+last;
+    if(start==last||b->voiced_end<=b->voiced_start)return;
+    unsigned at=last;
+    while(at>start&&g->accent[at].within_word>=3&&
+          (g->accent[at].stress==0||g->accent[at].stress==2))--at;
+    struct reloq61_accent *a=g->accent+at;
+    if(at==last||a->stress!=1||a->within_word!=2||a->word!=g->accent[last].word||
+       (a->syllable!=0&&a->syllable!=2))return;
+    int role=a->syllable;
+    for(unsigned j=at;j<last;++j) {
+        g->accent[j].stress=j==start&&last-start>=2?2:0;
+        g->accent[j].syllable=0;
+        g->accent[j].within_word=j+1==last?1:0;
+    }
+    g->accent[last].stress=1;
+    g->accent[last].syllable=role;
+    g->accent[last].within_word=2;
+}
+
 static void guide_accents(struct pitch_guide *g,const struct meter *m,int source)
 {
     g->syllables=m->count;
     for(unsigned i=0;i<m->count;++i)g->accent[i]=m->beat[i].accent;
-    if((g->language>>16)!=3||(source>>16)!=2)return;
-    for(unsigned first=0;first<m->count;) {
-        unsigned start=first;
-        while(++first<m->count&&!m->beat[first].word){}
-        unsigned last=first-1;
-        const struct reloq61_accent *end=g->accent+last;
-        if(start==last||end->stress||end->level<1||end->effective<1||
-           end->within_word<3||m->beat[last].voiced_end<=m->beat[last].voiced_start)continue;
-        unsigned at=last;
-        while(at>start&&!g->accent[at].stress&&g->accent[at].within_word>=3)--at;
-        struct reloq61_accent *a=g->accent+at;
-        if(a->stress!=1||a->within_word!=2||a->word!=end->word||
-           (a->syllable!=0&&a->syllable!=2))continue;
-        int role=a->syllable;
-        for(unsigned j=at;j<last;++j) {
-            g->accent[j].stress=0;
-            g->accent[j].syllable=0;
-            g->accent[j].within_word=j+1==last?1:0;
+    if((g->language>>16)!=3)return;
+
+    /* English level 1 is weak. In the other families it is ordinary.
+     * Two adjacent prenuclear peaks leave no syllable for a return
+     * to baseline. Keep the one nearer the end of the group. */
+    unsigned words=1;
+    for(unsigned i=1;i<m->count;++i)if(m->beat[i].word)++words;
+    unsigned next=m->count+1;
+    int ordinary=(source>>16)==1?3:1;
+    for(unsigned end=m->count;end;) {
+        unsigned start=end-1;
+        while(start&&!m->beat[start].word)--start;
+        const struct reloq61_accent *a=g->accent+start;
+        unsigned flags=a->word==2?RELOQ61_FR_NUCLEAR:0;
+        if(a->level>=ordinary&&a->effective>=ordinary) {
+            if((source>>16)!=3)french_word(g,m,start,end-1);
+            for(unsigned i=start;i<end;++i) {
+                if(g->accent[i].stress==2)flags|=RELOQ61_FR_INITIAL;
+                if(g->accent[i].stress==1&&a->word==0&&
+                   (i+1<next||(source>>16)==3)) {
+                    flags|=RELOQ61_FR_RISE;
+                    next=i;
+                }
+            }
         }
-        g->accent[last].stress=1;
-        g->accent[last].syllable=role;
-        g->accent[last].within_word=2;
+        g->french_targets[--words]=(uint8_t)flags;
+        end=start;
     }
 }
 
@@ -211,6 +233,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     char score[METER_LIMIT*17+32];size_t n=0;
     int family=language>>16;
     int french=family==3,italian=family==5,mandarin=family==6;
+    if(french)guide.french_targets=g->french_targets;
     int inflection=m->beat[0].inflection;
     for(unsigned i=0;i<m->count;++i) {
         const struct beat *b=m->beat+i;
@@ -650,7 +673,7 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
     retime_voicing(g->track+run,n-run,rate);
     if(!mandarin) {
         for(unsigned j=1;j<m->count;++j)
-            align_word_rise(g->track,n,start,m->beat+j);
+            if(g->accent[j].stress==1)align_word_rise(g->track,n,start,m->beat+j);
     }
     g->length=n;
 }

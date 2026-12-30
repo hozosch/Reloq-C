@@ -126,7 +126,7 @@ static const uint8_t set_table[] = {
     0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,
     1,0,0,0,11,0,0,0,153,9,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    1,0,0,0,36,0,0,0,228,0,0,0,164,9,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,1,0,0,0,211,0,0,0,213,5,0,0,
     136,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -456,21 +456,6 @@ static const uint8_t setent_store[] = {
     22,4,24,72,2,21,26,4,21,12,2,25,0,25,3,21,
     72,2,20,11,1,24,15,4,0,21,5,2,27,1,72,30,
     4,24,18,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    1,11,24,0,1,11,24,3,19,0,1,15,4,0,1,15,
-    4,25,26,4,0,2,21,2,0,2,21,2,24,4,0,4,
-    12,26,0,4,12,26,5,11,24,2,0,6,11,24,3,19,
-    0,6,15,4,25,26,4,0,7,21,2,24,4,0,9,12,
-    26,5,11,24,2,0,13,3,12,0,13,3,12,3,2,20,
-    11,24,2,0,14,2,11,0,14,2,11,24,2,24,4,0,
-    17,5,19,0,17,5,19,3,4,0,17,5,21,0,17,5,
-    21,3,4,0,20,1,24,31,0,20,1,24,31,4,0,20,
-    1,30,0,20,1,30,4,0,21,4,27,0,21,4,27,3,
-    2,20,11,24,2,0,25,2,22,26,0,25,2,22,26,3,
-    2,20,11,24,2,0,34,3,12,3,2,20,11,24,2,0,
-    35,2,11,24,2,24,4,0,38,5,19,3,4,0,38,5,
-    21,3,4,0,41,1,24,31,4,0,41,1,30,4,0,42,
-    4,27,3,2,20,11,24,2,0,46,2,22,26,3,2,20,
-    11,24,2,0,0,0,0,0,0,0,0,0,0,0,0,0,
     1,5,15,5,24,0,1,12,1,11,0,1,12,2,22,26,
     0,1,12,4,24,13,0,1,12,5,2,24,13,0,1,12,
     19,1,24,0,1,13,2,19,1,21,26,0,1,13,20,3,
@@ -2675,66 +2660,66 @@ static const uint8_t *const setent_all[] = {
     setent_store + 2701,   /* ambig_noun_verbs_setentries */
     setent_store + 2720,   /* entry_phrases_setentries */
     setent_store + 2745,   /* city_names_setentries */
-    setent_store + 2768,   /* span_months_unprocessed_setentries */
-    setent_store + 3008,   /* verbs_of_communication_setentries */
-    setent_store + 4512,   /* word_following_roman_num_setentries */
-    setent_store + 4555,   /* word_preceding_roman_num_setentries */
-    setent_store + 4576,   /* span_function_words_setentries */
-    setent_store + 4896,   /* sg_nouns_with_final_s_setentries */
-    setent_store + 4944,   /* fem_nouns_setentries */
-    setent_store + 5056,   /* fem_l_nouns_setentries */
-    setent_store + 5113,   /* castfem_nouns_setentries */
-    setent_store + 5119,   /* mexfem_nouns_setentries */
-    setent_store + 5136,   /* fem_ma_nouns_setentries */
-    setent_store + 5184,   /* masc_a_nouns_setentries */
-    setent_store + 5392,   /* masc_d_nouns_setentries */
-    setent_store + 5424,   /* masc_z_nouns_setentries */
-    setent_store + 5504,   /* masc_is_nouns_setentries */
-    setent_store + 5546,   /* span_word_acronyms_setentries */
-    setent_store + 5552,   /* span_acros_setentries */
-    setent_store + 5559,   /* one_syllable_words_setentries */
-    setent_store + 5563,   /* no_funct_shorten_setentries */
-    setent_store + 5584,   /* span_left_term_setentries */
-    setent_store + 5616,   /* span_right_term_setentries */
-    setent_store + 5664,   /* past_participles_setentries */
-    setent_store + 5826,   /* not_past_part_setentries */
-    setent_store + 5840,   /* ordinal_quants_setentries */
-    setent_store + 6133,   /* whole_adjectives_setentries */
-    setent_store + 6160,   /* adjective_stems_setentries */
-    setent_store + 7168,   /* no_morph_numbers_setentries */
-    setent_store + 7472,   /* morph_numbers_setentries */
-    setent_store + 7568,   /* not_span_inf_setentries */
-    setent_store + 7616,   /* not_span_verb_setentries */
-    setent_store + 7712,   /* not_span_adverb_setentries */
-    setent_store + 8105,   /* span_determ_setentries */
-    setent_store + 8128,   /* span_modal_setentries */
-    setent_store + 9984,   /* span_comp_prep_setentries */
-    setent_store + 10096,   /* span_ar_irregular_stems_setentries */
-    setent_store + 10128,   /* span_er_irregular_stems_setentries */
-    setent_store + 10528,   /* span_ir_irregular_stems_setentries */
-    setent_store + 10608,   /* simple_ar_stem_setentries */
-    setent_store + 25296,   /* c_z_ar_stem_setentries */
-    setent_store + 27776,   /* c_qu_ar_stem_setentries */
-    setent_store + 29232,   /* g_gu_ar_stem_setentries */
-    setent_store + 30080,   /* u_uAccent_ar_stem_setentries */
-    setent_store + 30224,   /* u_uUmlaut_ar_stem_setentries */
-    setent_store + 30272,   /* i_iAccent_ar_stem_setentries */
-    setent_store + 30544,   /* simple_er_stem_setentries */
-    setent_store + 32288,   /* c_z_er_stem_setentries */
-    setent_store + 32384,   /* c_zc_er_stem_setentries */
-    setent_store + 33056,   /* g_j_er_stem_setentries */
-    setent_store + 33104,   /* simple_ir_stem_setentries */
-    setent_store + 35200,   /* reir_stem_setentries */
-    setent_store + 35264,   /* g_gu_ir_stem_setentries */
-    setent_store + 35344,   /* ui_uy_ir_stem_setentries */
-    setent_store + 35552,   /* g_j_ir_stem_setentries */
-    setent_store + 35680,   /* c_z_ir_stem_setentries */
-    setent_store + 35712,   /* c_zc_j_ir_stem_setentries */
-    setent_store + 35760,   /* c_zc_ir_stem_setentries */
-    setent_store + 35792,   /* word_init_accent_setentries */
-    setent_store + 36880,   /* funct_init_vow_shorten_setentries */
-    setent_store + 37200,   /* x_pronounced_j_setentries */
-    setent_store + 37264,   /* commonly_misstressed_words_setentries */
+    setent_store + 0,   /* vacant */
+    setent_store + 2768,   /* verbs_of_communication_setentries */
+    setent_store + 4272,   /* word_following_roman_num_setentries */
+    setent_store + 4315,   /* word_preceding_roman_num_setentries */
+    setent_store + 4336,   /* span_function_words_setentries */
+    setent_store + 4656,   /* sg_nouns_with_final_s_setentries */
+    setent_store + 4704,   /* fem_nouns_setentries */
+    setent_store + 4816,   /* fem_l_nouns_setentries */
+    setent_store + 4873,   /* castfem_nouns_setentries */
+    setent_store + 4879,   /* mexfem_nouns_setentries */
+    setent_store + 4896,   /* fem_ma_nouns_setentries */
+    setent_store + 4944,   /* masc_a_nouns_setentries */
+    setent_store + 5152,   /* masc_d_nouns_setentries */
+    setent_store + 5184,   /* masc_z_nouns_setentries */
+    setent_store + 5264,   /* masc_is_nouns_setentries */
+    setent_store + 5306,   /* span_word_acronyms_setentries */
+    setent_store + 5312,   /* span_acros_setentries */
+    setent_store + 5319,   /* one_syllable_words_setentries */
+    setent_store + 5323,   /* no_funct_shorten_setentries */
+    setent_store + 5344,   /* span_left_term_setentries */
+    setent_store + 5376,   /* span_right_term_setentries */
+    setent_store + 5424,   /* past_participles_setentries */
+    setent_store + 5586,   /* not_past_part_setentries */
+    setent_store + 5600,   /* ordinal_quants_setentries */
+    setent_store + 5893,   /* whole_adjectives_setentries */
+    setent_store + 5920,   /* adjective_stems_setentries */
+    setent_store + 6928,   /* no_morph_numbers_setentries */
+    setent_store + 7232,   /* morph_numbers_setentries */
+    setent_store + 7328,   /* not_span_inf_setentries */
+    setent_store + 7376,   /* not_span_verb_setentries */
+    setent_store + 7472,   /* not_span_adverb_setentries */
+    setent_store + 7865,   /* span_determ_setentries */
+    setent_store + 7888,   /* span_modal_setentries */
+    setent_store + 9744,   /* span_comp_prep_setentries */
+    setent_store + 9856,   /* span_ar_irregular_stems_setentries */
+    setent_store + 9888,   /* span_er_irregular_stems_setentries */
+    setent_store + 10288,   /* span_ir_irregular_stems_setentries */
+    setent_store + 10368,   /* simple_ar_stem_setentries */
+    setent_store + 25056,   /* c_z_ar_stem_setentries */
+    setent_store + 27536,   /* c_qu_ar_stem_setentries */
+    setent_store + 28992,   /* g_gu_ar_stem_setentries */
+    setent_store + 29840,   /* u_uAccent_ar_stem_setentries */
+    setent_store + 29984,   /* u_uUmlaut_ar_stem_setentries */
+    setent_store + 30032,   /* i_iAccent_ar_stem_setentries */
+    setent_store + 30304,   /* simple_er_stem_setentries */
+    setent_store + 32048,   /* c_z_er_stem_setentries */
+    setent_store + 32144,   /* c_zc_er_stem_setentries */
+    setent_store + 32816,   /* g_j_er_stem_setentries */
+    setent_store + 32864,   /* simple_ir_stem_setentries */
+    setent_store + 34960,   /* reir_stem_setentries */
+    setent_store + 35024,   /* g_gu_ir_stem_setentries */
+    setent_store + 35104,   /* ui_uy_ir_stem_setentries */
+    setent_store + 35312,   /* g_j_ir_stem_setentries */
+    setent_store + 35440,   /* c_z_ir_stem_setentries */
+    setent_store + 35472,   /* c_zc_j_ir_stem_setentries */
+    setent_store + 35520,   /* c_zc_ir_stem_setentries */
+    setent_store + 35552,   /* word_init_accent_setentries */
+    setent_store + 36640,   /* funct_init_vow_shorten_setentries */
+    setent_store + 36960,   /* x_pronounced_j_setentries */
+    setent_store + 37024,   /* commonly_misstressed_words_setentries */
 };
 
 /* The actions, as they lie. */

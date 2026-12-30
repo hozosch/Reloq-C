@@ -285,7 +285,7 @@ def native_actions(m, tag):
                 act_table=table[:40*slot] + bytes(40) + table[40*(slot+1):])
 
 
-def native_sets(m, tag):
+def without_lead(m, tag):
     """Retire the two following-word tests replaced by the English lead rule."""
     if tag not in ("enus61", "engb61"):
         return m
@@ -313,6 +313,50 @@ def native_sets(m, tag):
                  for i, name, off in entries]
     return dict(m, sets=dict(at=positions, store=store[:first] + store[end:]),
                 set_table=table[:36*201] + bytes(72) + table[36*203:])
+
+
+# Calendar requests keep their slot numbers. The text grammar now
+# supplies the word, and the calendar rule checks the spelling.
+CALENDAR_SLOTS = {
+    "enus61": (394, 395, 396), "engb61": (395, 396, 397),
+    "frfr61": (58, 59, 165), "frca61": (58, 59, 165),
+    "eses61": (46,), "esmx61": (46,), "dede61": (33, 114, 115),
+    "itit61": (16, 17, 20), "ptbr": (53,), "fifi": (97,),
+}
+
+
+def native_sets(m, tag):
+    m = without_lead(m, tag)
+    slots = CALENDAR_SLOTS.get(tag)
+    if not slots:
+        return m
+    entries = m["sets"]["at"]
+    table, store = m["set_table"], m["sets"]["store"]
+    if len(table) != 36 * len(entries) or max(slots) >= len(entries):
+        raise ValueError(f"{tag}: unexpected calendar layout")
+    if all(entries[i] == (i, "vacant", 0) and not any(table[36*i:36*i+36]) for i in slots):
+        return m
+    cuts = []
+    for i in slots:
+        number, name, begin = entries[i]
+        end = min((n for _, _, n in entries if n > begin), default=len(store))
+        record = table[36*i:36*i+36]
+        size = int.from_bytes(record[16:20], "little")
+        if (number != i or record[8] != 1 or
+                not name.endswith(("months_setentries", "months_unprocessed_setentries",
+                                   "days_of_the_week_setentries", "days_expr_setentries")) or
+                not 0 <= begin < end <= len(store) or not size or
+                not 0 <= end - begin - size < 16 or any(store[begin+size-1:end]) or
+                any(j != i and off == begin for j, _, off in entries)):
+            raise ValueError(f"{tag}: unexpected calendar set {i}")
+        cuts.append((begin, end))
+        table = table[:36*i] + bytes(36) + table[36*i+36:]
+    positions = [(i, "vacant", 0) if i in slots else
+                 (i, name, off - sum(b-a for a, b in cuts if b <= off))
+                 for i, name, off in entries]
+    for begin, end in sorted(cuts, reverse=True):
+        store = store[:begin] + store[end:]
+    return dict(m, sets=dict(at=positions, store=store), set_table=table)
 
 
 def emit(m, out_c, tag):
