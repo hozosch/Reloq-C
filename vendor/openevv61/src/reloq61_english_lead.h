@@ -45,6 +45,7 @@ static inline enum lead_sense lead_follower(const char *word)
                   "designer developer director editor engineer investigator lawyer "
                   "manager negotiator producer researcher scientist singer speaker "
                   "vocalist dancer guitarist pilot programmer detective consultant "
+                  "violinist sponsor writer planner "
                   "guy man woman character player candidate partner driver") ||
         lead_noun(word, "article editorial headline story feature single track guitar "
                   "role r\364le part instrument voice vocal vehicle car runner horse") ||
@@ -118,9 +119,14 @@ static inline int lead_count(delta_state *d, int32_t at, int back)
 static inline void lead_context_spelling(delta_state *d, int32_t at, int back, char word[32])
 {
     size_t n = strlen(word);
+    /* A consonant followed by y can reappear when an -ied or -ies
+       ending is split. Vowel + y stays intact, as in "played". */
+    if (n >= 4 && lead_member(word + n - 3, "yed yes") &&
+        strchr("bcdfghjklmnpqrstvwxz", word[n-4])) word[n-3] = 'i';
     if (n < 5) return;
     size_t end;
-    if (lead_member(word + n - 2, "ed er es")) end = n - 2;
+    if (word[n-1] == 'y' && word[n-2] == 'e') end = n - 1;
+    else if (lead_member(word + n - 2, "ed er es")) end = n - 2;
     else if (lead_member(word + n - 3, "ing est")) end = n - 3;
     else return;
     if (!back) {
@@ -153,6 +159,51 @@ static inline void lead_context(delta_state *d, int32_t at, int back,
         lead_context_spelling(d, at, back, w);
         strcpy(words[i], w);
     }
+}
+
+/* The same noun phrase can follow different verbs and particles, as
+ * in "kept their lead" and "held on to their lead". Only join a
+ * particle to a verb that licenses it. */
+static inline int lead_position_frame(char (*left)[32])
+{
+    const char *before = left[1];
+    if (!strcmp(before, "on") || !strcmp(before, "onto"))
+        return lead_member(left[2], "hold holds holding held hang hangs hanging hung");
+    if (!strcmp(before, "to") && !strcmp(left[2], "on"))
+        return lead_member(left[3], "hold holds holding held hang hangs hanging hung");
+    if (!strcmp(before, "over"))
+        return lead_member(left[2], "take takes taking taken took");
+    if (!strcmp(before, "for"))
+        return lead_member(left[2], "tie tied tying compete competed competing challenge "
+                                    "challenged challenging battle battling battled");
+    return lead_member(before, "in into with took take takes taking taken held hold "
+                    "holds holding keep keeps kept keeping has have had gained gain "
+                    "gains regain regained get got gets lost lose loses losing "
+                    "maintain maintained maintains retain retained retains extend "
+                    "extended extends increase increased cut reduced surrender "
+                    "surrendered follow follows followed following share shares shared sharing "
+                    "play plays played playing cast landed won win wins sing sings sang sung "
+                    "claim claims claimed claiming capture captures captured capturing");
+}
+
+/* Recognize a degree adverb and coordinated adjectives without adding
+ * each adverb to the lexicon. Restrict the optional words to the span
+ * between a determiner and a recognized adjective. */
+static inline int lead_modified_position(char (*left)[32])
+{
+    if (!lead_member(left[0], "narrow slim slight small wide huge big large early late "
+                    "comfortable substantial commanding healthy decisive clear double "
+                    "significant outright overall marginal slender growing strong "
+                    "unassailable insurmountable dramatic romantic male female starring "
+                    "comic principal joint sole shared opening tiny short solid thin "
+                    "staggering convincing impressive modest sizeable sizable"))
+        return 0;
+    unsigned article = 1;
+    size_t n = strlen(left[1]);
+    if (lead_member(left[1], "very quite rather so too more less") ||
+        (n > 3 && !strcmp(left[1] + n - 2, "ly"))) article = 2;
+    else if (lead_member(left[1], "and but") && left[2][0]) article = 3;
+    return lead_member(left[article], "a an the his her its our their your my");
 }
 
 static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
@@ -192,7 +243,7 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
         (lead_member(prev, "and or with plus") && lead_substance(left[1])) ||
         (lead_member(next, "and or with plus") && lead_substance(right[1])) ||
         lead_member(prev, "molten pure metallic elemental toxic inorganic organic "
-                    "dissolved powdered radioactive solid liquid scrap recycled "
+                    "dissolved powdered radioactive liquid scrap recycled "
                     "pencil smelted") ||
         (!strcmp(prev, "of") && lead_noun(left[1], "amount trace level concentration "
                     "gram kilogram milligram microgram ounce pound presence exposure "
@@ -210,12 +261,14 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
         if (lead_member(right[i], "a an the our their your his her my its this that "
                         "today's yesterday's tomorrow's")) ++i;
         if (lead_member(right[i], "new local daily national drinking tap contaminated "
-                        "old public first latest upcoming")) ++i;
+                        "old public first latest upcoming next")) ++i;
         object = right[i];
         if (lead_member(object, "water paint blood dust air pipes soil gasoline fuel "
                         "food products plumbing toys glaze pottery cosmetics batteries"))
             return LEAD_METAL;
     }
+    if (!strcmp(prev, "solid") && !lead_member(left[1], "a an his her your my our their its"))
+        return LEAD_METAL;
     if (lead_member(prev, "can could should shall will would must might may please") ||
         lead_member(next, "us them him her me you to")) return LEAD_FRONT;
 
@@ -228,7 +281,7 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
 
     /* A change of position, its extent, or a gap to another player. */
     if (lead_member(prev, "the his her its our their your my a an")) {
-        if (lead_member(next, "grows grew widened widens increased increases "
+        if (lead_position_frame(left) || lead_member(next, "grows grew widened widens increased increases "
                         "shrinks shrank narrowed narrows disappeared evaporated "
                         "doubled over") ||
             (lead_member(next, "changes changed") && !strcmp(right[1], "hands")) ||
@@ -241,24 +294,7 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
        determiner by one or two modifiers. */
     if (lead_member(prev, "point goal stroke run lap seat length vote percentage second minute"))
         return LEAD_FRONT;
-    unsigned article = lead_member(left[1], "very quite fairly relatively surprisingly "
-                                  "increasingly seemingly") ? 2 : 1;
-    if (lead_member(prev, "narrow slim slight small wide huge big large early late "
-                    "comfortable substantial commanding healthy decisive clear double "
-                    "significant outright overall marginal slender growing strong "
-                    "unassailable insurmountable dramatic romantic male female starring "
-                    "comic principal joint sole shared opening") &&
-        lead_member(left[article], "a an the his her its our their your my"))
-        return LEAD_FRONT;
-    if (lead_member(prev, "a an the his her its our their your my") &&
-        lead_member(left[1], "in into with took take takes taking taken held hold "
-                    "holds holding keep keeps kept keeping has have had gained gain "
-                    "gains regain regained get got gets lost lose loses losing "
-                    "maintain maintained maintains retain retained retains extend "
-                    "extended extends increase increased cut reduced surrender "
-                    "surrendered follow follows followed following share shares shared "
-                    "play plays played playing cast landed won win wins sing sings sang sung"))
-        return LEAD_FRONT;
+    if (lead_modified_position(left)) return LEAD_FRONT;
     return LEAD_UNRESOLVED;
 }
 #endif

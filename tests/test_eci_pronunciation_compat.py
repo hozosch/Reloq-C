@@ -685,6 +685,61 @@ def check_english_lead(engines, language):
     print(f"Contextual lead {hex(language)}: {count+1} checks")
 
 
+def english_context_variants():
+    """Vary the subject, clause and word order independently of the reports."""
+    for subject in ("you", "we", "they"):
+        for opening in ("When", "While", "As", "After"):
+            for obj in ("the message", "the page", "this text"):
+                for clause, vowel in (("ask yourself what happened", "i"),
+                                      ("please check the details", "i"),
+                                      ("you'll notice new things", "i"),
+                                      ("I think you'll be surprised", "i"),
+                                      ("I noticed something", "E"),
+                                      ("I thought you would ask", "E"),
+                                      ("I was working", "E")):
+                    yield "r", vowel, f"{opening} {subject} read {obj}, {clause}."
+    for metal in ("copper", "zinc", "mercury", "arsenic", "cadmium", "silver",
+                  "tin", "iron", "nickel", "antimony"):
+        for text in ("Tests found {} and lead.", "The sample contained lead and {}.",
+                     "The sample contained {} and lead in the drinking water.",
+                     "They detected {} and lead.", "We tested the water for {} and lead."):
+            yield "l", "E", text.format(metal)
+    for job in ("editor", "developer", "scientist", "researcher", "engineer", "investigator",
+                "singer", "guitarist", "actor", "designer", "analyst", "author"):
+        for text in ("The lead {} spoke.", "We interviewed the lead {}.", "Our lead {} arrived."):
+            yield "l", "i", text.format(job)
+    for adjective in ("narrow", "slim", "comfortable", "very slight", "strong", "commanding",
+                      "surprisingly large", "growing", "substantial", "decisive", "clear",
+                      "significant", "wide", "tiny", "solid", "remarkably strong",
+                      "small but significant"):
+        for text in ("We held a {} lead.", "They had a {} lead.",
+                     "Our team lost a {} lead.", "The player kept a {} lead."):
+            yield "l", "i", text.format(adjective)
+    for verb in ("tied for", "held onto", "took over", "held on to", "were sharing",
+                 "shared", "claimed", "captured"):
+        yield "l", "i", f"The two runners {verb} the lead."
+    for amount in ("traces", "small amounts", "two grams", "high levels",
+                   "several milligrams", "tiny particles"):
+        for text in ("They found {} of lead.", "This sample contained {} of lead.",
+                     "The lab measured {} of lead."):
+            yield "l", "E", text.format(amount)
+    yield "l", "E", "The workers handled solid lead."
+    yield "l", "E", "They replaced a solid lead pipe."
+
+
+def check_english_context_variants(current, language):
+    # Check only the target vowel. The stressed word may end in a flap
+    # before a vowel. A substitution can change other prominence marks.
+    count = 0
+    for initial, vowel, sentence in english_context_variants():
+        actual = phonemes(current, sentence)
+        tokens = re.findall(r"\.1" + initial + r"([iE])[dF]\]", actual)
+        if tokens != [vowel]:
+            raise AssertionError(("English context", hex(language), sentence, vowel, actual))
+        count += 1
+    print(f"English context variants {hex(language)}: {count} checks")
+
+
 def check_german_timing(engines):
     # Split the digits before expansion. The two sides can have quite
     # different durations in German, since the unit is pronounced first.
@@ -907,6 +962,7 @@ def compare(release, candidate, development):
             if language in (0x10000, 0x10001):
                 check_english_characters(engines, language)
                 check_english_lead(engines, language)
+                check_english_context_variants(engines[1], language)
                 check_english_read(engines, language)
     print(f"Head size and sibilants: {sibilants} checks")
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")
