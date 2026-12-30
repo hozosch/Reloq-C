@@ -6,7 +6,7 @@
 enum { METER_LIMIT=256, GUIDE_MAX_MS=180000 };
 struct beat {
     int64_t from,to,center,vowel_start,vowel_end,voiced_start,voiced_end;
-    int64_t pitch_start,pitch_end,attack;
+    int64_t pitch_start,pitch_end;
     unsigned char word,inflection,frication,onset_tail,onset_noise;
     struct reloq61_accent accent;
 };
@@ -309,15 +309,7 @@ static void align_voicing(const struct rule_plan *s,struct meter *m)
         while(i<s->count&&s->spans[i].tick<b->to)++i;
         /* Ignore a voiced release before a silent closure. */
         int64_t stop=last_voicing_tick(s->spans,i,b->from,b->center,0,&b->onset_noise);
-        b->attack=b->from;
         if(stop>=0)b->voiced_start=stop+1;
-        else if(n&&b->word&&b->vowel_start>b->from) {
-            /* The onset can already be voiced during the preceding
-             * stop release. Never take time from the previous vowel. */
-            int64_t left=m->beat[n-1].voiced_end+1;
-            int64_t closure=last_voicing_tick(s->spans,i,left,b->from,0,NULL);
-            if(closure>=0)b->attack=closure+1;
-        }
         int64_t last=last_voicing_tick(s->spans,i,b->center,b->to,1,&b->frication);
         if(last>=0)b->voiced_end=last;
     }
@@ -503,13 +495,12 @@ static void retime_voicing(struct pitch_point *p,size_t n,double rate)
     }
 }
 
-/* A rise can straddle the word boundary. Keep the donor's targets,
- * but time a shared, simple rise from the reader's consonant release.
- * A voiced consonant inside a cluster already has its own anchors. */
+/* Only adjust simple rises with matching turns. A voiced consonant
+ * inside a cluster already has its own anchors. */
 static void align_word_rise(struct pitch_point *p,size_t n,int64_t start,const struct beat *b)
 {
     if(!b->word||b->accent.stress!=1||b->onset_tail||b->vowel_start<=b->from||
-       b->attack<start||b->attack>b->from||b->voiced_start<b->from||b->voiced_end<=b->voiced_start||
+       b->from<start||b->voiced_start<b->from||b->voiced_end<=b->voiced_start||
        (uint64_t)(b->voiced_end-start)>=n)return;
     size_t from=(size_t)(b->from-start),on=(size_t)(b->voiced_start-start);
     size_t end=(size_t)(b->voiced_end-start),host=on,peak=on;
@@ -535,20 +526,14 @@ static void align_word_rise(struct pitch_point *p,size_t n,int64_t start,const s
     for(size_t i=base+1;i<=peak;++i)if(p[i].f0<p[i-1].f0-1)return;
     for(size_t i=low+1;i<=host;++i)if(p[i].native<p[i-1].native-1)return;
 
-    /* After a closure the new voiced run may begin before the nominal
-     * boundary. Extend only through a near-level lead-in. After a
-     * voiceless onset use the reader's low point to count how much
-     * of the rise has elapsed when voicing resumes. */
+    /* The next voiced consonant can start during a stop release.
+     * Keep the donor's lead-in and rise intact. Only a late turn
+     * needs a time adjustment, starting at its own low point. */
     size_t begin=base;
     if(on==from) {
-        size_t first=(size_t)(b->attack-start);
-        if(first<from&&from-first<host-from) {
-            for(size_t i=first;i<base;++i)
-                if(fabs(p[i].f0-p[base].f0)>=height/16)return;
-            begin=first;
-        }
-        if(begin==base&&p[peak].at<=host+1)return;
+        if(p[peak].at<=host+1)return;
     } else {
+        /* After a voiceless onset some of the rise is inaudible. */
         if(low>=on||base>=on||b->voiced_start>=b->vowel_start)return;
         begin=on;
     }
@@ -558,12 +543,12 @@ static void align_word_rise(struct pitch_point *p,size_t n,int64_t start,const s
     double at=old>host+1?host:old;
     double origin=on>from?p[low].at:left;
     if(left>=at||origin>left||old>=right||old-at>(old-left)/2)return;
-    double bottom=on>from?p[base].f0:p[begin].f0;
+    double bottom=p[base].f0;
     double slope=(p[peak].f0-bottom)/(at-origin);
     for(size_t i=begin;i<peak;++i) {
         double t=left+(p[i].at-left)*(at-left)/(old-left);
         p[i].at=(float)t;
-        p[i].f0=(float)(bottom+slope*(t-origin));
+        if(on>from)p[i].f0=(float)(bottom+slope*(t-origin));
     }
     /* A peak that landed past the vowel can move back to the reader's
      * accent. Keep the full fall and the last voiced sample in place. */

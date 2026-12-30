@@ -266,17 +266,36 @@ static void check_sentence_timing(void)
 static void check_word_rise(void)
 {
     ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
-    /* The l becomes audible during the p release. The rise should
-     * already be moving in the first half of the l. */
-    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,50)>=0);
+    /* Reed at NVDA rate 38 (ECI 82), pitch 65 and inflection 47.
+     * Sample the l and the vowel. The wider rise still needs room
+     * after the consonant and must keep the German accent height. */
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,82)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,47)>=0);
     speak(e,&a,"`vfc0 ","Desktop ","list");
     speak(e,&b,"`vfc4 ","Desktop ","list");
     assert(a.n==b.n&&a.cut==b.cut);
-    int early=period(&b,855),middle=period(&b,825),high=period(&b,780);
-    printf("Desktop list onset periods %d, %d, %d\n",early,middle,high);
-    assert(early>middle&&middle>high&&2*(early-middle)>middle-high);
-    /* The donor keeps its higher accent, including after retiming. */
-    assert(period(&a,780)>high+5);
+    int consonant=period(&b,440),vowel=period(&b,410);
+    printf("Desktop list at speed 82 and inflection 47, periods %d, %d\n",
+           consonant,vowel);
+    assert(consonant>vowel+24&&period(&a,410)>vowel+5);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,50)>=0);
+
+    /* The l starts during the p release. The borrowed rise should
+     * stay shallow at first and reach the vowel before falling.
+     * An early peak and a rise stretched back into the release
+     * both put too much of the movement in the first interval. */
+    static const int inflections[]={46,47,48,50};
+    for(size_t i=0;i<sizeof inflections/sizeof inflections[0];++i) {
+        assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,inflections[i])>=0);
+        speak(e,&a,"`vfc0 ","Desktop ","list");
+        speak(e,&b,"`vfc4 ","Desktop ","list");
+        assert(a.n==b.n&&a.cut==b.cut);
+        int start=period(&b,855),onset=period(&b,825),peak=period(&b,780);
+        printf("Desktop list at inflection %d, periods %d, %d, %d\n",
+               inflections[i],start,onset,peak);
+        assert(start>=onset&&onset>peak+15&&2*(start-onset)<onset-peak);
+        assert(period(&a,780)>peak+5);
+    }
 
     /* With another word following, the short vowel of list has to
      * carry the turn before the final consonants. */
@@ -284,7 +303,7 @@ static void check_word_rise(void)
     speak(e,&a,"`vfc0 ","Desktop ","list item");
     speak(e,&b,"`vfc4 ","Desktop ","list item");
     assert(a.n==b.n&&a.cut==b.cut);
-    early=period(&b,1040);middle=period(&b,1000);high=period(&b,965);
+    int early=period(&b,1040),middle=period(&b,1000),high=period(&b,965);
     printf("Medial list periods %d, %d, %d\n",early,middle,high);
     assert(early>middle+5&&high>middle+2);
 

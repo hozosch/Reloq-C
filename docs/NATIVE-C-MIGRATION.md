@@ -742,6 +742,12 @@ The borrowed peak keeps its height. A late peak can move to the reader's accent 
 
 The ECI tests measure the onset and height of “list” in “Desktop list”, the turn in “Desktop list item” and the rise on “five” in “1 of 5”. They also check the sample count and word index against native English.
 
+## Voiced onsets in 3.0.0-dev42
+
+At intermediate inflection settings the old timing limit could pull the peak of “list” towards the start of the word. The range comparison added in dev39 keeps the peak on the vowel. The extra adjustment in dev41 extended the rise into the release of the preceding stop even when the peak was already on time.
+
+The planner now keeps the borrowed pitch samples and the lead-in of a voiced onset. When a matching peak is late, it adjusts only the time between the low point, the peak and the end of voicing. The handling of voiceless onsets and Mandarin tones is unchanged. The ECI test covers Reed at NVDA rate 38 (ECI 82), pitch 65 and inflection 47. At ECI speed 50 it measures the early and late parts of the rise at inflections 46, 47, 48 and 50 and checks the accent height, duration and reading position.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
