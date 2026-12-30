@@ -86,6 +86,39 @@ static int nucleus_offset(delta_state *d,const unsigned char *c,unsigned boundar
     return vdur(d,&begin,&end,8);
 }
 
+/* A single stop can have a voiced release as long as a consonant in a
+ * cluster. Look for an actual voiced phone after the first consonant.
+ * Only the timing class of the cluster leaves the reading language. */
+static enum reloq61_onset_tail onset_tail(delta_state *d,const unsigned char *c)
+{
+    uint8_t type=vstmtbl[2].name&&!strcmp(vstmtbl[2].name,"phone")?2:4;
+    const delta_stmt *phones=&vstmtbl[type];
+    if(!phones->name||strcmp(phones->name,"phone")||phones->nfields<3||
+       !phones->fields[2].name||strcmp(phones->fields[2].name,"voicing"))
+        return RELOQ61_NO_TAIL;
+    int32_t at,nucleus;
+    memcpy(&at,c+SYLLABLE_START,4);
+    memcpy(&nucleus,c+NUCLEUS_START,4);
+    void *vowel=next_record(d,&nucleus,type);
+    if(!vowel)return RELOQ61_NO_TAIL;
+    void *last=NULL;
+    unsigned count=0;
+    for(;;) {
+        void *phone=next_record(d,&at,type);
+        if(!phone)return RELOQ61_NO_TAIL;
+        if(phone==vowel)break;
+        ++count;last=phone;
+    }
+    if(count<2||*(unsigned char *)delta_record_field(phones,2,last))return RELOQ61_NO_TAIL;
+    const delta_fielddesc *names=phones->fields;
+    int id=*(unsigned char *)delta_record_field(phones,0,last);
+    if(names->values&&id<names->nvalues) {
+        const char *name=((const char *const *)names->values)[id];
+        if(name&&!strcmp(name,"r"))return RELOQ61_RHOTIC_TAIL;
+    }
+    return RELOQ61_VOICED_TAIL;
+}
+
 static void final_tones(delta_state *d,int32_t p,const struct reloq61_melody *m,
                         const unsigned char *c)
 {
@@ -110,6 +143,7 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
     b.word=field(c,IN_WORD)==1;
     b.nucleus_from=nucleus_offset(d,c,NUCLEUS_START);
     b.nucleus_to=nucleus_offset(d,c,NUCLEUS_END);
+    if(!q->guide&&b.nucleus_from>0)b.onset_tail=onset_tail(d,c);
     b.accent=(struct reloq61_accent){field(c,STRESS),field(c,WORD_ROLE),
                                      field(c,ACCENT),field(c,IN_WORD_ROLE),
                                      field(c,WORD_LEVEL),field(c,PROMINENCE)};

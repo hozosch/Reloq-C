@@ -32,12 +32,15 @@ struct reloq61_guide {
     unsigned words;
     int source_language;
 };
+/* Shape of the audible part of a consonant cluster after a closure. */
+enum reloq61_onset_tail { RELOQ61_NO_TAIL, RELOQ61_VOICED_TAIL, RELOQ61_RHOTIC_TAIL };
 struct reloq61_beat {
     int64_t ticks;
     int from,to;
     int nucleus_from,nucleus_to; /* Offsets in ms from syllable onset. */
     int initial,word,final,kind,inflection,ellipsis;
     struct reloq61_accent accent;
+    enum reloq61_onset_tail onset_tail;
 };
 struct reloq61_request {
     int language, annotations, phonemes_only;

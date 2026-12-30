@@ -704,6 +704,14 @@ The two syllables share a continuously voiced transition at its midpoint. A brea
 
 The public ECI tests compare pitch periods at the join between two open syllables in native Finnish and in German with a Finnish contour. They sample the join both inside the phrase and at its final accent. A separate Spanish contour test checks the rise through the English vowel in “it” after “read”.
 
+## Borrowed contours across consonants in 3.0.0-dev37
+
+When the reading voice and the guide both have a voiced tail after the vowel, the pitch movement runs from the start of the vowel to the last voiced frame. A longer vowel followed by a shorter nasal can now carry more of the fall. The old split at the vowel boundary delayed that fall. If the vowel starts do not align, the center of the vowel remains a timing reference.
+
+The reading planner also reports whether an onset cluster ends in a voiced consonant, with a separate class for an r sound. The guide uses a neutral cluster when voicing resumes between a closure and the vowel. The transfer aligns the beginning of that voiced consonant in the two plans. A single stop with a long release still counts as a single stop. These classes affect the private pitch guide only.
+
+The ECI tests compare pitch periods in native German and US English with German intonation at corresponding points in the onset and in the voiced part of a syllable ending in n. They also check that the reading voice keeps its duration and index positions.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

@@ -173,6 +173,31 @@ static void check_us_contour(ECIHand e)
            comma,dots,article,noun,verb,adverb);
 }
 
+static void check_german_contour(ECIHand german)
+{
+    ECIHand english=test_voice(RELOQ_ECI_ENGLISH,70);
+    assert(eciSetParam(german,RELOQ_ECI_NATIVE_PITCH,70)>=0);
+    /* Sample the same phase of the voiced movement in each language.
+     * The l of "plan" follows a closure, while the other probes sample
+     * the fall or rise across a vowel and n. The two voices apportion
+     * that interval differently between the vowel and the nasal. */
+    static const struct { const char *last;int de,en; } cases[]={
+        {"`[.1pin].",545,603},{"`[.1man]?",513,584},
+        {"`[.1plan].",735,861},{"`[.1bran].",542,612}
+    };
+    const char *first="`[.1ma] `[.1ma] ";
+    for(size_t i=0;i<sizeof cases/sizeof cases[0];++i) {
+        speak(german,&a,"`vfc0 ",first,cases[i].last);
+        speak(english,&b,"`vfc0 ",first,cases[i].last);
+        speak(english,&c,"`vfc4 ",first,cases[i].last);
+        assert(b.n==c.n&&b.cut==c.cut);
+        int native=period(&a,cases[i].de),transferred=period(&c,cases[i].en);
+        printf("German %s periods in samples %d and %d\n",cases[i].last,native,transferred);
+        assert(native-transferred<7&&transferred-native<7);
+    }
+    eciDelete(english);
+}
+
 static void check_voiced_attack(void)
 {
     ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
@@ -204,6 +229,7 @@ int main(void) {
     printf("German speech with British English contour, index at %zu of %zu samples. Native ECI passed.\n",a.cut,a.n);
     check_us_contour(e);
     check_finnish_timing(e);
+    check_german_contour(e);
     eciDelete(e);
     /* Finish the rise while the vowel in "book" is still voiced.
      * Keep "read" as the main accent when "it" follows. */

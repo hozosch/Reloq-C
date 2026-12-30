@@ -6,7 +6,7 @@
 enum { METER_LIMIT=256, GUIDE_MAX_MS=180000 };
 struct beat {
     int64_t from,to,center,vowel_start,vowel_end,voiced_start,voiced_end;
-    unsigned char word,inflection,frication;
+    unsigned char word,inflection,frication,onset_tail;
     struct reloq61_accent accent;
 };
 struct meter {
@@ -27,7 +27,7 @@ struct pitch_guide {
     size_t count,capacity;
     int language,failed;
     unsigned segment,anchors;
-    struct pitch_anchor anchor[METER_LIMIT*5+1];
+    struct pitch_anchor anchor[METER_LIMIT*6+1];
 };
 struct contour_transfer {
     struct meter *first,*last;
@@ -56,7 +56,7 @@ static int beat_append(struct meter *m,int64_t from,int64_t to,const struct relo
     m->beat[m->count++]=(struct beat){.from=from,.to=to,.center=center,
         .vowel_start=vowel_start,.vowel_end=vowel_end,
         .voiced_start=from,.voiced_end=to>from?to-1:from,
-        .word=b->word!=0,.inflection=b->inflection,.accent=b->accent};
+        .word=b->word!=0,.onset_tail=b->onset_tail,.inflection=b->inflection,.accent=b->accent};
     return 0;
 }
 
@@ -157,7 +157,7 @@ static int guide_frame(void *context,const int32_t frame[62],int32_t volume)
 /* Keep the syllable structure without giving the planner any source
  * phones. A silent onset, a voiced onset and a vowel alone do not place
  * the pitch peak at the same point. A voiced coda can carry a tail.
- * One marked CVC word takes at most nine bytes including its space
+ * One marked CCVC word takes at most ten bytes including its space
  * and at most seven more for a change in expressive range. */
 static void plan_guide(struct rule_plan *s,const struct meter *m,int language,int shaped)
 {
@@ -167,7 +167,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     g->language=language;g->segment=0;g->count=0;g->failed=0;
     int16_t levels[METER_LIMIT];
     struct reloq61_guide guide={.accent=guide_accent,.levels=levels,.source_language=s->language};
-    char score[METER_LIMIT*16+32];size_t n=0;
+    char score[METER_LIMIT*17+32];size_t n=0;
     int family=language>>16;
     int french=family==3,italian=family==5;
     int inflection=m->beat[0].inflection;
@@ -187,26 +187,33 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
             }
             if(!italian){score[n++]='`';score[n++]='[';}
         }
-        char initial='m',final=0;
+        char initial='m',liquid=0,final=0;
         if(shaped&&b->vowel_start<b->vowel_end) {
             if(b->vowel_start==b->from)initial=0;
-            else if(b->voiced_start>b->from)initial='t';
+            else if(b->voiced_start>b->from) {
+                /* A closure followed by a voiced consonant needs a
+                 * place for the tone to move before the vowel. */
+                if(b->onset_tail&&b->voiced_start<b->vowel_start) {
+                    initial='p';
+                    liquid=b->onset_tail==RELOQ61_RHOTIC_TAIL?'r':'l';
+                } else initial='t';
+            }
             if(b->vowel_end<b->to)
                 final=b->voiced_end+1==b->to?'n':b->frication?'s':'t';
         }
-        /* Italian phonetic input drops stress on the isolated carrier.
-         * Use a Latin-1 grave and separate adjacent vowels in a word. */
+        /* Italian uses a Latin-1 grave and separates adjacent vowels.
+         * French marks the vowel. Spanish has no secondary digit. */
+        char stress=b->accent.stress==1?'1':(b->accent.stress==2&&family!=2?'2':'0');
         if(italian) {
-            if(initial||!b->word)score[n++]=initial?initial:'m';
-            score[n++]=b->accent.stress==1?(char)0xe0:'a';
+            if(!initial&&!b->word)initial='m';
         } else {
-            /* French marks the vowel. Spanish has no secondary digit. */
             score[n++]='.';
-            if(french&&initial)score[n++]=initial;
-            score[n++]=b->accent.stress==1?'1':(b->accent.stress==2&&family!=2?'2':'0');
-            if(!french&&initial)score[n++]=initial;
-            score[n++]='a';
+            if(!french)score[n++]=stress;
         }
+        if(initial)score[n++]=initial;
+        if(liquid)score[n++]=liquid;
+        if(french)score[n++]=stress;
+        score[n++]=italian&&b->accent.stress==1?(char)0xe0:'a';
         if(final)score[n++]=final;
     }
     if(!italian)score[n++]=']';
@@ -242,6 +249,8 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     for(unsigned i=0;i<m->count;++i) {
         struct beat *b=g->meter.beat+i;
         if((uint64_t)b->voiced_end>=g->count)continue;
+        for(int64_t j=b->center;j>b->from;)
+            if(!g->samples[--j].voiced){b->voiced_start=j+1;break;}
         for(int64_t j=b->voiced_end;j>=b->center;--j)
             if(g->samples[j].voiced){b->voiced_end=j;break;}
     }
@@ -309,13 +318,25 @@ static void align_anchors(struct pitch_guide *g,const struct meter *m)
             vowel_edge_fits(b->center-b->from,d->center-d->from);
         if((onset||open_start||(gap&&b->accent.stress==1))&&b->from>g->anchor[g->anchors-1].tick)
             g->anchor[g->anchors++]=(struct pitch_anchor){b->from,d->from};
+        if(b->voiced_start>b->from&&b->voiced_start<b->vowel_start&&
+           d->voiced_start>d->from&&d->voiced_start<d->vowel_start)
+            g->anchor[g->anchors++]=(struct pitch_anchor){b->voiced_start,d->voiced_start};
         if(onset&&b->vowel_start<b->center&&d->vowel_start<d->center)
             g->anchor[g->anchors++]=(struct pitch_anchor){b->vowel_start,d->vowel_start};
-        if(b->center>g->anchor[g->anchors-1].tick&&b->center<b->voiced_end)
-            g->anchor[g->anchors++]=(struct pitch_anchor){b->center,d->center};
-        if(b->vowel_end>b->center&&b->vowel_end<b->voiced_end&&
-           d->vowel_end>d->center&&d->vowel_end<d->voiced_end)
-            g->anchor[g->anchors++]=(struct pitch_anchor){b->vowel_end,d->vowel_end};
+        /* With a voiced coda the tone spans the whole syllable rhyme.
+         * Pinning the vowel center and end separately delays the fall
+         * when the reading voice spends more of that time on the vowel.
+         * Keep the center as a fallback if the left edges did not match. */
+        const struct pitch_anchor *left=g->anchor+g->anchors-1;
+        int whole_rhyme=b->vowel_end<b->voiced_end&&d->vowel_end<d->voiced_end&&
+            left->tick==b->vowel_start&&left->at==d->vowel_start;
+        if(!whole_rhyme) {
+            if(b->center>g->anchor[g->anchors-1].tick&&b->center<b->voiced_end)
+                g->anchor[g->anchors++]=(struct pitch_anchor){b->center,d->center};
+            if(b->vowel_end>b->center&&b->vowel_end<b->voiced_end&&
+               d->vowel_end>d->center&&d->vowel_end<d->voiced_end)
+                g->anchor[g->anchors++]=(struct pitch_anchor){b->vowel_end,d->vowel_end};
+        }
         int open_end=b->vowel_end==b->to&&d->vowel_end==d->to&&
             vowel_edge_fits(b->voiced_end-b->center,d->voiced_end-d->center);
         if(i+1==m->count||b->voiced_end+1<b->to||d->vowel_end<d->voiced_end||
