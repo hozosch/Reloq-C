@@ -34,6 +34,7 @@ jobs:
           python3 -B tests/test_reloq_packed_set_tables.py
           python3 -B tests/test_reloq_indexed_dict_tables.py
           python3 -B tests/test_reloq_spelling_actions.py --reference-source release-source
+          python3 -B tests/test_english_lead_sets.py --reference-source release-source
           python3 -B tools/audit_issue81_settings.py --check-source --reference-source release-source
           python3 -B tools/audit_issue81_250.py --reference-source release-source --manifest packages/manifest.json packages > inventory270.json
           if test -f docs/issue81-release-270.json; then

@@ -421,7 +421,17 @@ def check_english_read(engines, language):
     conditional = "If you read more, you'll improve your vocabulary."
     contrast = ("All engines like MS Neural, Phonon and eSpeak read this one properly, "
                 "but ReLoq/ Eloquence Classic don't.")
+    time_clause = ("As you read the second half of the program, I think you'll find yourself "
+                   "paying closer attention to words and caring more about how you use them.")
+    directive = "As you read them, ask yourself if you can distinguish their meanings."
     long_vowels = (
+        time_clause, directive, time_clause.replace("'", "’"),
+        "When you read the next page, please notice the change.",
+        "While we read the notes, they will prepare the room.",
+        "As they read, we expect that they will notice the difference.",
+        "Before you read the story, look at its title.",
+        "As you read, think about the question.",
+        "You will see it when you read the text.",
         conditional, contrast, conditional.replace("'", "’"), contrast.replace("'", "’"),
         "If they read more, they will learn more.", "If we read more we'll learn more.",
         "If I read this, you won't have to.", "You'll understand if you read more.",
@@ -443,6 +453,13 @@ def check_english_read(engines, language):
     )
     controls = (
         "It was read.", "I read.", "I read yesterday.", "I have read it.",
+        "As you read them, I listened.", "As you read, I thought you would ask.",
+        "As you read them yesterday, I took notes.", "While you read, I was waiting.",
+        "When you read this last week, did you notice it?",
+        "As you read them, I thought you would notice.",
+        "As she read the book, I think she smiled.",
+        "As you read it. Ask yourself a question.", "As it was read, ask yourself.",
+        "When you have read them, ask yourself.", "As I read the news, I felt sad.",
         "Do you think he read it?", "Do you know who read it?",
         "How do you know it was read?", "Did you have the book read to you?",
         "I did the work Joe read.", "Do not assume the committee read this.",
@@ -481,7 +498,7 @@ def check_english_read(engines, language):
                 raise AssertionError(("unchanged reading", hex(language), original, text))
             count += 1
         for text in (question, "How do print disabled individuals read", conditional,
-                     contrast, "It was read.", "I read."):
+                     contrast, time_clause, directive, "It was read.", "I read."):
             left, right = text.split(" read", 1)
             expected = "reed" if text in long_vowels else "red"
 
@@ -505,6 +522,7 @@ def check_english_read(engines, language):
     for level in range(5):
         current.set_parameter(PUNCTUATION, level)
         for text, sound in ((conditional, "reed"), (contrast, "reed"),
+                            (directive, "reed"), (time_clause, "reed"),
                             (conditional.replace("'", "’"), "reed"),
                             (contrast.replace("'", "’"), "reed"),
                             (conditional.replace("you'll", "you would"), "red"),
@@ -566,13 +584,87 @@ def check_english_read(engines, language):
         current.set_parameter(PUNCTUATION, 0)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / ("ENURoot.dic" if language == 0x10000 else "ENGRoot.dic")
-        root.write_text("read\t`[.1tEst]\n", encoding="ascii")
+        root.write_text("read\t`[.1tEst]\nlead\t`[.1tEst]\n", encoding="ascii")
         current.set_dictionary_path(Path(tmp))
-        for text in (question, conditional, contrast, "It was read."):
+        for text in (question, conditional, contrast, directive, "It was read.",
+                     "They have the lead.", "The lead pipes are old."):
             if ".1tEst" not in phonemes(current, text):
                 raise AssertionError(("read dictionary", hex(language), text))
             count += 1
     print(f"Contextual read {hex(language)}: {count} checks")
+
+
+def check_english_lead(engines, language):
+    """Check pronunciation in context. The two vowels can have different codas."""
+    previous, current = engines
+    front = (
+        "The runner from Kenya was in the lead for most of the race.",
+        "Most recent polls show him with a narrow lead.",
+        "Your partner has the lead.",
+        "She was the romantic lead in the movie.",
+        "The story of his arrest was the lead in newspapers across the country.",
+        "a lead article.",
+        "The only thing locked in right now is that Williams is the lead guy.",
+        "They extended their lead.", "She regained the lead.",
+        "He has a very slim lead.", "The lead in this film is unforgettable.",
+        "We interviewed the lead researcher.", "He played the lead in the musical.",
+        "The lead singer called.", "Take the lead.", "The lead developer arrived.",
+    )
+    metal = (
+        "There is no safe amount of lead exposure in food products.",
+        "Scientists detected an infinitesimal amount of mercury and lead in the city's tap water.",
+        "They found traces of lead.", "The lead in the drinking water was measured.",
+        "The sample contained copper and lead.", "They tested for lead.",
+        "They were exposed to lead.", "The lead pipes were replaced.",
+        "The report discussed lead and cadmium.", "She tested the paint for lead.",
+    )
+    controls = (
+        "The lead was heavy.", "The lead.", "Will he lead?",
+        "They lead us home.", "She will lead the team.", "The guide leads us.",
+        "The leader arrived.", "We are leading the group.", "A pencil.",
+        "Leadership matters.", "The dog was on a lead.", "Have you seen my lead?",
+    )
+    count = 0
+    for original in (0, 1):
+        for core in engines:
+            core.set_parameter(ORIGINAL_QUESTIONS, original)
+            core.set_parameter(NATIVE_SPEED, 95)
+            core.set_parameter(SAMPLE_RATE, 3)
+        for text in front + metal:
+            word = "leed" if text in front else "led"
+            actual = phonemes(current, text)
+            ref = phonemes(current, text.replace("lead", word))
+            if actual != ref or (".1li" if text in front else ".1lE") not in actual:
+                raise AssertionError(("lead", hex(language), original, text, actual, ref))
+            count += 1
+        for text in controls:
+            if phonemes(previous, text) != phonemes(current, text):
+                raise AssertionError(("unchanged lead", hex(language), original, text))
+            count += 1
+        for text in (front[0], front[1], front[5], metal[0], metal[1]):
+            left, right = text.split("lead")
+            plain, _ = render_limited(current, [text], 3)
+            pcm, marks = render_limited(current, [EciIndex(1), left, EciIndex(2), "le",
+                                                 EciIndex(3), "ad", EciIndex(4), right, EciIndex(5)], 3)
+            if pcm != plain or not any(pcm) or [i for i, _ in marks] != [1, 2, 3, 4, 5]:
+                raise AssertionError(("lead marks", hex(language), text, marks))
+            count += 1
+    for option in (0, 1):
+        current.set_parameter(CAMEL_CASE, option)
+        for level in range(5):
+            current.set_parameter(PUNCTUATION, level)
+            for text in (front[0], front[4], metal[0], metal[1]):
+                ref = text.replace("lead", "leed" if text in front else "led")
+                if phonemes(current, text) != phonemes(current, ref):
+                    raise AssertionError(("lead punctuation", hex(language), level, option, text))
+                count += 1
+    current.set_parameter(PUNCTUATION, 0)
+    current.set_parameter(CAMEL_CASE, 0)
+    mixed = "The lead scientist tested the water for lead."
+    ref = "The leed scientist tested the water for led."
+    if phonemes(current, mixed) != phonemes(current, ref):
+        raise AssertionError(("mixed lead", hex(language), phonemes(current, mixed)))
+    print(f"Contextual lead {hex(language)}: {count+1} checks")
 
 
 def check_german_timing(engines):
@@ -796,6 +888,7 @@ def compare(release, candidate, development):
             sibilants += check_sibilants(engines, language)
             if language in (0x10000, 0x10001):
                 check_english_characters(engines, language)
+                check_english_lead(engines, language)
                 check_english_read(engines, language)
     print(f"Head size and sibilants: {sibilants} checks")
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")

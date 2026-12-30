@@ -117,13 +117,26 @@ class AuthoredRuleBindings(unittest.TestCase):
         spec.loader.exec_module(rule)
         for tag in ("enus61", "engb61"):
             unit = (PROVIDER / "lang" / tag / f"delta_rules_c00_{tag}.c").read_text(encoding="utf-8")
-            start = unit.index('#include "reloq61_english_read.h"')
+            start = unit.index('#include "reloq61_english_lead.h"')
             end = unit.index("\n}", start) + 2
             bound = unit[start:end]
+            self.assertEqual(bound.count("reloq61_english_lead_test("), 2)
+            self.assertEqual(bound.count("reloq61_english_lead_vowel("), 1)
             bare = re.sub(r"    if \(r0 && AT\(int32_t, -40\) == 6 &&\n"
                           r"        reloq61_english_read_long_vowel\(.*?\n        r0 = 0;\n",
-                          "", bound.split("\n", 1)[1])
+                          "", bound.split("\n", 2)[2])
+            bare = re.sub(r"    switch \(reloq61_english_lead_vowel[^{}]+\{[^{}]+\}\n",
+                          "", bare)
+            for slot, sense in ((201, "LEAD_FRONT"), (202, "LEAD_METAL")):
+                bare = bare.replace(f"    r0 = reloq61_english_lead_test(state, {sense});",
+                                    f"    AT(int32_t, -36) = ({slot});\n"
+                                    "    r0 = reloq61_typed_setd_lookup(DELTA_ENTRY_setd_lookup, state, "
+                                    "(int32_t)((int32_t)AT(int32_t, -32)), "
+                                    "(int16_t)((int32_t)AT(int32_t, -36)));")
             self.assertNotIn("reloq61_english_read_long_vowel", bare)
+            self.assertNotIn("reloq61_english_lead_", bare)
+            with self.assertRaises(ValueError):
+                rule.bind(tag, bare.replace(" = (201);", " = (200);"))
             self.assertEqual(rule.convert_bodies(tag, [("homog_roots", bare)]),
                              [("homog_roots", bound)])
             self.assertEqual(rule.bind(tag, bound), bound)

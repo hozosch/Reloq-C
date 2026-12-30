@@ -87,6 +87,30 @@ grammar expects. The alphabet metadata, case numbering and pronunciation rules
 still need provenance review. This removes a lookup layer and its stored keys.
 It does not establish independent authorship of the pronunciation rules.
 
+## English contextual pronunciation in dev44
+
+Both English dialects use [one rule for lead](../vendor/openevv61/src/reloq61_english_lead.h).
+It checks the surrounding noun phrase, the objects of prepositions and
+coordinated substances. The rule selects an existing pronunciation in the
+active dialect. If the context gives no clear signal, the grammar makes
+the choice. The separate [read rule](../vendor/openevv61/src/reloq61_english_read.h)
+now recognizes a time clause followed by a directive or prediction.
+
+The old following-word sets 201 and 202 are vacant in both modules. This
+removes 1,536 bytes including alignment. The [generator](../vendor/openevv61/tools/module/sets.py)
+retains the other set numbers. The [comparison](../tests/test_english_lead_sets.py)
+checks regeneration, the 202 former set members across both dialects and
+the absence of each old block. Pass a reference checkout and a candidate image.
+
+```sh
+python3 tests/test_english_lead_sets.py --reference-source release-source --image eci/libreloq_eci.so
+```
+
+The previous lists were inspected for compatibility. Their vocabulary,
+the existing grammar, inflection rules and pronunciation templates remain
+part of the provenance review. These changes do not establish independent
+origin for all of the linguistic decisions.
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -97,9 +121,9 @@ The current Linux x64 build contains the following **selected complete byte sequ
 | Chinese lexical readings | 1 | Review `chinese_strings` in `rom/cjk/reloq_cjk_data.inc`. Test segmentation, alternatives, tones and both Mandarin locales when substituting a licensed lexicon. |
 | Current Japanese spelling index | 10 | See the [Japanese audit](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81). Separate the origin of the readings from the inventory of spellings, ranking, accents and flags. |
 
-Of these sequences, 23 are also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
-Those are 22 complete set arrays and the Chinese lexical data. Removing the
-character blocks changed the surrounding action arrays. A byte comparison
+Of these sequences, 19 are also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
+Those are 18 complete set arrays and the Chinese lexical data. Removing the
+character blocks and the lead sets changed the surrounding arrays. A byte comparison
 can no longer match those complete arrays even though 17,152 other indexed
 entries remain. The ten current Japanese banks have a different representation.
 Their generator still uses original-derived choices. A changed representation

@@ -2,7 +2,7 @@
 import re
 
 
-def bind(tag, body):
+def bind_read(tag, body):
     if tag not in ("enus61", "engb61") or "reloq61_english_read_long_vowel(" in body:
         return body
     # In both adapters the auxiliary test (6) and the modal test (17)
@@ -20,6 +20,51 @@ def bind(tag, body):
             '    if (r0 && AT(int32_t, -40) == 6 &&\n'
             '        reloq61_english_read_long_vowel(state, STATE(int32_t, w44), STATE(int32_t, w45)))\n'
             '        r0 = 0;\n' + body[at:])
+
+
+def bind_lead(tag, body):
+    """Reuse the two dialect-specific vowel insertions and their continuations."""
+    if "reloq61_english_lead_vowel(" in body:
+        return body
+    # The first switch dispatches homograph roots. Case 21 handles lead.
+    # Start after its frame setup, before any lookaround has saved a cursor.
+    entry = re.search(r"case 21: r0 = 0; goto (L\d+);", body)
+    if not entry:
+        raise ValueError(f"{tag}: missing lead case")
+    begin = body.index("\n" + entry[1] + ":;")
+    start = re.search(r"\nL\d+:;\n    AT\(int32_t, -32\) = \(\d+\);\n"
+                      r"    r0 = reloq61_typed_starttest\(", body[begin:])
+    if not start or start.start() > 350:
+        raise ValueError(f"{tag}: lead frame changed")
+    at = begin + start.start() + 1
+    branches = []
+    for slot, sense in ((201, "LEAD_FRONT"), (202, "LEAD_METAL")):
+        site = re.compile(
+            rf"    AT\(int32_t, -36\) = \({slot}\);\n"
+            r"    r0 = reloq61_typed_setd_lookup\([^\n]*;\n"
+            r"(?=    AT\(int32_t, -\d+\) = \(r0\);\n\n"
+            r"    if [^\n]* == \(uint32_t\)\(0\)\) goto (L\d+);\n"
+            r"    goto L\d+;\n\1:;\n"
+            r"    AT\(int32_t, -32\) = \(STATE_AT\(w13, -4\)\);\n"
+            r"    AT\(int32_t, -36\) = \(STATE_AT\(w14, -4\)\);\n"
+            r"[^{}]{0,650}?reloq61_typed_insert_2pt_s\()")
+        matches = list(site.finditer(body, at))
+        if len(matches) != 1:
+            raise ValueError(f"{tag}: expected one {sense} pronunciation")
+        m = matches[0]
+        branches.append(f"    case {sense}: goto {m[1]};\n")
+        body = (body[:m.start()] +
+                f"    r0 = reloq61_english_lead_test(state, {sense});\n" + body[m.end():])
+    dispatch = ("    switch (reloq61_english_lead_vowel(state, STATE(int32_t, w44), "
+                "STATE(int32_t, w45))) {\n" + "".join(branches) +
+                "    case LEAD_UNRESOLVED: break;\n    }\n")
+    return ('#include "reloq61_english_lead.h"\n' + body[:at] + dispatch + body[at:])
+
+
+def bind(tag, body):
+    if tag not in ("enus61", "engb61"):
+        return body
+    return bind_lead(tag, bind_read(tag, body))
 
 
 def convert_bodies(tag, bodies):

@@ -188,6 +188,22 @@ static inline int read_contracted_future(const char *w)
            !strcmp(w, "it'll");
 }
 
+/* A finite reporting clause can separate a time clause from the
+ * prediction it introduces. Never search ahead for an arbitrary "will".
+ * A bare directive after the comma supplies its own present-time frame. */
+static inline int read_instruction(const char *w)
+{
+    return !strcmp(w, "ask") || !strcmp(w, "check") || !strcmp(w, "choose") ||
+           !strcmp(w, "compare") || !strcmp(w, "consider") || !strcmp(w, "count") ||
+           !strcmp(w, "find") || !strcmp(w, "focus") || !strcmp(w, "follow") ||
+           !strcmp(w, "highlight") || !strcmp(w, "identify") || !strcmp(w, "imagine") ||
+           !strcmp(w, "keep") || !strcmp(w, "listen") || !strcmp(w, "look") ||
+           !strcmp(w, "make") || !strcmp(w, "mark") || !strcmp(w, "note") ||
+           !strcmp(w, "notice") || !strcmp(w, "pay") || !strcmp(w, "remember") ||
+           !strcmp(w, "see") || !strcmp(w, "stop") || !strcmp(w, "think") ||
+           !strcmp(w, "try") || !strcmp(w, "watch") || !strcmp(w, "write");
+}
+
 /* A result clause must start with a subject and future auxiliary.
  * "would" in that position leaves the hypothetical preterite alone. */
 static inline int read_result(delta_state *d, int32_t at, const char *subject)
@@ -202,6 +218,25 @@ static inline int read_result(delta_state *d, int32_t at, const char *subject)
         }
     }
     return read_next(d, &at, 0, w) == READ_WORD;
+}
+
+static inline int read_time_result(delta_state *d, int32_t at, const char *first)
+{
+    char w[32];
+    if (!strcmp(first, "please") || !strcmp(first, "just")) {
+        if (read_next(d, &at, 0, w) != READ_WORD) return 0;
+        first = w;
+    }
+    if (read_instruction(first)) return 1;
+    if (read_result(d, at, first)) return 1;
+    if (!read_subject(first) || read_next(d, &at, 0, w) != READ_WORD) return 0;
+    if (!strcmp(w, "can") || !strcmp(w, "may") || !strcmp(w, "should"))
+        return read_next(d, &at, 0, w) == READ_WORD;
+    if (strcmp(w, "think") && strcmp(w, "expect") && strcmp(w, "believe") &&
+        strcmp(w, "hope") && strcmp(w, "suspect") && strcmp(w, "predict")) return 0;
+    if (read_next(d, &at, 0, w) != READ_WORD) return 0;
+    if (!strcmp(w, "that") && read_next(d, &at, 0, w) != READ_WORD) return 0;
+    return read_result(d, at, w);
 }
 
 /* The English CamelCase splitter gives each component its own prominence.
@@ -265,11 +300,14 @@ static inline int read_present_clause(delta_state *d, int32_t start, int32_t end
     if (!read_subject(subject) && !plural && !(prev == READ_WORD && !strcmp(w, "and")))
         return 0;
     int conditional = prev == READ_WORD && !strcmp(w, "if");
+    int temporal = prev == READ_WORD && (!strcmp(w, "as") || !strcmp(w, "when") ||
+        !strcmp(w, "while") || !strcmp(w, "whenever") || !strcmp(w, "once") ||
+        !strcmp(w, "before") || !strcmp(w, "after") || !strcmp(w, "until"));
     if (prev == READ_WORD && read_past_cue(w)) return 0;
     int comma = 0, determiner = 0;
     for (unsigned i = 0; i < 12; ++i) {
         enum read_token token = read_next(d, &end, 0, w);
-        if (token == READ_END && conditional && !comma) {
+        if (token == READ_END && (conditional || temporal) && !comma) {
             /* The result may come first: "You'll learn if you read." */
             for (unsigned j = 0; j < 10 && read_next(d, &start, 1, w) == READ_WORD; ++j) {
                 if (read_contracted_future(w)) return j > 0;
@@ -284,8 +322,9 @@ static inline int read_present_clause(delta_state *d, int32_t start, int32_t end
         /* Leave "last year" alone, but allow "the last page". */
         if (!determiner && !strcmp(w, "last")) return 0;
         determiner = !strcmp(w, "the") || !strcmp(w, "my") || !strcmp(w, "your");
+        if (temporal && comma) return read_time_result(d, end, w);
         if (!conditional && !strcmp(w, "but")) return read_ellipsis(d, end);
-        if (conditional && read_result(d, end, w)) return 1;
+        if ((conditional || temporal) && read_result(d, end, w)) return 1;
         if (comma || !strcmp(w, "and") || !strcmp(w, "if") || !strcmp(w, "because") ||
             !strcmp(w, "would") || !strcmp(w, "but")) return 0;
     }

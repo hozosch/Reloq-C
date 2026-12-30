@@ -693,6 +693,7 @@
 #define DG_s610   (DG_BASE +  4246)
 
 /* homog_roots, from f61_26.obj */
+#include "reloq61_english_lead.h"
 #include "reloq61_english_read.h"
 int32_t reloq_engb61_homog_roots(void *state, int32_t p0, int32_t p1, int32_t p2, int32_t p3, int32_t p4)
 {
@@ -2169,6 +2170,11 @@ L10840:;
 L10900:;
     AT(int32_t, -44) = ((int32_t)AT(int32_t, -4));
     AT(int32_t, -52) = (2);
+    switch (reloq61_english_lead_vowel(state, STATE(int32_t, w44), STATE(int32_t, w45))) {
+    case LEAD_FRONT: goto L12727;
+    case LEAD_METAL: goto L14089;
+    case LEAD_UNRESOLVED: break;
+    }
 L10916:;
     AT(int32_t, -32) = (245);
     r0 = reloq61_typed_starttest(DELTA_ENTRY_starttest, state, (int16_t)((int32_t)AT(int32_t, -32)));
@@ -2408,8 +2414,7 @@ L12624:;
     r0 = reloq61_typed_lpta_rpta_loadp(DELTA_ENTRY_lpta_rpta_loadp, state, EVV_AT(const delta_token *, (int32_t)AT(int32_t, -32)), EVV_AT(const delta_token *, (int32_t)AT(int32_t, -36)));
     AT(int32_t, -48) = (r0);
     AT(int32_t, -32) = (1);
-    AT(int32_t, -36) = (201);
-    r0 = reloq61_typed_setd_lookup(DELTA_ENTRY_setd_lookup, state, (int32_t)((int32_t)AT(int32_t, -32)), (int16_t)((int32_t)AT(int32_t, -36)));
+    r0 = reloq61_english_lead_test(state, LEAD_FRONT);
     AT(int32_t, -48) = (r0);
 
     if ((uint32_t)((int32_t)AT(int32_t, -48)) == (uint32_t)(0)) goto L12727;
@@ -2581,8 +2586,7 @@ L13986:;
     r0 = reloq61_typed_lpta_rpta_loadp(DELTA_ENTRY_lpta_rpta_loadp, state, EVV_AT(const delta_token *, (int32_t)AT(int32_t, -32)), EVV_AT(const delta_token *, (int32_t)AT(int32_t, -36)));
     AT(int32_t, -48) = (r0);
     AT(int32_t, -32) = (1);
-    AT(int32_t, -36) = (202);
-    r0 = reloq61_typed_setd_lookup(DELTA_ENTRY_setd_lookup, state, (int32_t)((int32_t)AT(int32_t, -32)), (int16_t)((int32_t)AT(int32_t, -36)));
+    r0 = reloq61_english_lead_test(state, LEAD_METAL);
     AT(int32_t, -48) = (r0);
 
     if ((uint32_t)((int32_t)AT(int32_t, -48)) == (uint32_t)(0)) goto L14089;

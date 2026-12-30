@@ -285,9 +285,39 @@ def native_actions(m, tag):
                 act_table=table[:40*slot] + bytes(40) + table[40*(slot+1):])
 
 
+def native_sets(m, tag):
+    """Retire the two following-word tests replaced by the English lead rule."""
+    if tag not in ("enus61", "engb61"):
+        return m
+    entries = m["sets"]["at"]
+    names = ("leading_words_setentries", "Pb_words_setentries")
+    old = [(i, name, off) for i, name, off in entries if name in names]
+    if not old:
+        return m
+    table = m["set_table"]
+    store = m["sets"]["store"]
+    if ([(i, name) for i, name, _ in old] != [(201, names[0]), (202, names[1])] or
+            len(table) != 36 * len(entries)):
+        raise ValueError(f"{tag}: unexpected lead set layout")
+    first, second = old[0][2], old[1][2]
+    end = min((n for _, _, n in entries if n > second), default=len(store))
+    if (not 0 <= first < second < end <= len(store) or
+            any(first <= off < end and i not in (201, 202) for i, _, off in entries)):
+        raise ValueError(f"{tag}: overlapping lead sets")
+    for slot, begin, stop in ((201, first, second), (202, second, end)):
+        size = int.from_bytes(table[36*slot+16:36*slot+20], "little")
+        if not size or not 0 <= stop - begin - size < 16 or store[begin+size-1]:
+            raise ValueError(f"{tag}: invalid lead set boundaries")
+    positions = [(i, "vacant", 0) if i in (201, 202) else
+                 (i, name, off if off < first else off - (end - first))
+                 for i, name, off in entries]
+    return dict(m, sets=dict(at=positions, store=store[:first] + store[end:]),
+                set_table=table[:36*201] + bytes(72) + table[36*203:])
+
+
 def emit(m, out_c, tag):
     """One writer, whether the model came out of the objects or out of text."""
-    m = native_actions(m, tag)
+    m = native_sets(native_actions(m, tag), tag)
     nsets = len(m["set_table"]) // 0x24
     nacts = len(m["act_table"]) // 0x28
 
@@ -457,7 +487,7 @@ def hexes(word, data, out):
 
 
 def write_text(m, path, tag):
-    m = native_actions(m, tag)
+    m = native_sets(native_actions(m, tag), tag)
     out = [HEAD % {"tag": tag}, ""]
     if m.get("link") and dict(LINK, **m["link"]) != LINK:
         k = dict(LINK, **m["link"])
