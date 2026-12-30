@@ -734,7 +734,14 @@ def english_context_variants():
         for result in ("can harm children", "was used in paint", "is dangerous",
                        "has been detected", "may be present in the water"):
             yield "l", "E", f"{opening} lead {result}."
-    for sentence in ("The people that lead us are here.", "Follow that lead if you can.",
+    for opening in ("Lead", "We know that lead", "They confirmed that lead"):
+        for result in ("causes problems", "harms people", "damages the brain",
+                       "affects children", "leaks into drinking water",
+                       "melts at high temperatures", "often contaminates water"):
+            yield "l", "E", f"{opening} {result}."
+    for sentence in ("Lead causes of accidents.", "Lead me through the garden.",
+                     "Lead researchers published their findings.",
+                     "The people that lead us are here.", "Follow that lead if you can.",
                      "The runners that lead can set the pace.",
                      "The paths that lead to the park are short.",
                      "A lead can help the investigators.", "A lead was enough to win."):

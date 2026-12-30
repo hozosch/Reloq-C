@@ -215,12 +215,21 @@ static inline int lead_clause_subject(delta_state *d, int32_t start,
                                       char (*left)[32], char (*right)[32])
 {
     const char *before = left[0];
-    if (!lead_member(before, "that because although though whether when whenever "
-                     "where if unless until while once since")) return 0;
+    if (*before && !lead_member(before, "that because although though whether when whenever "
+                                "where if unless until while once since")) return 0;
     unsigned i = lead_member(right[0], "also often sometimes usually rarely still "
                              "already even generally frequently") ? 1 : 0;
-    if (!lead_member(right[i], "is was has had does did can could will would may might "
-                     "must should cannot causes affects damages harms occurs")) return 0;
+    /* At the beginning of a sentence a plural noun in "lead actors"
+     * can look just like a singular verb. Require a predicate with a
+     * material subject. Keep "causes of" available as a noun phrase. */
+    if (!strcmp(right[i], "causes") && !strcmp(right[i+1], "of")) return 0;
+    int material = lead_member(right[i], "causes affects damages harms hurts impairs "
+                       "contaminates pollutes poisons disrupts accumulates occurs "
+                       "melts freezes boils dissolves oxidizes oxidises reacts leaks "
+                       "enters spreads corrodes conducts weighs");
+    if (!*before) return material;
+    if (!material && !lead_member(right[i], "is was has had does did can could will would "
+                                  "may might must should cannot")) return 0;
     if (strcmp(before, "that")) return 1;
     if (!left[1][0]) return 0;
     struct english_read_cursor scan = {.words = start, .letters = start};
