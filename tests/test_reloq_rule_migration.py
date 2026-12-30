@@ -23,6 +23,14 @@ CASES = [(tag, "set_min_token_vals") for tag in TAGS] + [
 
 
 class AuthoredRuleBindings(unittest.TestCase):
+    def test_host_and_provider_share_pitch_records(self):
+        def declarations(root):
+            text = (root / "include/reloq61.h").read_text(encoding="utf-8")
+            section = text[text.index("struct reloq61_accent {"):text.index("struct reloq61_request {")]
+            return re.sub(r"/\*.*?\*/", "", section, flags=re.S).split()
+
+        self.assertEqual(declarations(ROOT), declarations(PROVIDER))
+
     def test_german_computer_term_sources(self):
         source = (PROVIDER / "lang/dede61/computer_terms_dede61.inc").read_text(
             encoding="ascii")
