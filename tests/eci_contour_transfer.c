@@ -63,16 +63,22 @@ static int period(const struct wave *w,int before_end_ms)
     return period_samples;
 }
 
-static void check_question(const char *first,const char *last,int early_ms,int late_ms)
+static ECIHand test_voice(int dialect,int pitch)
 {
-    ECIHand e=eciNewEx(RELOQ_ECI_ENGLISH);
+    ECIHand e=eciNewEx(dialect);
     assert(e);
     assert(eciSetParam(e,RELOQ_ECI_VOICE_MODE,RELOQ_ECI_VOICE_GENERIC)>=0);
     assert(eciSetParam(e,RELOQ_ECI_PROCESS_TAGS,1)>=0);
     assert(eciSetParam(e,eciSampleRate,3)>=0);
     assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,50)>=0);
-    assert(eciSetParam(e,RELOQ_ECI_NATIVE_PITCH,65)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_PITCH,pitch)>=0);
     assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,30)>=0);
+    return e;
+}
+
+static void check_question(const char *first,const char *last,int early_ms,int late_ms)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
     speak(e,&a,"",first,last);
     speak(e,&b,"`vfc4 ",first,last);
     assert(eciGetParam(e,eciLanguageDialect)==RELOQ_ECI_ENGLISH);
@@ -84,6 +90,40 @@ static void check_question(const char *first,const char *last,int early_ms,int l
     assert(native_rise>0&&2*(start-end)>=native_rise);
     printf("%s%s Period in samples %d to %d\n",first,last,start,end);
     eciDelete(e);
+}
+
+static void check_finnish_timing(ECIHand german)
+{
+    ECIHand finnish=test_voice(RELOQ_ECI_FINNISH,70);
+    assert(eciSetParam(german,RELOQ_ECI_NATIVE_PITCH,70)>=0);
+    /* Two identical preceding beats, then vary the onset and coda.
+     * Offsets from the end differ because each voice keeps its own
+     * phone lengths. Sample the same part of the last vowel in both
+     * voices, near the start for a/ta and near the middle otherwise. */
+    static const struct { const char *last;int fi,de; } cases[]={
+        {"`[.1a].",516,643},{"`[.1ta].",489,649},{"`[.1an].",553,654},
+        {"`[.1man].",547,652},{"`[.1mas].",578,694}
+    };
+    const char *first="`[.1ma] `[.1ma] ";
+    for(size_t i=0;i<sizeof cases/sizeof cases[0];++i) {
+        speak(finnish,&a,"`vfc0 ",first,cases[i].last);
+        speak(finnish,&b,"`vfc9 ",first,cases[i].last);
+        assert(a.n==b.n&&a.cut==b.cut&&!memcmp(a.pcm,b.pcm,a.n*sizeof *a.pcm));
+        speak(german,&b,"`vfc4 ",first,cases[i].last);
+        speak(german,&c,"`vfc9 ",first,cases[i].last);
+        assert(b.n==c.n&&b.cut==c.cut&&memcmp(b.pcm,c.pcm,c.n*sizeof *c.pcm));
+        int native=period(&a,cases[i].fi),transferred=period(&c,cases[i].de);
+        assert(native-transferred<8&&transferred-native<8);
+        printf("Finnish %s periods in samples %d and %d\n",cases[i].last,native,transferred);
+    }
+    eciDelete(finnish);
+    /* The fall in "ist" should progress through the vowel. A step
+     * either side of the midpoint misses one of the two changes. */
+    assert(eciSetParam(german,RELOQ_ECI_NATIVE_PITCH,65)>=0);
+    speak(german,&c,"`vfc9 ","Kannst du mir sagen, ","wie sp\xc3\xa4t es ist?");
+    int start=period(&c,708),middle=period(&c,668),end=period(&c,633);
+    assert(start+10<middle&&middle+10<end);
+    printf("Finnish fall in German, periods in samples %d, %d, %d\n",start,middle,end);
 }
 
 static void check_us_contour(ECIHand e)
@@ -118,11 +158,7 @@ static void check_us_contour(ECIHand e)
 }
 
 int main(void) {
-    ECIHand e=eciNewEx(RELOQ_ECI_GERMAN);
-    assert(e);
-    assert(eciSetParam(e,RELOQ_ECI_VOICE_MODE,RELOQ_ECI_VOICE_GENERIC)>=0);
-    assert(eciSetParam(e,RELOQ_ECI_PROCESS_TAGS,1)>=0);
-    assert(eciSetParam(e,eciSampleRate,3)>=0);
+    ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
     run(e,&a,"");
     run(e,&b,"`vfc1.1 ");
     assert(eciGetParam(e,RELOQ_ECI_F0_CONTOUR)==RELOQ_ECI_ENGLISH_BRITAIN);
@@ -137,6 +173,7 @@ int main(void) {
     assert(eciSetParam(e,RELOQ_ECI_F0_CONTOUR,0x60000)<0);
     printf("German speech with British English contour, index at %zu of %zu samples. Native ECI passed.\n",a.cut,a.n);
     check_us_contour(e);
+    check_finnish_timing(e);
     eciDelete(e);
     /* Finish the rise while the vowel in "book" is still voiced.
      * Keep "read" as the main accent when "it" follows. */

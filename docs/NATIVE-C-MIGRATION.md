@@ -688,6 +688,14 @@ The private melody planner reads the original word weights before choosing a nuc
 
 Commas and ellipses share a phrase class. Even the boundary tone can coincide before a question. The native input cursor at the phrase end distinguishes three dots and U+2026 from a comma. The private planner receives the actual ellipsis and selects its own tones. The reading voice still controls pauses, phonemes and ECI indices. Regression tests check the audible pitch periods, both ellipsis spellings, and the original index position for each spelling.
 
+## Syllable timing in 3.0.0-dev35
+
+The private contour planner now receives a syllable shape for each beat. Its neutral vowel can stand alone, follow a voiced consonant or follow a closure. A nasal, a fricative or a stop can close the syllable. The reading voice supplies these classes through vowel boundaries, voicing and frication. It keeps its original word weights, accent roles, segments, durations and pauses. If the private planner changes the syllable count, it retries with open carriers.
+
+The transfer lines up the beginning, center and end of the vowel where both voices provide matching boundaries. It tracks the last voiced frame of both syllables so a rise can finish before a silent closure. Within each continuously voiced part of a syllable, rapid movements can use time from nearby flatter sections. The adjustment moves pitch targets in time, preserves their order and fixes both ends. The time budget scales with speech rate. An unavailable or oversized timing buffer leaves the aligned curve in place. Native contours bypass this processing.
+
+`tests/eci_contour_transfer.c` compares pitch periods in Finnish speech and German speech with Finnish intonation. The test samples corresponding points in the vowels of “a”, “ta”, “an”, “man” and “mas” at each voice's own timing. It also checks the progression of a fall through the last syllable of a German question.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations
