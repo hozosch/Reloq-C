@@ -291,6 +291,32 @@ static void check_mandarin_english(void)
     eciDelete(e);
 }
 
+static void check_mandarin_declination(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
+    /* "end" resumes voicing after the final closure. Compare the entire
+     * waveform, including that release, and the index before the word. */
+    assert(eciSetParam(e,RELOQ_ECI_PITCH_DECLINATION,0)>=0);
+    speak(e,&a,"","The ","end.");
+    for(int taiwan=0;taiwan<=1;++taiwan) {
+        assert(eciSetParam(e,RELOQ_ECI_PITCH_DECLINATION,100)>=0);
+        speak(e,&b,taiwan?"`vfc6.1 ":"`vfc6 ","The ","end.");
+        assert(a.n==b.n&&a.cut==b.cut&&memcmp(a.pcm,b.pcm,a.n*sizeof *a.pcm));
+        for(int limit=4;limit>=0;limit-=4) {
+            assert(eciSetParam(e,RELOQ_ECI_PITCH_DECLINATION,limit)>=0);
+            speak(e,&c,"","The ","end.");
+            assert(eciGetParam(e,RELOQ_ECI_PITCH_DECLINATION)==limit);
+            assert(c.n==b.n&&c.cut==b.cut&&!memcmp(b.pcm,c.pcm,b.n*sizeof *b.pcm));
+        }
+        speak(e,&c,"`vfc0 ","The ","end.");
+        assert(c.n==a.n&&c.cut==a.cut&&!memcmp(a.pcm,c.pcm,a.n*sizeof *a.pcm));
+    }
+    assert(eciSetParam(e,RELOQ_ECI_PITCH_DECLINATION,100)>=0);
+    speak(e,&c,"","The ","end.");
+    assert(c.n==a.n&&c.cut==a.cut&&memcmp(a.pcm,c.pcm,a.n*sizeof *a.pcm));
+    eciDelete(e);
+}
+
 static void check_voiced_attack(void)
 {
     ECIHand e=test_voice(RELOQ_ECI_ENGLISH,65);
@@ -332,5 +358,6 @@ int main(void) {
     check_acoustic_timing();
     check_sentence_timing();
     check_mandarin_english();
+    check_mandarin_declination();
     return 0;
 }

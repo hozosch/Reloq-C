@@ -154,7 +154,8 @@ enum {
     /* 0: original falling pitch; 1: limit cumulative fall as in 2.2.0. */
     RELOQ_ECI_PITCH_SMOOTHING = 0x1035,
     /* Maximum cumulative phrase fall, 0..100 percent; 100 is native.
-     * Chinese and Japanese retain their native contours at every value. */
+     * Chinese and Japanese retain their native contours at every value.
+     * This also covers both Mandarin contours borrowed by other voices. */
     RELOQ_ECI_PITCH_DECLINATION = 0x1036,
     /* Skip literal SSML in each ordinary input string, before dictionaries.
      * Boolean, disabled by default. Character mode is always literal. */

@@ -728,6 +728,12 @@ For rapid pitch movements the engine now compares the shapes of the two curves o
 
 The native ECI tests measure the rise on “list” after “Desktop” and “I read the”. They compare “checked” in a checkbox label and after two different sentence openings. They use increased inflection to expose early peaks in the audio.
 
+## Mandarin pitch decline in 3.0.0-dev40
+
+The Mandarin planner uses falling pitch within individual syllables, including English ones. Both Mandarin guides now use the same unrestricted fall as the Mandarin voices. The engine restores the reader’s decline limit immediately after planning the guide. It uses the reader’s syllable and voicing boundaries without taking a timing cue from the reader’s limited pitch slope.
+
+A final stop can have a voiced release after the last scheduled syllable. The engine keeps a borrowed contour available across the silent closure until the following phrase begins. The native ECI test compares the full audio and index position for “The end.” at 100%, 4% and 0% for both variants. It then switches back to the English contour and checks that the saved limit still works.
+
 ## Incremental work
 
 1. Measure the current rule path, first PCM, cancellation, CPU, allocations

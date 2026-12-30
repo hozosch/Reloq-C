@@ -256,7 +256,12 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     struct reloq61_text_options options=reloq61_text_options_current();
     options.dictionary_disabled=1;
     struct reloq61_text_options previous=reloq61_text_options_scope(options);
+    /* Mandarin uses the fall within a tone even for English syllables.
+     * Give its guide the same unrestricted contour as a Mandarin reader,
+     * without changing the saved limit or the surrounding language run. */
+    int saved_limit=mandarin?reloq61_pitch_declination_scope(100):0;
     int status=reloq61_generate_with_pauses(&q,&result,0,NULL,NULL);
+    if(mandarin)reloq61_pitch_declination_scope(saved_limit);
     reloq61_text_options_scope(previous);
     reloq61_worker_scope(owner);
     g->pattern=NULL;
@@ -502,6 +507,10 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
         g->track=next;g->track_capacity=n;
     }
     double rate=reloq_voice_speed_time_scale(s->base_voice[6]);
+    /* A reader with a capped baseline can also change the reference
+     * slope used by retime_voicing. Time the Mandarin tones from their
+     * own curve, still using the reader's voicing and syllable edges. */
+    int mandarin=(g->language>>16)==6;
     size_t span=0,run=0;
     unsigned beat=1;
     for(size_t i=0;i<n;++i) {
@@ -515,7 +524,7 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
             const struct rule_span *v=s->spans+span;
             int32_t at=v->from+(int32_t)(tick-v->tick);
             voiced=curve_value(v->curve+2,at)>0;
-            if(voiced)native=curve_value(v->curve+1,at);
+            if(voiced&&!mandarin)native=curve_value(v->curve+1,at);
         }
         g->track[i]=(struct pitch_point){pitch,(float)i,(float)native};
         /* Divide a continuous transition halfway between syllables.
@@ -543,11 +552,15 @@ static float borrowed_pitch(struct rule_plan *s,int language,int64_t tick,float 
 {
     struct contour_transfer *t=s->transfer;
     if(t->failed)return original;
-    /* Voicing may extend into a transition after the last phone. Hold
-     * the final pitch through that release instead of jumping back. */
+    /* A final stop can resume voicing after a silent closure, even
+     * past the nominal end of the last syllable. Keep the final pitch
+     * available for the release until the next phrase takes over. */
     struct meter *m=t->first;
     while(m&&m->complete&&m->count&&tick>=m->beat[m->count-1].to) {
-        if(voiced>0&&(!m->next||!m->next->count||tick<m->next->beat[0].from))break;
+        if(!m->next||!m->next->count||tick<m->next->beat[0].from) {
+            if(voiced<=0)return original;
+            break;
+        }
         drop_meter(t);
         m=t->first;
     }

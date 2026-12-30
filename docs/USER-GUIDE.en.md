@@ -235,6 +235,8 @@ The numbers follow the ECI language codes. Choose 1 for US English, 1.1 for Brit
 
 Try `` `vfc6 The time is five. `` with an English voice to hear how the Mandarin voice pitches English words. You can also apply this melody to German sentences. The reading language stays the same, so an English voice still says “five” for `` `vfc6 5 ``.
 
+Both `` `vfc6 `` and `` `vfc6.1 `` preserve the full Mandarin melody even with pitch decline set to 0%. When you switch back to the original contour with `` `vfc0 ``, the saved setting applies again.
+
 The engine plans a pitch curve using the syllables and stresses of the text. Pronunciation, word boundaries, pauses and reading positions stay intact. Pitch limits and range still apply. Chinese, Japanese and Korean retain their own melody. If the syllables cannot be aligned, the engine keeps the original curve for that phrase.
 
 **Use abbreviation dictionary** controls native abbreviation expansion and starts enabled. Main and Root pronunciation dictionaries remain active independently. **Phrase prediction** is off by default. When enabled, it can insert a pause where there is no punctuation. For example, in “I think I'm confused why the program isn't handling this properly”, you may hear a pause between “confused” and “why”. Turn it off if you find these extra pauses distracting. The voice will still pause at punctuation. Both settings also appear on Android and apply to the next synthesis request. Equal speed values retain each language’s own duration model; they do not promise equal words or syllables per minute.
