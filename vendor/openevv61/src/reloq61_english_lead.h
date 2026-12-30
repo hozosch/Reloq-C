@@ -206,6 +206,41 @@ static inline int lead_modified_position(char (*left)[32])
     return lead_member(left[article], "a an the his her its our their your my");
 }
 
+/* The grammar can mark "that" as a demonstrative even after a
+ * reporting verb. In "they found that lead was present", the following
+ * finite verb needs a subject. A mass noun can fill that slot without
+ * an article. Do not apply this to relative clauses like "the people
+ * that lead us", to "that lead" in isolation or to a second sentence. */
+static inline int lead_clause_subject(delta_state *d, int32_t start,
+                                      char (*left)[32], char (*right)[32])
+{
+    const char *before = left[0];
+    if (!lead_member(before, "that because although though whether when whenever "
+                     "where if unless until while once since")) return 0;
+    unsigned i = lead_member(right[0], "also often sometimes usually rarely still "
+                             "already even generally frequently") ? 1 : 0;
+    if (!lead_member(right[i], "is was has had does did can could will would may might "
+                     "must should cannot causes affects damages harms occurs")) return 0;
+    if (strcmp(before, "that")) return 1;
+    if (!left[1][0]) return 0;
+    struct english_read_cursor scan = {.words = start, .letters = start};
+    const char *word = english_read_previous(d, &scan);
+    if (!word || strcmp(word, "that")) return 0;
+    word = english_read_previous(d, &scan);
+    /* Skip an object pronoun or a particle in "warned us that",
+     * "pointed out that". A noun phrase is not a reporting verb. */
+    if (word && ((scan.kind == 14 && scan.form == 21) || !strcmp(word, "out")))
+        word = english_read_previous(d, &scan);
+    if (!word) return 0;
+    /* Verbs, possible verbs and participles. The irregular "found"
+     * can be marked as an adjective with the participle subcategory. */
+    return scan.kind == 18 || scan.kind == 22 || scan.kind == 24 ||
+           scan.kind == 25 || (scan.kind == 1 && scan.form == 7) ||
+           (lead_member(left[2], "is was seems seemed") &&
+            lead_member(word, "clear likely possible obvious known evident true")) ||
+           lead_member(word, "evidence fact sign proof risk possibility aware sure");
+}
+
 static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
                                                         int32_t start, int32_t end)
 {
@@ -227,6 +262,7 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
     if (head == LEAD_FRONT && !lead_member(next, "off up down back around straight"))
         return LEAD_FRONT;
     if (head == LEAD_METAL && strcmp(next, "out")) return LEAD_METAL;
+    if (lead_clause_subject(d, start, left, right)) return LEAD_METAL;
     if ((!strcmp(prev, "to") && lead_member(left[1], "exposure exposed allergic sensitive")) ||
         (!strcmp(prev, "for") &&
             (lead_member(left[1], "tested testing test screened screen") ||
@@ -278,6 +314,11 @@ static inline enum lead_sense reloq61_english_lead_vowel(delta_state *d,
                   "case investigation project campaign team division ranking") ||
         lead_member(object, "stage television polls print"))
         return LEAD_FRONT;
+
+    /* A countable lead can be a clue or an advantage. Following
+     * material nouns such as "a lead pipe" were checked above. */
+    if (lead_member(prev, "a an") && lead_member(next, "is was has had does did can "
+                    "could will would may might must should")) return LEAD_FRONT;
 
     /* A change of position, its extent, or a gap to another player. */
     if (lead_member(prev, "the his her its our their your my a an")) {

@@ -725,6 +725,20 @@ def english_context_variants():
             yield "l", "E", text.format(amount)
     yield "l", "E", "The workers handled solid lead."
     yield "l", "E", "They replaced a solid lead pipe."
+    # A finite predicate can make bare lead the subject of a subordinate
+    # clause. Use identical predicates with different introductory verbs.
+    for opening in ("We know that", "They found that", "They warned us that",
+                    "The evidence shows that", "It is clear that", "They said that",
+                    "The scientists reported that", "We found out that",
+                    "I am concerned because", "My question is whether"):
+        for result in ("can harm children", "was used in paint", "is dangerous",
+                       "has been detected", "may be present in the water"):
+            yield "l", "E", f"{opening} lead {result}."
+    for sentence in ("The people that lead us are here.", "Follow that lead if you can.",
+                     "The runners that lead can set the pace.",
+                     "The paths that lead to the park are short.",
+                     "A lead can help the investigators.", "A lead was enough to win."):
+        yield "l", "i", sentence
 
 
 def check_english_context_variants(current, language):
@@ -736,6 +750,13 @@ def check_english_context_variants(current, language):
         tokens = re.findall(r"\.1" + initial + r"([iE])[dF]\]", actual)
         if tokens != [vowel]:
             raise AssertionError(("English context", hex(language), sentence, vowel, actual))
+        count += 1
+    for text, expected in (("The lead scientist warned that lead can harm children.", ["i", "E"]),
+                           ("The lead scientist found copper and lead.", ["i", "E"]),
+                           ("Exposure to lead can lead to serious problems.", ["E", "i"])):
+        actual = phonemes(current, text)
+        if re.findall(r"\.1l([iE])[dF]\]", actual) != expected:
+            raise AssertionError(("English mixed senses", hex(language), text, actual))
         count += 1
     print(f"English context variants {hex(language)}: {count} checks")
 
