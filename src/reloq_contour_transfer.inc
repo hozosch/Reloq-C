@@ -710,14 +710,15 @@ static void align_word_rise(struct pitch_point *p,size_t n,int64_t start,const s
  * separate rule below. */
 static void french_following_rises(struct pitch_guide *g,const struct meter *m,int64_t start,size_t n)
 {
-    unsigned previous=m->count,word=0;
+    unsigned previous=m->count,first=m->count,word=0;
     for(unsigned i=0;i<m->count;++i) {
         const struct beat *b=m->beat+i;
         if(i&&b->word)++word;
         if(g->accent[i].stress!=1||!(g->french_targets[word]&RELOQ61_FR_RISE))continue;
         unsigned prev=previous;
         previous=i;
-        if(prev==m->count||i-prev<3||i+1>=m->count)continue;
+        if(prev==m->count) {first=i;continue;}
+        if(i-prev<3||i+1>=m->count)continue;
         int64_t lo=m->beat[prev+1].center-start,mid=b->center-start;
         unsigned end=i+1;
         while(end+1<m->count&&g->accent[end].stress!=1&&g->accent[end+1].word!=4)++end;
@@ -730,11 +731,20 @@ static void french_following_rises(struct pitch_guide *g,const struct meter *m,i
         for(int64_t j=mid+1;j<=hi;++j)if(p[j].f0>0&&p[j].f0<other)other=p[j].f0;
         if(base<other)base=other;
         if(base<=0||p[mid].f0<=base)continue;
+        /* A later carrier peak can exceed the first one, particularly
+         * in Canadian French. Limit the rise to half the opening peak's
+         * height above this floor. Always refer to the first accent so
+         * successive rises do not compound the reduction. */
+        float height=p[mid].f0-base;
+        float gain=0.5f;
+        int64_t before=m->beat[first].center-start;
+        if(before>=0&&before<lo&&p[before].f0>base&&p[before].f0<p[mid].f0)
+            gain*=(p[before].f0-base)/height;
         int64_t left=mid,right=mid;
         while(left>lo&&p[left-1].f0>base)--left;
         while(right<hi&&p[right+1].f0>base)++right;
         for(int64_t j=left;j<=right;++j)
-            p[j].f0=base+(p[j].f0-base)*0.5f;
+            p[j].f0=base+(p[j].f0-base)*gain;
     }
 }
 
