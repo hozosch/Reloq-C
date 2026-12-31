@@ -617,6 +617,9 @@ def check_english_roles(engines, language):
         "They helped record the conversation.",
         "How do print disabled individuals record documents?",
         "A camera which records every movement.", "We need to record it.",
+        "Record this message.", "Record all calls.", "Record what you hear.",
+        "The system records what happens.", "The device records sound.",
+        "It is easy to record audio.", "I need you to record audio.",
     )
     nouns = (
         "Most people know the first two records inside and out.",
@@ -626,6 +629,7 @@ def check_english_roles(engines, language):
         "The updated record is on the desk.", "I know that records are missing.",
         "The measures and records were reviewed.", "Access to record stores.",
         "The record label closed.", "His records were lost.", "Record.",
+        "The old records the school kept are gone.", "Record sales fell.",
     )
     stress = re.compile(r"\.([012])r[EXI]\.([012])k[cR]r?[dF]z?\]")
     count = 0
@@ -642,6 +646,11 @@ def check_english_roles(engines, language):
                 if not expected and p != phonemes(previous, sentence):
                     raise AssertionError(("noun changed", hex(language), sentence))
                 count += 1
+        for sentence in ("My first record.", "The first record.", "Her second record arrived."):
+            values = stress.findall(phonemes(current, sentence))
+            if len(values) != 1 or values[0][0] != "1":
+                raise AssertionError((hex(language), sentence, values))
+            count += 1
         for sentence in ("Please record the record.", "The device records the records."):
             values = stress.findall(phonemes(current, sentence))
             if len(values) != 2 or values[0][1] != "1" or values[1][0] != "1":

@@ -69,13 +69,16 @@ def bind(tag, body):
 
 def bind_noun_verb(tag, body):
     """Apply context once on success, including the early morphology exit."""
-    if tag not in ("enus61", "engb61") or "reloq61_english_finite_or_infinitive(" in body:
+    if tag not in ("enus61", "engb61") or "reloq61_english_role(" in body:
         return body
     target = "    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);"
     if body.count(target) != 1 or "STATE(int16_t, s370)" not in body or "STATE(uint16_t, s77)" not in body:
         raise ValueError(f"{tag}: expected one noun/verb decision")
-    decision = ("    if(reloq61_english_finite_or_infinitive(state, STATE(int32_t, w44), STATE(int32_t, w45)))\n"
-                "        STATE(int16_t, s370) = STATE(int16_t, s77);\n")
+    decision = ("    switch(reloq61_english_role(state, STATE(int32_t, w44), STATE(int32_t, w45))) {\n"
+                "    case EN_ROLE_NOUN: STATE(int16_t, s370) = STATE(int16_t, s76); break;\n"
+                "    case EN_ROLE_VERB: STATE(int16_t, s370) = STATE(int16_t, s77); break;\n"
+                "    default: break;\n"
+                "    }\n")
     return '#include "reloq61_english_roles.h"\n' + body.replace(target, decision + target)
 
 

@@ -81,7 +81,10 @@ def check(reference, images, tmp):
         for model in (original, earlier, candidate):
             if sets.native_sets(sets.native_actions(model, tag), tag) != candidate:
                 raise AssertionError(f"{tag}: regeneration mismatch")
-        removed += sum(len(earlier[k]["store"])-len(candidate[k]["store"]) for k in ("sets", "acts"))
+        # Later conversions can retire unrelated sets in the same module.
+        for key in ("sets", "acts"):
+            converted = sets.without_numerals(earlier, tag, actions=key == "acts")
+            removed += len(earlier[key]["store"]) - len(converted[key]["store"])
         glyphs = alphabet(new.with_name(f"delta_link_{tag}.c"))
         for action, slot, block, keys in reference_blocks(old, original, tag, sets):
             kind = "acts" if action else "sets"

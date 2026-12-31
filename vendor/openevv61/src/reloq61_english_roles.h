@@ -5,10 +5,28 @@
 #define RELOQ61_ENGLISH_ROLES_H
 #include "reloq61_english_window.h"
 
+enum english_role { EN_ROLE_UNKNOWN, EN_ROLE_VERB, EN_ROLE_NOUN };
+
+static inline int english_determiner(const char *w)
+{
+    return english_member(w, "a an the this that my your his her its our their");
+}
+
+/* Separate "the device records the call" from "the old records the
+ * school kept". A determiner plus an adjective does not supply a
+ * subject. Use the grammar's word category if it has one. */
+static inline int english_possible_subject(delta_state *d, int32_t start, unsigned adverbs)
+{
+    struct english_read_cursor scan = {.words=start, .letters=start};
+    for(unsigned i=0;i<=adverbs;++i)
+        if(!english_read_previous(d,&scan))return 0;
+    return scan.kind==0 || scan.kind==10 || scan.kind==22 || scan.kind==23 || scan.kind==25;
+}
+
 static inline int english_object_start(const char *w)
 {
     return english_member(w, "a an the this these those my your his her its our their "
-                             "some any all each every both such another more several no "
+                             "some any all each every both such another other more several no "
                              "what how when where whether which who whatever something "
                              "anything everything nothing someone anyone everyone "
                              "it them him us me yourself ourselves themselves");
@@ -22,7 +40,8 @@ static inline int english_auxiliary_or_request(const char *w)
 
 /* A preceding auxiliary or request can be separated from its verb by
  * adverbs, but never by a subject or an object in this short scan. */
-static inline int english_verb_frame(const char *word, char left[][32], char right[][32])
+static inline int english_verb_frame(delta_state *d, int32_t start, const char *word,
+                                     char left[][32], char right[][32])
 {
     const char *before=left[0], *next=right[0];
     int object=english_object_start(next);
@@ -36,7 +55,9 @@ static inline int english_verb_frame(const char *word, char left[][32], char rig
      * noun in 'access to record stores' is not an infinitive either. */
     if(!strcmp(word,"record") && english_member(next,"high highs low lows levels numbers "
        "sales prices profits stores labels deals companies breaking") &&
-       english_member(before,"at near of to in with on from by for"))return 0;
+       (english_member(before,"at near of in with on from by for") ||
+        (!strcmp(before,"to") && english_member(left[1],"access close due up rising rose risen reached near"))))
+        return 0;
 
     /* Plural nouns and third-person verbs both end in s. Require a
      * complement and a subject, or a parallel verb with the same ending.
@@ -44,16 +65,15 @@ static inline int english_verb_frame(const char *word, char left[][32], char rig
     size_t n=strlen(word);
     int third=n>2 && word[n-1]=='s' && word[n-2]!='s';
     if(third) {
-        if(!object)return 0;
+        if(!object && !english_member(next,"audio sound music video speech data calls"))return 0;
         if(english_member(governor,"he she it who"))return 1;
         if(english_member(governor,"that which") && *left[i+1])return 1;
         /* Determiner, single singular subject, verb and an explicit
          * object, as in "the device records the temperature". */
         size_t subject=strlen(governor);
-        if(subject>1 && governor[subject-1]!='s' && *right[1] &&
-           english_member(left[i+1],"a an the this my your his her its our their") &&
-           english_member(next,"a an the this these those my your his her its our their") &&
-           !english_member(governor,"and or of in for to"))return 1;
+        if(subject>1 && governor[subject-1]!='s' && english_determiner(left[i+1]) &&
+           !english_member(governor,"and or of in for to old new recent original previous") &&
+           english_possible_subject(d,start,i))return 1;
         if(english_member(governor,"and or") && *left[i+2]) {
             const char *first=left[i+1];
             size_t len=strlen(first);
@@ -64,10 +84,19 @@ static inline int english_verb_frame(const char *word, char left[][32], char rig
         return 0;
     }
 
+    if(!*before && english_member(next,"this these those all each every what whatever")) {
+        /* Only a real sentence boundary licenses a bare imperative.
+         * A tag or an unreadable neighbour is insufficient evidence. */
+        int32_t at=start;
+        char previous[32];
+        return read_token_at(d,&at,1,previous)==READ_END;
+    }
     if(english_auxiliary_or_request(governor) && *next)return 1;
     if(!strcmp(governor,"to")) {
         if(object)return 1;
-        return english_member(left[i+1],"able asked designed built going have has had "
+        if(english_member(left[i+1],"you him her us them") &&
+           english_member(left[i+2],"ask asked need needed want wanted expect expected"))return 1;
+        return english_member(left[i+1],"able asked designed built easy difficult hard going have has had "
                               "help helps helped like need needs needed plan plans planned "
                               "ready remember sure try tries tried use used want wants wanted");
     }
@@ -79,25 +108,30 @@ static inline int english_verb_frame(const char *word, char left[][32], char rig
     return 0;
 }
 
-static inline int reloq61_english_finite_or_infinitive(delta_state *d,int32_t start,int32_t end)
+static inline enum english_role reloq61_english_role(delta_state *d,int32_t start,int32_t end)
 {
-    if(!d||!d->vars||!start||!end||deltaErrorThrown(d))return 0;
+    if(!d||!d->vars||!start||!end||deltaErrorThrown(d))return EN_ROLE_UNKNOWN;
     int32_t after=start;
     char word[32];
-    if(read_subject_word(d,&after,0,word)!=READ_WORD || after!=end)return 0;
+    if(read_subject_word(d,&after,0,word)!=READ_WORD || after!=end)return EN_ROLE_UNKNOWN;
     /* Inflected participles have already been resolved by morphology. */
     size_t n=strlen(word);
     if(n<2||strchr(word,39)||(n>3&&!strcmp(word+n-3,"ing"))||
-       (n>2&&!strcmp(word+n-2,"ed")))return 0;
-    char left[5][32]={{0}}, right[2][32]={{0}};
+       (n>2&&!strcmp(word+n-2,"ed")))return EN_ROLE_UNKNOWN;
+    char left[5][32]={{0}}, right[1][32]={{0}};
     english_neighbours(d,start,1,left,5);
-    english_neighbours(d,end,0,right,2);
-    if(!left[0][0])return 0;
-    if(english_verb_frame(word,left,right))return 1;
+    english_neighbours(d,end,0,right,1);
+    /* Possessives or articles turn an ordinal into a modifier.
+     * "My first record" and "I will first record it" must differ. */
+    if(english_determiner(left[1]) &&
+       english_member(left[0],"first second third fourth fifth sixth seventh eighth ninth tenth "
+                              "latest earliest favourite favorite previous next"))return EN_ROLE_NOUN;
+    if(english_verb_frame(d,start,word,left,right))return EN_ROLE_VERB;
     /* Inversion, including 'How do print disabled individuals record
      * documents?' Reuse the subject parser, including its clause stops. */
     for(unsigned i=1;i<5;++i)
-        if(english_member(left[i],"do does did"))return english_do_with_subject(d,start);
-    return 0;
+        if(english_member(left[i],"do does did") && english_do_with_subject(d,start))
+            return EN_ROLE_VERB;
+    return EN_ROLE_UNKNOWN;
 }
 #endif

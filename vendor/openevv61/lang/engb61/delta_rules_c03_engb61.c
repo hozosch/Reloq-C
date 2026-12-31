@@ -6286,8 +6286,11 @@ L1743:;
     r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
     RELOQ_RULE_RETURN(94);
 L1762:;
-    if(reloq61_english_finite_or_infinitive(state, STATE(int32_t, w44), STATE(int32_t, w45)))
-        STATE(int16_t, s370) = STATE(int16_t, s77);
+    switch(reloq61_english_role(state, STATE(int32_t, w44), STATE(int32_t, w45))) {
+    case EN_ROLE_NOUN: STATE(int16_t, s370) = STATE(int16_t, s76); break;
+    case EN_ROLE_VERB: STATE(int16_t, s370) = STATE(int16_t, s77); break;
+    default: break;
+    }
     r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
     RELOQ_RULE_RETURN(0);
 }

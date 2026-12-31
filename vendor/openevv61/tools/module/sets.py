@@ -380,9 +380,15 @@ NUMERIC_ACTIONS = {
 }
 
 
-def without_numerals(m, tag, actions=False):
-    """Remove complete numeral blocks, retaining every other record and slot."""
-    names = (NUMERIC_ACTIONS if actions else NUMBER_SETS).get(tag)
+ENGLISH_STRESS_SETS = {
+    tag: {start + offset: "noun_verb_" + pattern
+          for offset, pattern in enumerate(("12", "10", "01", "21", "100"))}
+    for tag, start in (("enus61", 454), ("engb61", 455))
+}
+
+
+def without_word_blocks(m, tag, names, actions=False):
+    """Retire only complete, named blocks and preserve slot numbers."""
     if not names:
         return m
     section, key, width, suffix = (("acts", "act_table", 40, "_actentries") if actions else
@@ -414,12 +420,12 @@ def without_numerals(m, tag, actions=False):
                 pos = start + 2 * count + off
                 nul = data.find(b"\0", pos, end)
                 if nul <= pos or nul + 5 > end or data[nul+1:nul+3] != b"\xff\xff":
-                    raise ValueError(f"{tag}: malformed numeral action {i}")
+                    raise ValueError(f"{tag}: malformed word action {i}")
                 stop = max(stop, nul + 5)
         else:
             stop = start + int.from_bytes(record[16:20], "little")
             if stop <= start or stop > end or data[stop-1] or data.count(b"\0", start, stop) != count:
-                raise ValueError(f"{tag}: malformed numeral set {i}")
+                raise ValueError(f"{tag}: malformed word set {i}")
         if not count or not 0 <= end-stop < 16 or any(data[stop:end]):
             raise ValueError(f"{tag}: unexpected {section} boundary {i}")
         cuts.append((start, end))
@@ -432,8 +438,14 @@ def without_numerals(m, tag, actions=False):
     return {**m, section: dict(at=at, store=data), key: table}
 
 
+def without_numerals(m, tag, actions=False):
+    names = (NUMERIC_ACTIONS if actions else NUMBER_SETS).get(tag)
+    return without_word_blocks(m, tag, names, actions)
+
+
 def native_sets(m, tag):
-    return without_numerals(without_calendar(without_lead(m, tag), tag), tag)
+    m = without_numerals(without_calendar(without_lead(m, tag), tag), tag)
+    return without_word_blocks(m, tag, ENGLISH_STRESS_SETS.get(tag))
 
 
 def native_actions(m, tag):

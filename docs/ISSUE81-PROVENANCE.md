@@ -166,6 +166,30 @@ the old entries, additional forms, nearby misses and regeneration from
 python3 tests/test_reloq_numerals.py --reference-source release-source --image eci/libreloq_eci.so
 ```
 
+## English noun and verb stress in dev51
+
+The [stress rules](../vendor/openevv61/src/reloq61_english_stress.h)
+share five spelling tests between the English dialects. They match
+prefix and stem combinations in the current grammatical span. The
+grammar can still ask for either pattern of `recount`. British English
+also accepts `process` in the first group. The [role
+decision](../vendor/openevv61/src/reloq61_english_roles.h) uses nearby
+words to resolve examples such as “Please record the record”. The
+dialect supplies the pronunciation.
+
+The old blocks were examined for spellings, assignments and dialect
+differences. The generator retires ten sets with 171 entries (1,472
+bytes including padding). Their slot numbers remain reserved. The
+replacement still reflects the earlier vocabulary choices. Their
+provenance and that of the surrounding pronunciation grammar remain
+open. The [comparison](../tests/test_english_stress.py) checks all
+previous entries, nearby spellings, dialect boundaries, regeneration
+and optionally the absence of the complete retired blocks in a build.
+
+```sh
+python3 tests/test_english_stress.py --reference-source release-source --image eci/libreloq_eci.so
+```
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

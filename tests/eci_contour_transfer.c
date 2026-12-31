@@ -425,6 +425,20 @@ static void check_french_in_spanish(void)
         int second=period(&b,(int)(b.n/16)-(i?875:900));
         printf("French group in Spanish %u, periods %d to %d\n",i,first,second);
         assert(first>second+5);
+        /* In a longer phrase the later rise on -ble should still be
+         * present, below the first one on -vo. Keep both word times. */
+        assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,82)>=0);
+        assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,47)>=0);
+        speak(e,&a,"`vfc0 ","El archivo ","está disponible en la carpeta.");
+        for(unsigned j=0;j<2;++j) {
+            speak(e,&b,french[j],"El archivo ","está disponible en la carpeta.");
+            assert(a.n==b.n&&a.cut==b.cut);
+            int ms=(int)(b.n/16);
+            int vo=period(&b,ms-(i?240:246));
+            int ni=period(&b,ms-(i?602:613));
+            int ble=period(&b,ms-(i?698:706));
+            assert(vo+10<ble&&ble+2<ni);
+        }
         eciDelete(e);
     }
 }

@@ -161,9 +161,9 @@ class AuthoredRuleBindings(unittest.TestCase):
             unit = (PROVIDER / "lang" / tag / f"delta_rules_c{part}_{tag}.c").read_text(encoding="utf-8")
             start = unit.index('#include "reloq61_english_roles.h"')
             bound = unit[start:unit.index("\n}", start)+2]
-            bare = re.sub(r"    if\(reloq61_english_finite_or_infinitive.*?\n        STATE.*?;\n",
+            bare = re.sub(r"    switch\(reloq61_english_role[^{}]+\{[^{}]+\}\n",
                           "", bound.split("\n", 1)[1])
-            self.assertNotIn("reloq61_english_finite_or_infinitive", bare)
+            self.assertNotIn("reloq61_english_role", bare)
             self.assertEqual(rule.convert_bodies(tag, [("test_noun_verb", bare)]),
                              [("test_noun_verb", bound)])
             self.assertEqual(rule.bind_noun_verb(tag, bound), bound)

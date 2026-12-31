@@ -23,6 +23,7 @@
 #include "reloq_indexed_dict.h"
 #include "reloq61_spelling.h"
 #include "reloq61_calendar.h"
+#include "reloq61_english_stress.h"
 #include "reloq61_numerals.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
@@ -99,7 +100,7 @@ int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
 }
 
 /* Extract the whole run before applying the length bound. A prefix of
-   a longer input must never match a calendar or numeral request. The
+   a longer input must never satisfy a shorter word request. The
    alphabet belongs to the current grammar, including its CP1252 glyphs. */
 static int text_word(delta_state *d, wchar_t *word, size_t capacity)
 {
@@ -125,9 +126,11 @@ int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field)
     int language = delta_lang_now()->id;
     enum calendar_class calendar = calendar_request(language, slot);
     enum numeral_class number = numeral_request(language, slot);
+    enum english_stress stress = english_stress_request(language, slot);
     wchar_t word[24];
-    if ((calendar == CAL_NONE && number == NUM_NONE) ||
+    if ((calendar == CAL_NONE && number == NUM_NONE && stress == EN_STRESS_NONE) ||
         !text_word(d, word, sizeof word / sizeof *word)) return 0;
+    if (stress != EN_STRESS_NONE) return english_stress_matches(language, stress, word);
     return calendar != CAL_NONE ? calendar_word(calendar, word) : numeral_word(number, word);
 }
 
