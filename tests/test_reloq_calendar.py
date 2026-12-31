@@ -47,7 +47,7 @@ def check(reference, images, tmp):
         before = sets.without_lead(sets.native_actions(original, tag), tag)
         if sets.native_sets(before, tag) != candidate or sets.native_sets(candidate, tag) != candidate:
             raise AssertionError(f"{tag}: regeneration mismatch")
-        removed += len(before["sets"]["store"]) - len(candidate["sets"]["store"])
+        removed += len(before["sets"]["store"]) - len(sets.without_calendar(before, tag)["sets"]["store"])
         letters = alphabet(new.with_name(f"delta_link_{tag}.c"))
         for slot, data, size in read_sets(old):
             if slot not in slots:

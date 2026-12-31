@@ -378,12 +378,12 @@ static const uint8_t set_table[] = {
     0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,
     4,0,0,0,37,0,0,0,154,97,1,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    1,0,0,0,11,0,0,0,89,0,0,0,191,97,1,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,1,0,0,0,28,0,0,0,166,0,0,0,
-    24,98,1,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,1,0,0,0,10,0,0,0,
-    53,0,0,0,190,98,1,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,
     34,0,0,0,76,1,0,0,243,98,1,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -6169,27 +6169,6 @@ static const uint8_t setent_store[] = {
     13,4,12,26,2,5,24,0,20,1,13,1,20,2,0,20,
     1,13,2,20,4,3,25,2,19,19,2,0,20,4,21,25,
     3,2,5,24,0,0,0,0,0,0,0,0,0,0,0,0,
-    11,3,19,19,3,4,21,0,11,3,19,19,3,4,21,25,
-    0,12,2,21,26,0,12,2,21,26,25,0,20,3,19,19,
-    2,0,20,3,19,19,3,1,24,13,0,20,3,19,19,3,
-    1,24,13,25,0,20,3,19,19,3,4,21,0,20,3,19,
-    19,3,4,21,25,0,26,24,3,19,19,3,4,21,0,26,
-    24,3,19,19,3,4,21,25,0,0,0,0,0,0,0,0,
-    4,21,31,2,0,5,21,0,5,21,2,0,12,2,21,26,
-    0,12,3,21,23,0,12,3,21,23,5,1,21,26,2,0,
-    13,2,5,29,0,13,3,29,0,13,4,5,31,2,0,16,
-    5,3,26,0,16,5,21,0,16,5,21,2,0,20,3,19,
-    19,2,0,21,2,5,14,0,23,5,1,24,1,21,26,2,
-    0,23,5,1,26,4,24,31,2,0,23,5,1,26,24,2,
-    0,23,5,3,21,31,2,0,25,2,3,31,2,0,25,2,
-    22,26,0,25,3,29,0,25,4,3,29,1,21,26,2,0,
-    26,24,2,3,31,2,0,26,24,2,21,26,2,0,26,24,
-    4,3,25,0,27,3,21,15,26,0,27,3,21,15,26,25,
-    0,31,108,24,4,0,0,0,0,0,0,0,0,0,0,0,
-    12,3,21,23,0,13,2,5,29,0,16,5,3,26,0,21,
-    2,5,14,0,21,2,5,27,0,23,5,1,26,24,0,23,
-    5,1,26,24,2,0,25,2,22,26,0,25,3,29,0,26,
-    24,4,3,25,0,0,0,0,0,0,0,0,0,0,0,0,
     1,5,25,26,24,1,19,3,2,21,0,1,5,25,26,24,
     1,19,3,2,21,21,2,0,1,5,26,24,3,12,16,3,
     2,21,0,1,5,26,24,3,12,16,3,2,21,21,2,0,
@@ -6416,23 +6395,23 @@ static const uint8_t *const setent_all[] = {
     setent_store + 91424,   /* mono_adv_prep_setentries */
     setent_store + 91476,   /* func_title_setentries */
     setent_store + 91488,   /* title_before_name_setentries */
-    setent_store + 91536,   /* fren_second_number_setentries */
-    setent_store + 91632,   /* fren_numbers_setentries */
-    setent_store + 91808,   /* fren_single_digits_setentries */
-    setent_store + 91872,   /* complements_setentries */
-    setent_store + 92208,   /* art_after_tous_setentries */
-    setent_store + 92247,   /* times_of_day_setentries */
-    setent_store + 92272,   /* advs_ending_in_a_setentries */
     setent_store + 0,   /* vacant */
-    setent_store + 92304,   /* no_break_place_adv_setentries */
-    setent_store + 92336,   /* destress_final_adv_setentries */
-    setent_store + 92480,   /* pause_before_with_que_setentries */
-    setent_store + 92544,   /* two_word_tags_setentries */
-    setent_store + 92576,   /* three_word_tags_setentries */
-    setent_store + 92624,   /* four_word_tags_setentries */
-    setent_store + 92672,   /* one_word_vocatives_setentries */
-    setent_store + 92784,   /* two_word_vocatives_setentries */
-    setent_store + 92832,   /* trigger_vocative_setentries */
+    setent_store + 0,   /* vacant */
+    setent_store + 0,   /* vacant */
+    setent_store + 91536,   /* complements_setentries */
+    setent_store + 91872,   /* art_after_tous_setentries */
+    setent_store + 91911,   /* times_of_day_setentries */
+    setent_store + 91936,   /* advs_ending_in_a_setentries */
+    setent_store + 0,   /* vacant */
+    setent_store + 91968,   /* no_break_place_adv_setentries */
+    setent_store + 92000,   /* destress_final_adv_setentries */
+    setent_store + 92144,   /* pause_before_with_que_setentries */
+    setent_store + 92208,   /* two_word_tags_setentries */
+    setent_store + 92240,   /* three_word_tags_setentries */
+    setent_store + 92288,   /* four_word_tags_setentries */
+    setent_store + 92336,   /* one_word_vocatives_setentries */
+    setent_store + 92448,   /* two_word_vocatives_setentries */
+    setent_store + 92496,   /* trigger_vocative_setentries */
 };
 
 /* The actions, as they lie. */

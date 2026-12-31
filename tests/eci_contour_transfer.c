@@ -415,8 +415,35 @@ static void check_french_in_spanish(void)
         int sa=period(&b,(int)(b.n/16)-405);
         printf("French prenuclear rise in Spanish %u, periods %d to %d\n",i,ca,sa);
         assert(ca>sa+12);
+
+        /* The two close rises in "pequeña casa" should have a
+         * weaker first peak. Measure the final vowels of both words. */
+        speak(e,&a,"`vfc0 ","La ","pequeña casa azul.");
+        speak(e,&b,"`vfc3 ","La ","pequeña casa azul.");
+        assert(a.n==b.n&&a.cut==b.cut);
+        int first=period(&b,(int)(b.n/16)-575);
+        int second=period(&b,(int)(b.n/16)-(i?875:900));
+        printf("French group in Spanish %u, periods %d to %d\n",i,first,second);
+        assert(first>second+5);
         eciDelete(e);
     }
+}
+
+static void check_french_weak_word(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_ITALIAN,65);
+    const char *french[]={"`vfc3 ","`vfc3.1 "};
+    /* A weak polysyllable ("mia") used to invalidate the entire
+     * phrase, silently restoring the native Italian pitch. */
+    speak(e,&a,"","La ","casa di mia madre.");
+    for(unsigned i=0;i<2;++i) {
+        speak(e,&b,french[i],"La ","casa di mia madre.");
+        assert(a.n==b.n&&a.cut==b.cut);
+        assert(memcmp(a.pcm,b.pcm,a.n*sizeof *a.pcm));
+    }
+    speak(e,&c,"`vfc0 ","La ","casa di mia madre.");
+    assert(c.n==a.n&&c.cut==a.cut&&!memcmp(c.pcm,a.pcm,c.n*sizeof *a.pcm));
+    eciDelete(e);
 }
 
 int main(void) {
@@ -449,5 +476,6 @@ int main(void) {
     check_mandarin_english();
     check_mandarin_declination();
     check_french_in_spanish();
+    check_french_weak_word();
     return 0;
 }

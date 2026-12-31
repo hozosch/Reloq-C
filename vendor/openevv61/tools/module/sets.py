@@ -259,7 +259,7 @@ CHARACTER_ACTIONS = {
 }
 
 
-def native_actions(m, tag):
+def without_characters(m, tag):
     """Keep retired character actions out of regenerated modules and text."""
     if tag not in CHARACTER_ACTIONS:
         return m
@@ -325,8 +325,7 @@ CALENDAR_SLOTS = {
 }
 
 
-def native_sets(m, tag):
-    m = without_lead(m, tag)
+def without_calendar(m, tag):
     slots = CALENDAR_SLOTS.get(tag)
     if not slots:
         return m
@@ -357,6 +356,88 @@ def native_sets(m, tag):
     for begin, end in sorted(cuts, reverse=True):
         store = store[:begin] + store[end:]
     return dict(m, sets=dict(at=positions, store=store), set_table=table)
+
+
+# Names and positions both matter. The language bindings in
+# reloq61_numerals.h check the positions, while regenerating a module
+# must also check that the corresponding rule has not been reordered.
+NUMBER_SETS = {
+    "dede61": {48: "ger_cardinal_numbers_to_zwoelf", 49: "ger_multiples_of_ten",
+               50: "not_ger_numbers", 51: "ger_ordinal_numbers_to_zwoelf"},
+    "enus61": {207: "ordinals", 293: "numbers"},
+    "eses61": {69: "ordinal_quants", 72: "no_morph_numbers", 73: "morph_numbers"},
+    "frfr61": {158: "fren_second_number", 159: "fren_numbers", 160: "fren_single_digits"},
+    "fifi": {21: "nominative_cardinals", 22: "partitive_cardinals",
+             23: "illative_cardinals", 24: "cardinal_stems"},
+    "itit61": {133: "ital_number_set", 134: "ital_irreg_ordinals"},
+    "ptbr": {26: "cardinal_nums", 27: "ordinal_nums"},
+}
+for dialect, shared in (("engb61", "enus61"), ("frca61", "frfr61"), ("esmx61", "eses61")):
+    NUMBER_SETS[dialect] = NUMBER_SETS[shared]
+NUMERIC_ACTIONS = {
+    "fifi": {6: "fin_digits", 7: "fin_symbols"},
+    "itit61": {5: "ital_numbers"},
+}
+
+
+def without_numerals(m, tag, actions=False):
+    """Remove complete numeral blocks, retaining every other record and slot."""
+    names = (NUMERIC_ACTIONS if actions else NUMBER_SETS).get(tag)
+    if not names:
+        return m
+    section, key, width, suffix = (("acts", "act_table", 40, "_actentries") if actions else
+                                   ("sets", "set_table", 36, "_setentries"))
+    entries, data = m[section]["at"], m[section]["store"]
+    table = m[key]
+    if len(table) != width * len(entries) or max(names) >= len(entries):
+        raise ValueError(f"{tag}: unexpected {section} layout")
+    if all(entries[i] == (i, "vacant", 0) and not any(table[i*width:(i+1)*width])
+           for i in names):
+        return m
+    offsets = {off for _, _, off in entries}
+    cuts = []
+    for i, label in names.items():
+        slot, name, start = entries[i]
+        end = min((n for n in offsets if n > start), default=len(data))
+        record = table[i*width:(i+1)*width]
+        if (slot != i or name != label + suffix or record[8] != 1 or
+                not 0 <= start < end <= len(data) or
+                any(j != i and off == start for j, _, off in entries)):
+            raise ValueError(f"{tag}: unexpected {section} record {i}")
+        count = int.from_bytes(record[12:16], "little")
+        if actions:
+            # Each key has a 16-bit index followed in the payload by
+            # its terminator, two unchanged endpoints and a case number.
+            stop = start + 2 * count
+            for j in range(count):
+                off = int.from_bytes(data[start+2*j:start+2*j+2], "little")
+                pos = start + 2 * count + off
+                nul = data.find(b"\0", pos, end)
+                if nul <= pos or nul + 5 > end or data[nul+1:nul+3] != b"\xff\xff":
+                    raise ValueError(f"{tag}: malformed numeral action {i}")
+                stop = max(stop, nul + 5)
+        else:
+            stop = start + int.from_bytes(record[16:20], "little")
+            if stop <= start or stop > end or data[stop-1] or data.count(b"\0", start, stop) != count:
+                raise ValueError(f"{tag}: malformed numeral set {i}")
+        if not count or not 0 <= end-stop < 16 or any(data[stop:end]):
+            raise ValueError(f"{tag}: unexpected {section} boundary {i}")
+        cuts.append((start, end))
+        table = table[:width*i] + bytes(width) + table[width*(i+1):]
+    at = [(i, "vacant", 0) if i in names else
+          (i, name, off - sum(b-a for a, b in cuts if b <= off))
+          for i, name, off in entries]
+    for start, end in sorted(cuts, reverse=True):
+        data = data[:start] + data[end:]
+    return {**m, section: dict(at=at, store=data), key: table}
+
+
+def native_sets(m, tag):
+    return without_numerals(without_calendar(without_lead(m, tag), tag), tag)
+
+
+def native_actions(m, tag):
+    return without_numerals(without_characters(m, tag), tag, actions=True)
 
 
 def emit(m, out_c, tag):

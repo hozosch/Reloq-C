@@ -87,7 +87,7 @@ def compare(reference, images, tmp):
         if index != first or not all(len(k) == 1 for k in keys):
             raise AssertionError(f"{tag}: unexpected reference keys")
         entries += len(keys)
-        size = len(store) - len(actual["acts"]["store"])
+        size = len(store) - len(sets.without_characters(original, tag)["acts"]["store"])
         removed += size
         if not 0 <= size - 8 * len(keys) < 16:
             raise AssertionError(f"{tag}: unexpected character block size")

@@ -130,8 +130,12 @@ static void french_word(struct pitch_guide *g,const struct meter *m,unsigned sta
     if(at==last||a->stress!=1||a->within_word!=2||a->word!=g->accent[last].word||
        (a->syllable!=0&&a->syllable!=2))return;
     int role=a->syllable;
+    /* A distant original stress can carry the early French accent.
+     * Do not add a second early accent to a compound. */
+    int early=last-at>=2;
+    for(unsigned j=start;j<at;++j)if(g->accent[j].stress)early=0;
     for(unsigned j=at;j<last;++j) {
-        g->accent[j].stress=j==start&&last-start>=2?2:0;
+        g->accent[j].stress=j==at&&early?2:0;
         g->accent[j].syllable=0;
         g->accent[j].within_word=j+1==last?1:0;
     }
@@ -153,21 +157,27 @@ static void guide_accents(struct pitch_guide *g,const struct meter *m,int source
     for(unsigned i=1;i<m->count;++i)if(m->beat[i].word)++words;
     unsigned next=m->count+1;
     int ordinary=(source>>16)==1?3:1;
+    int cross=(source>>16)!=3;
     for(unsigned end=m->count;end;) {
         unsigned start=end-1;
         while(start&&!m->beat[start].word)--start;
         const struct reloq61_accent *a=g->accent+start;
         unsigned flags=a->word==2?RELOQ61_FR_NUCLEAR:0;
         if(a->level>=ordinary&&a->effective>=ordinary) {
-            if((source>>16)!=3)french_word(g,m,start,end-1);
+            if(cross)french_word(g,m,start,end-1);
             for(unsigned i=start;i<end;++i) {
                 if(g->accent[i].stress==2)flags|=RELOQ61_FR_INITIAL;
                 if(g->accent[i].stress==1&&a->word==0&&
-                   (i+1<next||(source>>16)==3)) {
+                   (i+1<next||!cross)) {
                     flags|=RELOQ61_FR_RISE;
                     next=i;
                 }
             }
+        } else if(cross&&a->word==0&&end-start==1) {
+            /* The reader can mark stress even on a weak monosyllable.
+             * Keep it attached to the following accent group. */
+            g->accent[start].stress=0;
+            g->accent[start].within_word=0;
         }
         g->french_targets[--words]=(uint8_t)flags;
         end=start;
@@ -272,6 +282,15 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         /* Italian uses a Latin-1 grave and separates adjacent vowels.
          * French marks the vowel. Spanish has no secondary digit. */
         int strength=g->accent[i].stress;
+        /* French needs a stress marker to parse a polysyllable.
+         * Supply it only in the temporary score. The meter retains
+         * the reader's weak word, with no phrase accent. */
+        if(french&&(s->language>>16)!=3&&!strength&&i&&!b->word&&
+           (i+1==m->count||m->beat[i+1].word)) {
+            unsigned j=i;
+            while(j&&!m->beat[j].word&&!g->accent[j].stress)--j;
+            if(!g->accent[j].stress)strength=1;
+        }
         char stress=strength==1?'1':(strength==2&&family!=2?'2':'0');
         if(italian) {
             if(!initial&&!b->word)initial='m';
@@ -620,6 +639,31 @@ static void align_word_rise(struct pitch_point *p,size_t n,int64_t start,const s
     }
 }
 
+/* When a rise moved to a weak ending and the next rise is only
+ * two syllables away, reduce the first rise above its two neighbours.
+ * Preserve both turning times, the low point and the later rise. */
+static void french_groups(struct pitch_guide *g,const struct meter *m,int64_t start,size_t n)
+{
+    unsigned word=0;
+    for(unsigned i=1;i+2<m->count;++i) {
+        const struct beat *b=m->beat+i;
+        if(b->word)++word;
+        if(b->word||!b[1].word||b[2].word||g->accent[i].stress!=1||
+           b->accent.within_word<3||g->accent[i+2].stress!=1||
+           !(g->french_targets[word]&RELOQ61_FR_RISE)||
+           !(g->french_targets[word+1]&RELOQ61_FR_RISE))continue;
+        if(b[-1].center<start||b[2].center-start>=(int64_t)n||
+           b[-1].center>=b->center||b->center>=b[1].center||b[1].center>=b[2].center)continue;
+        struct pitch_point *p=g->track;
+        size_t left=(size_t)(b[-1].center-start),mid=(size_t)(b->center-start);
+        size_t low=(size_t)(b[1].center-start),last=(size_t)(b[2].center-start);
+        float base=p[left].f0>p[low].f0?p[left].f0:p[low].f0;
+        if(p[left].f0<=0||p[low].f0<=0||p[mid].f0<=base||p[last].f0<=base)continue;
+        for(size_t j=left+1;j<low;++j)
+            if(p[j].f0>base)p[j].f0=base+(p[j].f0-base)*0.5f;
+    }
+}
+
 static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const struct meter *m)
 {
     int64_t start=g->anchor[0].tick,end=g->anchor[g->anchors-1].tick;
@@ -675,6 +719,7 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
         for(unsigned j=1;j<m->count;++j)
             if(g->accent[j].stress==1)align_word_rise(g->track,n,start,m->beat+j);
     }
+    if((g->language>>16)==3&&(s->language>>16)!=3)french_groups(g,m,start,n);
     g->length=n;
 }
 

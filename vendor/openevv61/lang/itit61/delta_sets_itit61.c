@@ -321,10 +321,10 @@ static const uint8_t set_table[] = {
     243,240,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,1,0,0,0,108,0,0,0,
     29,3,0,0,249,252,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,
-    46,0,0,0,72,1,0,0,22,0,1,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    1,0,0,0,10,0,0,0,57,0,0,0,94,1,1,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,1,0,0,0,8,0,0,0,54,0,0,0,
     151,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -383,8 +383,8 @@ static const uint8_t act_table[] = {
     0,0,0,0,0,0,0,0,1,0,0,0,41,0,0,0,
     194,0,0,0,130,15,0,0,0,0,0,0,0,0,0,0,
     0,0,255,255,255,255,0,0,0,0,0,0,0,0,0,0,
-    1,0,0,0,47,0,0,0,73,1,0,0,58,17,0,0,
-    0,0,0,0,0,0,0,0,0,0,255,255,255,255,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,1,0,0,0,58,0,0,0,
     223,1,0,0,157,19,0,0,0,0,0,0,0,0,0,0,
     0,0,255,255,255,255,0,0,0,0,0,0,0,0,0,0,
@@ -4541,31 +4541,6 @@ static const uint8_t setent_store[] = {
     3,31,31,0,27,4,19,15,1,24,3,31,31,0,27,4,
     24,24,0,27,5,19,12,1,21,3,31,31,0,27,5,19,
     21,2,24,0,31,4,22,22,3,12,0,31,5,20,0,0,
-    0,0,4,26,26,1,21,26,0,4,26,26,1,21,26,1,
-    0,4,26,26,4,0,5,21,4,0,5,21,13,3,12,3,
-    0,12,2,21,26,0,12,2,21,26,4,0,12,3,21,23,
-    5,1,21,26,0,12,3,21,23,5,1,21,26,1,0,12,
-    3,21,23,5,2,0,13,3,2,12,3,0,13,3,12,3,
-    1,21,21,4,27,2,0,13,3,12,3,1,25,25,2,26,
-    26,2,0,13,3,12,3,4,26,26,4,0,13,4,13,3,
-    12,3,0,13,5,2,0,16,5,21,0,16,5,21,1,0,
-    16,5,21,4,0,20,3,19,3,1,24,13,3,0,20,3,
-    19,3,1,24,13,4,0,20,3,19,3,4,21,2,0,20,
-    3,19,3,4,21,3,0,20,3,19,19,2,0,21,4,27,
-    1,21,26,0,21,4,27,1,21,26,1,0,21,4,27,2,
-    0,23,5,1,24,1,21,26,0,23,5,1,24,1,21,26,
-    1,0,23,5,1,26,26,4,24,13,3,12,3,0,23,5,
-    1,26,26,24,4,0,23,5,3,21,13,3,12,3,0,25,
-    2,3,0,25,2,13,3,12,3,0,25,2,25,25,1,21,
-    26,0,25,2,25,25,1,21,26,1,0,25,2,26,26,1,
-    21,26,0,25,2,26,26,1,21,26,1,0,25,2,26,26,
-    2,0,26,24,2,0,26,24,2,13,3,12,3,0,26,24,
-    2,21,26,0,26,24,2,21,26,1,0,26,24,108,0,27,
-    2,21,26,0,27,2,21,26,3,0,0,0,0,0,0,0,
-    0,0,4,26,26,1,27,0,13,2,12,3,20,0,21,4,
-    21,0,22,24,3,20,0,23,5,1,24,26,0,23,5,3,
-    21,26,0,25,2,12,4,21,13,0,25,2,25,26,0,25,
-    2,26,26,3,20,0,26,2,24,31,0,0,0,0,0,0,
     0,0,2,21,21,0,3,21,12,1,21,26,0,5,20,1,
     21,0,11,1,26,26,0,12,1,26,26,4,19,3,12,0,
     12,24,3,25,26,3,1,21,0,20,2,13,0,22,24,4,
@@ -4766,26 +4741,26 @@ static const uint8_t *const setent_all[] = {
     setent_store + 61170,   /* common_verbs_qr_setentries */
     setent_store + 62258,   /* common_verbs_s_setentries */
     setent_store + 65346,   /* common_verbs_t_z_setentries */
-    setent_store + 66146,   /* ital_number_set_setentries */
-    setent_store + 66482,   /* ital_irreg_ordinals_setentries */
-    setent_store + 66546,   /* not_ital_denominators_setentries */
-    setent_store + 66610,   /* ital_irreg_denominators_setentries */
-    setent_store + 66738,   /* title_before_name_setentries */
-    setent_store + 66818,   /* ital_short_phrs_setentries */
-    setent_store + 66881,   /* ital_unfunc_phrs_setentries */
-    setent_store + 66898,   /* ital_said_verbs_setentries */
-    setent_store + 66934,   /* ital_one_word_tags_setentries */
-    setent_store + 66946,   /* ital_two_word_tags_setentries */
-    setent_store + 67045,   /* ital_three_word_tags_setentries */
-    setent_store + 67074,   /* ital_one_word_continuation_phrase_setentries */
-    setent_store + 67138,   /* ital_two_word_continuation_phrase_setentries */
-    setent_store + 67170,   /* ital_sua_vocatives_setentries */
-    setent_store + 67213,   /* nofunct_advs_setentries */
-    setent_store + 67234,   /* words_after_be_for_pause_setentries */
-    setent_store + 67416,   /* ital_nuc_accented_words_setentries */
-    setent_store + 67420,   /* ital_non_accented_words_setentries */
-    setent_store + 67426,   /* E_e_homographs_setentries */
-    setent_store + 67522,   /* c_o_homographs_setentries */
+    setent_store + 0,   /* vacant */
+    setent_store + 0,   /* vacant */
+    setent_store + 66146,   /* not_ital_denominators_setentries */
+    setent_store + 66210,   /* ital_irreg_denominators_setentries */
+    setent_store + 66338,   /* title_before_name_setentries */
+    setent_store + 66418,   /* ital_short_phrs_setentries */
+    setent_store + 66481,   /* ital_unfunc_phrs_setentries */
+    setent_store + 66498,   /* ital_said_verbs_setentries */
+    setent_store + 66534,   /* ital_one_word_tags_setentries */
+    setent_store + 66546,   /* ital_two_word_tags_setentries */
+    setent_store + 66645,   /* ital_three_word_tags_setentries */
+    setent_store + 66674,   /* ital_one_word_continuation_phrase_setentries */
+    setent_store + 66738,   /* ital_two_word_continuation_phrase_setentries */
+    setent_store + 66770,   /* ital_sua_vocatives_setentries */
+    setent_store + 66813,   /* nofunct_advs_setentries */
+    setent_store + 66834,   /* words_after_be_for_pause_setentries */
+    setent_store + 67016,   /* ital_nuc_accented_words_setentries */
+    setent_store + 67020,   /* ital_non_accented_words_setentries */
+    setent_store + 67026,   /* E_e_homographs_setentries */
+    setent_store + 67122,   /* c_o_homographs_setentries */
 };
 
 /* The actions, as they lie. */
@@ -5069,45 +5044,6 @@ static const uint8_t actent_store[] = {
     19,4,0,255,255,38,0,15,19,3,2,19,2,0,255,255,
     39,0,15,19,3,2,19,3,0,255,255,40,0,15,19,3,
     2,21,2,0,255,255,41,0,0,0,0,0,0,0,0,0,
-    124,1,112,1,80,0,0,0,7,0,108,0,168,1,158,1,
-    49,1,35,1,51,0,98,0,211,0,182,0,198,0,119,0,
-    15,0,205,1,196,1,249,1,236,1,225,1,213,1,187,1,
-    177,1,147,1,135,1,89,0,23,1,10,1,142,0,39,0,
-    158,0,62,0,171,0,75,1,62,1,100,1,87,1,70,0,
-    23,0,130,0,0,1,245,0,31,0,236,0,226,0,5,21,
-    0,255,255,1,0,5,21,4,0,255,255,2,0,13,5,2,
-    0,255,255,3,0,26,24,2,0,255,255,4,0,26,24,108,
-    0,255,255,5,0,23,5,1,26,26,24,4,0,255,255,6,
-    0,12,3,21,23,5,2,0,255,255,7,0,25,2,3,0,
-    255,255,8,0,25,2,26,26,2,0,255,255,9,0,4,26,
-    26,4,0,255,255,10,0,21,4,27,2,0,255,255,11,0,
-    13,3,2,12,3,0,255,255,12,0,5,21,13,3,12,3,
-    0,255,255,13,0,13,4,13,3,12,3,0,255,255,14,0,
-    26,24,2,13,3,12,3,0,255,255,15,0,23,5,1,26,
-    26,4,24,13,3,12,3,0,255,255,16,0,23,5,3,21,
-    13,3,12,3,0,255,255,17,0,25,2,13,3,12,3,0,
-    255,255,18,0,13,3,12,3,1,25,25,2,26,26,2,0,
-    255,255,19,0,13,3,12,3,4,26,26,4,0,255,255,20,
-    0,13,3,12,3,1,21,21,4,27,2,0,255,255,21,0,
-    27,2,21,26,3,0,255,255,22,0,27,2,21,26,0,255,
-    255,23,0,26,24,2,21,26,1,0,255,255,24,0,26,24,
-    2,21,26,0,255,255,25,0,23,5,1,24,1,21,26,1,
-    0,255,255,26,0,23,5,1,24,1,21,26,0,255,255,27,
-    0,12,3,21,23,5,1,21,26,1,0,255,255,28,0,12,
-    3,21,23,5,1,21,26,0,255,255,29,0,25,2,25,25,
-    1,21,26,1,0,255,255,30,0,25,2,25,25,1,21,26,
-    0,255,255,31,0,25,2,26,26,1,21,26,1,0,255,255,
-    32,0,25,2,26,26,1,21,26,0,255,255,33,0,4,26,
-    26,1,21,26,1,0,255,255,34,0,4,26,26,1,21,26,
-    0,255,255,35,0,21,4,27,1,21,26,1,0,255,255,36,
-    0,21,4,27,1,21,26,0,255,255,37,0,12,2,21,26,
-    4,0,255,255,38,0,12,2,21,26,0,255,255,39,0,20,
-    3,19,19,2,0,255,255,40,0,20,3,19,19,0,255,255,
-    41,0,20,3,19,1,0,255,255,42,0,20,3,19,0,255,
-    255,43,0,20,3,19,3,4,21,2,0,255,255,44,0,20,
-    3,19,3,4,21,0,255,255,45,0,20,3,19,3,1,24,
-    13,4,0,255,255,46,0,20,3,19,3,1,24,13,0,255,
-    255,47,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     233,0,10,0,0,0,31,0,20,0,165,2,78,2,100,1,
     129,2,245,0,92,2,0,1,14,1,104,2,173,0,116,0,
     26,1,38,1,49,1,55,0,42,0,62,1,80,0,68,0,
@@ -5302,14 +5238,14 @@ static const uint8_t *const actent_all[] = {
     actent_store + 2496,   /* proclitics_actentries */
     actent_store + 3328,   /* prod_prefixes_actentries */
     actent_store + 4016,   /* assign_enclitic_pronun_actentries */
-    actent_store + 4464,   /* ital_numbers_actentries */
-    actent_store + 5088,   /* assign_homogr_stress_actentries */
-    actent_store + 5920,   /* ital_abbr_actentries */
     actent_store + 0,   /* vacant */
-    actent_store + 6656,   /* ital_tok_dict_actentries */
-    actent_store + 7136,   /* ital_words_actentries */
-    actent_store + 7808,   /* assign_homogr_E_e_actentries */
-    actent_store + 8000,   /* assign_homogr_c_o_actentries */
+    actent_store + 4464,   /* assign_homogr_stress_actentries */
+    actent_store + 5296,   /* ital_abbr_actentries */
+    actent_store + 0,   /* vacant */
+    actent_store + 6032,   /* ital_tok_dict_actentries */
+    actent_store + 6512,   /* ital_words_actentries */
+    actent_store + 7184,   /* assign_homogr_E_e_actentries */
+    actent_store + 7376,   /* assign_homogr_c_o_actentries */
 };
 
 /* The streams the language can open by name, and the

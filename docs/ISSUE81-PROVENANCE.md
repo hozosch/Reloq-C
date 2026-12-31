@@ -138,6 +138,34 @@ and the absence of the old blocks in candidate images.
 python3 tests/test_reloq_calendar.py --reference-source release-source --image eci/libreloq_eci.so
 ```
 
+## Numeral words in dev50
+
+The [numeral rules](../vendor/openevv61/src/reloq61_numerals.h) handle 28
+word sets in ten modules, one Italian action and two Finnish actions.
+The English rules combine roots and endings for cardinal and ordinal
+numbers. Other rules distinguish German tens, Spanish gender and number,
+French units and scales, Italian shortened forms, Finnish cases and
+Brazilian Portuguese hundreds. The Finnish actions also select branches
+for single digits, fractions, units and currency symbols. The surrounding
+grammar still decides when to call these rules and how to speak the result.
+
+The new code uses ordinary spellings, stems and inflection patterns.
+The old data were inspected for bindings, accepted forms and return codes.
+For compatibility the rules still accept `kahdeksän`, `desoito` and
+`cinqüenta`. They also accept `kahdeksan`, `dezoito` and `cinquenta`.
+This replaces particular lookups. Independent provenance of all choices
+and their callers remains unresolved.
+
+The generator removes 647 set entries and 66 indexed entries (5,889
+bytes including padding). The descriptors stay in place to preserve the
+other slot numbers. The [test](../tests/test_reloq_numerals.py) checks
+the old entries, additional forms, nearby misses and regeneration from
+2.7.0. Pass an image to check for residual complete blocks as well.
+
+```sh
+python3 tests/test_reloq_numerals.py --reference-source release-source --image eci/libreloq_eci.so
+```
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -150,8 +178,8 @@ The current Linux x64 build contains the following **selected complete byte sequ
 
 Of these sequences, five are also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
 Those are four complete set arrays and the Chinese lexical data. Removing the
-character blocks, lead sets and calendar sets changed the surrounding arrays. A byte comparison
-can no longer match those complete arrays even though 17,152 other indexed
+character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison
+can no longer match those complete arrays even though 17,086 other indexed
 entries remain. The ten current Japanese banks have a different representation.
 Their generator still uses original-derived choices. A changed representation
 cannot resolve provenance.
@@ -170,7 +198,7 @@ python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
 
 The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
 
-The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev49 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev50 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
 
 This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
 
