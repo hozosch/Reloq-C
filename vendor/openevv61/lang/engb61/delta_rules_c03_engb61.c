@@ -6049,6 +6049,7 @@ static int32_t evv_is_adj_from_context(void *state, const int32_t *args, int nar
 }
 
 /* test_noun_verb, from f61_37.obj */
+#include "reloq61_english_roles.h"
 int32_t reloq_engb61_test_noun_verb(void *state, int32_t p0, int32_t p1, int32_t p2)
 {
     const int32_t reloq_machine_ref=
@@ -6285,6 +6286,8 @@ L1743:;
     r0 = reloq61_typed_vretproc(DELTA_ENTRY_vretproc, state, (int32_t)(94));
     RELOQ_RULE_RETURN(94);
 L1762:;
+    if(reloq61_english_finite_or_infinitive(state, STATE(int32_t, w44), STATE(int32_t, w45)))
+        STATE(int16_t, s370) = STATE(int16_t, s77);
     r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);
     RELOQ_RULE_RETURN(0);
 }

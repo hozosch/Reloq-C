@@ -45,7 +45,7 @@ struct reloq61_beat {
     int64_t ticks;
     int from,to;
     int nucleus_from,nucleus_to; /* Offsets in ms from syllable onset. */
-    int initial,word,final,kind,inflection,ellipsis;
+    int initial,word,final,mark,inflection,repetitions; /* ASCII mark, independent of local label order. */
     struct reloq61_accent accent;
     enum reloq61_onset_tail onset_tail;
     int pitch_from,pitch_to; /* Acoustic timing offsets in ms. */

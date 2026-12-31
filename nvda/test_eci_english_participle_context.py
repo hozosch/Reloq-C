@@ -41,8 +41,7 @@ def main():
     }
     unchanged = (
         'I project the image', 'They project losses', 'project the screen',
-        'We can project images', 'Do not project images', 'Please project images',
-        'They helped record the sound', 'helped project the image',
+        'We can project images', 'Do not project images',
         'They helped project images', 'unsaved, project', 'unsaved-project',
         'new project', 'the project', 'unopened file', 'unseen entry',
         'finished book', 'edited window', 'The clerk will record it',
@@ -63,6 +62,13 @@ def main():
                     actual = phonemes(current, phrase)
                     assert noun in groups(actual), (hex(dialect), phrase, noun, actual)
                     count += 1
+            for word, text in (("project", "Please project images"),
+                               ("record", "They helped record the sound"),
+                               ("project", "helped project the image")):
+                verb = groups(phonemes(current, "We can " + word + " the result"))[2]
+                noun = groups(phonemes(current, "the " + word))[-1]
+                assert verb != noun and verb in groups(phonemes(current, text)), (hex(dialect), text, verb)
+                count += 1
             if before:
                 for text in unchanged:
                     assert phonemes(current, text) == phonemes(before, text), (hex(dialect), text)

@@ -50,29 +50,47 @@ static void *next_record(delta_state *d,int32_t *at,uint8_t type)
     return TFLDS(EVV_AT(void *,token));
 }
 
-/* A comma before a question may have exactly the same tone fields as
- * an ellipsis. Read the actual delimiter at the end of this phrase
- * without advancing the native input cursor or scanning later words. */
-static int ends_in_ellipsis(delta_state *d,const unsigned char *c)
+/* Phrase labels are local to the language. For example, 7 means
+ * a closing parenthesis in Spanish and an alternative question in
+ * English. Send punctuation to the guide, never a local label number. */
+static void phrase_ending(delta_state *d,const unsigned char *c,unsigned id,
+                          struct reloq61_beat *b)
 {
+    const delta_fielddesc *type=vstmtbl[5].fields+1;
+    if(!type->values||id>=(unsigned)type->nvalues)return;
+    const char *label=((const char *const *)type->values)[id];
+    if(!label||!*label)return;
+    if(!strcmp(label,"alt?")||!strcmp(label,"wh?"))b->mark='?';
+    else if(!strcmp(label,"??")||!strcmp(label,"!!")) {
+        b->mark=*label;b->repetitions=2;
+    } else if(!label[1]&&strchr(".,;?!)",*label))b->mark=*label;
+    if(b->mark!=','&&b->mark!=')')return;
+
+    /* Some readers group both parentheses and ellipses with commas.
+     * Look only at the delimiter itself, using a local cursor. An
+     * explicit question or exclamation after ')' still takes priority. */
     int32_t at;
     memcpy(&at,c+PHRASE_END,4);
     const delta_fielddesc *name=vstmtbl[1].fields;
     unsigned dots=0;
-    while(at) {
+    for(unsigned steps=0;at&&steps<32;++steps) {
         void *body=next_record(d,&at,1);
         if(!body)break;
-        unsigned id=*(unsigned char *)delta_record_field(&vstmtbl[1],0,body);
-        if(id>=(unsigned)name->nvalues||!name->values)break;
-        const char *text=((const char *const *)name->values)[id];
+        unsigned n=*(unsigned char *)delta_record_field(&vstmtbl[1],0,body);
+        if(n>=(unsigned)name->nvalues||!name->values)break;
+        const char *text=((const char *const *)name->values)[n];
         if(!text||!text[0]||text[1])break;
         unsigned char ch=(unsigned char)text[0];
-        if(ch==0x85)return 1; /* U+2026 in the native character alphabet. */
-        if(ch=='.') {
-            if(++dots==3)return 1;
-        } else if(dots||(ch!=' '&&ch!='\t'&&ch!=0xa0))break;
+        if(ch==0x85||(ch=='.'&&++dots==3)) {
+            b->mark='.';b->repetitions=3;break;
+        }
+        if(ch=='.')continue;
+        if(dots)break;
+        if(ch==' '||ch=='\t'||ch==0xa0)continue;
+        if(ch==')'){b->mark=')';continue;}
+        if(b->mark==')'&&(ch=='?'||ch=='!'))b->mark=ch;
+        break;
     }
-    return 0;
 }
 
 /* Use temporary cursors on the same duration track as the phone planner.
@@ -189,13 +207,13 @@ static void observe(delta_state *d,const struct reloq61_melody *m,const unsigned
                                      field(c,WORD_LEVEL),field(c,PROMINENCE)};
     b.final=field(c,FINAL_WORD)==field(c,m->yes)&&field(c,FINAL_SYLLABLE)==field(c,m->yes);
     b.inflection=field(c,m->inflection);
-    b.kind=0;
-    if(b.initial&&phrase) {
+    b.mark='.';b.repetitions=1;
+    if(b.initial&&phrase&&!q->guide) {
         int32_t n=vgetsc(d,0,0,phrase,5);
         if(n&&!(*EVV_AT(unsigned char *,n)&2)) {
             void *fields=TFLDS(EVV_AT(void *,n));
-            b.kind=*(unsigned char *)delta_record_field(&vstmtbl[5],1,fields);
-            b.ellipsis=b.kind==1&&!q->guide&&ends_in_ellipsis(d,c);
+            unsigned id=*(unsigned char *)delta_record_field(&vstmtbl[5],1,fields);
+            phrase_ending(d,c,id,&b);
         }
     }
     q->syllable(q->syllable_context,&b);

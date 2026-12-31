@@ -42,7 +42,7 @@ ENGLISH = (
     ("December 23, ", "24 and 25."),
     ("Boston, ", "MA 02108."),
     ("The updated record ", "is on the desk."),
-    ("They helped record ", "the conversation."),
+    ("They stored the record ", "in the database."),
     ("It has 120 Cal. ", "per serving."),
     ("The first of May ", "is a Friday."),
     ("On 20 May ", "Be Ready for Rain."),
@@ -476,7 +476,6 @@ def check_english_read(engines, language):
         "I do, I read it yesterday.", "I do. I read it.", "Do you read?",
         "Do you think the students have read it?", "They read the book.",
         "Do you want to enable read receipts?", "It is read-only.",
-        "How do print disabled individuals record documents?",
         "If you read more, you would improve your vocabulary.",
         "If they read more, they'd learn more.", "If you read yesterday, you'll know.",
         "If you read it last year, you will remember.", "If I read more, I might win.",
@@ -602,6 +601,74 @@ def check_english_read(engines, language):
                 raise AssertionError(("read dictionary", hex(language), text))
             count += 1
     print(f"Contextual read {hex(language)}: {count} checks")
+
+
+def check_english_roles(engines, language):
+    """Keep lexical stress in the dialect grammar, including a flapped d."""
+    previous, current = engines
+    verbs = (
+        "Be sure to record all your expenses.",
+        "A device that measures and records the intensity of earthquakes.",
+        "Please record the television program for me.",
+        "An official document that records what the group decided.",
+        "This is built to record something interesting.",
+        "A document that records the acts of an officer.",
+        "Please also record your answers.", "It automatically records the result.",
+        "They helped record the conversation.",
+        "How do print disabled individuals record documents?",
+        "A camera which records every movement.", "We need to record it.",
+    )
+    nouns = (
+        "Most people know the first two records inside and out.",
+        "Lost from both memory and records.", "He went on the record.",
+        "We are at record highs.", "Prices remain near record lows.",
+        "This was a record year.", "All three launches were record breaking.",
+        "The updated record is on the desk.", "I know that records are missing.",
+        "The measures and records were reviewed.", "Access to record stores.",
+        "The record label closed.", "His records were lost.", "Record.",
+    )
+    stress = re.compile(r"\.([012])r[EXI]\.([012])k[cR]r?[dF]z?\]")
+    count = 0
+    for original in (0, 1):
+        for core in engines:
+            core.set_parameter(ORIGINAL_QUESTIONS, original)
+            core.set_parameter(SAMPLE_RATE, 3)
+        for expected, sentences in ((1, verbs), (0, nouns)):
+            for sentence in sentences:
+                p = phonemes(current, sentence)
+                values = stress.findall(p)
+                if len(values) != 1 or values[0][expected] != "1":
+                    raise AssertionError(("record stress", hex(language), sentence, p))
+                if not expected and p != phonemes(previous, sentence):
+                    raise AssertionError(("noun changed", hex(language), sentence))
+                count += 1
+        for sentence in ("Please record the record.", "The device records the records."):
+            values = stress.findall(phonemes(current, sentence))
+            if len(values) != 2 or values[0][1] != "1" or values[1][0] != "1":
+                raise AssertionError((hex(language), sentence, values))
+            count += 1
+        for word, following in (("project", "the image"), ("conduct", "the interview"),
+                                ("import", "the file"), ("increase", "the volume"),
+                                ("present", "the report"), ("survey", "the area")):
+            def token(text, position):
+                return re.findall(r"\[[^]]+\]", phonemes(current, text))[position]
+            requested = token(f"Please {word} {following}.", 1)
+            verb = token(f"We can {word} {following}.", 2)
+            noun = token(f"The {word}.", 1)
+            if requested != verb or verb == noun:
+                raise AssertionError((hex(language), word, requested, verb, noun))
+            count += 1
+        for text in (verbs[0], verbs[1], verbs[2], verbs[4]):
+            left, right = text.split("record")
+            plain, _ = render_limited(current, [text], 3)
+            pcm, marks = render_limited(current, [EciIndex(1), left, EciIndex(2), "re",
+                                         EciIndex(3), "cord", EciIndex(4), right, EciIndex(5)], 3)
+            if pcm != plain or [i for i, _ in marks] != [1, 2, 3, 4, 5] or marks != sorted(marks, key=lambda x:x[1]):
+                raise AssertionError(("indexed record", hex(language), text, marks))
+            count += 1
+    for core in engines:
+        core.set_parameter(ORIGINAL_QUESTIONS, 0)
+    print(f"Contextual noun and verb stress {hex(language)}: {count} checks")
 
 
 def check_english_lead(engines, language):
@@ -992,6 +1059,7 @@ def compare(release, candidate, development):
                 check_english_lead(engines, language)
                 check_english_context_variants(engines[1], language)
                 check_english_read(engines, language)
+                check_english_roles(engines, language)
     print(f"Head size and sibilants: {sibilants} checks")
     print(f"Pronunciation compatibility: {analyses} analyses and {waveforms} indexed PCM comparisons")
 

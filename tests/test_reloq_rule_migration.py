@@ -152,6 +152,25 @@ class AuthoredRuleBindings(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rule.bind(tag, "no matching choice")
 
+    def test_english_role_choice_survives_regeneration(self):
+        spec = importlib.util.spec_from_file_location(
+            "english_read", PROVIDER / "tools/rules/english_read.py")
+        rule = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rule)
+        for tag, part in (("enus61", "06"), ("engb61", "03")):
+            unit = (PROVIDER / "lang" / tag / f"delta_rules_c{part}_{tag}.c").read_text(encoding="utf-8")
+            start = unit.index('#include "reloq61_english_roles.h"')
+            bound = unit[start:unit.index("\n}", start)+2]
+            bare = re.sub(r"    if\(reloq61_english_finite_or_infinitive.*?\n        STATE.*?;\n",
+                          "", bound.split("\n", 1)[1])
+            self.assertNotIn("reloq61_english_finite_or_infinitive", bare)
+            self.assertEqual(rule.convert_bodies(tag, [("test_noun_verb", bare)]),
+                             [("test_noun_verb", bound)])
+            self.assertEqual(rule.bind_noun_verb(tag, bound), bound)
+            self.assertEqual(rule.bind_noun_verb("dede61", bare), bare)
+            with self.assertRaises(ValueError):
+                rule.bind_noun_verb(tag, "no matching choice")
+
     def test_digit_rules_stay_bound_and_use_the_expected_character_layout(self):
         defaults5 = (0, 0, 0, 0, 1)
         defaults6 = (0, 0, 0, 0, 0, 1)

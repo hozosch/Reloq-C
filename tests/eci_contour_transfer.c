@@ -446,6 +446,52 @@ static void check_french_weak_word(void)
     eciDelete(e);
 }
 
+static void check_group_endings(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,82)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,47)>=0);
+    /* In Portuguese, rise from the accented "geht" through both
+     * post-nuclear pronouns. A higher pitch has a shorter period. */
+    speak(e,&a,"","Wie ","geht es dir?");
+    speak(e,&b,"`vfc7 ","Wie ","geht es dir?");
+    assert(a.n==b.n&&a.cut==b.cut);
+    int ms=(int)(b.n/16);
+    int geht=period(&b,ms-145),es=period(&b,ms-245),dir=period(&b,ms-390);
+    printf("Portuguese question in German, periods %d %d %d\n",geht,es,dir);
+    assert(geht>es+10&&es>dir+10);
+
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,30)>=0);
+    speak(e,&a,"`vfc0 ","Gib ","es ihm.");
+    const char *french[]={"`vfc3 ","`vfc3.1 "};
+    for(unsigned i=0;i<2;++i) {
+        speak(e,&b,french[i],"Gib ","es ihm.");
+        assert(a.n==b.n&&a.cut==b.cut);
+        ms=(int)(b.n/16);
+        /* French saves the fall for the last syllable of the group. */
+        assert(period(&b,ms-70)+20<period(&b,ms-290));
+    }
+    eciDelete(e);
+
+    const int dialects[]={RELOQ_ECI_FRENCH_FRANCE,RELOQ_ECI_FRENCH_CANADA};
+    for(unsigned i=0;i<2;++i) {
+        e=test_voice(dialects[i],65);
+        assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,82)>=0);
+        speak(e,&a,"","Bonjour (Marie) ","est là.");
+        speak(e,&b,"`vfc2 ","Bonjour (Marie) ","est là.");
+        speak(e,&c,"`vfc2 ","Bonjour (Marie ?) ","est là.");
+        assert(a.n==b.n&&a.cut==b.cut);
+        /* The closing parenthesis must keep the Spanish closing tone.
+         * An actual question inside the aside must still rise. */
+        int t=i?625:615;
+        int close=period(&b,(int)(b.n/16)-t);
+        int question=period(&c,(int)(c.n/16)-t);
+        printf("French aside in Spanish %u, periods %d %d\n",i,close,question);
+        assert(close>question+20);
+        eciDelete(e);
+    }
+}
+
 int main(void) {
     ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
     run(e,&a,"");
@@ -477,5 +523,6 @@ int main(void) {
     check_mandarin_declination();
     check_french_in_spanish();
     check_french_weak_word();
+    check_group_endings();
     return 0;
 }

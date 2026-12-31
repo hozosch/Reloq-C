@@ -367,15 +367,8 @@ static inline int read_present_clause(delta_state *d, int32_t start, int32_t end
     return 0;
 }
 
-static inline int reloq61_english_read_long_vowel(delta_state *d, int32_t start, int32_t end)
+static inline int english_do_with_subject(delta_state *d, int32_t start)
 {
-    if (!d || !d->vars || !start || !end || deltaErrorThrown(d)) return 0;
-    int32_t cursor = start;
-    for (const char *p = "read"; *p; ++p)
-        if (reloq61_english_context_character(d, &cursor, 0) != *p) return 0;
-    if (cursor != end) return 0;
-    if (read_present_clause(d, start, end)) return 1;
-
     /* Scan backwards through one short subject or adverb group. The
      * recognizer can classify an attributive noun such as "print" as a
      * verb. Accept it before a noun, never between two subjects. */
@@ -477,5 +470,17 @@ static inline int reloq61_english_read_long_vowel(delta_state *d, int32_t start,
         }
     }
     return 0;
+}
+
+static inline int reloq61_english_read_long_vowel(delta_state *d, int32_t start, int32_t end)
+{
+    if (!d || !d->vars || !start || !end || deltaErrorThrown(d)) return 0;
+    int32_t cursor = start;
+    for (const char *p = "read"; *p; ++p)
+        if (reloq61_english_context_character(d, &cursor, 0) != *p) return 0;
+    if (cursor != end) return 0;
+    if (read_present_clause(d, start, end)) return 1;
+
+    return english_do_with_subject(d, start);
 }
 #endif

@@ -67,6 +67,19 @@ def bind(tag, body):
     return bind_lead(tag, bind_read(tag, body))
 
 
+def bind_noun_verb(tag, body):
+    """Apply context once on success, including the early morphology exit."""
+    if tag not in ("enus61", "engb61") or "reloq61_english_finite_or_infinitive(" in body:
+        return body
+    target = "    r0 = reloq61_typed_succeed(DELTA_ENTRY_succeed, state);"
+    if body.count(target) != 1 or "STATE(int16_t, s370)" not in body or "STATE(uint16_t, s77)" not in body:
+        raise ValueError(f"{tag}: expected one noun/verb decision")
+    decision = ("    if(reloq61_english_finite_or_infinitive(state, STATE(int32_t, w44), STATE(int32_t, w45)))\n"
+                "        STATE(int16_t, s370) = STATE(int16_t, s77);\n")
+    return '#include "reloq61_english_roles.h"\n' + body.replace(target, decision + target)
+
+
 def convert_bodies(tag, bodies):
-    return [(name, bind(tag, body) if name == "homog_roots" else body)
+    handlers = {"homog_roots": bind, "test_noun_verb": bind_noun_verb}
+    return [(name, handlers[name](tag, body) if name in handlers else body)
             for name, body in bodies]
