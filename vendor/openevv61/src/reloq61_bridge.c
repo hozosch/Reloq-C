@@ -52,7 +52,7 @@ static atomic_int initialized;
 struct reloq_lexicon;
 struct provider_worker {
     OldInst *handle;int language,prepared,recoverable_cancel,last_voice[8],last_phonemes,last_annotations,last_sample_rate;struct reloq61_text_options last_text_options;int16_t pcm[4096];
-    struct provider_worker *english;
+    struct provider_worker *english,*contour;
     char *dictionary_path,*dictionary_files[4];void *dictionary;
     const struct reloq_lexicon *overlay;uint64_t overlay_version;
     const unsigned char *dictionary_data[4];size_t dictionary_sizes[4];
@@ -110,6 +110,7 @@ void reloq61_worker_free(void *context)
         free(p->dictionary_path);
         for(unsigned i=0;i<4;++i)free(p->dictionary_files[i]);
         reloq61_worker_free(p->english);
+        reloq61_worker_free(p->contour);
         free(p);
     }
 }
@@ -117,6 +118,24 @@ void *reloq61_worker_scope(void *context)
 {
     void *previous=owner_worker;owner_worker=context;return previous;
 }
+/* A contour is planned inside the reader's span callback. It must
+ * never reset the active reader or inherit its dictionaries. Keep only
+ * the current donor, even when an utterance switches dialects often.
+ * An unowned request or allocation failure uses the one-shot path. */
+void *reloq61_worker_contour_scope(int language)
+{
+    struct provider_worker *reader=owner_worker;
+    if(reader) {
+        if(reader->contour&&reader->contour->language!=language) {
+            reloq61_worker_free(reader->contour);
+            reader->contour=NULL;
+        }
+        if(!reader->contour)reader->contour=reloq61_worker_new(language);
+        owner_worker=reader->contour;
+    }
+    return reader;
+}
+
 static void initialize(void)
 {
     int expect=0;
@@ -1403,8 +1422,11 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
         if(worker->recoverable_cancel)remember_controls(worker,q);
     } else if(!worker || !ok || r->error || r->unsupported) {
         release_handle(worker,h);
-    } else if(!annotated&&metadata&&!prepare_next(worker,q)) {
-        release_handle(worker,h);
+    } else if(!q->guide&&!annotated&&metadata) {
+        /* Prime only ordinary reader input. A private score gets a
+         * full reset before its next use, without a second synthesis
+         * on the reader's path to the first audio callback. */
+        if(!prepare_next(worker,q))release_handle(worker,h);
     }
     reloq61_inline_scope(previous_inline);
     if(r->unsupported)return 1;

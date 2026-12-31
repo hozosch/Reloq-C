@@ -142,12 +142,46 @@ def check_transfer(lib):
             eng.close()
 
 
+def check_contour_reuse(lib):
+    # Each new phrase must behave like the first, even after a different
+    # phrase, a stop during playback or a switch to another dialect.
+    engine = DirectEciEngine(lib, dialect=0x40000, encoding='utf8', native_voice=True)
+    try:
+        engine.set_parameter(PROCESS_TAGS, 1)
+        engine.set_parameter(SAMPLE_RATE, 3)
+        parts = ['Wählen Sie einen ', EciIndex(2), 'Vorgang aus']
+        native = render(engine, parts)
+        references = {}
+        for contour in (0x30000, 0x30001, 0x70000, 0x10000, 0x50000, 0x60000, 0x30000):
+            engine.set_parameter(F0_CONTOUR, contour)
+            expected = references.setdefault(contour, render(engine, parts))
+            assert expected != native and expected[1] == native[1]
+            render(engine, ['Heute. Morgen? Am Montag!'])
+            assert render(engine, parts) == expected, hex(contour)
+            if contour in (0x30000, 0x70000, 0x60000):
+                # Stop immediately after the first real chunk, while the
+                # reader still owns the guide. Never depend on a timer.
+                chunks = []
+
+                def stop(data):
+                    chunks.append(len(data))
+                    engine.cancel()
+
+                assert not engine.speak(['Die Datei ist da. ' * 6], stop, lambda index: None)
+                assert chunks and render(engine, parts) == expected, hex(contour)
+        engine.set_parameter(F0_CONTOUR, 0)
+        assert render(engine, parts) == native
+    finally:
+        engine.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
     lib = parser.parse_args().library.resolve()
     check_contour(lib)
     check_transfer(lib)
+    check_contour_reuse(lib)
     count = 0
     for dialect, phrase in ((0x40000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
                             (0x10000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),

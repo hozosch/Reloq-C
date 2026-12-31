@@ -398,7 +398,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     if(m->beat[0].inflection<=100)q.voice[3]=m->beat[0].inflection;
     q.voice[7]=100;
     struct reloq61_result result={0};
-    void *owner=reloq61_worker_scope(NULL);
+    void *owner=reloq61_worker_contour_scope(language);
     struct reloq61_text_options options=reloq61_text_options_current();
     options.dictionary_disabled=1;
     struct reloq61_text_options previous=reloq61_text_options_scope(options);
