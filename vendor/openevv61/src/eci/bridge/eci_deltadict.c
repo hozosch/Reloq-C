@@ -23,7 +23,7 @@
 #include "reloq_indexed_dict.h"
 #include "reloq61_spelling.h"
 #include "reloq61_calendar.h"
-#include "reloq61_english_stress.h"
+#include "reloq61_english_phrase.h"
 #include "reloq61_numerals.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
@@ -128,8 +128,10 @@ int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field)
     enum numeral_class number = numeral_request(language, slot);
     enum english_stress stress = english_stress_request(language, slot);
     wchar_t word[24];
-    if ((calendar == CAL_NONE && number == NUM_NONE && stress == EN_STRESS_NONE) ||
+    int phrase = english_phrase_request(language, slot);
+    if ((calendar == CAL_NONE && number == NUM_NONE && stress == EN_STRESS_NONE && !phrase) ||
         !text_word(d, word, sizeof word / sizeof *word)) return 0;
+    if (phrase) return english_phrase_matches(phrase, word);
     if (stress != EN_STRESS_NONE) return english_stress_matches(language, stress, word);
     return calendar != CAL_NONE ? calendar_word(calendar, word) : numeral_word(number, word);
 }

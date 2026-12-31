@@ -115,27 +115,23 @@ static int64_t contour_ready(const struct contour_transfer *s,int64_t limit)
     return limit;
 }
 
-/* Project a principal accent onto the last sounding syllable of
- * the word. A weak ending or a secondary stress in the reader should
- * not force a post-nuclear fall there. Keep at most one earlier accent
- * separated from the final one by a syllable. Only the guide changes. */
+/* The initial accent of French words with three or more syllables
+ * belongs at the start, even if the reader stresses the penultimate
+ * or final syllable. Keep the primary target at the end of the word.
+ * Only change the guide. The reader keeps its own duration and vowels. */
 static void french_word(struct pitch_guide *g,const struct meter *m,unsigned start,unsigned last)
 {
-    const struct beat *b=m->beat+last;
-    if(start==last||b->voiced_end<=b->voiced_start)return;
-    unsigned at=last;
-    while(at>start&&g->accent[at].within_word>=3&&
-          (g->accent[at].stress==0||g->accent[at].stress==2))--at;
-    struct reloq61_accent *a=g->accent+at;
-    if(at==last||a->stress!=1||a->within_word!=2||a->word!=g->accent[last].word||
+    if(start==last||m->beat[last].voiced_end<=m->beat[last].voiced_start)return;
+    unsigned at=start;
+    while(at<=last&&g->accent[at].stress!=1)++at;
+    if(at>last)return;
+    const struct reloq61_accent *a=g->accent+at;
+    if(a->within_word!=2||a->word!=g->accent[last].word||
        (a->syllable!=0&&a->syllable!=2))return;
     int role=a->syllable;
-    /* A distant original stress can carry the early French accent.
-     * Do not add a second early accent to a compound. */
-    int early=last-at>=2;
-    for(unsigned j=start;j<at;++j)if(g->accent[j].stress)early=0;
-    for(unsigned j=at;j<last;++j) {
-        g->accent[j].stress=j==at&&early?2:0;
+    int early=last-start>=2&&m->beat[start].voiced_end>m->beat[start].voiced_start;
+    for(unsigned j=start;j<last;++j) {
+        g->accent[j].stress=j==start&&early?2:0;
         g->accent[j].syllable=0;
         g->accent[j].within_word=j+1==last?1:0;
     }
@@ -144,9 +140,10 @@ static void french_word(struct pitch_guide *g,const struct meter *m,unsigned sta
     g->accent[last].within_word=2;
 }
 
-/* Identify a final series of weak words attached to a preceding
- * nucleus. The planner uses word role 4 for words after the nucleus.
- * Preserve explicit emphasis, stressed followers and inline inflection. */
+/* Only join words that the reader has already placed after its
+ * nucleus (role 4). A particle such as German "aus" can retain its
+ * own vowel stress at level zero. Its phrase prominence is still
+ * weak. Keep positive levels and inline inflection changes separate. */
 static unsigned weak_tail(const struct pitch_guide *g,const struct meter *m,int source)
 {
     unsigned first=m->count;
@@ -157,7 +154,7 @@ static unsigned weak_tail(const struct pitch_guide *g,const struct meter *m,int 
     if(g->accent[first-1].level>nuclear)return m->count;
     for(unsigned i=first;i<m->count;++i) {
         const struct reloq61_accent *a=g->accent+i;
-        if(a->level>=0||a->effective>=0||
+        if(a->level>0||a->effective>0||
            m->beat[i].inflection!=m->beat[first-1].inflection)return m->count;
     }
     return first;
@@ -208,7 +205,8 @@ static unsigned guide_accents(struct pitch_guide *g,const struct meter *m,int so
      * to baseline. Keep the one nearer the end of the group. */
     unsigned words=1;
     for(unsigned i=1;i<m->count;++i)if(m->beat[i].word)++words;
-    unsigned next=m->count+1;
+    unsigned next=m->count+1,nucleus=m->count;
+    int has_rise=0;
     int ordinary=(source>>16)==1?3:1;
     int cross=(source>>16)!=3;
     for(unsigned end=m->count;end;) {
@@ -217,23 +215,37 @@ static unsigned guide_accents(struct pitch_guide *g,const struct meter *m,int so
         const struct reloq61_accent *a=g->accent+start;
         unsigned flags=a->word==2?RELOQ61_FR_NUCLEAR:0;
         if(a->level>=ordinary&&a->effective>=ordinary) {
+            if(a->word==2&&end==m->count&&end-start>=3)nucleus=words-1;
             if(cross)french_word(g,m,start,end-1);
             for(unsigned i=start;i<end;++i) {
                 if(g->accent[i].stress==2)flags|=RELOQ61_FR_INITIAL;
                 if(g->accent[i].stress==1&&a->word==0&&
                    (i+1<next||!cross)) {
                     flags|=RELOQ61_FR_RISE;
+                    has_rise=1;
                     next=i;
                 }
             }
-        } else if(cross&&a->word==0&&end-start==1) {
-            /* The reader can mark stress even on a weak monosyllable.
-             * Keep it attached to the following accent group. */
-            g->accent[start].stress=0;
-            g->accent[start].within_word=0;
+        } else if(cross&&a->word==0) {
+            /* The reader can mark stress within a weak word such as
+             * "una". Keep its syllables out of the pitch targets. */
+            for(unsigned i=start;i<end;++i) {
+                g->accent[i].stress=0;
+                g->accent[i].within_word=0;
+            }
         }
         g->french_targets[--words]=(uint8_t)flags;
         end=start;
+    }
+    /* A long final word after a rise in a French statement has a
+     * falling tail. With the carrier's isolated-word tone the pitch
+     * would peak again just before the last syllable. Select the high
+     * word tone explicitly while keeping the nuclear syllable role.
+     * Canadian French uses that tone for a different ending. */
+    if(cross&&g->language==0x30000&&has_rise&&nucleus<m->count&&
+       m->mark=='.'&&m->repetitions==1) {
+        g->french_targets[nucleus] &= ~RELOQ61_FR_NUCLEAR;
+        g->french_targets[nucleus] |= RELOQ61_FR_RISE;
     }
     return m->count;
 }
@@ -729,33 +741,8 @@ static void french_following_rises(struct pitch_guide *g,const struct meter *m,i
 /* When a rise moved to a weak ending and the next rise is only
  * two syllables away, reduce the first rise above its two neighbours.
  * Preserve both turning times, the low point and the later rise. */
-static void french_groups(struct pitch_guide *g,const struct meter *m,int64_t start,size_t n)
+static void french_close_rises(struct pitch_guide *g,const struct meter *m,int64_t start,size_t n)
 {
-    unsigned last_high=0,wi=0;
-    for(unsigned i=0;i<m->count;++i) {
-        const struct beat *b=m->beat+i;
-        if(i&&b->word)++wi;
-        if(g->accent[i].stress!=1||!(g->french_targets[wi]&RELOQ61_FR_RISE))continue;
-        unsigned prev=last_high;
-        last_high=i+1;
-        if(!prev||i-prev<2||i+1>=m->count)continue;
-        int64_t lo=m->beat[prev].center-start,mid=b->center-start;
-        unsigned end=i+1;
-        while(end+1<m->count&&g->accent[end].stress!=1&&g->accent[end+1].word!=4)++end;
-        int64_t hi=m->beat[end].center-start;
-        if(lo<0||mid<=lo||hi<=mid||hi>=(int64_t)n)continue;
-        struct pitch_point *p=g->track;
-        float base=p[mid].f0;
-        for(int64_t j=lo;j<mid;++j)if(p[j].f0>0&&p[j].f0<base)base=p[j].f0;
-        float other=p[mid].f0;
-        for(int64_t j=mid+1;j<=hi;++j)if(p[j].f0>0&&p[j].f0<other)other=p[j].f0;
-        if(base<other)base=other;
-        if(base<=0||p[mid].f0<=base)continue;
-        int64_t left=mid,right=mid;
-        while(left>lo&&p[left-1].f0>base)--left;
-        while(right<hi&&p[right+1].f0>base)++right;
-        for(int64_t j=left;j<=right;++j) p[j].f0=base+(p[j].f0-base)*0.5f;
-    }
     unsigned word=0;
     for(unsigned i=1;i+2<m->count;++i) {
         const struct beat *b=m->beat+i;
@@ -833,7 +820,7 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
     }
     if((g->language>>16)==3&&(s->language>>16)!=3) {
         french_following_rises(g,m,start,n);
-        french_groups(g,m,start,n);
+        french_close_rises(g,m,start,n);
     }
     g->length=n;
 }

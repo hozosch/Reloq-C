@@ -387,6 +387,19 @@ ENGLISH_STRESS_SETS = {
 }
 
 
+# Shared English phrase roles, in the same positions in both dialects.
+# Check the name in addition to the slot before vacating any descriptor.
+ENGLISH_PHRASE_SETS = {
+    248: "stress1_prepositions", 249: "stress0_prepositions", 250: "foreign_prepositions",
+    251: "preps_or_conjs", 252: "subord_conjs", 253: "wh_words", 254: "refl_pronouns",
+    256: "quantifiers", 291: "record_words", 294: "phr_final_1stress_words",
+    295: "phr_final_0stress_words", 296: "phr_final_nonreduced_words", 297: "phr_final_str_preps",
+    306: "post_do1_words", 307: "pre_finaldo1_words", 313: "short_verbs",
+    314: "phr_final_short_verbs", 315: "short_verbs_before_funct", 316: "short_verbs_after_to",
+    317: "short_verbs_before_of", 318: "short_verbs_before_prep",
+}
+
+
 def without_word_blocks(m, tag, names, actions=False):
     """Retire only complete, named blocks and preserve slot numbers."""
     if not names:
@@ -445,7 +458,10 @@ def without_numerals(m, tag, actions=False):
 
 def native_sets(m, tag):
     m = without_numerals(without_calendar(without_lead(m, tag), tag), tag)
-    return without_word_blocks(m, tag, ENGLISH_STRESS_SETS.get(tag))
+    m = without_word_blocks(m, tag, ENGLISH_STRESS_SETS.get(tag))
+    if tag in ("enus61", "engb61"):
+        m = without_word_blocks(m, tag, ENGLISH_PHRASE_SETS)
+    return m
 
 
 def native_actions(m, tag):

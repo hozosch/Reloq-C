@@ -190,6 +190,31 @@ and optionally the absence of the complete retired blocks in a build.
 python3 tests/test_english_stress.py --reference-source release-source --image eci/libreloq_eci.so
 ```
 
+## English phrase accents in dev52
+
+US and British English share [phrase rules](../vendor/openevv61/src/reloq61_english_phrase.h)
+for function words, contractions, modifiers of `record`, contexts
+around `do` and verbs that may be shortened. The verb matcher first
+identifies the spelling of an inflection and then checks whether the
+stem and form are eligible in that context. The caller still supplies
+the grammatical context and the exact span.
+
+The generator vacates 21 named slots per dialect, removing 1,050
+entries across both dialects (6,944 bytes including padding). We
+examined both the spellings and the assignments in the old blocks.
+This removes the packed blocks from the build. The choice of words,
+their assignments and the surrounding grammar still need provenance
+review for #81.
+
+The [comparison](../tests/test_english_phrase.py) checks regeneration,
+every previous spelling, neighbouring forms, invalid inflections and
+dialect boundaries. With the optional image argument it also searches
+the binary for the complete original blocks.
+
+```sh
+python3 tests/test_english_phrase.py --reference-source release-source --image eci/libreloq_eci.so
+```
+
 ## What still needs work
 
 The current Linux x64 build contains the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

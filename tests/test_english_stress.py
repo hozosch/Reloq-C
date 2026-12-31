@@ -37,7 +37,8 @@ def check(reference, images, tmp):
         for model in (earlier, candidate):
             if sets.native_sets(model, tag) != candidate:
                 raise AssertionError(f"{tag}: regeneration mismatch")
-        removed += len(earlier["sets"]["store"]) - len(candidate["sets"]["store"])
+        stress = sets.without_word_blocks(earlier, tag, sets.ENGLISH_STRESS_SETS[tag])
+        removed += len(earlier["sets"]["store"]) - len(stress["sets"]["store"])
         glyphs = alphabet(new.with_name(f"delta_link_{tag}.c"))
         groups = {}
         for slot, data, size in read_sets(old):

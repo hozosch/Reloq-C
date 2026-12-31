@@ -506,6 +506,48 @@ static void check_group_endings(void)
     }
 }
 
+/* An unaccented phrase ending can contain a locally stressed
+ * vowel. Keep a plain prompt distinct from an actual exclamation. */
+static void check_prompt_accents(void)
+{
+    ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,82)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,47)>=0);
+    const char *before="W\344hlen Sie einen ";
+    const char *contours[]={"`vfc7 ","`vfc3 "};
+    for(unsigned i=0;i<2;++i) {
+        speak(e,&a,contours[i],before,"Vorgang aus");
+        speak(e,&b,contours[i],before,"Vorgang aus.");
+        speak(e,&c,contours[i],before,"Vorgang aus!");
+        assert(a.n==b.n&&b.n==c.n&&a.cut==b.cut&&b.cut==c.cut);
+        assert(!memcmp(a.pcm,b.pcm,a.n*sizeof *a.pcm));
+        assert(memcmp(a.pcm,c.pcm,a.n*sizeof *a.pcm));
+        if(!i) {
+            /* The Portuguese statement falls on the first syllable
+             * of "Vorgang". Only the exclamation peaks there. */
+            int t=(int)(a.n/16)-596;
+            int normal=period(&a,t),emphatic=period(&c,t);
+            printf("Portuguese prompt on Vor, periods %d %d\n",normal,emphatic);
+            assert(normal>emphatic+15);
+        }
+    }
+    eciDelete(e);
+
+    e=test_voice(RELOQ_ECI_SPANISH_SPAIN,65);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_SPEED,82)>=0);
+    assert(eciSetParam(e,RELOQ_ECI_NATIVE_INFLECTION,47)>=0);
+    speak(e,&a,"","Seleccione una ","operación.");
+    speak(e,&b,"`vfc3 ","Seleccione una ","operación.");
+    assert(a.n==b.n&&a.cut==b.cut);
+    /* After the rise on "Seleccione", the French contour should
+     * already be descending on the penultimate syllable of "operación". */
+    int ms=(int)(b.n/16);
+    int first=period(&b,ms-56),last=period(&b,ms-516);
+    printf("French accent group in Spanish, periods %d %d\n",first,last);
+    assert(last>first+10);
+    eciDelete(e);
+}
+
 int main(void) {
     ECIHand e=test_voice(RELOQ_ECI_GERMAN,65);
     run(e,&a,"");
@@ -538,5 +580,6 @@ int main(void) {
     check_french_in_spanish();
     check_french_weak_word();
     check_group_endings();
+    check_prompt_accents();
     return 0;
 }
