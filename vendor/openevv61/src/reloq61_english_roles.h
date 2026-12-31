@@ -12,15 +12,21 @@ static inline int english_determiner(const char *w)
     return english_member(w, "a an the this that my your his her its our their");
 }
 
-/* Separate "the device records the call" from "the old records the
- * school kept". A determiner plus an adjective does not supply a
- * subject. Use the grammar's word category if it has one. */
-static inline int english_possible_subject(delta_state *d, int32_t start, unsigned adverbs)
+/* A determiner plus a modifier is not a subject in "the old records
+ * the school kept". Many subject nouns also occur as verbs (nurse,
+ * phone) or are still unclassified. Only veto positive evidence for
+ * a modifier, including the grammar's participle and ordinal forms. */
+static inline int english_modifier(delta_state *d, int32_t start, unsigned adverbs,
+                                   const char *word)
 {
+    if(english_member(word,"old new original previous recent current historical public "
+                           "private medical financial official personal available missing "
+                           "existing following remaining last few many several"))return 1;
     struct english_read_cursor scan = {.words=start, .letters=start};
     for(unsigned i=0;i<=adverbs;++i)
         if(!english_read_previous(d,&scan))return 0;
-    return scan.kind==0 || scan.kind==10 || scan.kind==22 || scan.kind==23 || scan.kind==25;
+    return scan.form==24 || (scan.form==7 &&
+           (scan.kind==1 || scan.kind==18 || scan.kind==24));
 }
 
 static inline int english_object_start(const char *w)
@@ -72,8 +78,8 @@ static inline int english_verb_frame(delta_state *d, int32_t start, const char *
          * object, as in "the device records the temperature". */
         size_t subject=strlen(governor);
         if(subject>1 && governor[subject-1]!='s' && english_determiner(left[i+1]) &&
-           !english_member(governor,"and or of in for to old new recent original previous") &&
-           english_possible_subject(d,start,i))return 1;
+           !english_member(governor,"and or of in for to") &&
+           !english_modifier(d,start,i,governor))return 1;
         if(english_member(governor,"and or") && *left[i+2]) {
             const char *first=left[i+1];
             size_t len=strlen(first);
@@ -84,13 +90,11 @@ static inline int english_verb_frame(delta_state *d, int32_t start, const char *
         return 0;
     }
 
-    if(!*before && english_member(next,"this these those all each every what whatever")) {
-        /* Only a real sentence boundary licenses a bare imperative.
-         * A tag or an unreadable neighbour is insufficient evidence. */
-        int32_t at=start;
-        char previous[32];
-        return read_token_at(d,&at,1,previous)==READ_END;
-    }
+    /* The input may start with a voice control, without a sentence
+     * marker. Use a following object as the positive clue. Neither
+     * an isolated label nor "record sales" qualifies as an order. */
+    if((!*before || !strcmp(before,"now")) &&
+       english_member(next,"this these those all each every what whatever"))return 1;
     if(english_auxiliary_or_request(governor) && *next)return 1;
     if(!strcmp(governor,"to")) {
         if(object)return 1;
