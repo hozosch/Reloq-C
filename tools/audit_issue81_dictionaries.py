@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import struct
 
-from generate_word_actions import families
+from generate_word_actions import FORMS, SLOTS, families
 
 PROVIDER = Path(__file__).resolve().parents[1] / "vendor/openevv61"
 
@@ -46,19 +46,21 @@ def inventory():
         for slot, name, count, desc, payload in blocks(sets.model_from_c(path)):
             groups[name, count, desc, payload].append({"language": language, "slot": slot})
             totals[language] += count
-    if not groups:
-        raise ValueError("No indexed dictionaries found")
+    if set(totals) != set(sets.CHARACTER_ACTIONS):
+        raise ValueError("Incomplete language inventory")
     rows = [{"name": name, "entries": count, "bytes": len(payload),
              "sha256": hashlib.sha256(desc + payload).hexdigest(), "uses": uses}
             for (name, count, desc, payload), uses in groups.items()]
     rows.sort(key=lambda row: (-row["entries"], row["name"], row["sha256"]))
     # Keep visible the choices that moved out of the generic tables.
     # A branch is counted once per family, including identical spellings
-    # requested in different contexts. English has two callers.
+    # requested in different contexts. Dialects share several families.
     native = {}
-    for language in ("english", "korean"):
+    for language in SLOTS:
         words = families(language)
+        generated = sum(1 for _ in FORMS[language]()) if language in FORMS else 0
         native[language] = {
+            "generated_forms": generated,
             "choices": sum(map(len, words)),
             "distinct_keys": len({key for group in words for key in group}),
             "by_slot": {i: len(group) for i, group in enumerate(words) if group},

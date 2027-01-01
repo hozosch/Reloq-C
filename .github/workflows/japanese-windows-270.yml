@@ -52,6 +52,8 @@ jobs:
           if ($LASTEXITCODE) {throw 'Decimal audio or index mismatch'}
           python -B tests/test_eci_french_agreement.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
           if ($LASTEXITCODE) {throw 'French number agreement failed'}
+          python -B tests/test_eci_word_actions.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
+          if ($LASTEXITCODE) {throw 'Native word choices or index positions changed'}
           python -B tests/test_eci_cjk_numbers.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll
           if ($LASTEXITCODE) {throw "Japanese or Korean number boundary check failed"}
           python -B tests/test_eci_boundaries.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll

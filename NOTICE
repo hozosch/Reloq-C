@@ -39,7 +39,7 @@ The GPL text is also available at https://www.gnu.org/licenses/gpl-3.0.html.
 This notice covers ReLoq C; it grants no rights to proprietary Eloquence,
 IBM, Apple or other third-party software, data or trademarks.
 
-English and Korean word choices
+Native word choices across the language modules
 The spelling inventories, branch choices and compound boundaries in
 data/word-actions and their generated selectors retain original-derived
 choices. See data/word-actions/README.md and docs/ISSUE81-PROVENANCE.md.

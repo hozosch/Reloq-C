@@ -494,8 +494,7 @@ struct delta_state {
     evv_ref     fixed;           /* 0x0024 */
     evv_ref     sets;            /* 0x0028, the language's lookup sets, one
                                      0x24-byte descriptor each */
-    evv_ref     act_table;       /* 0x002c, the dictionary's action table,
-                                     one 0x28-byte entry each */
+    evv_ref     act_table;       /* 0x002c, reserved for layout compatibility */
     evv_ref     set_store;  /* 0x0030, one pointer per set to the
                                          entries themselves */
     /* Two direct handles on the second and third word variable, kept here
@@ -506,7 +505,7 @@ struct delta_state {
     int32_t      unknown_3c;      /* 0x003c, a forto's third parameter */
     delta_pta    lpta;            /* 0x0040 */
     delta_pta    rpta;            /* 0x0050 */
-    evv_ref     act_store;  /* 0x0060, the same for the actions */
+    evv_ref     act_store;  /* 0x0060, reserved for layout compatibility */
     evv_ref     owner;           /* 0x0064, whoever wants to know the spine
                                      moved; the flag it sets is at 0x1b8 */
     evv_ref     vars;            /* 0x0068 */
@@ -1303,8 +1302,6 @@ int32_t delta_save_write(delta_state *d, const void *buf, int32_t n);
 int reloq61_native_action(delta_state *d, int16_t slot, uint8_t *split);
 int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field);
 int reloq61_spelling_lookup(delta_state *d, int16_t slot);
-const uint8_t *actdlookup(delta_state *d, int32_t l, int32_t r,
-                          const void *entry);
 
 /* The runtime's constant tables, lifted out of the original by
    tools/engine/runtime-tables.py. */

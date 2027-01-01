@@ -1,0 +1,244 @@
+# ReLoq word choices for the current grammar. See README.md for provenance.
+
+[grammar]
+1	eli
+2	ei
+3	en
+4	et
+5	he
+6	heidän
+7	hän
+8	hänen
+9	ja
+10	joka
+11	joko
+12	jos
+13	kun
+14	me
+15	meidän
+16	minun
+17	mutta
+18	muttei
+19	muttemme
+20	mutten
+21	muttet
+22	muttette
+23	muttevat
+24	ne
+25	niiden
+26	on
+27	se
+28	sekä
+29	sen
+30	sinun
+31	tai
+32	taikka
+33	te
+34	teidän
+35	tuo
+36	vaan
+37	vai
+
+[compounds]
+aamu	neljä nukkumin nukkumis
+arvo	nime nimi näyttely
+ase	mieh mies
+asun	maa
+auto	näyttely
+erä	sarja
+eteen	päin
+finn	air
+ikkuna	nauha näkymä
+ilo	nieme niemi
+iso	jako nieme niemi
+johtaja	nime nimi nimityks nimitys
+julki	sivu
+kaasu	naamare naamari
+kahdeksas	sadas
+kahdes	sadas
+kahtia	jako
+kaksi	numero
+kallio	nieme niemi
+kassa	neidi neiti
+kasvi	suku
+kataja	noka nokka
+katuma	pää
+kauko	itä
+kelo	honkaan
+keskustelu	näyte näytte
+kesä	nopeus näyttely
+kiinto	jää
+kirja	nimike
+kirjailija	nime nimi
+kirjo	lohe lohi neule siepo sieppo
+koive	niemi
+koivu	nieme
+kolme	neljänneks neljännes neljäs
+koodi	nieme niemi
+kortes	nieme niemi
+kotka	nieme niemi
+kuudes	sadas
+lain	opi opiskeli oppi rikko suojatto suomennoks suomennos säädä säädännö säädäntö säätä tulkin tunti valmisteli
+lain	vasta voima
+liiga	nousu
+maali	suora
+maan	jako
+meren	jää
+meri	jää taime taistelu
+mestari	näyte näytte
+metsä	niitty niity
+ministeri	neuvosto
+neljä	sataa
+neljänä	kymmenenä satana tuhantena
+ohjelma	neuvosto
+ohjlema	numero
+ooppera	näyttämö
+oppi	laitoks laitos
+osto	satama suunnitelma suunnitelmi
+palo	nieme niemi
+palvelu	numero suhde suhte suunnitelma suunnitelmi
+papperi	naru
+pari	suhde suhte
+perus	jako
+pitkä	näkö
+puu	temppele temppeli teollis
+puust	järve järvi
+päiväs	aika aja
+pää	naha nahka neuvotteli neuvottelu
+rahan	jako
+raja	naapure naapuri
+ranta	maailma maailmo
+rauha	neuvottelu
+rivi	jako
+runo	näytelmä
+runoilija	nime nimi
+salkku	jako
+sataa	neljä neljää
+seis	kari merki merkki
+suo	palo pello pelto pyörylä
+suojelu	suunnitelma suunnitelmi
+suu	kopu
+suur	investoinni investointi
+swiss	air
+syys	kaude kausi kaute kesä koko ku kuu lehde lehti luku markkina markkino marras matka
+syys	puole puoli sesongi sesonki tie
+säveltäjä	nime nimi
+taiteilija	nime nimi
+talvi	soda sota sydäm sää
+tehtävän	jako
+terva	saare saari sissi
+tervas	honka
+torni	nosturi
+tuotannon	jako
+työ	nime nimi
+työn	jako
+unioni	neuvottelu
+uuden	aika kaupungin kirkon maan malli seelannin tyyppi vuoden
+uus	jako
+vaikuttaja	nime nimi
+valo	nauha
+valtio	neuvosto
+vara	notaari suunnitelma suunnitelmi
+vastuu	jako
+viesti	mieh mies
+voima	laitoks laitos
+ympäristö	neuvosto näkö
+
+[roots]
+1	bombay
+2	bordeaux
+3	chardonnay
+4	grozny
+5	juneau
+6	new
+7	newyork
+8	playboy
+9	teee
+10	uruguay
+
+[abbreviations]
+1	alk
+2	cg
+3	cl
+4	cm
+6	dkg
+7	dkl
+8	dkm
+9	dg
+10	dipl.-ins dipl.ins
+11	dl
+12	dm
+13	eKr
+14	em
+15	esim
+16	etc
+17	g
+18	ha
+19	hra
+20	hv
+21	jhk
+22	jk
+23	jKr
+24	jksk
+25	jllak
+26	jllek
+27	jltk
+28	jm
+29	jms
+30	jnak
+31	jne
+32	jnk
+33	jssk
+34	jstk
+35	jtk
+36	ke
+37	kg
+38	khra
+39	klo
+40	km
+41	ks
+42	l
+43	la
+44	m
+45	ma
+46	mg
+47	milj
+48	min
+49	mk
+50	ml
+51	mm
+52	Mmk mmk
+53	mrd
+54	n
+55	nro
+56	nk
+57	ns
+58	nti
+59	o.s
+60	Oy
+61	pe
+62	PL
+63	pnä
+64	p.o
+65	prof
+66	puh
+67	rva
+68	s
+69	sek
+70	su
+71	t
+72	ti
+73	tn
+74	to
+75	tri
+76	ts
+77	tus
+78	vrt
+79	ym
+80	yms
+
+[tokens]
+1	hh:mm
+2	km/h
+3	n:o
+4	s:n

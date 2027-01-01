@@ -1,0 +1,510 @@
+# ReLoq word choices for the current grammar. See README.md for provenance.
+
+[function_words]
+1	c'
+2	ch'
+3	d'
+4	gl'
+5	l'
+6	m'
+7	n'
+8	s'
+9	t'
+10	v'
+11	i
+12	il
+13	la
+14	le
+15	lo
+16	gli
+17	un
+18	una
+19	uno
+20	al
+21	ai
+22	allo
+23	agli
+24	alla
+25	alle
+27	del
+28	dei
+29	dello
+30	degli
+31	della
+32	delle
+33	col
+34	coi
+35	collo
+36	cogli
+37	colla
+38	colle
+39	dal
+40	dai
+41	dallo
+42	dagli
+43	dalla
+44	dalle
+45	nel
+46	nei
+47	nello
+48	negli
+49	nella
+50	nelle
+51	sul
+52	sui
+53	sullo
+54	sugli
+55	sulla
+56	sulle
+57	a
+58	ad
+59	con
+60	da
+61	di
+62	dopo
+63	fin
+64	fino
+65	fra
+66	in
+68	per
+69	senza
+70	su
+71	tra
+72	mi
+73	ti
+74	si
+75	ci
+76	vi
+77	li
+78	me
+79	te
+80	sè
+81	ve
+82	io
+83	tu
+84	lui
+85	lei
+86	noi
+87	voi
+88	loro
+89	egli
+90	ella
+91	esso
+92	essi
+93	essa
+94	esse
+95	ce
+96	ne
+97	gliela
+98	glielo
+99	gliele
+100	glieli
+101	gliene
+102	glieci
+103	mio
+104	miei
+105	mia
+106	mie
+107	tuo
+108	tuoi
+109	tua
+110	tue
+111	suo
+112	suoi
+113	sua
+114	sue
+115	nostro
+116	nostri
+117	nostra
+118	nostre
+119	vostro
+120	vostri
+121	vostra
+122	vostre
+123	quel
+124	quei
+125	quello
+126	quegli
+127	quella
+128	quelle
+129	questo
+130	questi
+131	questa
+132	queste
+133	alcun
+134	alcuno
+135	alcuni
+136	alcuna
+137	alcune
+138	altro
+139	altri
+140	altra
+141	altre
+142	ciò
+143	colui
+144	costui
+145	qualche
+146	stesso
+147	stessi
+148	stessa
+149	stesse
+150	cui
+151	che
+152	chi
+153	come
+154	cosa
+155	dove
+156	quando
+157	qual
+158	quale
+159	quali
+160	quanto
+161	quanti
+162	quanta
+163	quante
+164	e
+165	ed
+166	ma
+167	o
+168	anche
+169	se
+170	ogni
+171	ciascun
+172	ciascuna
+173	ciascuno
+174	più
+175	sempre
+176	quasi
+177	dunque
+178	siccome
+179	è
+180	È
+181	sei
+182	era
+183	fa
+184	fu
+185	ho
+186	hai
+187	ha
+
+[roots]
+1	annamaria
+2	categorizzazione
+3	categorizzazioni
+4	detraibilità
+5	diaria
+6	diario
+7	infrazione
+8	infrazioni
+9	maria
+10	lucia
+11	dac
+12	dic
+13	fac
+14	vac
+15	fede
+16	nome
+17	nomi
+18	via
+19	vie
+20	tiramisù
+21	razza
+22	account
+23	engine
+24	exchange
+25	exxchange
+26	gestapo
+27	hardware
+28	hertz
+29	holding
+30	inch
+31	software
+32	up
+
+[proclitics]
+1	all'
+2	coll'
+3	dall'
+4	dell'
+5	gl'
+6	l'
+7	nell'
+8	sull'
+9	un'
+10	c'
+11	d'
+12	n'
+13	m'
+14	s'
+15	t'
+16	v'
+17	quell'
+18	quest'
+19	ch'
+20	com'
+21	cos'
+22	dov'
+23	qual'
+24	quant'
+25	dev'
+26	anch'
+27	mezz'
+28	molt'
+29	neanch'
+30	nient'
+31	quart'
+32	senz'
+33	tutt'
+34	tant'
+35	bell'
+37	du'
+38	tr'
+39	quattr'
+40	cinq'
+41	cinqu'
+42	sett'
+43	ott'
+44	nov'
+45	diec'
+46	undic'
+47	dodic'
+48	tredic'
+49	quattordic'
+50	quindic'
+51	sedic'
+52	diciassett'
+53	diciott'
+54	diciannov'
+55	vent'
+56	trent'
+57	quarant'
+58	cinquant'
+59	sessant'
+60	settant'
+61	ottant'
+62	novant'
+63	cent'
+64	mill'
+65	mil'
+66	milion'
+67	miliard'
+
+[prefixes]
+1	anfi
+2	ante
+3	anti
+4	archi
+5	arci
+6	auto
+7	bi
+8	cardio
+9	circum
+10	co
+11	contra
+12	contro
+13	de
+14	dis
+15	emi
+16	endo
+17	entro
+18	extra
+19	foto
+20	fuori
+21	il
+22	im
+23	infra
+24	intra
+25	inter
+26	iper
+27	ipo
+28	ir
+29	lique
+30	mal
+31	male
+32	meta
+33	mezza
+34	mezzo
+35	micro
+36	mini
+37	mono
+38	moto
+39	non
+40	oltre
+41	para
+42	porta
+43	pre
+44	pro
+45	post
+46	radio
+47	retro
+48	ri
+49	senza
+50	sopra
+51	sotto
+52	sovra
+53	stra
+54	sub
+55	super
+56	sur
+57	tele
+58	trans
+59	tri
+60	ultra
+61	vice
+
+[homograph_stress]
+1	aditi adito ambiti ambito capito circuiti circuito compiti compito condito seguiti seguito spalato subito
+1	valuta
+2	abitino bacino burattino calzino capitano cassino cerino cicalino comodino cucinino destino imbianchino listino mirino
+2	mondano montano nichelino novellino pagano panino pasticcino perdono piombino pisolino rubino sbarazzino scontrino spazzino
+2	strozzino tastino tonino trattino violino
+3	argentino balzano campano foggiano inumano mediano
+4	ancora
+5	leggere
+6	tenere
+
+[abbreviations]
+1	Art art
+2	B.I.R.D
+3	cg
+4	C.G.I.L
+5	cl
+6	cm
+7	cogn
+8	cso
+9	Cso
+10	dir
+11	Dir
+12	dom
+13	Dott dott
+14	Dr dr
+15	ecc etc
+16	FF.SS
+17	F.G.C.I
+18	F.I.d.C
+19	G.diF
+20	giov
+21	Hz
+22	I.A.C.P
+23	ill
+24	Ing ing
+25	ital
+26	Kg kg
+27	Kl kl
+28	Km km
+29	lun
+30	m
+31	mar
+32	merc
+33	mg
+34	ml
+35	mm
+36	mq
+37	n
+38	qlco
+39	qlcu
+40	p
+41	pag pagg
+42	p.e
+43	Pres
+44	Prof
+45	P.zza Pzza
+46	RA.I.TV
+47	S
+48	sab
+49	sec
+50	Sig sig
+51	Sig.ra sig.ra
+52	Sig.na sig.na
+53	Tel tel
+54	ven
+55	V.le
+56	vol
+
+[tokens]
+1	backup
+2	Brr Brrr brr brrr
+3	CDROM cdrom
+4	Dott.ssa dott.ssa
+5	e/o
+6	hh:mm
+7	IBM
+8	km/h
+9	lui/lei
+10	N° Nº n° nº
+11	NetWare
+12	OK Ok Okay ok okay
+13	Raidue raidue
+14	Raitre raitre
+15	Raiuno raiuno
+16	TV Tv tv
+17	VoiceCenter
+18	VoicePad
+19	ViaVoice
+20	VoiceType
+21	WMCommand
+22	workstation
+
+[words]
+1	baby
+2	backup
+3	blues
+4	boom
+5	bouquet
+6	budget
+7	buffer
+8	bureau
+9	center
+10	champagne
+11	chicago
+12	chip
+13	cocktail
+14	computer
+15	country
+16	cool
+17	copyright
+18	database
+19	debug
+20	desktop
+21	diesel
+22	drive
+23	driver
+24	find
+25	jeans
+26	jogging
+27	kleenex
+28	leader
+29	line
+30	mail
+31	mediaset
+32	microsoft
+33	mike
+34	moquette
+35	mouse
+36	new
+37	news
+38	out
+39	page
+40	password
+41	registered
+42	shampoo
+43	sound
+44	street
+45	stretching
+46	time
+47	team
+48	wall
+49	watch
+50	windows
+51	word
+
+[homograph_e]
+1	accetta corregge esca legge pera vendette
+2	affetto collega pesca tema
+3	venti
+4	mezzo
+5	dette messe
+
+[homograph_o]
+1	pose tocco
+2	rosa

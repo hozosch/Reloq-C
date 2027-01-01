@@ -379,6 +379,53 @@ also needs the origin of the examples, assignments and downstream rules.
 The binary inventory now tracks each new word pool and selector array and
 skips all-zero descriptors that match unrelated padding.
 
+## Retirement of the indexed action dictionaries in dev61
+
+The [word selectors](../vendor/openevv61/src/reloq61_word_actions.h)
+now serve the remaining 76 word requests across the language modules.
+The last 7,575 entries in the old indexed dictionaries are gone. The
+module writer emits no action descriptors, stores, offsets or placeholder
+bytes. Creating a voice no longer allocates, copies or initializes the
+action tables. The language adapter callbacks and the reserved state
+fields retain their positions. The standalone indexed search header
+remains available to historical tests outside the synthesizer.
+
+| Count | dev60 | dev61 |
+| --- | ---: | ---: |
+| Entries served by the legacy indexed search | 7,575 | 0 |
+| Old action descriptor slots, including vacant slots | 157 | 0 |
+| Native word choices, counting shared families once | 6,095 | 11,922 |
+| Choices built by the form generators within that total | 145 | 301 |
+
+The [inventory](../tools/audit_issue81_dictionaries.py) counts a choice
+once per family and spelling. The 5,827 additional choices preserve
+7,561 distinct module, request and spelling combinations. The difference
+comes from shared dialects. Repeated keys in the old tables account for
+the other 14 entries. The French adapters can share the same homograph
+roots even though the old storage blocks differ. The adapters keep
+separate proper names, homographs and Canadian loanword rules.
+
+English, German and Finnish rules can ask for the start of the second
+part of a compound. German also uses a split when selecting between
+several branches, for example in *Antarktis*. The selector returns a
+case and an optional letter count. The caller skips source markers when
+walking to that position. No legacy word request assigned a right endpoint.
+
+The [complete comparison](../tests/test_word_actions.py) checks all
+17,086 word records migrated in dev60 and dev61 against the selected
+2.7.0 answer, including 982 records with a boundary. The spelling and
+numeral tests cover their own dedicated requests. The [ECI test](../tests/test_eci_word_actions.py)
+checks actual output and source positions across 16 dialects. Japanese
+has its own dictionary and tests.
+
+**Open provenance work.** The [word sources](../data/word-actions/README.md)
+record the earlier choices, including the case assignments used by the
+form generators. They still require review or replacement. The 2,320
+packed membership slots, including vacant ones, are a separate part of
+the grammar. The Japanese reading and accent sources, Mandarin vocabulary,
+language rules and acoustic data also remain in scope for issue 81.
+The zero in the first row covers only the former indexed search.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

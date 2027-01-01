@@ -79,9 +79,8 @@ def compare(reference, images, tmp):
         expected = sets.native_sets(sets.native_actions(original, tag), tag)
         if expected != actual or sets.native_actions(actual, tag) != actual:
             raise AssertionError(f"{tag}: regeneration changed other actions or is unstable")
-        if (actual["acts"]["at"][slot] != (slot, "vacant", 0) or
-                actual["act_table"][40 * slot:40 * (slot + 1)] != bytes(40)):
-            raise AssertionError(f"{tag}: character slot is not vacant")
+        if actual["acts"] != dict(at=[], store=b"") or actual["act_table"]:
+            raise AssertionError(f"{tag}: obsolete character store")
         symbols = alphabet(new.with_name(f"delta_link_{tag}.c"))
         _, store, index, base, keys = list(read_actions(old))[slot]
         if index != first or not all(len(k) == 1 for k in keys):

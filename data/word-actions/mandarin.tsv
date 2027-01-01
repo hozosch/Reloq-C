@@ -1,0 +1,181 @@
+# ReLoq word choices for the current grammar. See README.md for provenance.
+
+[abbreviations]
+1	acct
+2	Adm
+3	AK
+4	AL Ala
+5	apt
+6	Apr
+7	AR
+8	Ark
+9	ASSOC Assoc
+10	Attn attn
+11	Aug
+12	Av Ave av ave
+13	avg
+14	AZ Ariz
+15	bdm
+16	bldg
+17	BLVD Blvd blvd
+18	CA CAL CALIF Cal Calif
+19	Capt
+20	Cir cir
+21	cm
+22	Co
+23	Col
+24	CO Colo
+25	CORP Corp corp
+26	Cpl
+27	CT
+28	CTRL Ctrl ctrl
+29	cu
+30	dB db
+31	DE Del
+32	Conn
+33	Dec
+34	deg
+35	Dept dept
+36	DR Dr
+37	doz
+38	etc
+39	Feb
+40	Fed fed
+41	FL FLA Fla
+42	Fri
+43	ft
+44	GA Ga
+45	Gen
+46	g gm
+47	Gov
+48	govt
+49	HI
+50	hp
+51	hr hrs
+52	Hts
+53	hwy
+54	Hz
+55	IA Ia
+56	ID
+57	IL Ill
+58	in
+59	INC Inc
+60	IN IND Ind
+61	Int'l Intl int'l intl
+62	Jan
+63	jct
+64	Jr
+65	Jul
+66	Jun
+67	Just
+68	KS Kan
+69	Kbyte Kbytes
+70	kcal
+71	KY Ky
+72	kV
+73	kg
+74	KHz kHz
+75	km
+76	kW
+77	kWh
+78	L l
+79	LA
+80	lb lbs
+81	Lt
+82	Ltd ltd
+83	MA Mass
+84	mA
+85	Maj
+86	Mar
+87	Md
+88	MD
+89	ME
+90	mg
+91	MHz mHz
+92	MI
+93	MN
+94	MS
+95	ml
+96	mm
+97	MO Mo
+98	mpg
+99	mph
+100	MR Mr
+101	MRS Mrs
+103	ms
+104	Ms
+105	MT
+106	Mt
+107	msec
+108	mV
+109	mW
+110	MW
+111	N
+112	Nat'l Natl nat'l natl
+113	N.C NC
+114	N.D ND
+115	NE Nebr
+116	neg
+117	Nev
+118	N.H NH
+119	N.J NJ
+120	N.M NM
+121	Nov
+122	nsec
+123	NV
+124	NW
+125	N.Y NY
+126	NZ
+127	Oct
+128	OH
+129	OK Okla
+130	OR Ore
+131	oz
+132	PA Pa
+133	pg
+134	Ph.D
+135	pkg
+136	Rd rd
+137	Rep Reps
+138	R.I RI
+139	S
+140	S.C SC
+141	S.D SD
+142	Sen
+143	Sep Sept
+144	Sgt
+145	ST St
+146	TENN TN Tenn
+147	Thurs
+148	Tues
+149	TX
+150	UT
+151	Utd
+152	VA Va
+153	vs
+154	VT
+155	WA Wash
+156	WI Wis Wisc
+157	wk wks
+158	wkly
+159	W.V W.Va WV
+160	WY Wyo
+161	yd yds
+162	yr yrs
+
+[tokens]
+1	NYSE
+2	OK Ok ok
+3	RMB
+4	I
+5	II
+6	III
+
+[words]
+1	email
+2	internet
+3	microsoft
+4	web
+5	clinton
+6	unix
+7	viavoice

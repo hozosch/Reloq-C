@@ -1,4 +1,4 @@
-"""Build the English and Korean word selectors from reviewable spellings.
+"""Build the native word selectors from reviewable spellings.
 
 The grammar still interprets the returned branch numbers. See
 data/word-actions/README.md for the origins of the word choices.
@@ -92,6 +92,100 @@ def korean_forms():
             yield 14, form, branch
 
 
+# Names correspond to grammar requests. Leave holes for dedicated character,
+# numeral and generated cases. An accent or stem variant in a regional file
+# must never leak to its counterpart.
+SLOTS = {
+    "english": ENGLISH, "korean": KOREAN,
+    "american": (None,) * 24 + ("roots",),
+    "british": (None,) * 24 + ("roots_a", "roots_b", "stress"),
+    "german": ("grammar", "particles", "prefixes", "inflections", "suffixes",
+               "compounds", "roots", "homograph_roots", None, None, "abbreviations",
+               "compound_abbreviations", None, "tokens", "words"),
+    "spanish": ("function_words", "abbreviations", None, "tokens", "words", "grammar"),
+    "french": ("grammar", "grammar_context", "abbreviations", None, "tokens",
+               "words", "roots", None, "homograph_roots"),
+    "france": (None,) * 7 + ("homographs", None, "names"),
+    "quebec": (None,) * 7 + ("homographs", None, "names", "regional_roots", "regional_words"),
+    "finnish": ("grammar", "compounds", "roots", "abbreviations", None, "tokens"),
+    "italian": ("function_words", "roots", "proclitics", "prefixes", None, None,
+                "homograph_stress", "abbreviations", None, "tokens", "words",
+                "homograph_e", "homograph_o"),
+    "portuguese": ("grammar", "roots", "suffixes", None, "abbreviations", "tokens", "words"),
+    "mandarin": ("abbreviations", None, "tokens", "words"),
+}
+
+
+def german_forms():
+    # Boundaries count letters. The grammar uses distinct branches even
+    # when the head is the same.
+    for branch, tail in enumerate(("arkt", "arktik", "arktika", "arktis"), 1):
+        yield 8, "ant|" + tail, branch
+    yield 8, "und|achtz", 5
+    yield 8, "und|einhalb", 6
+    yield 9, "nach|barn", 1
+
+    # Short Roman numeral tokens with their own reading. Single letters
+    # and combinations outside these ranges have other grammar rules.
+    units = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
+    tens = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
+    numbers = [*range(2, 5), *range(6, 10), *range(11, 20), 20, 30, 40, 60, 70, 80, 90]
+    for branch, n in enumerate(numbers, 32):
+        numeral = tens[n // 10] + units[n % 10]
+        yield 13, numeral, branch
+        yield 13, numeral.lower(), branch
+
+
+def spanish_forms():
+    # Future and conditional endings select separate singular and plural
+    # branches. The exceptional haber stem is also shared by the two tenses.
+    for stem, future, conditional, plural in (
+        ("ir", 15, 16, 18), ("ser", 24, 25, 27),
+        ("estar", 33, 34, 36), ("habr", 43, 44, 45),
+    ):
+        for branch, endings in ((future, ("é", "ás", "á")), (plural, ("emos", "éis", "án")),
+                                (conditional, ("ía", "ías")), (plural + 1, ("íamos", "íais", "ían"))):
+            for ending in endings:
+                yield 5, stem + ending, branch
+    for stem, singular, plural in (("estuv", 35, 38), ("hub", 47, 48)):
+        for ending in ("iera", "ieras"):
+            yield 5, stem + ending, singular
+        for ending in ("iéramos", "ierais", "ieran"):
+            yield 5, stem + ending, plural
+
+
+def italian_forms():
+    # Single and paired unstressed object pronouns. Each group has its
+    # own branch order in the existing pronunciation grammar.
+    for branch, form in enumerate(("lo", "la", "li", "le", "ne"), 1):
+        yield 4, form, branch
+    for first, pronoun, prefix, endings in (
+        (6, "mi", "me", "la lo le li ne"),
+        (12, "ti", "te", "la lo li le ne"),
+        (18, "si", "se", "la lo li le ne"),
+        (24, "ci", "ce", "la lo le li ne"),
+        (30, "vi", "ve", "lo la le li ne"),
+        (36, "gli", "glie", "la lo le li ne"),
+    ):
+        yield 4, pronoun, first
+        for branch, suffix in enumerate(endings.split(), first + 1):
+            yield 4, prefix + suffix, branch
+
+
+def portuguese_forms():
+    for branch, ending in enumerate(("a", "as", "o", "os"), 12):
+        yield 5, "Ex.m" + ending, branch
+    for title in ("n", "N"):
+        for symbol in ("º", "°"):
+            yield 5, title + symbol, 22
+
+
+FORMS = {
+    "english": english_forms, "korean": korean_forms, "german": german_forms,
+    "spanish": spanish_forms, "italian": italian_forms, "portuguese": portuguese_forms,
+}
+
+
 def parse(path, slots):
     seen = set()
     name = None
@@ -110,10 +204,12 @@ def parse(path, slots):
         selector, field = row.split("\t")
         terms = field.split()
         if name == "compounds":
-            if not selector.isascii() or not selector.isalpha() or not terms:
+            if not selector.isalpha() or not terms:
                 raise ValueError(f"Bad compound head: {row}")
             for tail in terms:
-                yield slot, selector + tail, len(selector)
+                if "|" in tail:
+                    raise ValueError(f"Bad compound tail: {row}")
+                yield slot, selector + "|" + tail, 1
             continue
         suffix = ""
         if slots is KOREAN and terms and terms[0].startswith("+"):
@@ -136,17 +232,24 @@ def korean_key(word):
     return "L" + spell(word[1:]) if word.startswith("ㄹ") else spell(word)
 
 
+# A selector fits in one unsigned 16-bit value. The low ten bits are
+# the grammar branch. The other six hold an optional left boundary.
 def families(lang):
-    english = lang == "english"
-    slots = ENGLISH if english else KOREAN
+    slots = SLOTS[lang]
     groups = [{} for _ in slots]
-    for rows in (english_forms() if english else korean_forms(), parse(DATA / (lang + ".tsv"), slots)):
+    rule = FORMS.get(lang)
+    for rows in (rule() if rule else (), parse(DATA / (lang + ".tsv"), slots)):
         for slot, term, branch in rows:
-            key = (term if english else korean_key(term)).encode("cp1252")
+            left, mark, right = term.partition("|")
+            split = len(left) if mark else 0
+            if mark and (not left or not right or "|" in right):
+                raise ValueError(f"Invalid boundary in {term}")
+            text = korean_key(term) if lang == "korean" else left + right
+            key = text.encode("cp1252")
             if (not 0 < len(key) <= 23 or any(c < 33 or 127 <= c < 160 for c in key)
-                    or key in groups[slot] or not 1 <= branch <= 32767):
+                    or key in groups[slot] or not 1 <= branch < 1024):
                 raise ValueError(f"Duplicate or invalid {lang} {slot}: {term}, {branch}")
-            groups[slot][key] = branch
+            groups[slot][key] = branch | (split << 10)
     return groups
 
 
@@ -157,7 +260,7 @@ def numbers(name, kind, values):
 
 def generate():
     lines = ["/* Generated by tools/generate_word_actions.py. See data/word-actions/README.md. */"]
-    for lang in ("english", "korean"):
+    for lang in SLOTS:
         words, offsets, pairs, ranges = bytearray(), {}, [], [0]
         for group in families(lang):
             for key, branch in sorted(group.items()):

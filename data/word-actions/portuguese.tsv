@@ -1,0 +1,353 @@
+# ReLoq word choices for the current grammar. See README.md for provenance.
+
+[grammar]
+1	à
+2	a
+3	al
+4	alguém
+5	algo
+6	algum
+7	alguma
+8	alguns
+9	algumas
+10	ambas
+11	ambos
+12	ao
+13	aos
+14	àquela àquéla
+15	àquelas àquélas
+16	àquele àqêle
+17	àqueles àqêles
+18	aquela aquéla
+19	aquelas aquélas
+20	aquele aqêle
+21	aqueles aqêles
+22	aquilo
+23	àquilo
+24	às
+25	as
+26	acerca
+27	aqui
+28	até
+29	cedo
+30	cerca
+31	colher
+32	colheres
+33	com
+34	como
+35	cuja
+36	cujas
+37	cujo
+38	cujos
+39	da
+40	daquela daquéla
+41	daquelas daquélas
+42	daquele daqêle
+43	daqueles daqêles
+44	daquilo
+45	das
+46	de
+47	dela
+48	delas
+49	dele dêle
+50	deles dêles
+51	desde
+52	dessa déssa
+53	dessas déssas
+54	desse
+55	dêsse
+56	dêsses
+57	desses
+58	desta désta
+59	destas déstas
+60	dêste
+61	deste
+62	dêstes
+63	destes
+64	disso
+65	disto
+66	do
+67	dos
+68	é
+69	e
+70	ela
+71	elas
+72	ele êle
+73	eles êles
+74	em
+75	enquanto
+76	essa éssa
+77	essas éssas
+78	êsse
+79	esse
+80	esses êsses
+81	esta ésta
+82	estas éstas
+83	êste
+84	este
+85	estes êstes
+86	eu
+87	foi
+88	isso
+89	isto
+90	já
+91	lá
+92	cá
+93	la
+94	las
+95	lhe
+96	lhes
+97	lo
+98	los
+99	mais
+100	mas
+101	me
+102	mim
+103	menos
+104	nada
+105	não
+106	na
+107	naquela naquéla
+108	naquelas naquélas
+109	naquele naqêle
+110	naqueles naqêles
+111	naquilo
+112	nas
+113	nela
+114	nelas
+115	nele nêle
+116	neles nêles
+117	nem
+118	nenhum
+119	nenhuma
+120	nenhuns
+121	nenhumas
+122	nessa néssa
+123	nessas néssas
+124	nesse nêsse
+125	nesses nêsses
+126	nesta nésta
+127	nestas néstas
+128	neste nêste
+129	nestes nêstes
+130	nisso
+131	nisto
+132	no
+133	nós
+134	nos
+135	nunca
+136	o
+137	onde
+138	os
+139	ou
+140	pois
+141	porem
+142	pra
+143	para
+144	pela
+145	pelas
+146	pelo
+147	pelos
+148	por
+149	porque
+150	quaisquer
+151	quais
+152	qual
+153	quando
+154	quantas
+155	quantos
+156	quanta
+157	quanto
+158	que
+159	quem
+160	são
+161	se
+162	sem
+163	si
+164	simples
+165	só
+166	sob
+167	sobre
+168	te ti
+169	toda
+170	todas
+171	todo
+172	todos
+173	tu
+174	tudo
+175	um
+176	uma
+177	umas
+178	uns
+179	voce você
+180	vos
+181	vós
+182	voces vocês
+
+[roots]
+1	dez
+2	living
+3	lobbie lobby
+4	muita
+5	muito
+6	prazer
+7	simples
+8	barroca
+9	corte
+10	pega
+11	sede
+12	torta
+13	travessa
+14	travesso
+
+[suffixes]
+1	mente
+2	zinha
+3	zinho
+
+[abbreviations]
+1	Abr abr
+2	Ago ago
+3	Al
+4	Alm
+5	alq
+6	Ap ap apart
+7	art
+8	aux
+9	Av
+10	bibl
+11	C
+12	Ca Cia
+13	cap
+14	cel
+15	cent
+16	cm
+17	DD
+18	dez
+19	Dez
+20	Dr
+21	Dra
+22	dz
+23	Ed
+24	ed
+25	e.g
+26	esc
+27	etc
+28	Exma
+29	Exmas
+30	Exmo
+31	Exmos
+32	Fac
+33	Fev fev
+34	fig
+35	g
+36	gen
+37	GB Gb
+38	gr
+39	h
+40	hs
+41	Hz
+42	Jan jan
+43	Jul jul
+44	Jun jun
+45	kg
+46	Khz kHz
+47	kl
+48	Km km
+49	kW
+50	kwh
+51	L l
+52	lat
+53	Lj lj
+54	lpm
+55	Ltd Ltda ltda
+56	Lx.a
+57	m
+58	Mai mai
+59	máx
+60	MB Mb
+61	Mbps
+62	mg
+63	MHz Mhz
+64	min
+65	mm
+66	nac
+67	Nov nov
+68	Out out
+69	p.a
+70	pág
+71	pagto
+72	Pça
+73	prof
+74	profs
+75	qua
+76	qui
+77	Rev
+78	sáb
+79	séc
+80	seg
+81	Set set
+82	s.f.f
+83	Sr
+84	Sra
+85	Sras
+86	Srs
+87	ter
+88	tel
+89	Univ
+90	vb
+91	Vol vol
+
+[tokens]
+1	AL
+2	AM
+3	AP
+4	Bê-á-bá bê-á-bá
+5	BA
+6	Bel
+7	c/
+8	c/c
+9	CE
+10	d/
+11	DF
+16	GO
+17	G/P
+18	IBM
+19	MA
+20	m²
+21	m³
+23	PA
+24	PB
+25	PI
+26	p/
+27	r/c
+28	regú
+29	RJ
+30	RN
+31	RO
+32	RR
+33	RS
+34	s/n°
+35	SC
+36	SP
+37	TO
+
+[words]
+1	anti
+2	basquetebol
+3	ex
+4	fordes
+5	forem
+6	fores
+7	fosse
+8	fosses
+9	foste
+10	fostes
+11	futebol
+12	joão
+13	quatorze
+14	setecentas
+15	setecentos
+16	somente
+17	spread
+18	teses

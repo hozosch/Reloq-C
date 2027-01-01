@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
-"""Lift the language's lookup sets and dictionary actions.
+"""Read the historical module formats and emit only packed lookup sets.
 
-Two stores and two tables. The stores are one blob each, holding every
-named set's entries end to end, with nothing in them but bytes: no
-pointers, so they come out as they are. The tables say what each set is,
-and the machine gets a copy of them to work in rather than the original,
-because it writes to them.
-
-Between the two sits an array of pointers, one per set, which the original
-fills in by hand in a function several thousand instructions long. That
-order is what this reads out of it.
+Word actions have their own generator. A historical input is accepted only
+after the named character, numeral and lexical blocks have been validated
+and retired. Existing link fields remain readable for round trips.
 """
 
 import importlib.util
@@ -18,12 +12,7 @@ import re
 import sys
 
 TAIL = r"""
-/* Hand the machine what it needs of all this.
-
-   The two tables are copied rather than handed over, because the machine
-   writes to them, and it is given room for more than the language declares,
-   which is what the original allocates. The stores themselves are handed
-   over as they are. */
+/* Only the packed set descriptors require per-engine storage. */
 void %%(tag)s_set_dict_new(delta_state *d)
 {
     delta_low_region(setent_store, sizeof setent_store);
@@ -38,14 +27,13 @@ void %%(tag)s_set_dict_delete(delta_state *d)
 
 void %%(tag)s_act_dict_new(delta_state *d)
 {
-    delta_low_region(actent_store, sizeof actent_store);
-    d->act_store = EVV_REF(delta_low_copy(actent_all, sizeof actent_all));
+    /* Keep the language adapter callbacks for the shared ABI. */
+    d->act_store = EVV_REF(0);
 }
 
 void %%(tag)s_act_dict_delete(delta_state *d)
 {
-    if (d != 0)
-        d->act_store = EVV_REF(0);
+    (void)d;
 }
 
 void %%(tag)s_link_new(delta_state *d)
@@ -69,15 +57,12 @@ void %%(tag)s_link_new(delta_state *d)
     d->nlfnames = %d;
     d->nsets = %d;
     d->dictfile = EVV_REF(delta_low_copy(dictfile, sizeof dictfile));
-    d->nactions = %d;
+    d->nactions = 0;
+    d->act_table = EVV_REF(0);
 
     d->sets = EVV_REF(malloc(%d));
     if (EVV_AT(uint8_t *, d->sets) == 0) { delta_delete(d); return; }
     memcpy(EVV_AT(uint8_t *, d->sets), set_table, sizeof set_table);
-
-    d->act_table = EVV_REF(malloc(%d));
-    if (EVV_AT(uint8_t *, d->act_table) == 0) { delta_delete(d); return; }
-    memcpy(EVV_AT(uint8_t *, d->act_table), act_table, sizeof act_table);
 }
 
 void %%(tag)s_link_delete(delta_state *d)
@@ -92,8 +77,6 @@ void %%(tag)s_link_delete(delta_state *d)
     d->fence_marks_base = EVV_REF(0);
     free(EVV_AT(uint8_t *, d->sets));
     d->sets = EVV_REF(0);
-    free(EVV_AT(uint8_t *, d->act_table));
-    d->act_table = EVV_REF(0);
 }
 """
 
@@ -248,7 +231,7 @@ LINK_ORDER = ("fence_room", "chars", "index", "marks", "statements",
 
 # The grammar still uses the same slot numbers for every other dictionary.
 # English spells in the language adapter. The other modules dispatch the
-# character field in reloq61_spelling.h, before any indexed search.
+# character field in reloq61_spelling.h, separately from ordinary words.
 CHARACTER_ACTIONS = {
     "enus61": ("eng", 20), "engb61": ("eng", 20),
     "dede61": ("ger", 12), "fifi": ("fin", 4),
@@ -436,10 +419,13 @@ def without_word_blocks(m, tag, names, actions=False):
                 if nul <= pos or nul + 5 > end:
                     raise ValueError(f"{tag}: truncated word action {i}")
                 left, right = data[nul+1:nul+3]
-                if label == "compounds" and tag in ("enus61", "engb61"):
+                if label in ("compounds", "fin_compounds", "ger_compounds"):
                     if not (0 < left < nul - pos and right == 255 and
                             data[nul+3:nul+5] == bytes((1, 0))):
                         raise ValueError(f"{tag}: invalid compound split")
+                elif label in ("ger_pseudo_morphs", "ger_homog_words"):
+                    if not (0 < left < nul - pos and right == 255):
+                        raise ValueError(f"{tag}: invalid stem split")
                 elif left != 255 or right != 255:
                     raise ValueError(f"{tag}: malformed word action {i}")
                 stop = max(stop, nul + 5)
@@ -459,7 +445,7 @@ def without_word_blocks(m, tag, names, actions=False):
     if actions and not data:
         if any(table):
             raise ValueError(f"{tag}: empty store with active word descriptors")
-        data = bytes(1)  # the loader still binds the vacant slots to offset zero
+        data = bytes(1)  # also accept the dev60 vacant-store convention
     return {**m, section: dict(at=at, store=data), key: table}
 
 
@@ -527,7 +513,7 @@ def native_sets(m, tag):
     return m
 
 
-# The English root tables after slot 23 remain dialect-specific. Korean
+# English root requests after slot 23 are dialect-specific. Korean
 # slot 0 and English slot 20 were already retired by without_characters.
 ENGLISH_WORD_ACTIONS = {
     0: "noun_cmpnd1", 1: "noun_cmpnd2", 2: "eng_gramm_cat_dict",
@@ -549,36 +535,79 @@ KOREAN_WORD_ACTIONS = {
 }
 
 
+# Names are used only to identify and check the historical blocks.
+SPANISH_ACTIONS = {
+    0: "span_funct_dict", 1: "span_abbr", 3: "span_tok_dict", 4: "span_words",
+    5: "word_category_dictionary",
+}
+FRENCH_ACTIONS = {
+    0: "fren_gramm_cat_dict", 1: "fren_gramm_cat_disambig_dict", 2: "fren_abbr",
+    4: "fren_tok_dict", 5: "fren_words", 6: "fren_roots", 7: "fren_homog_words",
+    8: "fren_homog_roots", 9: "fren_pnames",
+}
+MANDARIN_ACTIONS = {
+    0: "chi_abbr", 2: "chi_tok_dict", 3: "chi_words",
+}
+OTHER_WORD_ACTIONS = {
+    "enus61": {24: "GAroots"},
+    "engb61": {24: "UKroots1", 25: "UKroots2", 26: "UK_except_stress"},
+    "eses61": SPANISH_ACTIONS, "esmx61": SPANISH_ACTIONS,
+    "frfr61": FRENCH_ACTIONS,
+    "frca61": {**FRENCH_ACTIONS, 10: "canfren_roots", 11: "canfren_words"},
+    "zhcn61": MANDARIN_ACTIONS, "zhtw61": MANDARIN_ACTIONS,
+    "dede61": {
+        0: "ger_gramm_cat_dict", 1: "ger_particles", 2: "ger_prefixes", 3: "ger_inflections",
+        4: "ger_suffixes", 5: "ger_compounds", 6: "ger_roots", 7: "ger_homog_roots",
+        8: "ger_pseudo_morphs", 9: "ger_homog_words", 10: "ger_abbr", 11: "ger_compound_abbr",
+        13: "ger_tok_dict", 14: "ger_words",
+    },
+    "fifi": {
+        0: "fin_gramm_cat_dict", 1: "fin_compounds", 2: "fin_roots", 3: "fin_abbr",
+        5: "fin_tok_dict",
+    },
+    "itit61": {
+        0: "ital_funct_words", 1: "ital_roots", 2: "proclitics", 3: "prod_prefixes",
+        4: "assign_enclitic_pronun", 6: "assign_homogr_stress", 7: "ital_abbr",
+        9: "ital_tok_dict", 10: "ital_words", 11: "assign_homogr_E_e",
+        12: "assign_homogr_c_o",
+    },
+    "ptbr": {
+        0: "por_gramm_cat_dict", 1: "por_roots", 2: "suffixes", 4: "por_abbr",
+        5: "por_tok_dict", 6: "por_words",
+    },
+}
+
+
 def native_actions(m, tag):
+    """Validate all historical requests before dropping the entire store."""
+    if not m["acts"]["at"]:
+        if m["acts"]["store"] or m["act_table"]:
+            raise ValueError(f"{tag}: unexpected dictionary without slots")
+        return m
     m = without_numerals(without_characters(m, tag), tag, actions=True)
     if tag in ("enus61", "engb61"):
-        return without_word_blocks(m, tag, ENGLISH_WORD_ACTIONS, actions=True)
+        m = without_word_blocks(m, tag, ENGLISH_WORD_ACTIONS, actions=True)
     if tag == "kokr61":
-        return without_word_blocks(m, tag, KOREAN_WORD_ACTIONS, actions=True)
-    return m
+        m = without_word_blocks(m, tag, KOREAN_WORD_ACTIONS, actions=True)
+    m = without_word_blocks(m, tag, OTHER_WORD_ACTIONS.get(tag), actions=True)
+    slots = m["acts"]["at"]
+    if (m["acts"]["store"] != bytes(1) or m["act_table"] != bytes(40 * len(slots)) or
+            any(row != (i, "vacant", 0) for i, row in enumerate(slots))):
+        raise ValueError(f"{tag}: unhandled word actions")
+    out = dict(m, act_table=b"", acts=dict(at=[], store=b""))
+    if "link" in m:
+        out["link"] = dict(m["link"], act_room=0)
+    return out
 
 
 def emit(m, out_c, tag):
     """One writer, whether the model came out of the objects or out of text."""
     m = native_sets(native_actions(m, tag), tag)
     nsets = len(m["set_table"]) // 0x24
-    nacts = len(m["act_table"]) // 0x28
 
     with open(out_c, "w", encoding="utf-8") as f:
         f.write("/* Generated by tools/module/sets.py. Do not edit.\n"
-                "\n"
-                "   The language's lookup sets and its dictionary's\n"
-                "   actions: what each one is, and what is in it. The\n"
-                "   contents are bytes and nothing else, so they are here\n"
-                "   as they were; the machine is handed a copy of the two\n"
-                "   tables rather than these, because it writes to them.\n"
-                "\n"
-                "   The three dictionary arrays below -- act_table,\n"
-                "   actent_store and actent_all -- are laid down again by\n"
-                "   tools/module/dict.py out of lang/enus/enus.dict, which is\n"
-                "   where a word is added or an entry changed. Running\n"
-                "   this lifter again puts IBM's own back and loses\n"
-                "   whatever that file said. */\n"
+                "   Word actions are generated by tools/generate_word_actions.py. */\n"
                 "\n#include <stdlib.h>\n#include <string.h>\n"
                 "\n#include \"delta.h\"\n"
                 "#include \"delta_rules_c.h\"\n")
@@ -587,20 +616,12 @@ def emit(m, out_c, tag):
                 "   where in its blob to start. */\n"
                 "static const uint8_t set_table[] = {\n%s\n};\n"
                 % bytes_as_c(m["set_table"]))
-        f.write("\nstatic const uint8_t act_table[] = {\n%s\n};\n"
-                % bytes_as_c(m["act_table"]))
-
-        for which, name, what in (("sets", "setent", "sets"),
-                                  ("acts", "actent", "actions")):
-            one = m[which]
-            f.write("\n/* The %s, as they lie. */\n"
-                    "static const uint8_t %s_store[] = {\n%s\n};\n"
-                    % (what, name, bytes_as_c(one["store"])))
-            f.write("\n/* Where each one starts in it. */\n"
-                    "static const uint8_t *const %s_all[] = {\n" % name)
-            for _slot, who, off in one["at"]:
-                f.write("    %s_store + %d,   /* %s */\n" % (name, off, who))
-            f.write("};\n")
+        f.write("\nstatic const uint8_t setent_store[] = {\n%s\n};\n"
+                % bytes_as_c(m["sets"]["store"]))
+        f.write("\nstatic const uint8_t *const setent_all[] = {\n")
+        for _slot, who, off in m["sets"]["at"]:
+            f.write("    setent_store + %d,   /* %s */\n" % (off, who))
+        f.write("};\n")
 
         f.write("\n/* The streams the language can open by name, and the\n"
                 "   dictionary it looks its words up in. */\n"
@@ -616,10 +637,10 @@ def emit(m, out_c, tag):
         k = dict(LINK, **m.get("link", {}))
         f.write((TAIL % (k["fence_room"], k["chars"], k["index"], k["marks"],
                          k["statements"], 1, 2, len(m["streams"]),
-                         nsets, nacts, k["set_room"], k["act_room"]))
+                         nsets, k["set_room"]))
                 % {"tag": tag})
 
-    return nsets, nacts
+    return nsets, 0
 
 
 # ---- the model back out of the C ---------------------------------------
@@ -662,10 +683,17 @@ def from_c_string(text):
 def model_from_c(path):
     s = open(path, encoding="utf-8").read()
     m = {"set_table": numbers(s, "set_table"),
-         "act_table": numbers(s, "act_table"),
-         "sets": {"store": numbers(s, "setent_store"), "at": []},
-         "acts": {"store": numbers(s, "actent_store"), "at": []}}
-    for which, name in (("sets", "setent"), ("acts", "actent")):
+         "act_table": b"", "acts": {"store": b"", "at": []},
+         "sets": {"store": numbers(s, "setent_store"), "at": []}}
+    tables = [("sets", "setent")]
+    legacy = "actent_store" in s
+    if legacy:
+        m["act_table"] = numbers(s, "act_table")
+        m["acts"]["store"] = numbers(s, "actent_store")
+        tables.append(("acts", "actent"))
+    elif ("d->nactions = 0;" not in s or "actent_all" in s or "act_table[]" in s):
+        raise ValueError(f"{path}: incomplete word table")
+    for which, name in tables:
         body = re.search(r"static const uint8_t \*const %s_all\[\] = \{"
                          r"(.*?)\};" % name, s, re.S)
         if body is None:
@@ -687,8 +715,9 @@ def model_from_c(path):
         r"d->fence_marks = EVV_REF\(malloc\((\d+)", r"d->nstmts = (\d+);",
         r"d->sets = EVV_REF\(malloc\((\d+)",
         r"d->act_table = EVV_REF\(malloc\((\d+)")]
-    if all(found):
-        m["link"] = dict(zip(LINK_ORDER, (int(x.group(1)) for x in found)))
+    required = found if legacy else found[:-1]
+    if all(required):
+        m["link"] = {"act_room": 0, **dict(zip(LINK_ORDER, (int(x.group(1)) for x in required)))}
     return m
 
 
@@ -700,11 +729,9 @@ def model_from_c(path):
 # separated from the contents: which sets there are, where each one starts, and
 # which streams the language can open, each on a line of its own.
 #
-# The words in there are not edited here. They are in lang/<tag>/<tag>.dict
-# through tools/module/dict.py, which lays the dictionary's three arrays down
-# again out of the words; this is the form for everything around them.
+# Native words come from the separate ReLoq word sources.
 
-HEAD = """# The lookup sets %(tag)s declares and its dictionary's actions, as text.
+HEAD = """# The packed lookup sets of %(tag)s.
 #
 # `table' is what each one is -- how many entries, how wide, where in its blob
 # to start -- and `store' is the blob, both as bytes at thirty-two to a line.
@@ -716,10 +743,9 @@ HEAD = """# The lookup sets %(tag)s declares and its dictionary's actions, as te
 # is what the language allocates when a machine is made, if it is not what
 # every language IBM shipped allocates: the fence room, the three fence
 # arrays, how many statement types, and the bytes of room for the set and
-# action tables.
+# action tables. The last width is zero for native word actions.
 #
-# Written by tools/module/sets.py. The words themselves are not in here: they
-# are in %(tag)s.dict.
+# Written by tools/module/sets.py. Word choices live under data/word-actions.
 """
 
 

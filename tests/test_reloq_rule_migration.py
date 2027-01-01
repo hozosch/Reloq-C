@@ -120,7 +120,11 @@ class AuthoredRuleBindings(unittest.TestCase):
             self.assertEqual(out["act_table"], b"x" * 800 + bytes(40) + b"z" * 40)
             self.assertEqual(out["acts"]["store"], bytes(range(20)) + b"rest")
             self.assertEqual(sets.without_characters(out, tag), out)
-        self.assertIs(sets.native_actions(model, "frfr61"), model)
+        self.assertIs(sets.without_characters(model, "frfr61"), model)
+        with self.assertRaises(ValueError):
+            sets.native_actions(model, "frfr61")
+        with self.assertRaises(ValueError):
+            sets.native_actions(dict(acts=dict(at=[], store=b"stale"), act_table=b""), "fifi")
 
     def test_english_read_survives_regeneration(self):
         spec = importlib.util.spec_from_file_location(

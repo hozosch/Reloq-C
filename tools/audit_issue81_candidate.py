@@ -21,7 +21,7 @@ PROVIDER = ROOT / 'vendor/openevv61'
 
 def inputs():
     """Track complete groups, including the rebuilt Japanese spelling banks."""
-    yield 'word_actions', PROVIDER / 'src/reloq61_word_actions.inc', r'(english|korean)_action_(words|pairs)'
+    yield 'word_actions', PROVIDER / 'src/reloq61_word_actions.inc', r'[a-z]+_action_(words|pairs)'
     yield 'chinese', PROVIDER / 'rom/cjk/reloq_cjk_data.inc', 'chinese_strings|mandarin_literals|mandarin_selected'
     yield 'japanese', PROVIDER / 'rom/jajp/japanese_words.inc', r'japanese_words_\d+'
     for path in sorted((PROVIDER / 'lang').glob('*/delta_sets_*.c')):

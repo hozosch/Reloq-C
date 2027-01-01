@@ -150,6 +150,7 @@ jobs:
           python3 -B nvda/test_eci_wordseg_native.py --library "$lib"
           python3 -B tests/test_eci_decimal_ranges.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_french_agreement.py --release previous/libreloq_eci.so --candidate "$lib"
+          python3 -B tests/test_eci_word_actions.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_cjk_numbers.py --release previous/libreloq_eci.so --candidate "$lib"
           python3 -B tests/test_eci_boundaries.py --release previous/libreloq_eci.so --candidate "$lib" --extended
           python3 -B tests/test_eci_pronunciation_compat.py --release previous/libreloq_eci.so --candidate "$lib"

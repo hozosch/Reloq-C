@@ -7420,77 +7420,37 @@ void project_rl(delta_state *d, delta_node *t, int32_t unused_10,
     }
 }
 
-/* Look a phrase up in the dictionary's action table and hand back the two
-   statements its answer spans. The answer names how many statements to step
-   over from the left pointer for each end; markers along the way are
-   stepped over without counting. */
+/* The grammar supplies the request number. A successful lookup chooses
+ * a case and can mark the start of the second part of a word. None of
+ * the supported requests moves the right token. Keep the caller ABI. */
 int actd_lookup(delta_state *d, int16_t n, delta_token *outl,
                 delta_token *outr)
 {
-    delta_vars *v = EVV_AT(delta_vars *, d->vars);
-    const uint8_t *entry;
-    const uint8_t *p;
-    int32_t which;
-
+    (void)outr;
     if (!vprt_range(d, &d->lpta, &d->rpta))
         forceErrorBacktrack(d);
 
-    /* A spelling case never moves either output token. */
-    int spelling = reloq61_spelling_lookup(d, n);
-    if (spelling >= 0) {
-        if (!spelling) return 1;
-        v->unknown_11ec = (int16_t)spelling;
-        return 0;
-    }
+    uint8_t split = 0;
+    int choice = reloq61_spelling_lookup(d, n);
+    if (choice < 0)
+        choice = reloq61_native_action(d, n, &split);
+    if (!choice) return 1;
 
-    entry = EVV_AT(uint8_t *, d->act_table) + (int32_t)n * 0x28;
-    uint8_t field = entry[8];
-    uint8_t endpoints[2];
-    if (!field) {
-        /* A vacant descriptor cannot be searched. The language owns
-         * these word choices, including the English compound boundary. */
-        uint8_t split;
-        int choice = reloq61_native_action(d, n, &split);
-        if (!choice) return 1;
-        v->unknown_11ec = (int16_t)choice;
-        if (!split) return 0;
-        field = 1;
-        endpoints[0] = split;
-        endpoints[1] = 0xff;
-        p = endpoints;
-    } else {
-        p = actdlookup(d, d->lpta.node, d->rpta.node, entry);
-        if (!p) return 1;
-        memcpy(&v->unknown_11ec, p + 2, 2);
-    }
-
-    for (which = 0; which <= 1; which++) {
-        uint8_t count = *p;
+    delta_vars *v = EVV_AT(delta_vars *, d->vars);
+    v->unknown_11ec = (int16_t)choice;
+    if (split && outl) {
         int32_t node = d->lpta.node;
-        int32_t steps = 0;
-
-        p++;
-        if (count == 0xff)
-            continue;
-
-        while (steps < count) {
-            if (node != 0 && (*EVV_AT(const int32_t *, node) & 2)) {
-                node = (EVV_AT(const int32_t *, node))
-                    [v->fence_base + field] & -4;
-                continue;
+        while (split) {
+            const int32_t *record = EVV_AT(const int32_t *, node);
+            if (record[0] & 2) {
+                node = record[v->fence_base + 1] & -4;
+            } else {
+                node = record[1] & -4;
+                --split;
             }
-            node = (EVV_AT(const int32_t *, node))[1] & -4;
-            steps++;
         }
-
-        if (which == 0) {
-            if (outl != NULL)
-                outl->value = node;
-        } else if (outr != NULL) {
-            outr->value = node;
-        }
+        outl->value = node;
     }
-
     return 0;
 }
 

@@ -1,0 +1,349 @@
+# ReLoq word choices for the current grammar. See README.md for provenance.
+
+[function_words]
+1	no
+2	al
+3	del
+4	el
+5	un
+6	a
+7	de
+8	conmigo consigo contigo
+9	bien
+10	hay
+11	muy
+12	tal
+13	siguiente
+14	uno
+15	menos más tan
+
+[abbreviations]
+1	abr
+2	adj
+3	affma afma
+4	affmo afmo
+5	ago
+6	am
+7	aptdo
+8	atta
+9	atte ayte
+10	atto
+11	Av Avda
+12	Blvar Br
+13	bsm
+14	C
+15	C/
+16	c/
+17	c/c cgo
+18	cc
+19	cg
+20	ch/
+21	Cia
+22	cl
+23	cm
+24	Cnel Cor
+25	Com
+26	cps
+27	cs
+28	cta
+29	dB
+30	dcha
+31	Dep Dept
+32	dic
+33	Dir
+34	D.F DF
+35	d/f
+36	dl
+37	dm
+38	Dn
+39	Dña
+40	do
+41	Dr
+42	Dra
+43	d/v
+44	Ej ej
+45	EE.UU
+46	em
+47	ene
+48	epd
+49	epm
+50	etc
+51	Excma
+52	Excmas
+53	Excmo
+54	Excmos
+55	F
+56	Fdo
+57	feb
+58	g/
+59	g/p
+60	g
+61	gr
+62	Gral
+63	Gta
+64	Hl
+65	Hnos
+66	Hr hr
+67	Hrs hrs
+68	Hz
+69	Ilma
+70	Ilmas
+71	Ilmo
+72	Ilmos
+73	incl
+74	izda izq
+75	jr
+76	juev
+77	jul
+78	jun
+79	Kcal
+80	Kg kg
+81	Khz
+82	Kj
+83	Km km
+84	kV
+85	kW kw
+86	L
+87	L/
+88	lat
+89	Lic
+90	long
+91	lun
+92	m
+93	m/acep
+94	mart
+95	marz
+96	may
+97	m/cc
+98	m/cg m/cgo
+99	m/cta
+100	m/e
+101	meq
+102	m/f
+103	m/fact
+104	mg
+105	m/g
+106	MHz
+107	miérc
+108	min
+109	mín
+110	ml
+111	m/l
+112	mm
+113	mmol
+114	m/o
+115	Mons
+116	m/p
+117	Mr
+118	ms
+119	Mtro
+120	mU
+121	mV
+122	MV
+123	mW
+124	MW
+125	n/cc
+126	n/cgo
+127	n/cta
+128	n/f
+129	n/fac
+130	ng
+131	n/g
+132	n/l
+133	nmol
+134	n/o
+135	nov
+136	n/p
+137	n/r
+138	ns
+139	Núm núm
+140	oct
+141	o/
+142	pa
+143	Pl Pza
+144	pm
+145	p/o
+146	ppm
+147	Pta pta
+148	Ptas Pts ptas pts
+149	Pte
+150	pte
+151	pto
+152	qbsm
+153	qepd
+154	qm
+155	Rbo
+156	ref
+157	Rep
+158	rpm
+159	Rte rte
+160	s
+161	sab
+162	s/cta
+163	seg
+164	sem
+165	sept
+166	seuo
+167	s/fac
+168	s/fv
+169	Sgto
+170	s/g
+171	sig
+172	s/l
+173	sl
+174	s/p
+175	Sr
+176	Sra
+177	Sras
+178	Sres
+179	Srta
+180	Sta
+181	Sto
+182	T t
+183	Tn
+184	Tel tel
+185	Ud ud
+186	Uds
+187	Vd
+188	Vda
+189	Vdes Vds
+190	viern
+191	vo
+192	vol
+193	vv
+194	w
+
+[tokens]
+1	Backup backup
+2	B° Bº
+3	C° Cº
+4	EE
+5	EEUU
+6	ETI
+7	GP
+8	hh:mm
+9	IBM
+10	mayusculas/minusculas
+11	NB
+12	NE
+13	NS
+14	N° Nº n° nº
+15	OK
+16	OL
+17	P° Pº
+18	p°n° pºnº
+19	RP
+20	RSVP
+21	SA
+22	SAR
+23	SL
+24	SM
+25	SNM
+26	SSS
+27	TV
+28	USA
+29	UV
+30	VB
+31	UU
+32	VE
+33	VoiceCenter
+34	VoiceCenterIBM
+35	VoicePad
+36	VoiceType
+
+[words]
+1	broadway
+2	brooklyn
+3	buckingham
+4	camping
+5	chaikovski
+6	chalet
+7	chalets
+8	charley charlie
+9	chelsea
+10	chopin
+11	christian
+12	chrysler
+13	down
+14	drive
+15	drivespace
+16	edith
+17	einstein
+18	elisabeth
+19	file
+20	files
+21	freud
+22	goethehall
+23	hanoi
+24	hardware
+25	harvard
+26	hassan
+27	hawai hawai'i hawaii
+28	heathrow
+29	hippy
+30	hippies
+31	hitler
+32	holding
+33	jong
+34	junior
+35	key
+36	kong
+37	illinois
+38	josep
+39	méxico
+40	mouse
+41	outloud
+42	program
+43	service
+44	software
+45	space
+46	speechworks
+47	speechify
+48	up
+49	viavoice
+50	write
+51	yahoo
+
+[grammar]
+1	cuál qué
+2	adónde cuándo cómo dónde
+3	cuáles
+4	cuánto
+5	cuánta
+6	cuántos
+7	cuántas
+8	quién
+9	quiénes
+10	cualesquier
+11	cualesquiera
+12	cualquier
+13	cualquiera
+14	ir
+15	fue fui fuiste iba ibas va vas voy
+17	fueras vaya vayas
+18	fueron fuimos fuisteis ibais ibamos iban vais vamos van
+20	fuerais fueran fuéramos vayamos vayan vayáis
+21	yendo
+22	ido
+23	ser
+24	era eras eres es soy
+26	sea seas
+27	erais eran sois somos son éramos
+29	seamos sean seáis
+30	siendo
+31	sido
+32	estar
+33	estaba estabas estoy estuve estuviste estuvo está estás
+35	esté estés
+36	estabais estaban estamos estuvieron estuvimos estuvisteis estábamos estáis están
+38	estemos estéis estén
+39	estando
+40	estado
+41	haber
+42	ha había habías has he
+43	habéis han hemos hube hubiste hubo
+45	habíais habíamos habían hubieron hubimos hubisteis
+47	haya hayas
+48	hayamos hayan hayáis
+49	habiendo
+50	habido

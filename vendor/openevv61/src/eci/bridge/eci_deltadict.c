@@ -1,26 +1,11 @@
-/* Looking a span of the spine up in the language's own tables.
- *
- * Two questions get asked of a language: is this run of characters one of my
- * sets, and what does my dictionary say about it. Both are answered the same
- * way -- pull the characters out of the spine into a flat buffer, then search
- * a sorted block for them.
- *
- * The block is one run of nul-terminated strings laid end to end, in order.
- * A set is searched by halving the block itself and then backing up to the
- * start of whichever entry the middle landed inside, which is why the search
- * has to remember where it last looked: without that it would sit on the same
- * entry for ever. A dictionary has an index of offsets in front of it, so
- * halving the index needs no backing up, and what comes back is a pointer
- * just past the key, which is where the value starts.
- *
- * Keys compare as unsigned, nul-terminated byte strings.
- */
+/* Packed membership sets use the grammar alphabet directly. Word actions
+ * select a grammar branch from a bounded run of spelling bytes. Both paths
+ * respect source markers and the current input fences. */
 
 #include <stdint.h>
 #include <string.h>
 #include "delta.h"
 #include "reloq_packed_set.h"
-#include "reloq_indexed_dict.h"
 #include "reloq61_spelling.h"
 #include "reloq61_calendar.h"
 #include "reloq61_cjk_words.h"
@@ -28,13 +13,12 @@
 #include "reloq61_numerals.h"
 #include "reloq61_word_actions.h"
 
-/* What a set or an action entry keeps. The record is the language's own data
+/* What a set entry keeps. The record is the language's own data
    and is the shape the language wrote it, so the store it names is four bytes
    whatever the host is. */
 #define E_STORE(e)   EVV_AT(const uint8_t *, \
                             *(const evv_ref *)((const char *)(e) + 0x04))
 #define E_STMT(e)    (*(const uint8_t *)((const char *)(e) + 0x08))
-#define E_ACTN(e)    (*(const int32_t *)((const char *)(e) + 0x0c))
 #define E_SETN(e)    (*(const int32_t *)((const char *)(e) + 0x10))
 #define E_WIDTH(e)   (*(const uint8_t *)((const char *)(e) + 0x18))
 
@@ -157,15 +141,15 @@ int reloq61_native_action(delta_state *d, int16_t slot, uint8_t *split)
 {
     int language = delta_lang_now()->id;
     *split = 0;
-    if (language == RELOQ_ECI_KOREAN || language == RELOQ_ECI_ENGLISH ||
-        language == RELOQ_ECI_ENGLISH_BRITAIN) {
-        uint8_t key[BUF_BYTES];
-        if (!word_bytes(d, key, 24)) return 0;
-        return word_action(language, slot, (const char *)key, split);
+    if ((language == RELOQ_ECI_ITALIAN && slot == 5) ||
+        (language == RELOQ_ECI_FINNISH && (slot == 6 || slot == 7))) {
+        wchar_t word[24];
+        if (!text_word(d, word, sizeof word / sizeof *word)) return 0;
+        return numeral_action(language, slot, word);
     }
-    wchar_t word[24];
-    if (!text_word(d, word, sizeof word / sizeof *word)) return 0;
-    return numeral_action(language, slot, word);
+    uint8_t key[BUF_BYTES];
+    if (!word_bytes(d, key, 24)) return 0;
+    return word_action(language, slot, (const char *)key, split);
 }
 
 /* Spelling actions only select a pronunciation case. Use the same fenced
@@ -182,24 +166,4 @@ int reloq61_spelling_lookup(delta_state *d, int16_t slot)
         !key[0] || key[1] || key[0] >= alphabet->nvalues) return 0;
     const char *const *names = alphabet->values;
     return reloq_spelling_case(s, key[0], names[key[0]]);
-}
-
-/* And what does the dictionary say about it? Nought for not found. */
-const uint8_t *actdlookup(delta_state *d, int32_t l, int32_t r,
-                          const void *entry)
-{
-    uint8_t        buf[BUF_BYTES];
-
-    if (vstmtbl[E_STMT(entry)].fields->kind != -1)
-        return 0;
-
-    if (!extract(d, l, r, E_STMT(entry), buf, BUF_ROOM, E_WIDTH(entry)))
-        return 0;
-
-    int32_t count = E_ACTN(entry);
-    if (count <= 0)
-        return 0;
-    const uint8_t *index = E_STORE(entry);
-    return reloq_indexed_dict_find(index, index + (size_t)count * 2,
-                                   (size_t)count, buf);
 }

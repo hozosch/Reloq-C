@@ -1,0 +1,62 @@
+# ReLoq word choices for the current grammar. See README.md for provenance.
+
+[homographs]
+1	août
+2	bis
+3	ca
+4	capes
+5	christ
+6	cinq
+7	dix
+8	est
+9	exprès
+10	fait
+11	fils
+12	fine
+13	huez
+14	huit
+15	jean
+16	jeans
+17	las
+18	lias
+19	lis
+20	mains
+21	neuf
+22	os
+23	plus
+24	pressent
+25	régis
+26	sens
+27	six
+28	suez
+29	transit
+30	trois
+31	vis
+
+[names]
+1	charles
+2	georges
+3	louis
+
+[regional_roots]
+1	heureuse
+2	peureuse
+3	dangereuse
+4	heureux
+5	peureux
+6	dangereux
+7	va
+8	fun
+9	gravy
+10	ketchup
+11	shot
+12	steak
+13	toboggan
+14	parfum
+15	cheap
+16	container
+
+[regional_words]
+1	atlas
+2	gars
+3	juin

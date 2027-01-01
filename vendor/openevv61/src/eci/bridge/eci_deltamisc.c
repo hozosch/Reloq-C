@@ -206,7 +206,7 @@ void vsetsc(delta_state *d, int32_t fromStart, int32_t unused,
 
 /* ---- dictinit -------------------------------------------------------- */
 
-/* One entry of a lookup set or a dictionary action. What goes in it is the
+/* One entry of a lookup set. What goes in it is the
    lowest key its kind can hold, so that a search starting there finds the
    first real entry: nought for the plain kinds, and the sign bit set for the
    two that are compared as signed. The width comes from the kind too, and is
@@ -217,8 +217,7 @@ void vsetsc(delta_state *d, int32_t fromStart, int32_t unused,
 
    The original keeps this to itself, so nothing outside the file could call
    it; it is a static here for the same reason. */
-static int32_t dictinit(delta_state *d, void *entry, int32_t isAction,
-                        int32_t index)
+static int32_t dictinit(delta_state *d, void *entry, int32_t index)
 {
     unsigned char *rec  = (unsigned char *)entry;
     int32_t        kind = vstmtbl[rec[8]].fields->kind;
@@ -254,39 +253,19 @@ static int32_t dictinit(delta_state *d, void *entry, int32_t isAction,
         rec[0x19 + i] = value[i];
     rec[0x18] = (uint8_t)width;
 
-    /* Where the entries themselves live: one store per set, one per action. */
-    if (isAction)
-        *(evv_ref *)(rec + 4) =
-            EVV_REF(delta_low_at(EVV_AT(const uint8_t *const *,
-                                        d->act_store)[index]));
-    else
-        *(evv_ref *)(rec + 4) =
-            EVV_REF(delta_low_at(EVV_AT(const uint8_t *const *,
-                                        d->set_store)[index]));
-
+    *(evv_ref *)(rec + 4) =
+        EVV_REF(delta_low_at(EVV_AT(const uint8_t *const *, d->set_store)[index]));
     return 1;
 }
 
 
-/* Every lookup set and then every dictionary action, each told which it is
-   and where it comes in the list. A language with neither is not an error. */
+/* Only the packed sets have per-engine descriptors. */
 int32_t vdictinit(delta_state *d)
 {
-    int32_t i;
-
-    if (d->nsets == 0 && d->nactions == 0)
-        return 1;
-
-    for (i = 0; i < d->nsets; i++) {
-        if (!dictinit(d, EVV_AT(uint8_t *, d->sets) + i * 0x24, 0, i))
+    for (int32_t i = 0; i < d->nsets; ++i) {
+        if (!dictinit(d, EVV_AT(uint8_t *, d->sets) + i * 0x24, i))
             return 0;
     }
-
-    for (i = 0; i < d->nactions; i++) {
-        if (!dictinit(d, EVV_AT(uint8_t *, d->act_table) + i * 0x28, 1, i))
-            return 0;
-    }
-
     return 1;
 }
 
