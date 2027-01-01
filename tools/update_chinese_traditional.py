@@ -11,6 +11,11 @@ import json
 import re
 import unicodedata
 
+if __package__:
+    from .generate_cjk_characters import mandarin
+else:
+    from generate_cjk_characters import mandarin
+
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/"data/chinese_traditional_readings.json"
 OUTPUT=ROOT/"vendor/openevv61/rom/cjk/reloq_chinese_traditional.inc"
@@ -49,9 +54,7 @@ def snapshot(directory):
 
 
 def generate(data):
-    text=(ROOT/"vendor/openevv61/rom/cjk/reloq_cjk_data.inc").read_text()
-    block=text.split("chinese_variants[]={",1)[1].split("};",1)[0]
-    forms=dict(tuple(map(int,r)) for r in re.findall(r"\{(\d+),(\d+)\}",block))
+    forms={ord(c):ord(target) for c,target in mandarin().items()}
     rows={}
     for family in data["families"]:
         options={row["scalar"]:list(dict.fromkeys(pinyin(s) for s in row["mandarin"].split())) for row in family["traditional"]}
