@@ -177,6 +177,37 @@ def check_contour_reuse(lib):
         engine.close()
 
 
+def check_independent_guides(lib):
+    # The short phrase before a new score must never influence duration
+    # or pitch. In particular English remembers duration state across
+    # phrases unless its rule engine is restarted.
+    def reader(donor):
+        e = DirectEciEngine(lib, dialect=0x40000, encoding='utf8', native_voice=True)
+        for k, v in ((PROCESS_TAGS, 1), (SAMPLE_RATE, 3), (NATIVE_PITCH, 65),
+                     (NATIVE_SPEED, 82), (NATIVE_INFLECTION, 47), (F0_CONTOUR, donor)):
+            e.set_parameter(k, v)
+        return e
+
+    for donor in (0x10000, 0x10001, 0x20000, 0x20001, 0x30000, 0x30001,
+                  0x50000, 0x60000, 0x60001, 0x70000, 0x90000):
+        e = reader(donor)
+        try:
+            for parts in (['Wählen Sie einen ', EciIndex(2), 'Vorgang aus'],
+                          ['Eine Datei ', EciIndex(3), 'öffnen?'],
+                          ['Datum (heute) ', EciIndex(4), 'und Uhrzeit.']):
+                fresh = reader(donor)
+                try:
+                    expected = render(fresh, parts)
+                finally:
+                    fresh.close()
+                render(e, ['Taste'])
+                assert render(e, parts) == expected, (hex(donor), parts)
+                render(e, ['Ordner öffnen. Zurück!'])
+                assert render(e, parts) == expected, (hex(donor), parts)
+        finally:
+            e.close()
+
+
 def check_contour_patterns(lib):
     # The synthetic carriers can agree even if the consonants, vowel
     # lengths and the location of a reading index are very different.
@@ -223,6 +254,7 @@ def main():
     check_transfer(lib)
     check_contour_reuse(lib)
     check_contour_patterns(lib)
+    check_independent_guides(lib)
     count = 0
     for dialect, phrase in ((0x40000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
                             (0x10000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),

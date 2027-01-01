@@ -41,6 +41,7 @@ extern int ev_sendParameters(OldInst *);
 extern int STDCALL ev_generatePhonemes(OldInst *,int32_t,void *);
 extern delta_state *ew_machine(void *);
 extern int32_t getEngsynError(delta_state *);
+extern THIS int32_t stl_stop(struct SynthThread *);
 extern THIS int32_t stl_stop_after_cancel(struct SynthThread *);
 extern void stb_staticWordCallback(int32_t,void *);
 extern void reloq61_array_reset(delta_state *);
@@ -53,7 +54,7 @@ struct reloq_lexicon;
 struct provider_worker {
     OldInst *handle;int language,prepared,recoverable_cancel,last_voice[8],last_phonemes,last_annotations,last_sample_rate;struct reloq61_text_options last_text_options;int16_t pcm[4096];
     struct provider_worker *english,*contour;
-    struct reloq61_carriers carriers;
+    int guide_ready;
     char *dictionary_path,*dictionary_files[4];void *dictionary;
     const struct reloq_lexicon *overlay;uint64_t overlay_version;
     const unsigned char *dictionary_data[4];size_t dictionary_sizes[4];
@@ -99,7 +100,7 @@ static void release_handle(struct provider_worker *worker,OldInst *h)
 {
     /* An interrupted utterance invalidates its machine, not its immutable
      * dictionary data. Rebind that data when a new machine is needed. */
-    if(worker){dictionary_detach(worker,h);worker->handle=NULL;worker->prepared=0;worker->recoverable_cancel=0;}
+    if(worker){dictionary_detach(worker,h);worker->handle=NULL;worker->prepared=0;worker->guide_ready=0;worker->recoverable_cancel=0;}
     if(h)es_delete(h);
 }
 void reloq61_worker_free(void *context)
@@ -112,7 +113,6 @@ void reloq61_worker_free(void *context)
         for(unsigned i=0;i<4;++i)free(p->dictionary_files[i]);
         reloq61_worker_free(p->english);
         reloq61_worker_free(p->contour);
-        if(p->carriers.data)p->carriers.destroy(p->carriers.data);
         free(p);
     }
 }
@@ -120,11 +120,6 @@ void *reloq61_worker_scope(void *context)
 {
     void *previous=owner_worker;owner_worker=context;return previous;
 }
-struct reloq61_carriers *reloq61_worker_carriers(void)
-{
-    return owner_worker?&owner_worker->carriers:NULL;
-}
-
 /* A contour is planned inside the reader's span callback. It must
  * never reset the active reader or inherit its dictionaries. Keep only
  * the current donor, even when an utterance switches dialects often.
@@ -621,6 +616,17 @@ static int frame(void *context,const int32_t *p,int32_t volume)
 int reloq61_wants_spans(void *context)
 {
     const struct capture *c=context;return c->q->span!=NULL;
+}
+/* Only the private outer guide consumes pitch and voicing alone.
+ * The two nested English passes in Mandarin have their own phoneme
+ * buffer and need complete acoustic arrays for the word bank. */
+static int pitch_guide_request(const struct reloq61_request *q)
+{
+    return q->guide&&q->span&&q->syllable&&!q->phonemes&&!q->phonemes_only;
+}
+int reloq61_pitch_only_spans(void *context)
+{
+    return pitch_guide_request(((const struct capture *)context)->q);
 }
 void reloq61_clock_begin(void *context,int32_t from)
 {
@@ -1257,7 +1263,17 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
         worker->last_text_options.phrase_prediction!=text_options.phrase_prediction||
         worker->last_text_options.original_questions!=text_options.original_questions||
         memcmp(worker->last_voice,q->voice,sizeof worker->last_voice));
-    int reset=worker&&(!worker->prepared||annotated||controls_changed);
+    /* The private planner has no user text, indexes or dictionary. A
+     * complete, closed score can run as the next utterance with its
+     * existing audio configuration. Each call still processes all the
+     * syllables and calculates fresh timing, accents and pitch. Inline
+     * voice tags and errors require the normal full reset. */
+    int clean_guide=pitch_guide_request(q)&&(!annotated||closed_spr_only(q->text));
+    int ready_guide=clean_guide&&worker&&worker->guide_ready&&!controls_changed;
+    /* English duration rules retain phrase state after synthesis. Reset
+     * that state and send the voice again without reloading the language. */
+    int restart_english=ready_guide&&(q->language>>16)==1;
+    int reset=worker&&(ready_guide?restart_english:!worker->prepared||annotated||controls_changed);
     int recover=worker&&worker->recoverable_cancel&&reusable_text&&!controls_changed;
     int prepared=worker&&worker->handle&&!reset;
     initialize();h=worker?worker->handle:NULL;
@@ -1272,10 +1288,9 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
             struct SynthThread *thread=((ECIinstance *)h->fresh)->thread;
             delta_state *machine=thread?ew_machine(thread->engine):NULL;
             int error=machine?getEngsynError(machine):0;
-            /* Preserve the existing machine only for an interrupted request
-             * whose configured controls have not changed. A complete reset
-             * remains the fallback for any other engine error. */
-            if(recover && (error==-3||error==-7))
+            if(restart_english&&!error)
+                reset_error=stl_stop(thread);
+            else if(recover && (error==-3||error==-7))
                 reset_error=stl_stop_after_cancel(thread);
             else reset_error=api_reset(h->fresh,q->language);
         }
@@ -1302,7 +1317,7 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
         }
     }
     if(worker)worker->handle=h;
-    if(worker){worker->prepared=0;worker->recoverable_cancel=0;}
+    if(worker){worker->prepared=0;worker->guide_ready=0;worker->recoverable_cancel=0;}
     if(!h){reloq61_inline_scope(previous_inline);r->error=100;return -1;}
     /* Drain constructor messages before moving this private instance onto
        the already serialized host worker. The engine setup and message
@@ -1429,10 +1444,11 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
         if(worker->recoverable_cancel)remember_controls(worker,q);
     } else if(!worker || !ok || r->error || r->unsupported) {
         release_handle(worker,h);
+    } else if(clean_guide&&metadata&&!reloq61_cancel_requested()) {
+        worker->guide_ready=1;
+        remember_controls(worker,q);
     } else if(!q->guide&&!annotated&&metadata) {
-        /* Prime only ordinary reader input. A private score gets a
-         * full reset before its next use, without a second synthesis
-         * on the reader's path to the first audio callback. */
+        /* Prime only ordinary reader input. */
         if(!prepare_next(worker,q))release_handle(worker,h);
     }
     reloq61_inline_scope(previous_inline);

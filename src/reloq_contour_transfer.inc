@@ -293,8 +293,6 @@ static int guide_frame(void *context,const int32_t frame[62],int32_t volume)
     return guide_span(context,0,frame[0],curves,volume);
 }
 
-#include "reloq_carrier_patterns.inc"
-
 /* Keep the syllable structure without giving the planner any source
  * phones. A silent onset, a voiced onset and a vowel alone do not place
  * the pitch peak at the same point. A voiced coda can carry a tail.
@@ -401,9 +399,6 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     q.voice[7]=100;
     struct reloq61_text_options options=reloq61_text_options_current();
     options.dictionary_disabled=1;
-    struct carrier_key key;
-    struct carrier_store *patterns=carrier_key(&key,&q,g,options,score,n);
-    if(patterns&&reuse_carrier(patterns,&key,g))return;
     struct reloq61_result result={0};
     void *owner=reloq61_worker_contour_scope(language);
     struct reloq61_text_options previous=reloq61_text_options_scope(options);
@@ -426,8 +421,6 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         for(int64_t j=b->voiced_end;j>=b->center;--j)
             if(g->samples[j].voiced){b->voiced_end=j;break;}
     }
-    if(patterns&&g->meter.complete&&!reloq61_cancel_requested())
-        remember_carrier(patterns,&key,g);
 }
 
 /* Scan the original voicing track within a half-open interval.

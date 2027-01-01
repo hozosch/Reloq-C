@@ -146,10 +146,6 @@ void reloq61_worker_free(void *);
 void *reloq61_worker_scope(void *);
 /* Enter the owner's private melody planner. Restore with worker_scope. */
 void *reloq61_worker_contour_scope(int language);
-/* The reader owns this opaque host allocation. The provider can use
- * a separate arena, so only the allocating host may release it. */
-struct reloq61_carriers {void *data;void (*destroy)(void *);};
-struct reloq61_carriers *reloq61_worker_carriers(void);
 int reloq61_pitch_declination_percent(void);
 int reloq61_pitch_smoothing_enabled(void);
 int reloq61_worker_dictionary(void *,const char *);

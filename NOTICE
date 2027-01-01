@@ -46,6 +46,11 @@ snapshot hash and build generator are identified in data/unicode/README.md;
 the Unicode copyright and permission notice accompanies the packages.
 
 
+Mandarin character readings
+The base table uses Unicode, Inc.'s Unihan kMandarin data from Unicode
+15.1.0. See data/unicode/LICENSE-Unicode.txt and data/mandarin/README.md.
+The ReLoq vocabulary, category codes and exceptions have separate origins.
+
 CMU Pronouncing Dictionary (CMUdict)
 The English compound data in src/reloq_wordseg_compounds.inc, spelling
 keys in vendor/openevv61/rom/jajp/reloq_english_ow.inc, Japanese loan

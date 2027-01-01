@@ -12,6 +12,7 @@
 extern void *cpp_new(uint32_t);
 extern void cpp_delete(void *);
 #include "reloq_cjk_data.inc"
+#include "reloq_mandarin_reading.h"
 #include "reloq_chinese_traditional.inc"
 #include "reloq_korean_extra.inc"
 #define COUNT(a) (sizeof(a)/sizeof *(a))
@@ -60,12 +61,6 @@ static uint32_t chinese_form(uint32_t cp)
     size_t lo=0,hi=COUNT(chinese_variants);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(chinese_variants[m].from<cp)lo=m+1;else hi=m;}
     return lo<COUNT(chinese_variants)&&chinese_variants[lo].from==cp?chinese_variants[lo].to:cp;
-}
-static const struct chinese_word *find_word(const char *key)
-{
-    size_t lo=0,hi=COUNT(chinese_words);
-    while(lo<hi){size_t m=lo+(hi-lo)/2;if(strcmp((const char *)chinese_strings+chinese_words[m].word,key)<0)lo=m+1;else hi=m;}
-    return lo<COUNT(chinese_words)&&!strcmp((const char *)chinese_strings+chinese_words[lo].word,key)?chinese_words+lo:NULL;
 }
 static const struct traditional_reading *traditional_identity(uint32_t cp)
 {
@@ -799,7 +794,10 @@ static int chinese(struct cjk_romanizer *r,const unsigned char *text,size_t n)
             const struct traditional_reading *identities[8]={0};
             const char *best_reading=NULL;size_t best_size=0,best_key_size=0;char best_category='N';int changed=0;
             char reading[192],modal_reading[192],identity_reading[32];
-            for(unsigned count=0;count<8&&p<n;++count) {
+            /* Keep the last accepted reading intact when a longer, folded
+             * candidate fails a traditional character identity check. */
+            char candidates[2][MANDARIN_READING_SIZE];
+            for(unsigned count=0;count<MANDARIN_WORD_LENGTH&&p<n;++count) {
                 /* Keep 和 + 解锁 separate without splitting 了解 + 锁定. */
                 if(count&&best_category=='C'&&
                    phrase_group(text,n,p,&group_end,&group_reading,&group_category))break;
@@ -812,11 +810,15 @@ static int chinese(struct cjk_romanizer *r,const unsigned char *text,size_t n)
                    form. A folded candidate must retain every constrained
                    source identity, including lexical neutral tones. */
                 const struct chinese_word *word=find_word(original);
-                if(!word&&changed) {
-                    word=find_word(key);
-                    if(word&&!traditional_word((const char *)chinese_strings+word->reading,identities,count+1))word=NULL;
+                int folded_candidate=!word&&changed;
+                if(folded_candidate)word=find_word(key);
+                char *scratch=candidates[best_reading==candidates[0]];
+                const char *candidate=word?mandarin_reading(word,scratch):NULL;
+                if(candidate&&folded_candidate&&!traditional_word(candidate,identities,count+1))candidate=NULL;
+                if(candidate) {
+                    best_reading=candidate;best_size=strlen(candidate);
+                    best_category=(char)word->category;best_end=p;best_key_size=at;
                 }
-                if(word){best_reading=(const char *)chinese_strings+word->reading;best_size=strlen(best_reading);best_category=(char)word->category;best_end=p;best_key_size=at;}
                 else if(!count&&identities[0]) {
                     const struct chinese_word *base=find_word(key);
                     /* The table lists alternatives, but a standalone Han

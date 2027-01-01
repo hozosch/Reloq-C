@@ -38,6 +38,9 @@ jobs:
           python3 -B tests/test_english_stress.py --reference-source release-source
           python3 -B tests/test_english_phrase.py --reference-source release-source
           python3 -B tests/test_cjk_word_rules.py --reference-source release-source
+          python3 -B tools/generate_mandarin_readings.py --migrate release-source --check
+          python3 -B tests/test_mandarin_readings.py --reference-source release-source
+          python3 -B tools/update_chinese_traditional.py --check
           python3 -B tests/test_reloq_calendar.py --reference-source release-source
           python3 -B tests/test_reloq_numerals.py --reference-source release-source
           python3 -B tools/audit_issue81_settings.py --check-source --reference-source release-source

@@ -355,11 +355,17 @@ int32_t sendArrayParameters(delta_state *d, int32_t from, int32_t to,
         extern int reloq61_array_span(void *,int32_t,int32_t,
             const struct reloq61_curve [62],int32_t);
         if (reloq61_wants_spans(GEN(d)->reloq_context)) {
+            extern int reloq61_pitch_only_spans(void *);
+            /* Window boundaries already account for all streams. The
+             * guide only reads F0 and voicing. Other stream breakpoints
+             * cannot change either curve or the interpolation clock. */
+            int guide=reloq61_pitch_only_spans(GEN(d)->reloq_context);
+            int first=guide?1:0,limit=guide?3:FRAME_PARMS;
             for(at=from;at<to;) {
                 if(checkInterrupt(d))return 0;
                 int32_t end=to;
                 struct reloq61_curve curves[FRAME_PARMS];
-                for(i=0;i<FRAME_PARMS;++i) {
+                for(i=first;i<limit;++i) {
                     const int32_t stream=map[i+1];
                     curves[i]=(struct reloq61_curve){at,defaults[i],to,defaults[i]};
                     if(stream==-1)continue;
@@ -374,6 +380,12 @@ int32_t sendArrayParameters(delta_state *d, int32_t from, int32_t to,
                     at,end,curves,GEN(d)->reloq_volume))return 0;
                 at=end;
             }
+            /* Consume the other queues once per window so the next
+             * bounded window sees the original cursor positions. */
+            if(guide&&to>from)
+                for(i=0;i<FRAME_PARMS;++i)
+                    if((i<first||i>=limit)&&map[i+1]!=-1)
+                        (void)valueSetValue(d,GEN_SET(d),map[i+1],to-1);
             return 1;
         }
     }

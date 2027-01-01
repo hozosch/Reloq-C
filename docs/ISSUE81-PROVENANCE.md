@@ -238,6 +238,23 @@ The optional image check rejects any of the four old complete arrays.
 python3 tests/test_cjk_word_rules.py --reference-source release-source --image eci/libreloq_eci.so
 ```
 
+## Mandarin base readings in dev56
+
+The [character table](../data/mandarin/README.md) is generated entirely
+from the Unicode 15.1 kMandarin projection. The reader now composes
+91,973 of 101,602 distinct lexical readings from their characters. The
+combined byte pool drops from 1,981,690 to 1,002,713 bytes. Both Mandarin
+locales use this path. A rejected folded match cannot overwrite an
+earlier accepted reading.
+
+The [C lookup test](../tests/test_mandarin_readings.py) compares every
+distinct spelling, category and tone against the 2.7.0 search, and checks
+one negative input per spelling. The separate text lexicon retains 9,629
+exceptional readings and all spelling and category choices. Those choices
+remain subject to provenance review, including the decision to override
+a default. The presence of an independent character table does not by
+itself establish independent word selection.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -249,7 +266,9 @@ The dev53 Linux x64 build contained the following **selected complete byte seque
 | Current Japanese spelling index | 10 | See the [Japanese audit](JAPANESE-ISSUE81-ENCODING.md#remaining-work-for-issue-81). Separate the origin of the readings from the inventory of spellings, ranking, accents and flags. |
 
 Five of these sequences were also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
-Dev54 replaces four complete set arrays. The Chinese lexical data remain.
+Dev54 replaces four complete set arrays. Dev56 replaces the fifth complete
+sequence, the combined Chinese string pool. The inventory continues to scan
+the current pool, which still contains the original-derived vocabulary.
 An all-zero Mandarin descriptor span can still match unrelated padding.
 Removing the
 character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison
@@ -272,7 +291,7 @@ python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
 
 The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
 
-The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev54 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev56 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
 
 This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
 
