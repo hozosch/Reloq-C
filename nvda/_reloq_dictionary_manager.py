@@ -490,7 +490,9 @@ class DictionaryManager:
         with self._lock:
             repository = self._repository if repository is None else repository
             if repository not in SOURCES: raise ValueError("unknown dictionary source")
-            changed = repository != self._repository
+            # Switching the online dictionaries on must fetch them as well;
+            # otherwise the bundled snapshot stays in use until a restart.
+            changed = repository != self._repository or enabled and not self._enabled
             self._sources, self._enabled, self._repository = sources, enabled, repository
         return self._request(update=enabled and (changed or initial_update), completed=completed, save=True)
 

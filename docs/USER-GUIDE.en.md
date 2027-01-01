@@ -229,7 +229,7 @@ Select ReLoq C first, then open **NVDA Settings → ReLoq C**.
 
 **Use community pronunciation dictionaries** adds German and American English entries from [eigencrow/IBMTTSDictionaries](https://github.com/eigencrow/IBMTTSDictionaries). It is off by default. **Update dictionaries now** checks the current `master` branch and applies a complete update in the background. Updating requires internet access.
 
-Under **Dictionary source**, you can also select **Alternative IBM TTS Dictionaries**. This source currently provides US English and Castilian Spanish, but no German dictionary. It is downloaded in the background the first time it is needed; own files take priority.
+Under **Dictionary source**, you can also select **Alternative IBM TTS Dictionaries**. This source currently provides US English and Castilian Spanish, but no German dictionary. It is downloaded in the background the first time it is needed; own files take priority. The source can only be selected while community dictionaries are turned on.
 
 A manual update shows a dialog with the number of new distinct entries and new dictionary files. When an update happens automatically, NVDA announces the same result without opening a dialog. Changes and removals do not count as additions. The first download reports both totals; if the previous version cannot be compared, the result says so. Online updates currently retrieve a fixed set of supported filenames; other new files are not downloaded automatically.
 

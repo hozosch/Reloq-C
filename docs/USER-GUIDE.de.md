@@ -229,7 +229,7 @@ Wähle zuerst ReLoq C als aktive Sprachausgabe. Öffne dann **NVDA-Einstellungen
 
 Mit **Gemeinschaftswörterbücher für die Aussprache verwenden** ergänzt du Deutsch und US-Englisch um Einträge aus [eigencrow/IBMTTSDictionaries](https://github.com/eigencrow/IBMTTSDictionaries). Die Option ist zunächst ausgeschaltet. **Wörterbücher jetzt aktualisieren** prüft den aktuellen Zweig `master`; eine neue vollständige Version wird im Hintergrund übernommen. Für diese Aktualisierung wird Internet benötigt.
 
-Unter **Wörterbuchquelle** kannst du zusätzlich **Alternative IBM-TTS-Wörterbücher** auswählen. Diese Quelle enthält derzeit US-englische und kastilisch-spanische Einträge, aber kein deutsches Wörterbuch. Beim ersten Gebrauch wird sie im Hintergrund heruntergeladen; eigene Dateien behalten Vorrang.
+Unter **Wörterbuchquelle** kannst du zusätzlich **Alternative IBM-TTS-Wörterbücher** auswählen. Diese Quelle enthält derzeit US-englische und kastilisch-spanische Einträge, aber kein deutsches Wörterbuch. Beim ersten Gebrauch wird sie im Hintergrund heruntergeladen; eigene Dateien behalten Vorrang. Die Quelle lässt sich nur auswählen, wenn die Gemeinschaftswörterbücher eingeschaltet sind.
 
 Nach einer manuell gestarteten Aktualisierung zeigt ein Dialog die Zahl neuer, unterschiedlicher Einträge und neuer Wörterbuchdateien. Bei einer automatischen Aktualisierung sagt NVDA das Ergebnis an, ohne einen Dialog zu öffnen. Änderungen oder Entfernungen zählen nicht als Zugänge. Beim ersten Download werden die Gesamtzahlen genannt; falls der vorherige Stand nicht vergleichbar ist, weist die Meldung darauf hin. Online-Updates übernehmen derzeit einen festen Satz unterstützter Dateinamen; andere neu hinzugefügte Dateien werden nicht automatisch heruntergeladen.
 

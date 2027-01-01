@@ -216,6 +216,17 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(restored.repository,'alternative');restored.close()
         self.assertTrue(any('Mohamed00/AltIBMTTSDictionaries' in url for url in self.server.calls))
 
+    def test_switching_community_on_fetches_the_selected_source_once(self):
+        self.wait(lambda done:self.manager.configure([],False,done))
+        self.assertEqual(self.server.calls,[])
+        error,details=self.wait(lambda done:self.manager.configure([],True,done))
+        self.assertIsNone(error)
+        self.assertEqual(details['update_source'],'community')
+        self.assertEqual(self.deliveries[-1][1].name,self.server.commit)
+        calls=len(self.server.calls);self.assertGreater(calls,0)
+        self.wait(lambda done:self.manager.configure([],True,done))
+        self.assertEqual(len(self.server.calls),calls)
+
     def test_alternative_failure_does_not_replace_previous_source(self):
         error,_=self.wait(lambda done:self.manager.configure([],True,done))
         self.assertIsNone(error);before=self.deliveries[-1][1]
@@ -347,6 +358,7 @@ class ManagerTests(unittest.TestCase):
         shutil.copytree(R / 'data/community', bundle)
         self.manager.bundled = bundle
         self.wait(lambda done: self.manager.configure([], True, done))
+        self.server.calls.clear()  # Switching on fetches; local edits must not.
         initial = self.deliveries[-1][1]
         self.assertFalse((self.cache / 'dictionaries').exists())
         path = bundle / 'FINmain.dic'
@@ -397,6 +409,7 @@ class ManagerTests(unittest.TestCase):
     def test_live_edits_and_atomic_editor_replacements_without_network(self):
         own = self.source('user.dic', b'Own\tone\n')
         error, _ = self.wait(lambda done: self.manager.configure([own], True, done))
+        self.server.calls.clear()  # Switching on fetches; local edits must not.
         self.assertIsNone(error)
         before = self.deliveries[-1][1]
         Path(own.path).write_bytes(b'Own\ttwo\n')
@@ -431,6 +444,7 @@ class ManagerTests(unittest.TestCase):
     def test_live_monitor_stops_when_closed_and_waits_for_foreground_refresh(self):
         own = self.source('user.dic', b'Own\tone\n')
         self.wait(lambda done: self.manager.configure([own], True, done))
+        self.server.calls.clear()
         self.server.block = threading.Event()
         self.manager.refresh()
         revision = self.manager._revision

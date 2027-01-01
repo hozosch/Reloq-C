@@ -96,7 +96,7 @@ The synthesizer is listed as **ReLoq C**. It requires NVDA 2026.1 or later in a 
 
 Install the `.nvda-addon` file from [Releases](https://github.com/hozosch/Reloq-C/releases) with NVDA, restart NVDA and press **NVDA+Control+S** to select **ReLoq C**. Choose your language and voice in NVDA's Speech settings. The ReLoq settings category manages dictionaries and offers automatic and manual package update checks.
 
-To update the pronunciation dictionaries, select ReLoq C as the synthesizer and open **NVDA Settings → ReLoq C → Pronunciation dictionaries**. Choose the dictionary source, select **Apply** if you changed it, and then choose **Update dictionaries now**. This refreshes that source's `master` branch and is separate from add-on updates. Android and SAPI5 also offer dictionary updates in their settings. For Speech Dispatcher, run `reloq-dictionaries-update` to update the locally installed dictionaries; the module reloads them on the next utterance.
+To update the pronunciation dictionaries, select ReLoq C as the synthesizer and open **NVDA Settings → ReLoq C → Pronunciation dictionaries**. Turn on **Use community pronunciation dictionaries**, choose the dictionary source, select **Apply** if you changed either, and then choose **Update dictionaries now**. This refreshes that source's `master` branch and is separate from add-on updates. Android and SAPI5 also offer dictionary updates in their settings. For Speech Dispatcher, run `reloq-dictionaries-update` to update the locally installed dictionaries; the module reloads them on the next utterance.
 
 The [English user guide](docs/USER-GUIDE.en.md) and [German user guide](docs/USER-GUIDE.de.md) cover languages, settings and dictionaries.
 
