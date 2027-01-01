@@ -357,6 +357,7 @@ class DictionaryManager:
                 self._settings_error = error
                 self.on_error(error)
         self._committed_sources = self._sources
+        self._committed_enabled = self._enabled
         self._committed_repository = self._repository
 
     @property
@@ -490,7 +491,9 @@ class DictionaryManager:
         with self._lock:
             repository = self._repository if repository is None else repository
             if repository not in SOURCES: raise ValueError("unknown dictionary source")
-            changed = repository != self._repository
+            # Switching the online dictionaries on must fetch them as well;
+            # otherwise the bundled snapshot stays in use until a restart.
+            changed = repository != self._repository or (enabled and not self._enabled)
             self._sources, self._enabled, self._repository = sources, enabled, repository
         return self._request(update=enabled and (changed or initial_update), completed=completed, save=True)
 
@@ -643,6 +646,7 @@ class DictionaryManager:
                     _atomic_json(self.settings_path, {"version": 1, "sources": [s.record() for s in sources], "repository": repository})
                     self._settings_error = None
                 self._committed_sources = sources
+                self._committed_enabled = enabled
                 self._committed_repository = repository
                 if enabled and community and repository != "community":
                     _atomic_json(self.cache / repository / "current.json", {"commit": community.name})
@@ -700,7 +704,10 @@ class DictionaryManager:
                 active = not self._closed and self._revision == revision
                 if active:
                     if not committed:
+                        # A rejected first download must not consume the next
+                        # off-to-on transition, even on the previous source.
                         self._sources = self._committed_sources
+                        self._enabled = self._committed_enabled
                         self._repository = self._committed_repository
                     # Report an invalid saved file once. Its next write,
                     # disappearance or return will be checked automatically.

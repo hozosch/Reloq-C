@@ -323,6 +323,7 @@ class EloquenceSettingsPanel(SettingsPanel):
         content.Add(wx.StaticText(self, label=_("Pronunciation dictionaries")), 0, wx.ALL, 10)
         self.community = wx.CheckBox(self, label=_("Use &community pronunciation dictionaries"))
         self.community.SetValue(self.synth.communityDictionaries if self.synth else False)
+        self.community.Bind(wx.EVT_CHECKBOX, self.on_community_changed)
         content.Add(self.community, 0, wx.ALL, 10)
         label = wx.StaticText(self, label=_("Dictionary &source:"))
         content.Add(label, 0, wx.LEFT | wx.RIGHT, 10)
@@ -515,8 +516,9 @@ class EloquenceSettingsPanel(SettingsPanel):
         event.Skip()
 
     def enable_controls(self, enabled):
-        for control in (*self.edits, self.files, self.update, self.community, self.repository, self.segmentation, self.camel_case):
+        for control in (*self.edits, self.files, self.update, self.community, self.segmentation, self.camel_case):
             control.Enable(enabled)
+        self._update_repository(enabled)
         self._update_dictionary_controls(enabled)
         self.pitch_hz_mode.Enable(enabled)
         self.pitch_hz_value.Enable(enabled and self.pitch_hz_mode.GetValue())
@@ -560,6 +562,16 @@ class EloquenceSettingsPanel(SettingsPanel):
             self._enable_punctuation(True)
             self.Layout()
             self._sendLayoutUpdatedEvent()
+        event.Skip()
+
+    def _update_repository(self, enabled=None):
+        # The source is only used, and downloaded, with community dictionaries.
+        if enabled is None:
+            enabled = bool(self.current_synth() and not self.pending)
+        self.repository.Enable(bool(enabled and self.community.GetValue()))
+
+    def on_community_changed(self, event):
+        self._update_repository()
         event.Skip()
 
     def _update_camel_priority(self, enabled=None):

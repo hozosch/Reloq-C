@@ -122,6 +122,11 @@ def main():
     assert panel.eq_mode.label==translate('Enable &equalizer')
     assert panel.community.label==translate('Use &community pronunciation dictionaries')
     assert panel.add_dictionary.label==translate('&Add file…')
+    assert panel.community.enabled and not panel.repository.enabled
+    panel.community.SetValue(True);panel.on_community_changed(Widget())
+    assert panel.repository.enabled
+    panel.community.SetValue(False);panel.on_community_changed(Widget())
+    assert not panel.repository.enabled
     assert panel.package_button.label==translate('Check for add-on updates')
     if locale:
         assert panel.pitch_hz_value.name!='Base pitch in hertz (1–24000):',locale

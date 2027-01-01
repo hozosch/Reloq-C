@@ -57,6 +57,18 @@ def linux_platform(machine: str | None = None) -> str:
 RELEASE_GLIBC = (2, 35)
 
 
+def package_manifest(platform: str) -> bytes:
+    """The add-on manifest, naming Linux as the supported platform for Linda.
+
+    Linda takes an add-on without a platforms list to support Windows only
+    and warns that it may be incompatible.
+    """
+    manifest = (SOURCE / "manifest.ini").read_bytes()
+    if platform.startswith("linux"):
+        manifest = manifest.rstrip() + b"\nplatforms = linux\n"
+    return manifest
+
+
 def addon_output(version: str, platform: str = "windows") -> Path:
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-(?:dev|rc)\d+)?", version):
         raise ValueError("invalid NVDA package version")
@@ -124,8 +136,8 @@ def make_entries(dll_path: Path, platform: str = "windows") -> dict[str, bytes]:
                 raise ValueError("invalid build timestamp")
             metadata["build_epoch"] = int(stamp)
         entries["doc/source.json"] = (json.dumps(metadata, indent=2) + "\n").encode("utf-8")
+    entries["manifest.ini"] = package_manifest(platform)
     for name in (
-        "manifest.ini",
         "doc/de/readme.html",
         "doc/en/readme.html",
         "synthDrivers/reloqC/__init__.py",
