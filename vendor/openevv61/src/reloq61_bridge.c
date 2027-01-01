@@ -112,8 +112,7 @@ void reloq61_worker_free(void *context)
         for(unsigned i=0;i<4;++i)free(p->dictionary_files[i]);
         reloq61_worker_free(p->english);
         reloq61_worker_free(p->contour);
-        for(size_t i=0;i<sizeof p->carriers.slot/sizeof p->carriers.slot[0];++i)
-            free(p->carriers.slot[i]);
+        if(p->carriers.data)p->carriers.destroy(p->carriers.data);
         free(p);
     }
 }

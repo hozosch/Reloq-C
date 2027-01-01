@@ -402,7 +402,7 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     struct reloq61_text_options options=reloq61_text_options_current();
     options.dictionary_disabled=1;
     struct carrier_key key;
-    struct reloq61_carriers *patterns=carrier_key(&key,&q,g,options,score,n);
+    struct carrier_store *patterns=carrier_key(&key,&q,g,options,score,n);
     if(patterns&&reuse_carrier(patterns,&key,g))return;
     struct reloq61_result result={0};
     void *owner=reloq61_worker_contour_scope(language);

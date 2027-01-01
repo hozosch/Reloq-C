@@ -22,14 +22,33 @@ struct carrier_pattern {
     struct beat beat[];
 };
 
-static struct reloq61_carriers *carrier_key(struct carrier_key *k,
+struct carrier_store {
+    struct carrier_pattern *slot[64];
+    size_t bytes;
+};
+
+static void destroy_carriers(void *data)
+{
+    struct carrier_store *store=data;
+    for(size_t i=0;i<sizeof store->slot/sizeof store->slot[0];++i)
+        free(store->slot[i]);
+    free(store);
+}
+
+static struct carrier_store *carrier_key(struct carrier_key *k,
     const struct reloq61_request *q,const struct pitch_guide *g,
     struct reloq61_text_options options,const char *score,size_t n)
 {
     const struct reloq61_guide *guide=q->guide;
     if(g->syllables>CARRIER_BEATS||guide->words>CARRIER_BEATS||n>sizeof k->score)return NULL;
-    struct reloq61_carriers *store=reloq61_worker_carriers();
-    if(!store)return NULL;
+    struct reloq61_carriers *owner=reloq61_worker_carriers();
+    if(!owner)return NULL;
+    if(!owner->data) {
+        struct carrier_store *store=calloc(1,sizeof *store);
+        if(!store)return NULL;
+        owner->destroy=destroy_carriers;
+        owner->data=store;
+    }
     memset(k,0,sizeof *k);
     k->language=q->language;k->source=guide->source_language;
     memcpy(k->voice,q->voice,sizeof k->voice);
@@ -44,10 +63,10 @@ static struct reloq61_carriers *carrier_key(struct carrier_key *k,
     if(guide->french_targets)memcpy(k->french,guide->french_targets,guide->words);
     /* Mandarin carries an embedded zero between its two private scores. */
     memcpy(k->score,score,n);
-    return store;
+    return owner->data;
 }
 
-static int reuse_carrier(struct reloq61_carriers *store,const struct carrier_key *key,
+static int reuse_carrier(struct carrier_store *store,const struct carrier_key *key,
                          struct pitch_guide *g)
 {
     for(size_t i=0;i<sizeof store->slot/sizeof store->slot[0]&&store->slot[i];++i) {
@@ -73,7 +92,7 @@ static int reuse_carrier(struct reloq61_carriers *store,const struct carrier_key
     return 0;
 }
 
-static void remember_carrier(struct reloq61_carriers *store,const struct carrier_key *key,
+static void remember_carrier(struct carrier_store *store,const struct carrier_key *key,
                              const struct pitch_guide *g)
 {
     /* Both lengths are bounded by the planner. A very slow or unusually

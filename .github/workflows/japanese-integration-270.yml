@@ -93,6 +93,11 @@ jobs:
         with:
           persist-credentials: false
       - run: make -C eci -j4 libreloq_eci.so PROVIDER_LTO=-flto=4 > /tmp/compile.log
+      - name: Check contour transfer, reader shutdown and cancellation on the linked core
+        run: |
+          cc -std=c11 -Iinclude tests/eci_contour_transfer.c eci/libreloq_eci.so -lm -o /tmp/contours
+          LD_LIBRARY_PATH="$PWD/eci" /tmp/contours
+          python3 -B nvda/test_eci_f0_tag.py --library eci/libreloq_eci.so
       - name: Check removed language settings and inventory remaining inputs
         run: |
           python3 -B tools/audit_issue81_settings.py --max-character-copies 0 eci/libreloq_eci.so vendor/openevv61/build/release/libreloq61.a
