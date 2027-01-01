@@ -293,6 +293,8 @@ static int guide_frame(void *context,const int32_t frame[62],int32_t volume)
     return guide_span(context,0,frame[0],curves,volume);
 }
 
+#include "reloq_carrier_patterns.inc"
+
 /* Keep the syllable structure without giving the planner any source
  * phones. A silent onset, a voiced onset and a vowel alone do not place
  * the pitch peak at the same point. A voiced coda can carry a tail.
@@ -397,10 +399,13 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
     memcpy(q.voice,s->base_voice,sizeof q.voice);
     if(m->beat[0].inflection<=100)q.voice[3]=m->beat[0].inflection;
     q.voice[7]=100;
-    struct reloq61_result result={0};
-    void *owner=reloq61_worker_contour_scope(language);
     struct reloq61_text_options options=reloq61_text_options_current();
     options.dictionary_disabled=1;
+    struct carrier_key key;
+    struct reloq61_carriers *patterns=carrier_key(&key,&q,g,options,score,n);
+    if(patterns&&reuse_carrier(patterns,&key,g))return;
+    struct reloq61_result result={0};
+    void *owner=reloq61_worker_contour_scope(language);
     struct reloq61_text_options previous=reloq61_text_options_scope(options);
     /* Mandarin uses the fall within a tone even for English syllables.
      * Give its guide the same unrestricted contour as a Mandarin reader,
@@ -421,6 +426,8 @@ static void plan_guide(struct rule_plan *s,const struct meter *m,int language,in
         for(int64_t j=b->voiced_end;j>=b->center;--j)
             if(g->samples[j].voiced){b->voiced_end=j;break;}
     }
+    if(patterns&&g->meter.complete&&!reloq61_cancel_requested())
+        remember_carrier(patterns,&key,g);
 }
 
 /* Scan the original voicing track within a half-open interval.
@@ -446,9 +453,24 @@ static int64_t last_voicing_tick(const struct rule_span *spans,size_t count,
     return -1;
 }
 
+/* A stream can retain earlier phrases until the last pending span
+ * has played. Find the first span intersecting or following this one.
+ * Span times are assigned in order as the reader appends them. */
+static size_t first_contour_span(const struct rule_plan *s,int64_t tick)
+{
+    size_t lo=0,hi=s->count;
+    while(lo<hi) {
+        size_t mid=lo+(hi-lo)/2;
+        const struct rule_span *v=s->spans+mid;
+        if(v->tick+v->to-v->from<=tick)lo=mid+1;
+        else hi=mid;
+    }
+    return lo;
+}
+
 static void align_voicing(const struct rule_plan *s,struct meter *m)
 {
-    size_t i=0;
+    size_t i=m->count?first_contour_span(s,m->beat[0].from):0;
     for(unsigned n=0;n<m->count;++n) {
         struct beat *b=m->beat+n;
         while(i<s->count&&s->spans[i].tick<b->to)++i;
@@ -789,7 +811,7 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
      * slope used by retime_voicing. Time the Mandarin tones from their
      * own curve, still using the reader's voicing and syllable edges. */
     int mandarin=(g->language>>16)==6;
-    size_t span=0,run=0;
+    size_t span=first_contour_span(s,start),run=0;
     unsigned beat=1;
     for(size_t i=0;i<n;++i) {
         int64_t tick=start+(int64_t)i;

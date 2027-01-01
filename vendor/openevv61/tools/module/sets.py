@@ -456,11 +456,62 @@ def without_numerals(m, tag, actions=False):
     return without_word_blocks(m, tag, names, actions)
 
 
+KOREAN_PARTICLES = {
+    12: "ending_aux", 13: "particle_aux_topic", 14: "particle_aux",
+    15: "particle_case_gen", 16: "particle_case_accu", 17: "particle_case_nom",
+    18: "particle_case_adv", 19: "particle_case_voc", 20: "particle_case_conj",
+    21: "particle_case_quote", 37: "kor_particle_only_after_vowel",
+    38: "kor_particle_only_after_coda", 39: "ending_a", 43: "ending_nom",
+    44: "particle_aux_ip", 45: "kor_wh_words",
+}
+
+MANDARIN_WORDS = ("chi_wh_quest_words", "chi_no_funct_shorten", "chi_acronyms",
+                  "not_chi_acronym", "accent1_2syllC", "accent2_3syll", "Tone3BecomeTone0")
+
+
+def without_mandarin_words(m, tag):
+    # All seven requests now go directly to the shared Mandarin rules.
+    # Preserve the indices and one addressable byte for the installer.
+    vacant = [(i, "vacant", 0) for i in range(len(MANDARIN_WORDS))]
+    empty = dict(at=vacant, store=bytes(1))
+    table = m["set_table"]
+    if m["sets"] == empty and table == bytes(36 * len(vacant)):
+        return m
+    offsets = (0, 8, 16, 155, 176, 224, 608)
+    names = [(i, name + "_setentries", offsets[i]) for i, name in enumerate(MANDARIN_WORDS)]
+    data = m["sets"]["store"]
+    if len(table) != 36 * len(names) or m["sets"]["at"] != names or len(data) != 744:
+        raise ValueError(f"{tag}: unexpected Mandarin word layout")
+    for i, count in enumerate((1, 1, 36, 1, 4, 29, 15)):
+        row = table[i*36:(i+1)*36]
+        size = int.from_bytes(row[16:20], "little")
+        if (row[8] != 1 or int.from_bytes(row[12:16], "little") != count or
+                size != (8, 8, 139, 8, 42, 379, 136)[i]):
+            raise ValueError(f"{tag}: unexpected Mandarin word descriptor {i}")
+        start = offsets[i]
+        end = offsets[i+1] if i+1 < len(offsets) else len(data)
+        # Slot 5 includes twelve extra bytes copied from the following
+        # group. The old search cannot reach them. Check the overlap
+        # explicitly rather than treating them as two additional keys.
+        padding = start + size
+        if i == 5:
+            if data[start+size-12:start+size] != data[end:end+12]:
+                raise ValueError(f"{tag}: unexpected middle-accent overlap")
+            size -= 12
+        if data[start+size-1] or data.count(b"\0", start, start+size) != count or any(data[padding:end]):
+            raise ValueError(f"{tag}: unexpected Mandarin word span {i}")
+    return dict(m, set_table=bytes(len(table)), sets=empty)
+
+
 def native_sets(m, tag):
     m = without_numerals(without_calendar(without_lead(m, tag), tag), tag)
     m = without_word_blocks(m, tag, ENGLISH_STRESS_SETS.get(tag))
     if tag in ("enus61", "engb61"):
         m = without_word_blocks(m, tag, ENGLISH_PHRASE_SETS)
+    if tag == "kokr61":
+        m = without_word_blocks(m, tag, KOREAN_PARTICLES)
+    if tag in ("zhcn61", "zhtw61"):
+        m = without_mandarin_words(m, tag)
     return m
 
 

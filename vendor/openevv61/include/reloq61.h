@@ -145,6 +145,12 @@ void reloq61_worker_free(void *);
 void *reloq61_worker_scope(void *);
 /* Enter the owner's private melody planner. Restore with worker_scope. */
 void *reloq61_worker_contour_scope(int language);
+/* Bounded private carrier patterns. Entries are owned by this reader and
+ * contain no input words, source timestamps, callbacks or speech samples. */
+struct reloq61_carriers {void *slot[64];size_t bytes;};
+struct reloq61_carriers *reloq61_worker_carriers(void);
+int reloq61_pitch_declination_percent(void);
+int reloq61_pitch_smoothing_enabled(void);
 int reloq61_labiodental_gain(void *state);
 int reloq61_language_supported(int language);
 /* Exact Main text lookup for the German grammar's normalization stage.

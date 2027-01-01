@@ -4,7 +4,9 @@ from pathlib import Path
 import threading
 from _reloq_eci_direct import (DirectEciEngine, EciText, EciLanguage, EciIndex,
                                PROCESS_TAGS, PITCH_GLIDE_MS, SAMPLE_RATE,
-                               F0_MIN_HZ, F0_MAX_HZ, F0_RANGE, F0_CONTOUR)
+                               F0_MIN_HZ, F0_MAX_HZ, F0_RANGE, F0_CONTOUR,
+                               NATIVE_PITCH, NATIVE_SPEED, NATIVE_INFLECTION,
+                               PITCH_DECLINATION, ORIGINAL_QUESTIONS)
 from _reloq_languages import LanguageEngine
 from test_eci_german_clock_native import render, phonemes
 
@@ -175,6 +177,44 @@ def check_contour_reuse(lib):
         engine.close()
 
 
+def check_contour_patterns(lib):
+    # The synthetic carriers can agree even if the consonants, vowel
+    # lengths and the location of a reading index are very different.
+    def reader():
+        e = DirectEciEngine(lib, dialect=0x40000, encoding='utf8', native_voice=True)
+        e.set_parameter(PROCESS_TAGS, 1)
+        e.set_parameter(SAMPLE_RATE, 3)
+        return e
+
+    def setup(e, contour, pitch=65, speed=82, inflection=47, limit=100, questions=0):
+        for param, value in ((F0_CONTOUR, contour), (NATIVE_PITCH, pitch),
+                             (NATIVE_SPEED, speed), (NATIVE_INFLECTION, inflection),
+                             (PITCH_DECLINATION, limit), (ORIGINAL_QUESTIONS, questions)):
+            e.set_parameter(param, value)
+
+    warm = reader()
+    try:
+        for donor in (0x30000, 0x70000, 0x60000):
+            # For Mandarin the punctuation follows the embedded score terminator.
+            for options, mark in (({}, ''), ({}, '?'), (dict(questions=1), '?'),
+                                  (dict(pitch=53), ''), (dict(speed=120), ''),
+                                  (dict(inflection=22), ''), (dict(limit=4), ''),
+                                  ({}, ')'), ({}, '!'), ({}, '')):
+                parts = ['Taste', EciIndex(27), mark]
+                fresh = reader()
+                try:
+                    setup(fresh, donor, **options)
+                    expected = render(fresh, parts)
+                finally:
+                    fresh.close()
+                setup(warm, donor, **options)
+                render(warm, ['Kiste' + mark])
+                for _ in range(2):
+                    assert render(warm, parts) == expected, (hex(donor), options, mark)
+    finally:
+        warm.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
@@ -182,6 +222,7 @@ def main():
     check_contour(lib)
     check_transfer(lib)
     check_contour_reuse(lib)
+    check_contour_patterns(lib)
     count = 0
     for dialect, phrase in ((0x40000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),
                             (0x10000, '`vf0 `vbhz125 `[.1ma] `vbhz185 `[.1ma] `vbhz125 `[.1ma]'),

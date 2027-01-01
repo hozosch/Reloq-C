@@ -53,6 +53,7 @@ struct reloq_lexicon;
 struct provider_worker {
     OldInst *handle;int language,prepared,recoverable_cancel,last_voice[8],last_phonemes,last_annotations,last_sample_rate;struct reloq61_text_options last_text_options;int16_t pcm[4096];
     struct provider_worker *english,*contour;
+    struct reloq61_carriers carriers;
     char *dictionary_path,*dictionary_files[4];void *dictionary;
     const struct reloq_lexicon *overlay;uint64_t overlay_version;
     const unsigned char *dictionary_data[4];size_t dictionary_sizes[4];
@@ -111,6 +112,8 @@ void reloq61_worker_free(void *context)
         for(unsigned i=0;i<4;++i)free(p->dictionary_files[i]);
         reloq61_worker_free(p->english);
         reloq61_worker_free(p->contour);
+        for(size_t i=0;i<sizeof p->carriers.slot/sizeof p->carriers.slot[0];++i)
+            free(p->carriers.slot[i]);
         free(p);
     }
 }
@@ -118,6 +121,11 @@ void *reloq61_worker_scope(void *context)
 {
     void *previous=owner_worker;owner_worker=context;return previous;
 }
+struct reloq61_carriers *reloq61_worker_carriers(void)
+{
+    return owner_worker?&owner_worker->carriers:NULL;
+}
+
 /* A contour is planned inside the reader's span callback. It must
  * never reset the active reader or inherit its dictionaries. Keep only
  * the current donor, even when an utterance switches dialects often.

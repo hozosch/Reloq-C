@@ -23,6 +23,7 @@
 #include "reloq_indexed_dict.h"
 #include "reloq61_spelling.h"
 #include "reloq61_calendar.h"
+#include "reloq61_cjk_words.h"
 #include "reloq61_english_phrase.h"
 #include "reloq61_numerals.h"
 
@@ -124,6 +125,12 @@ int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field)
 {
     if (field != 1) return 0;
     int language = delta_lang_now()->id;
+    if (cjk_word_request(language, slot)) {
+        /* The longest Korean topic + emphasis combination has 24 symbols. */
+        wchar_t key[25];
+        return text_word(d, key, sizeof key / sizeof *key) &&
+               cjk_word_matches(language, slot, key);
+    }
     enum calendar_class calendar = calendar_request(language, slot);
     enum numeral_class number = numeral_request(language, slot);
     enum english_stress stress = english_stress_request(language, slot);
