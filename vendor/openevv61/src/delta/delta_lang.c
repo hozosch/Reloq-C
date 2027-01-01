@@ -66,11 +66,11 @@ delta_state *delta_lang_alloc(const delta_language *l)
 {
     delta_head *h;
 
-    if (l == 0)
+    if (l == 0 || !l->layout)
         return 0;
 
     bind();
-    h = malloc(sizeof *h + DELTA_STATE_BYTES(l->state_bytes));
+    h = malloc(sizeof *h + delta_storage_size(l->layout));
     if (h == 0)
         return 0;
 

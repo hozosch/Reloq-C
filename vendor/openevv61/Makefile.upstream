@@ -941,8 +941,8 @@ define rules_for
 $(foreach n,$(PARTNS),$(1)/delta_rules_c$(n)_$(notdir $(1)).c) &: \
                                      $(1)/delta_rules_$(notdir $(1)).c \
                                      tools/rules/decompile.py \
-                                     tools/rules/patterns.py tools/evv.py
-	@sum=$$$$(cat $$^ $(1)/delta_globals_$(notdir $(1)).c \
+                                     tools/rules/patterns.py tools/evv.py tools/module/state_layout.py
+	@sum=$$$$(cat $$^ $(wildcard $(1)/delta_globals_$(notdir $(1)).c) \
 	              $(1)/delta_consts_$(notdir $(1)).c src/delta/delta.h \
 	              2>/dev/null | sha256sum | cut -c1-64)-$(PARTS)-$$$${EVV_STALE_ALL:-}-$$$${EVV_RULE_PROVENANCE:-}; \
 	 have=yes; \

@@ -10,11 +10,7 @@
 #include "delta_rules_c.h"
 #include "delta_rules_jajp61.h"
 
-extern const int32_t jajp61_delta_state_bytes;
-
-extern const int8_t              jajp61_delta_globals[];
-extern const int32_t             jajp61_delta_globals_n;
-extern const delta_compound_decl jajp61_delta_compounds[];
+extern const struct reloq61_layout reloq61_japanese_layout;
 
 extern delta_stmt jajp61_vstmtbl[];
 extern void       jajp61_viasizes(void);
@@ -90,7 +86,7 @@ static int32_t proc_main(delta_state *d)
 delta_language delta_lang_jajp61 = {
     "jajp61",
     "jajp61",
-    0, 0, 0,             /* id, library name, how big a machine is */
+    0, 0, &reloq61_japanese_layout,
 
     /* The bytecode, the constants it names and the tables it jumps
        through. Nothing but the interpreter ever reads them, so a build with
@@ -129,10 +125,6 @@ delta_language delta_lang_jajp61 = {
     jajp61_vstmtbl,
     jajp61_viasizes,
 
-    jajp61_delta_globals,
-    0,                   /* how many */
-    jajp61_delta_compounds,
-
     jajp61_link_new,
     jajp61_link_delete,
     jajp61_set_dict_new,
@@ -154,10 +146,8 @@ void delta_lang_bind_jajp61(void)
 {
     delta_language *l = &delta_lang_jajp61;
 
-    l->state_bytes    = jajp61_delta_state_bytes;
     l->rule_sym_count = jajp61_delta_rule_sym_count;
     l->rule_count     = jajp61_delta_rule_count;
     l->rule_setjmp    = jajp61_delta_rule_setjmp;
-    l->globals_n      = jajp61_delta_globals_n;
     l->codepoints_n   = jajp61_delta_codepoints_n;
 }

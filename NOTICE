@@ -39,6 +39,12 @@ The GPL text is also available at https://www.gnu.org/licenses/gpl-3.0.html.
 This notice covers ReLoq C; it grants no rights to proprietary Eloquence,
 IBM, Apple or other third-party software, data or trademarks.
 
+Rule variables across the language modules
+The shared state constructor in vendor/openevv61 uses the variable types,
+order and widths required by the existing rule code. The compatibility
+layout retains constraints from the earlier modules. See
+docs/ISSUE81-PROVENANCE.md.
+
 Native word choices across the language modules
 The spelling inventories, group membership, branch choices and compound
 boundaries in data/word-actions and data/word-groups and their generated

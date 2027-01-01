@@ -1,233 +1,148 @@
-/* Making a machine and taking one apart.
- *
- * Almost all of this is the global variables. The language declares a list
- * of them and they live in the tail of delta_state, each one a cell with
- * its type tag in front of its value, so that a pointer to a value always
- * has the tag four or two bytes behind it. delta_new walks the list once,
- * lays the cells out, and builds one index per kind.
- *
- * Two things about those indexes are worth saying out loud. Every one of
- * them holds its list twice, back to back, and the count the machine
- * records is of the doubled list; the original does this and nothing found
- * so far explains why. And nothing outside this file knows what offset a
- * variable landed at -- every reader goes through an index -- so the layout
- * is ours to decide. It is kept exactly as the original had it anyway.
- *
- * In the original all of this was written out flat, one instruction per
- * store, six and a half thousand of them, because the compiler unrolled
- * the loops. The list they were laying out is in delta_globals_enus.c.
- */
-
+/* Each reader owns its variable cells and lookup indices for the same
+ * lifetime. The shared constructor uses one allocation. There is no
+ * per-language scan of variable tags at startup. */
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include "delta.h"
 #include "delta_rules_c.h"
 
 extern int32_t runtime_new(delta_state *d);
 extern void    runtime_delete(delta_state *d);
 
-#define ALIGN_UP(n, a) (((n) + (a) - 1) & ~((a) - 1))
+struct reloq61_cursor {
+    unsigned char *cells;
+    const struct reloq61_layout *shape;
+    size_t used;
+    unsigned words, shorts, longs, fixed, compounds;
+    int32_t **word, **lng, **numeric;
+    int16_t **shrt;
+    delta_compound *compound;
+    int failed;
+};
 
-/* Whichever language the caller set before asking for one. The engine
-   array is what sets it: it keeps an engine per language and knows which it
-   is about to make. A machine remembers the language it was made for, so
-   nothing after this has to be told again. */
+static unsigned char *reserve_cells(struct reloq61_cursor *s,size_t size,size_t align)
+{
+    size_t offset=(s->used+align-1)&~(align-1);
+    if(offset+size>s->shape->bytes) {
+        s->failed=1;
+        return NULL;
+    }
+    s->used=offset+size;
+    return s->cells+offset;
+}
+
+static void place_wide(struct reloq61_cursor *s,unsigned n,int16_t tag,
+                       int32_t **index,unsigned *pos,unsigned limit)
+{
+    unsigned char *cell=reserve_cells(s,n*8,4);
+    if(!cell||*pos+n>limit){s->failed=1;return;}
+    for(unsigned i=0;i<n;++i,cell+=8) {
+        *(int16_t *)cell=tag;
+        index[(*pos)++]=(int32_t *)(cell+4);
+    }
+}
+
+static void place_word(struct reloq61_cursor *s,unsigned n)
+{
+    place_wide(s,n,DG_WORD,s->word,&s->words,s->shape->words);
+}
+
+static void place_long(struct reloq61_cursor *s,unsigned n)
+{
+    place_wide(s,n,DG_LONG,s->lng,&s->longs,s->shape->longs);
+}
+
+static void place_fixed(struct reloq61_cursor *s,unsigned n)
+{
+    place_wide(s,n,DG_FIXED,s->numeric,&s->fixed,s->shape->fixed);
+}
+
+static void place_short(struct reloq61_cursor *s,unsigned n)
+{
+    unsigned char *cell=reserve_cells(s,n*4,2);
+    if(!cell||s->shorts+n>s->shape->shorts){s->failed=1;return;}
+    for(unsigned i=0;i<n;++i,cell+=4) {
+        *(int16_t *)cell=DG_SHORT;
+        s->shrt[s->shorts++]=(int16_t *)(cell+2);
+    }
+}
+
+static void place_compound(struct reloq61_cursor *s,int kind,unsigned bytes)
+{
+    /* The type-6 record contains 32-bit items. Other payloads are
+     * halfword aligned, with a final pad byte for odd lengths. */
+    unsigned char *cell=reserve_cells(s,4+bytes+(bytes&1),kind==6?4:2);
+    if(!cell||s->compounds>=s->shape->compounds){s->failed=1;return;}
+    s->compound[s->compounds++]=(delta_compound){cell,kind,(int32_t)bytes};
+}
+
+#include "reloq61_state_layout.h"
+
+static int bind_variables(delta_state *d,const struct reloq61_layout *shape)
+{
+    unsigned char *base=(unsigned char *)d;
+    unsigned char *table=base+delta_index_offset(shape);
+    struct reloq61_cursor s={.shape=shape,.cells=base+DG_BASE};
+    memset(s.cells,0,shape->bytes);
+    /* The local indices hold native pointers, including on 64-bit hosts.
+     * Only the published references into this allocation use EVV_REF. */
+    s.word=(int32_t **)table;
+    s.lng=s.word+2*shape->words;
+    s.numeric=s.lng+2*shape->longs;
+    s.shrt=(int16_t **)(s.numeric+2*shape->fixed);
+    s.compound=(delta_compound *)(s.shrt+2*shape->shorts);
+    shape->place(&s);
+    if(s.failed||s.used!=shape->bytes||s.words!=shape->words||s.words<3||
+       s.shorts!=shape->shorts||s.longs!=shape->longs||s.fixed!=shape->fixed||
+       s.compounds!=shape->compounds)return 0;
+
+    /* Both halves of each compatibility index name the very same cells.
+     * Publish only complete indices, including the two tag addresses. */
+    memcpy(s.word+s.words,s.word,s.words*sizeof *s.word);
+    memcpy(s.shrt+s.shorts,s.shrt,s.shorts*sizeof *s.shrt);
+    memcpy(s.lng+s.longs,s.lng,s.longs*sizeof *s.lng);
+    memcpy(s.numeric+s.fixed,s.numeric,s.fixed*sizeof *s.numeric);
+    memcpy(s.compound+s.compounds,s.compound,s.compounds*sizeof *s.compound);
+    d->nword=2*s.words;d->word=EVV_REF(s.word);
+    d->nshort=2*s.shorts;d->shrt=EVV_REF(s.shrt);
+    d->nlong=2*s.longs;d->lng=EVV_REF(s.lng);
+    d->nfixed=2*s.fixed;d->fixed=EVV_REF(s.numeric);
+    d->ncompound=2*s.compounds;d->compound=EVV_REF(s.compound);
+    d->direct_a=EVV_REF((unsigned char *)s.word[1]-4);
+    d->direct_b=EVV_REF((unsigned char *)s.word[2]-4);
+    return 1;
+}
+
 delta_state *delta_new(void)
 {
-    const delta_language *lang = delta_lang_now();
-    delta_state *d;
-    int32_t      at, i;
-    int32_t      nword = 0, nlong = 0, nshort = 0, ncompound = 0, nfixed = 0;
-    int32_t      w = 0, l = 0, s = 0, c = 0, f = 0;
-
-    /* The constants go where a value can name them before anything
-       can name one. */
+    const delta_language *lang=delta_lang_now();
     delta_syms_bind();
-
-    d = delta_lang_alloc(lang);
-    if (d == 0)
-        return 0;
-
-    /* Cleared before anything can fail, because the failure path below
-       hands the whole thing to delta_delete and that frees all four. The
-       original left them holding whatever malloc did. */
-    d->word = EVV_REF(0);
-    d->compound = EVV_REF(0);
-    d->lng = EVV_REF(0);
-    d->shrt = EVV_REF(0);
-    d->fixed = EVV_REF(0);
-
-    for (i = 0; i < delta_globals_n; i++)
-        switch (delta_globals[i]) {
-        case DG_WORD:     nword++;     break;
-        case DG_LONG:     nlong++;     break;
-        case DG_SHORT:    nshort++;    break;
-        case DG_COMPOUND: ncompound++; break;
-        case DG_FIXED:    nfixed++;    break;
-        }
-
-    d->nword     = nword * 2;
-    d->nlong     = nlong * 2;
-    d->nshort    = nshort * 2;
-    d->ncompound = ncompound * 2;
-    d->nfixed    = nfixed * 2;
-
-    d->word = EVV_REF(malloc((size_t)d->nword * sizeof *EVV_AT(int32_t **, d->word)));
-    if (EVV_AT(int32_t **, d->word) == 0) {
-        delta_delete(d);
-        return 0;
+    delta_state *d=delta_lang_alloc(lang);
+    if(!d)return NULL;
+    if(!bind_variables(d,lang->layout)) {
+        delta_lang_free(d);
+        return NULL;
     }
-    d->compound = EVV_REF(malloc((size_t)d->ncompound * sizeof *EVV_AT(delta_compound *, d->compound)));
-    if (EVV_AT(delta_compound *, d->compound) == 0) {
-        delta_delete(d);
-        return 0;
-    }
-    d->lng = EVV_REF(malloc((size_t)d->nlong * sizeof *EVV_AT(int32_t **, d->lng)));
-    if (EVV_AT(int32_t **, d->lng) == 0) {
-        delta_delete(d);
-        return 0;
-    }
-    d->shrt = EVV_REF(malloc((size_t)d->nshort * sizeof *EVV_AT(int16_t **, d->shrt)));
-    if (EVV_AT(int16_t **, d->shrt) == 0) {
-        delta_delete(d);
-        return 0;
-    }
-    /* Only a language lifted from 6.1 has any, and malloc of nothing may
-       answer null, which is not a failure. */
-    if (nfixed) {
-        d->fixed = EVV_REF(malloc((size_t)d->nfixed * sizeof *EVV_AT(int32_t **, d->fixed)));
-        if (EVV_AT(int32_t **, d->fixed) == 0) {
-            delta_delete(d);
-            return 0;
-        }
-    }
-
-    /* Lay the cells out in declaration order and index each one twice. A
-       compound's body is not touched here; initGlobalVars fills it from
-       the description that goes into the index. */
-    at = DG_BASE;
-    for (i = 0; i < delta_globals_n; i++) {
-        unsigned char *cell;
-
-        switch (delta_globals[i]) {
-        case DG_WORD:
-            at   = ALIGN_UP(at, 4);
-            cell = (unsigned char *)d + at;
-            *(int16_t *)cell        = DG_WORD;
-            *(int32_t *)(cell + 4)  = 0;
-            EVV_AT(int32_t **, d->word)[w] = EVV_AT(int32_t **, d->word)[w + nword] = (int32_t *)(cell + 4);
-            w++;
-            at += 8;
-            break;
-
-        case DG_LONG:
-            at   = ALIGN_UP(at, 4);
-            cell = (unsigned char *)d + at;
-            *(int16_t *)cell        = DG_LONG;
-            *(int32_t *)(cell + 4)  = 0;
-            EVV_AT(int32_t **, d->lng)[l] = EVV_AT(int32_t **, d->lng)[l + nlong] = (int32_t *)(cell + 4);
-            l++;
-            at += 8;
-            break;
-
-        case DG_SHORT:
-            at   = ALIGN_UP(at, 2);
-            cell = (unsigned char *)d + at;
-            *(int16_t *)cell        = DG_SHORT;
-            *(int16_t *)(cell + 2)  = 0;
-            EVV_AT(int16_t **, d->shrt)[s] = EVV_AT(int16_t **, d->shrt)[s + nshort] = (int16_t *)(cell + 2);
-            s++;
-            at += 4;
-            break;
-
-        case DG_FIXED:
-            at   = ALIGN_UP(at, 4);
-            cell = (unsigned char *)d + at;
-            *(int16_t *)cell        = DG_FIXED;
-            *(int32_t *)(cell + 4)  = 0;
-            EVV_AT(int32_t **, d->fixed)[f] = EVV_AT(int32_t **, d->fixed)[f + nfixed] = (int32_t *)(cell + 4);
-            f++;
-            at += 8;
-            break;
-
-        case DG_COMPOUND:
-            /* A compound whose first word is 6 holds four-byte items and goes
-               on a four-byte boundary; the rest want two. The lifter's model
-               of this area in tools/module/globals.py has the same rule and
-               checks it against the object cell by cell, so the two have to
-               agree or every offset from the first such compound onwards is
-               two bytes out -- which is what four languages did, reading a
-               variable's kind out of the middle of the cell before it. */
-            at   = ALIGN_UP(at, delta_compounds[c].init == 6 ? 4 : 2);
-            cell = (unsigned char *)d + at;
-            EVV_AT(delta_compound *, d->compound)[c].at    = cell;
-            EVV_AT(delta_compound *, d->compound)[c].init  = delta_compounds[c].init;
-            EVV_AT(delta_compound *, d->compound)[c].bytes = delta_compounds[c].bytes;
-            EVV_AT(delta_compound *, d->compound)[c + ncompound] = EVV_AT(delta_compound *, d->compound)[c];
-            at += 4 + ALIGN_UP(delta_compounds[c].bytes, 2);
-            c++;
-            break;
-        }
-    }
-
-    /* The second and third word variable, which something wants a direct
-       handle on. The handle is on the cell, tag and all, not the value. */
-    d->direct_a = EVV_REF((int16_t *)((char *)EVV_AT(int32_t **, d->word)[1] - 4));
-    d->direct_b = EVV_REF((int16_t *)((char *)EVV_AT(int32_t **, d->word)[2] - 4));
-
     lang->link_new(d);
     lang->set_dict_new(d);
     lang->act_dict_new(d);
-    if (runtime_new(d)) {
-        /* What the original does, and it drops the four indexes on the
-           floor rather than going through delta_delete. */
+    if(runtime_new(d)) {
         delta_lang_free(d);
-        return 0;
+        return NULL;
     }
-
     return d;
 }
 
 void delta_delete(delta_state *d)
 {
-    const delta_language *lang;
-    const delta_language *was;
-
-    if (d == 0)
-        return;
-
-    /* Taking a machine down reads the language's tables, and this is called
-       from wherever the last reference went, which need not be a thread
-       speaking that language. */
-    lang = delta_lang_of(d);
-    was  = delta_lang_set(lang);
-
+    if(!d)return;
+    const delta_language *lang=delta_lang_of(d);
+    const delta_language *previous=delta_lang_set(lang);
     lang->link_delete(d);
     lang->set_dict_delete(d);
     lang->act_dict_delete(d);
     runtime_delete(d);
-
-    if (EVV_AT(int32_t **, d->word) != 0) {
-        free(EVV_AT(int32_t **, d->word));
-        d->word = EVV_REF(0);
-    }
-    if (EVV_AT(delta_compound *, d->compound) != 0) {
-        free(EVV_AT(delta_compound *, d->compound));
-        d->compound = EVV_REF(0);
-    }
-    if (EVV_AT(int16_t **, d->shrt) != 0) {
-        free(EVV_AT(int16_t **, d->shrt));
-        d->shrt = EVV_REF(0);
-    }
-    if (EVV_AT(int32_t **, d->lng) != 0) {
-        free(EVV_AT(int32_t **, d->lng));
-        d->lng = EVV_REF(0);
-    }
-    if (EVV_AT(int32_t **, d->fixed) != 0) {
-        free(EVV_AT(int32_t **, d->fixed));
-        d->fixed = EVV_REF(0);
-    }
-
     delta_lang_free(d);
-    delta_lang_set(was);
+    delta_lang_set(previous);
 }

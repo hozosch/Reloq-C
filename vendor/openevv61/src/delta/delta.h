@@ -9,10 +9,9 @@
 /* The Delta machine's working state: one allocation, named fields first and
    then a cell for every global the language declares.
 
-   How big it is therefore depends on which language the machine is for --
-   English runs to 0x1088 and German to 0x10b4 -- so the struct below stops
-   where the named fields do, at DG_BASE, and the cells are the rest of an
-   allocation whose size the language states. Nothing takes sizeof this.
+   The language layout gives the cell span. Its native pointer tables
+   follow that span in the same allocation. Use delta_storage_size for
+   this host, including the alignment of the first table.
 
    Named fields are ones a decoded primitive touches. As with the synthesizer,
    the pad arrays are sized by the distance between offsets we do know, so
@@ -435,35 +434,6 @@ static inline int32_t delta_muldiv(int32_t a, int32_t b, int32_t c, int round)
    Used below the struct only, since it is the struct's own size. */
 #define DG_BASE ((int)((sizeof(delta_state) + 3u) & ~3u))
 
-/* Where the cells started in 1999, which is the layout every module's
-   state_bytes is written against and the number the rules' text means. It
-   does not follow DG_BASE and must not: it is IBM's, the way the offsets in
-   lang/<tag>/rules are IBM's. What it is for is turning a module's declared
-   size into a size for the state this build has, which is DG_BASE plus
-   however many bytes of cells the language declared -- see
-   DELTA_STATE_BYTES. */
-#define DG_BASE_IBM 0xb0
-
-/* How big a machine of this language is here, as against how big the module
-   says. The cells are the language's and their number does not change; where
-   they start is ours and does. */
-#define DELTA_STATE_BYTES(n) ((size_t)DG_BASE + ((size_t)(n) - DG_BASE_IBM))
-
-/* What a compound variable needs beyond its kind: what its first word is
-   set to when the machine is reset, and how many bytes follow it. The
-   whole cell is that plus the four bytes in front. */
-typedef struct delta_compound_decl {
-    int32_t init;
-    int32_t bytes;
-} delta_compound_decl;
-
-/* The language's variable list, in the order it declared them, and the
-   compound ones' extra description in the same order. Generated, and read
-   through whichever language this thread is speaking -- see delta_lang.h. */
-#define delta_globals    (delta_lang_now()->globals)
-#define delta_globals_n  (delta_lang_now()->globals_n)
-#define delta_compounds  (delta_lang_now()->compounds)
-
 /* One entry of the compound index the machine builds. */
 typedef struct {
     unsigned char *at;     /* +0x00 */
@@ -475,7 +445,7 @@ typedef struct delta_state delta_state;
 
 struct delta_state {
     /* How many of each kind the language declared -- but doubled. Every one
-       of the four indexes below holds its list twice, back to back, and
+       of the five indexes below holds its list twice, back to back, and
        these counts are of the doubled list. */
     int32_t      ncompound;       /* 0x0000 */
     int32_t      nlong;           /* 0x0004 */
@@ -541,6 +511,22 @@ struct delta_state {
     /* Nothing follows: the cells begin at the next four-byte boundary, which
        is what DG_BASE is. */
 };
+
+/* Keep rule offsets relative to DG_BASE. The pointer indices start on a
+   native alignment boundary after the last rule variable. */
+static inline size_t delta_index_offset(const struct reloq61_layout *layout)
+{
+    size_t end = DG_BASE + (size_t)layout->bytes;
+    size_t align = sizeof(void *);
+    return (end + align - 1) & ~(align - 1);
+}
+
+static inline size_t delta_storage_size(const struct reloq61_layout *layout)
+{
+    size_t wide = layout->words + layout->longs + layout->fixed;
+    return delta_index_offset(layout) + 2 * (wide * sizeof(int32_t *) +
+           layout->shorts * sizeof(int16_t *) + layout->compounds * sizeof(delta_compound));
+}
 
 /* What the rules load their pointer registers from. Only the second word is
    ever read, so the rest is left alone until something reads it. */

@@ -10,11 +10,7 @@
 #include "delta_rules_c.h"
 #include "delta_rules_esmx61.h"
 
-extern const int32_t esmx61_delta_state_bytes;
-
-extern const int8_t              esmx61_delta_globals[];
-extern const int32_t             esmx61_delta_globals_n;
-extern const delta_compound_decl esmx61_delta_compounds[];
+extern const struct reloq61_layout reloq61_spanish_layout;
 
 extern delta_stmt esmx61_vstmtbl[];
 extern void       esmx61_viasizes(void);
@@ -90,7 +86,7 @@ static int32_t proc_main(delta_state *d)
 delta_language delta_lang_esmx61 = {
     "esmx61",
     "esmx61",
-    0, 0, 0,             /* id, library name, how big a machine is */
+    0, 0, &reloq61_spanish_layout,
 
     /* The bytecode, the constants it names and the tables it jumps
        through. Nothing but the interpreter ever reads them, so a build with
@@ -129,10 +125,6 @@ delta_language delta_lang_esmx61 = {
     esmx61_vstmtbl,
     esmx61_viasizes,
 
-    esmx61_delta_globals,
-    0,                   /* how many */
-    esmx61_delta_compounds,
-
     esmx61_link_new,
     esmx61_link_delete,
     esmx61_set_dict_new,
@@ -154,10 +146,8 @@ void delta_lang_bind_esmx61(void)
 {
     delta_language *l = &delta_lang_esmx61;
 
-    l->state_bytes    = esmx61_delta_state_bytes;
     l->rule_sym_count = esmx61_delta_rule_sym_count;
     l->rule_count     = esmx61_delta_rule_count;
     l->rule_setjmp    = esmx61_delta_rule_setjmp;
-    l->globals_n      = esmx61_delta_globals_n;
     l->codepoints_n   = esmx61_delta_codepoints_n;
 }

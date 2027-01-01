@@ -466,6 +466,41 @@ separates active membership requests from word choices that select a
 pronunciation branch. These counts do not measure progress on the
 remaining acoustic and language rules or Japanese and Mandarin lexicons.
 
+## Shared language state in dev64
+
+The language rules read and write variables at fixed offsets. Fourteen
+adapters used to describe each variable twice, in a text declaration and
+in a set of C tables. At startup a generic reader interpreted a type code
+for every variable and allocated five separate index tables.
+
+The [shared definition](../vendor/openevv61/tools/module/state_layout.py)
+now groups these variables into common sections and eleven layouts. Both
+Spanish adapters share a layout, as do the French pair and the Mandarin
+pair. The generated C constructors place typed ranges and records directly.
+Each rule instance owns its variables and five indices in one allocation.
+The two halves of each index still point to the same values. Resetting a
+sentence clears each value once. No state is shared between voices.
+
+The same definition supplies offsets to the offline rule tools. To check
+the generated header, run the first command below. Only the comparison
+test needs a separate checkout of 2.7.0 in `release-source`.
+
+```sh
+python3 -B vendor/openevv61/tools/module/state_layout.py --check
+python3 -B tests/test_reloq_state_layout.py --reference-source release-source --sanitize
+```
+
+The [comparison](../tests/test_reloq_state_layout.py) builds all fourteen
+adapters in a test directory and exercises the C allocator, index bindings
+and two successive resets. It checks all 11,094 variable positions and
+record widths against 2.7.0. Add `--image path/to/library` to check a built
+library for complete retired type arrays.
+
+**Scope of the change.** The individual declarations and type arrays are
+retired. The variable order, types and record widths preserve requirements
+derived from the earlier modules. Rules that use those offsets, their
+initial values and the origins of the data still require review.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

@@ -7,10 +7,8 @@
  * six regardless, because a layer that failed to build still has to be given
  * the chance to give back whatever it did manage to take.
  *
- * The four things the machine keeps a list of -- longs, sixteen-bit globals,
- * the compound ones, and the shorts -- are all reset from the same place.
- * Their counts and their tables sit at the very front of the machine, in a
- * region delta.h has never needed to name, so they are named here by offset.
+ * The native state constructor sets up five typed indices. Their second
+ * halves are compatibility aliases of the first halves.
  */
 
 #include <stdint.h>
@@ -86,32 +84,24 @@ void runtime_delete(delta_state *d)
     d->eloqc = EVV_REF(0);
 }
 
-/* Every global back to what it started as. The plain ones go to nought; a
-   compound one gets its own opening value in its first two bytes, all ones
-   in the two after that, and nought through however many bytes follow. */
+/* Each index has two views of the same cells. Reset each value once.
+   Keep the type tags and all pointers stable across utterances. */
 void initGlobalVars(delta_state *d)
 {
-    int32_t i;
+    int32_t **word = EVV_AT(int32_t **, d->word);
+    int32_t **lng = EVV_AT(int32_t **, d->lng);
+    int32_t **fixed = EVV_AT(int32_t **, d->fixed);
+    int16_t **shrt = EVV_AT(int16_t **, d->shrt);
+    const delta_compound *compound = EVV_AT(delta_compound *, d->compound);
 
-    /* Each index holds its list twice, so every variable is done twice.
-       That is the original's doing and it costs nothing. */
-    for (i = 0; i < d->nword; i++)
-        *EVV_AT(int32_t **, d->word)[i] = 0;
-
-    for (i = 0; i < d->ncompound; i++) {
-        unsigned char *at = EVV_AT(delta_compound *, d->compound)[i].at;
-
-        *(int16_t *)at = (int16_t)EVV_AT(delta_compound *, d->compound)[i].init;
-        *(int16_t *)(at + 2) |= (int16_t)-1;
-        memset(at + 4, 0, (size_t)EVV_AT(delta_compound *, d->compound)[i].bytes);
+    for (int32_t i = 0; i < d->nword / 2; ++i) *word[i] = 0;
+    for (int32_t i = 0; i < d->nlong / 2; ++i) *lng[i] = 0;
+    for (int32_t i = 0; i < d->nshort / 2; ++i) *shrt[i] = 0;
+    for (int32_t i = 0; i < d->nfixed / 2; ++i) *fixed[i] = 0;
+    for (int32_t i = 0; i < d->ncompound / 2; ++i) {
+        unsigned char *p = compound[i].at;
+        *(int16_t *)p = (int16_t)compound[i].init;
+        *(int16_t *)(p + 2) = -1;
+        memset(p + 4, 0, (size_t)compound[i].bytes);
     }
-
-    for (i = 0; i < d->nlong; i++)
-        *EVV_AT(int32_t **, d->lng)[i] = 0;
-
-    for (i = 0; i < d->nshort; i++)
-        *EVV_AT(int16_t **, d->shrt)[i] = 0;
-
-    for (i = 0; i < d->nfixed; i++)
-        *EVV_AT(int32_t **, d->fixed)[i] = 0;
 }

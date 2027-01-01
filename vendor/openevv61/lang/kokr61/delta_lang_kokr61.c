@@ -10,11 +10,7 @@
 #include "delta_rules_c.h"
 #include "delta_rules_kokr61.h"
 
-extern const int32_t kokr61_delta_state_bytes;
-
-extern const int8_t              kokr61_delta_globals[];
-extern const int32_t             kokr61_delta_globals_n;
-extern const delta_compound_decl kokr61_delta_compounds[];
+extern const struct reloq61_layout reloq61_korean_layout;
 
 extern delta_stmt kokr61_vstmtbl[];
 extern void       kokr61_viasizes(void);
@@ -90,7 +86,7 @@ static int32_t proc_main(delta_state *d)
 delta_language delta_lang_kokr61 = {
     "kokr61",
     "kokr61",
-    0, 0, 0,             /* id, library name, how big a machine is */
+    0, 0, &reloq61_korean_layout,
 
     /* The bytecode, the constants it names and the tables it jumps
        through. Nothing but the interpreter ever reads them, so a build with
@@ -129,10 +125,6 @@ delta_language delta_lang_kokr61 = {
     kokr61_vstmtbl,
     kokr61_viasizes,
 
-    kokr61_delta_globals,
-    0,                   /* how many */
-    kokr61_delta_compounds,
-
     kokr61_link_new,
     kokr61_link_delete,
     kokr61_set_dict_new,
@@ -154,10 +146,8 @@ void delta_lang_bind_kokr61(void)
 {
     delta_language *l = &delta_lang_kokr61;
 
-    l->state_bytes    = kokr61_delta_state_bytes;
     l->rule_sym_count = kokr61_delta_rule_sym_count;
     l->rule_count     = kokr61_delta_rule_count;
     l->rule_setjmp    = kokr61_delta_rule_setjmp;
-    l->globals_n      = kokr61_delta_globals_n;
     l->codepoints_n   = kokr61_delta_codepoints_n;
 }

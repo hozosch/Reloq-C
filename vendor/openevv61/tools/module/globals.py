@@ -14,6 +14,9 @@ machine of the language is are worked out from them by the same walk the
 engine does, so there is one source for the layout rather than two that can
 disagree.
 
+Built-in adapters use state_layout.py for both the C constructor and the
+offsets below. Object import and individual table output are historical.
+
 usage: tools/module/globals.py <glob.obj> <out.c>    lift and write the C
        tools/module/globals.py dump <tag>            write the text out of the objects
        tools/module/globals.py regenerate <tag>       the C from the text against the tree
@@ -31,7 +34,9 @@ import sys
 # find it. The one thing this line has to know is that the directory above a
 # tool's group is tools itself.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from evv import ROOT
+from evv import ROOT, sibling
+
+state_layout = sibling("module/state_layout")
 
 INSN = re.compile(r"^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$")
 WIDTH = {"movl": 4, "movw": 2, "movb": 1}
@@ -354,7 +359,13 @@ def read_text(path, want_names=False):
     """
     kinds = []
     named = []
-    for n, raw in enumerate(open(path, encoding="utf-8"), 1):
+    tag = os.path.splitext(os.path.basename(path))[0]
+    if tag in state_layout.PROFILES and os.path.abspath(path) == text_path(tag):
+        lines = state_layout.fields(tag)
+    else:
+        with open(path, encoding="utf-8") as source:
+            lines = source.readlines()
+    for n, raw in enumerate(lines, 1):
         line = raw.split("#")[0].strip()
         if not line:
             continue
@@ -431,6 +442,8 @@ def out_path(tag):
 
 
 def dump(tag):
+    if tag in state_layout.PROFILES:
+        raise SystemExit("Built-in adapters use tools/module/state_layout.py")
     obj = os.path.join(ROOT, "analysis", tag, "glob.obj")
     cells, _end = lift(replay(obj))
     n = write_text(cells, text_path(tag), tag)
@@ -440,6 +453,11 @@ def dump(tag):
 
 
 def regenerate(tag, write=False):
+    if tag in state_layout.PROFILES:
+        expected = state_layout.generate().encode("ascii")
+        if write:
+            state_layout.HEADER.write_bytes(expected)
+        return state_layout.HEADER.read_bytes() == expected
     import tempfile
     cells, end = read_text(text_path(tag))
     if write:

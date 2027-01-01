@@ -31,6 +31,7 @@ jobs:
           cmp .github/release.json packages/manifest.json
           python3 -B tests/check_legacy_xml_absent.py --reference-source release-source
           python3 -B tests/test_issue81_audit.py
+          python3 -B tests/test_reloq_state_layout.py --reference-source release-source --sanitize
           python3 -B tools/generate_word_groups.py --check
           python3 -B tests/test_reloq_packed_set_tables.py --reference-source release-source
           python3 -B tests/test_reloq_indexed_dict_tables.py

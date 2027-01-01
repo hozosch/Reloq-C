@@ -10,11 +10,7 @@
 #include "delta_rules_c.h"
 #include "delta_rules_ptbr.h"
 
-extern const int32_t ptbr_delta_state_bytes;
-
-extern const int8_t              ptbr_delta_globals[];
-extern const int32_t             ptbr_delta_globals_n;
-extern const delta_compound_decl ptbr_delta_compounds[];
+extern const struct reloq61_layout reloq61_portuguese_layout;
 
 extern delta_stmt ptbr_vstmtbl[];
 extern void       ptbr_viasizes(void);
@@ -90,7 +86,7 @@ static int32_t proc_main(delta_state *d)
 delta_language delta_lang_ptbr = {
     "ptbr",
     "Brazilian Portuguese",
-    0, 0, 0,             /* id, library name, how big a machine is */
+    0, 0, &reloq61_portuguese_layout,
 
     /* The bytecode, the constants it names and the tables it jumps
        through. Nothing but the interpreter ever reads them, so a build with
@@ -129,10 +125,6 @@ delta_language delta_lang_ptbr = {
     ptbr_vstmtbl,
     ptbr_viasizes,
 
-    ptbr_delta_globals,
-    0,                   /* how many */
-    ptbr_delta_compounds,
-
     ptbr_link_new,
     ptbr_link_delete,
     ptbr_set_dict_new,
@@ -154,10 +146,8 @@ void delta_lang_bind_ptbr(void)
 {
     delta_language *l = &delta_lang_ptbr;
 
-    l->state_bytes    = ptbr_delta_state_bytes;
     l->rule_sym_count = ptbr_delta_rule_sym_count;
     l->rule_count     = ptbr_delta_rule_count;
     l->rule_setjmp    = ptbr_delta_rule_setjmp;
-    l->globals_n      = ptbr_delta_globals_n;
     l->codepoints_n   = ptbr_delta_codepoints_n;
 }

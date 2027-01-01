@@ -10,11 +10,7 @@
 #include "delta_rules_c.h"
 #include "delta_rules_frfr61.h"
 
-extern const int32_t frfr61_delta_state_bytes;
-
-extern const int8_t              frfr61_delta_globals[];
-extern const int32_t             frfr61_delta_globals_n;
-extern const delta_compound_decl frfr61_delta_compounds[];
+extern const struct reloq61_layout reloq61_french_layout;
 
 extern delta_stmt frfr61_vstmtbl[];
 extern void       frfr61_viasizes(void);
@@ -90,7 +86,7 @@ static int32_t proc_main(delta_state *d)
 delta_language delta_lang_frfr61 = {
     "frfr61",
     "frfr61",
-    0, 0, 0,             /* id, library name, how big a machine is */
+    0, 0, &reloq61_french_layout,
 
     /* The bytecode, the constants it names and the tables it jumps
        through. Nothing but the interpreter ever reads them, so a build with
@@ -129,10 +125,6 @@ delta_language delta_lang_frfr61 = {
     frfr61_vstmtbl,
     frfr61_viasizes,
 
-    frfr61_delta_globals,
-    0,                   /* how many */
-    frfr61_delta_compounds,
-
     frfr61_link_new,
     frfr61_link_delete,
     frfr61_set_dict_new,
@@ -154,10 +146,8 @@ void delta_lang_bind_frfr61(void)
 {
     delta_language *l = &delta_lang_frfr61;
 
-    l->state_bytes    = frfr61_delta_state_bytes;
     l->rule_sym_count = frfr61_delta_rule_sym_count;
     l->rule_count     = frfr61_delta_rule_count;
     l->rule_setjmp    = frfr61_delta_rule_setjmp;
-    l->globals_n      = frfr61_delta_globals_n;
     l->codepoints_n   = frfr61_delta_codepoints_n;
 }

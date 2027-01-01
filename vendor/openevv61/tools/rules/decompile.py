@@ -1235,14 +1235,24 @@ def cells(base):
     What settles it is the language's own declared state size: the last cell
     has to end exactly there, with nothing over and nothing short.
     """
-    path = os.path.join(census.LANG_DIR,
-                        'delta_globals_%s.c' % census.LANG_TAG)
-    if not os.path.exists(path):
-        return []
-    text = open(path, encoding="utf-8").read()
-    kinds = re.findall(r'DG_(WORD|LONG|SHORT|COMPOUND|FIXED)', text)
-    decls = re.findall(r'\{\s*(\d+),\s*(\d+)\s*\}',
-                       text[text.index('delta_compounds[]'):])
+    layout = sibling('module/state_layout')
+    if census.LANG_TAG in layout.PROFILES:
+        tags = {'S': 'SHORT', 'W': 'WORD', 'L': 'LONG', 'F': 'FIXED', 'C': 'COMPOUND'}
+        slots = list(layout.slots(census.LANG_TAG))
+        kinds = [tags[k] for k, _ in slots]
+        decls = [pair for k, pair in slots if k == 'C']
+        declared = DG_BASE_IBM + layout.dimensions(census.LANG_TAG)[0]
+    else:
+        path = os.path.join(census.LANG_DIR,
+                            'delta_globals_%s.c' % census.LANG_TAG)
+        if not os.path.exists(path):
+            return []
+        text = open(path, encoding="utf-8").read()
+        kinds = re.findall(r'DG_(WORD|LONG|SHORT|COMPOUND|FIXED)', text)
+        decls = re.findall(r'\{\s*(\d+),\s*(\d+)\s*\}',
+                           text[text.index('delta_compounds[]'):])
+        want = re.search(r'delta_state_bytes\s*=\s*(0x[0-9a-fA-F]+|\d+)', text)
+        declared = int(want.group(1), 0) if want else None
     inits = [int(a) for a, _b in decls]
     sizes = [int(b) for _a, b in decls]
 
@@ -1273,9 +1283,8 @@ def cells(base):
             at += room
         n[k] += 1
 
-    want = re.search(r'delta_state_bytes\s*=\s*(0x[0-9a-fA-F]+|\d+)', text)
-    if want:
-        ends = int(want.group(1), 0) + (base - DG_BASE_IBM)
+    if declared is not None:
+        ends = declared + (base - DG_BASE_IBM)
         if at != ends:
             raise SystemExit('%s: the cells end at %d, the state says %d'
                              % (census.LANG_TAG, at, ends))

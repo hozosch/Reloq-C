@@ -334,6 +334,8 @@ MACHINE = {0x120: (0x98, 1)}     # how many statement types
 
 
 def write_globals(m, tag):
+    if tag in dgl.state_layout.PROFILES:
+        raise SystemExit("The adapter layout is maintained in tools/module/state_layout.py")
     cells = cells_61(m)
     path = dgl.text_path(tag)
     os.makedirs(os.path.dirname(path), exist_ok=True)

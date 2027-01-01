@@ -10,11 +10,7 @@
 #include "delta_rules_c.h"
 #include "delta_rules_fifi.h"
 
-extern const int32_t fifi_delta_state_bytes;
-
-extern const int8_t              fifi_delta_globals[];
-extern const int32_t             fifi_delta_globals_n;
-extern const delta_compound_decl fifi_delta_compounds[];
+extern const struct reloq61_layout reloq61_finnish_layout;
 
 extern delta_stmt fifi_vstmtbl[];
 extern void       fifi_viasizes(void);
@@ -90,7 +86,7 @@ static int32_t proc_main(delta_state *d)
 delta_language delta_lang_fifi = {
     "fifi",
     "Finnish",
-    0, 0, 0,             /* id, library name, how big a machine is */
+    0, 0, &reloq61_finnish_layout,
 
     /* The bytecode, the constants it names and the tables it jumps
        through. Nothing but the interpreter ever reads them, so a build with
@@ -129,10 +125,6 @@ delta_language delta_lang_fifi = {
     fifi_vstmtbl,
     fifi_viasizes,
 
-    fifi_delta_globals,
-    0,                   /* how many */
-    fifi_delta_compounds,
-
     fifi_link_new,
     fifi_link_delete,
     fifi_set_dict_new,
@@ -154,10 +146,8 @@ void delta_lang_bind_fifi(void)
 {
     delta_language *l = &delta_lang_fifi;
 
-    l->state_bytes    = fifi_delta_state_bytes;
     l->rule_sym_count = fifi_delta_rule_sym_count;
     l->rule_count     = fifi_delta_rule_count;
     l->rule_setjmp    = fifi_delta_rule_setjmp;
-    l->globals_n      = fifi_delta_globals_n;
     l->codepoints_n   = fifi_delta_codepoints_n;
 }

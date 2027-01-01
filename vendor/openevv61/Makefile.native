@@ -14,6 +14,10 @@ PORT ?= posix
 DIRS := rom/jajp rom/cjk rom/greek src $(patsubst %/,%,$(wildcard src/*/ src/*/*/))
 LANGUAGES := enus61 dede61 ptbr fifi engb61 eses61 esmx61 frfr61 frca61 itit61 jajp61 kokr61 zhcn61 zhtw61 elgr61
 # Offline module extraction must never silently add old settings via *.c.
+RETIRED_STATE := $(wildcard lang/*/delta_globals_*.c lang/*/*.globals)
+ifneq ($(strip $(RETIRED_STATE)),)
+$(error Rebuild shared language storage with tools/module/state_layout.py: $(RETIRED_STATE))
+endif
 RETIRED_SETTINGS := $(wildcard lang/*/eci_ini_*.c lang/*/*.settings)
 ifneq ($(strip $(RETIRED_SETTINGS)),)
 $(error Keep historical language settings outside the provider tree: $(RETIRED_SETTINGS))

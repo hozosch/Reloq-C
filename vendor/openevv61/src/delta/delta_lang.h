@@ -36,7 +36,11 @@
    header cannot say the same typedef twice. */
 struct delta_state;
 struct delta_stmt;
-struct delta_compound_decl;
+struct reloq61_cursor;
+struct reloq61_layout {
+    uint16_t bytes,words,shorts,longs,fixed,compounds;
+    void (*place)(struct reloq61_cursor *);
+};
 struct delta_rule_c;
 
 /* A function a rule can call. Declared without an argument list because
@@ -93,9 +97,7 @@ typedef struct delta_language {
     const char *name;           /* "US English", for a person to choose from */
     int32_t     id;             /* the language packed as the API has it */
     const char *library_name;   /* "Static Engine ENU" */
-    int32_t     state_bytes;    /* how big a machine of this language was
-                                   in IBM's layout; DELTA_STATE_BYTES
-                                   turns it into how big one is here */
+    const struct reloq61_layout *layout;
 
     /* the rules */
     const uint8_t       *rule_code;
@@ -143,11 +145,6 @@ typedef struct delta_language {
     /* the statement table, and the fixing-up the language does to it */
     struct delta_stmt *stmtbl;
     void      (*sizes)(void);
-
-    /* the variables the language declares */
-    const int8_t                     *globals;
-    int32_t                           globals_n;
-    const struct delta_compound_decl *compounds;
 
     /* what a machine of this language needs building and taking down */
     void (*link_new)(struct delta_state *);
