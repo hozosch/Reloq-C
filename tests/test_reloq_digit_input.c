@@ -20,17 +20,14 @@ int32_t evv_ref_checked(const void *p) {
 void *TFLDS(void *p) { return (unsigned char *)p + 8; }
 
 static uint16_t name_offset;
-static void put_name(void *dst, const void *value) {
-    ((uint8_t *)dst)[name_offset] = *(const uint8_t *)value;
-}
-static void (*const writers[])(void *, const void *) = {put_name};
+static const delta_fielddesc name_field = {.kind = DK_UBYTE};
 static delta_stmt table[2];
 static delta_language language = {.stmtbl = table};
 void vinitflds(delta_state *d, uint8_t type, void *dst, const void *value) {
     (void)d;
     if (type != 1) abort();
     memcpy(dst, table[1].deflt, (size_t)table[1].length);
-    put_name(dst, value);
+    delta_record_write(&table[1], 0, dst, value);
 }
 int get_parm(delta_state *d, delta_loc *out, delta_loc *input, int16_t kind) {
     (void)d;
@@ -235,7 +232,7 @@ int main(void) {
     delta_loc *output = (delta_loc *)(memory + 8224);
     const int32_t input_ref = 8192, output_ref = 8224;
     state->vars = 16000; delta_lang_current = &language;
-    table[1].field_offset = &name_offset; table[1].put = writers;
+    table[1].field_offset = &name_offset; table[1].fields = &name_field;
     *(int32_t *)(memory + 3100) = 2; *(int32_t *)(memory + 3200) = 0;
     size_t checks = 0;
     for (size_t l = 0; l < sizeof languages / sizeof *languages; ++l) {

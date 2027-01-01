@@ -263,13 +263,26 @@ LONG_SPANISH = (
 ).split()
 
 
-def check_long_transfer(lib):
+# The reverse direction could also fall back to the reader for both
+# Spanish contours. Use a single phrase without a punctuation break.
+LONG_GERMAN = (
+    "Wenn Sie die nächste Schaltfläche drücken erscheint eine Liste aller verfügbaren Einträge aus "
+    "dem ausgewählten Ordner damit Sie die passende Option auswählen und auf der nächsten Seite "
+    "die Sprache der Anwendung ändern können bevor Sie die Änderungen an den Einstellungen des "
+    "Systems speichern und zur Startseite mit weiteren Informationen über die Möglichkeiten dieses "
+    "Programms zurückkehren um ein neues Dokument mit den aktuellen Einstellungen zu erstellen und "
+    "es anschließend in einem Ordner Ihrer Wahl unter einem anderen Namen abzuspeichern oder das "
+    "Dokument über die Zwischenablage direkt in die bereits geöffnete Anwendung auf dem anderen "
+    "Bildschirm zu übernehmen"
+).split()
+
+
+def check_long_transfer(lib, dialect, words, contours, short):
     # Check before and after the internal guide handover on the reader's
     # own sample clock. A short changed prefix alone is insufficient.
-    words = LONG_SPANISH
     parts = [' '.join(words[:18]) + ' ', EciIndex(71), ' '.join(words[18:75]) + ' ',
              EciIndex(72), ' '.join(words[75:]) + '.']
-    engine = DirectEciEngine(lib, dialect=0x20000, encoding='utf8', native_voice=True)
+    engine = DirectEciEngine(lib, dialect=dialect, encoding='utf8', native_voice=True)
     try:
         for param, value in ((SAMPLE_RATE, 3), (NATIVE_PITCH, 65), (NATIVE_SPEED, 82),
                              (NATIVE_INFLECTION, 47), (PROCESS_TAGS, 1)):
@@ -278,19 +291,23 @@ def check_long_transfer(lib):
         assert [idx for idx, _ in marks] == [71, 72]
         a, b = [at for _, at in marks]
         assert 0 < a < b < len(original)
-        engine.set_parameter(F0_CONTOUR, 0x40000)
-        projected, indices = render(engine, parts)
-        assert len(projected) == len(original) and indices == marks
-        for start, end in ((0, a), (a, b), (b, len(original))):
-            assert projected[start:end] != original[start:end], (start, end)
-        # Cancel during the first output and start a different request.
-        # Neither the partial meter nor any projected pitch can survive it.
-        short = ['Seleccione el ', EciIndex(2), 'archivo.']
-        expected = render(engine, short)
-        assert not engine.speak(parts, lambda data: engine.cancel(), lambda index: None)
-        assert render(engine, short) == expected
-        assert render(engine, ['`vfc4 '] + parts) == (projected, marks)
-        assert render(engine, ['`vfc0 '] + parts) == (original, marks)
+        previous = None
+        for tag, contour in contours:
+            engine.set_parameter(F0_CONTOUR, contour)
+            projected, indices = render(engine, parts)
+            assert len(projected) == len(original) and indices == marks
+            for start, end in ((0, a), (a, b), (b, len(original))):
+                assert projected[start:end] != original[start:end], (dialect, tag, start, end)
+            assert projected != previous, (dialect, tag)
+            previous = projected
+            # A cancelled guide must not leak into the following short prompt.
+            expected = render(engine, short)
+            assert not engine.speak(parts, lambda data: engine.cancel(), lambda index: None)
+            assert render(engine, short) == expected
+            assert render(engine, ['`vfc0 '] + parts) == (original, marks)
+            assert render(engine, ['`vfc' + tag + ' '] + parts) == (projected, marks)
+            assert engine.get_parameter(F0_CONTOUR) == contour
+            assert render(engine, ['`vfc0 '] + parts) == (original, marks)
     finally:
         engine.close()
 
@@ -301,7 +318,10 @@ def main():
     lib = parser.parse_args().library.resolve()
     check_contour(lib)
     check_transfer(lib)
-    check_long_transfer(lib)
+    check_long_transfer(lib, 0x20000, LONG_SPANISH, [('4', 0x40000)],
+                        ['Seleccione el ', EciIndex(2), 'archivo.'])
+    check_long_transfer(lib, 0x40000, LONG_GERMAN, [('2', 0x20000), ('2.1', 0x20001)],
+                        ['Wählen Sie einen ', EciIndex(2), 'Vorgang aus.'])
     check_contour_reuse(lib)
     check_contour_patterns(lib)
     check_independent_guides(lib)

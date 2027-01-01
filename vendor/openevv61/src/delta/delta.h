@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "evv_arena.h"
 
@@ -589,8 +590,7 @@ typedef struct delta_stmt {
     const char            *name;      /* +0x00 */
     const delta_fielddesc *fields;    /* +0x04 */
     const uint16_t        *field_offset; /* +0x08, native record byte offsets */
-    void (*const          *put)(void *, const void *);
-                                      /* +0x0c, one writer per field */
+    const uint8_t         *variant_index; /* +0x0c, input ID to feature class */
     const uint8_t         *variants;  /* +0x10, null unless the type has any */
     const uint8_t         *deflt;     /* +0x14, what a fresh statement holds */
     int32_t                unknown_18; /* +0x18, set when the type has a
@@ -624,6 +624,22 @@ static inline void *delta_record_field(const delta_stmt *type, int32_t field,
                                       void *record)
 {
     return delta_record_at(type->field_offset[field], record);
+}
+
+/* The generator checks the offset and storage type of every field.
+   Byte and short fields need only the low part of a caller's value.
+   Fixed values may be unaligned, so keep the copies byte-safe. */
+static inline void delta_record_write(const delta_stmt *type, int32_t field,
+                                      void *record, const void *value)
+{
+    void *dst = delta_record_field(type, field, record);
+    int kind = type->fields[field].kind;
+    if (kind == DK_UBYTE)
+        *(uint8_t *)dst = *(const uint8_t *)value;
+    else if (kind == DK_SHORT2)
+        memcpy(dst, value, sizeof(int16_t));
+    else
+        memcpy(dst, value, sizeof(int32_t));
 }
 
 /* Not const: the runtime marks a type when it has a statement
@@ -1083,9 +1099,6 @@ void lpta_ctxtl(delta_state *d, uint8_t f);
 void lpta_ctxtr(delta_state *d, uint8_t f);
 void rpta_ctxtl(delta_state *d, uint8_t f);
 void rpta_ctxtr(delta_state *d, uint8_t f);
-int  calcETI2WPM(delta_state *d, const delta_loc *in, delta_loc *out);
-int  calcMidline(delta_state *d, const delta_loc *in, delta_loc *out);
-int  calcSpeedFactori(delta_state *d, const delta_loc *in, delta_loc *out);
 void copyvar(delta_state *d, delta_loc *a, delta_loc *b);
 int  forall_adv_l(delta_state *d, int16_t tag, int16_t loop, int16_t bound,
                   uint8_t f, delta_token *tok);
@@ -1097,10 +1110,6 @@ int  for_adv(delta_state *d, int16_t test_tag, int16_t loop_tag,
              delta_loc *var, delta_loc *bound, delta_loc *step);
 int  savetok(delta_state *d, delta_loc *loc);
 int  chk_itok(const char *s);
-int  calcIntoni(delta_state *d, const delta_loc *base, const delta_loc *a,
-                const delta_loc *b, delta_loc *out);
-int  modulate_pwindi(delta_state *d, const delta_loc *in, delta_loc *a,
-                     delta_loc *b);
 void getDeltaCcodeParm(const delta_loc *src, void *dst, int16_t want);
 void setDeltaCcodeReturnValue(const void *src, int16_t from, delta_loc *dst);
 void setDeltaReturnCode(delta_state *d, uint8_t code);
@@ -1108,9 +1117,6 @@ int  modulo(delta_state *d, const delta_loc *a, const delta_loc *b,
             delta_loc *out);
 int  ctxt_clstr(delta_state *d, int32_t t, int8_t f);
 int  chstream(delta_state *d, int16_t v, uint8_t f);
-int  calcWPM2ETI(delta_state *d, const delta_loc *in, delta_loc *out);
-int  calcST2HZ(delta_state *d, const delta_loc *in, delta_loc *out);
-int  calcHZ2ST(delta_state *d, const delta_loc *in, delta_loc *out);
 void project_rl(delta_state *d, delta_node *t, int32_t unused_10,
                 int32_t unused_14, delta_node *l, delta_node *r, uint8_t f);
 int  actd_lookup(delta_state *d, int16_t n, delta_token *outl,
@@ -1123,7 +1129,6 @@ void proj_l(delta_state *d, uint8_t f);
 int  forto_adv_upto_l(delta_state *d, int16_t tag, int16_t loop,
                       int16_t bound, uint8_t f, delta_token *tok,
                       const delta_token *end);
-int  calcHZ2ETI(delta_state *d, const delta_loc *in, delta_loc *out);
 int  vscanadvUptoToken(delta_state *d, int32_t usefence);
 int  forall_adv_over_r(delta_state *d, int16_t tag, int16_t loop,
                        int16_t bound, uint8_t f, delta_token *tok);
@@ -1147,8 +1152,6 @@ int  lpta_tstctxtl(delta_state *d, uint8_t f);
 int  lpta_tstctxtr(delta_state *d, uint8_t f);
 int  rpta_tstctxtl(delta_state *d, uint8_t f);
 int  rpta_tstctxtr(delta_state *d, uint8_t f);
-int  f0_stepi(delta_state *d, const delta_loc *n, const delta_loc *f0,
-              const delta_loc *step, const delta_loc *count, delta_loc *out);
 
 /* The printing, reading and file layer, stubbed rather than transcribed.
    See src/delta/delta_trace.c for what that costs and why. */
@@ -1286,25 +1289,6 @@ int32_t delta_save_write(delta_state *d, const void *buf, int32_t n);
 int reloq61_native_action(delta_state *d, int16_t slot, uint8_t *split);
 int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field);
 int reloq61_spelling_lookup(delta_state *d, int16_t slot);
-
-/* The runtime's constant tables, lifted out of the original by
-   tools/engine/runtime-tables.py. */
-extern const int16_t delta_ETI2WPM_Table[252];
-extern const int16_t delta_ExpTab[176];
-extern const int16_t delta_ExpTable[128];
-extern const int32_t delta_ExpTableCh0[8];
-extern const int32_t delta_ExpTableCh1[8];
-extern const int32_t delta_ExpTableCh2[8];
-extern const int16_t delta_Hz2MiTable[287];
-extern const int16_t delta_LnTable[268];
-extern const int16_t delta_LogTab[160];
-extern const int16_t delta_Mi2HzTable[228];
-extern const int16_t delta_MidlineVals[104];
-extern const int16_t delta_PwindModTable[12];
-extern const int16_t delta_SpeedTable[152];
-/* Four-byte records; the runtime reads the first half of each. */
-extern const int32_t delta_frequencyInHz[122];
-extern const int32_t delta_frequencyInST[122];
 
 /* Supplied by the language, not the runtime: lay a string of values into a
    range the caller has already opened. */

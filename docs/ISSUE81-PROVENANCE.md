@@ -509,6 +509,54 @@ four timing variables and seven acoustic levels through the typed indices.
 The comparison also checks all thirteen addresses on both resets.
 Use dev65 or later to test the combined change.
 
+## Character classes and record writes in dev66
+
+Each input record carries case and a character class. Some languages
+also require an accent, a phoneme name or a Korean syllable role.
+The [new generator](../vendor/openevv61/tools/module/input_features.py)
+classifies each symbol of the existing alphabet using Python's CP1252
+decoder, Unicode case and canonical decomposition, punctuation groups
+and language rules. The Finnish grammar treats y as a vowel. Both
+Spanish grammars mark acute stress. Japanese uppercase vowel letters
+select the same phone as their lowercase partners.
+
+The existing grammar determines field order and the numeric identifiers
+for each category. Compatibility choices include the C1 separator,
+uppercase Ú in French and the handling of thorn. Earlier records were
+inspected during development. Their per-character bytes have been
+removed from all fourteen statement descriptions. Regular generation
+uses no reference checkout. The alphabet inventories, phoneme
+descriptions, exceptional behavior and surrounding rules still require
+provenance review.
+
+The [adapter writer](../vendor/openevv61/tools/module/link.py) groups
+identical character records within each language. The fourteen tables
+now require 3,971 bytes including their indices, down from 10,557
+before linker optimizations. Each character uses a single byte to
+select its class. The ordinary phoneme path retains direct numbering.
+The generator also verifies that each field is written at its read
+offset with the width of its declared type. One shared C writer replaces
+826 generated callbacks.
+
+The private runtime previously included a source file containing fifteen
+numeric tables copied from an older object. The current native grammar
+and renderer already implement the active pitch, time and speed controls
+elsewhere. The obsolete table readers, table definitions and extraction
+script have been removed. The complete arrays were already absent from
+the dev65 Linux x64 and Windows x64 linked images.
+
+To regenerate one adapter, run `python3 vendor/openevv61/tools/module/link.py write dede61`.
+For verification, check out 2.7.0 in a separate directory and run
+
+```sh
+python3 -B tests/test_reloq_input_features.py --reference-source release-source --sanitize --image eci/libreloq_eci.so
+```
+
+The [test](../tests/test_reloq_input_features.py) checks regeneration,
+every field write, 2,898 character records and 599 phone records. It
+also checks the remaining byte IDs against the default input record.
+The optional image check rejects each complete old character block.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.

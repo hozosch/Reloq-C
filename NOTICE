@@ -39,6 +39,12 @@ The GPL text is also available at https://www.gnu.org/licenses/gpl-3.0.html.
 This notice covers ReLoq C; it grants no rights to proprietary Eloquence,
 IBM, Apple or other third-party software, data or trademarks.
 
+Input characters across the language modules
+The ReLoq generator uses Unicode character properties and language rules
+to fill the existing input layouts. Alphabet and phone inventories,
+field assignments and some compatibility decisions retain dependencies
+on the earlier language descriptions. See docs/ISSUE81-PROVENANCE.md.
+
 Rule variables across the language modules
 The shared state constructor in vendor/openevv61 uses the variable types,
 order and widths required by the existing rule code. The compatibility

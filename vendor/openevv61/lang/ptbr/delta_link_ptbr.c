@@ -7,9 +7,7 @@
    may be written as.
 
    Fixed field positions are immutable native C offsets.
-   Writers retain their declared copy widths. */
-
-#include <string.h>
+   Shared native writers use the field types. */
 
 #include "delta.h"
 
@@ -426,124 +424,11 @@ static const char s408[] = "klatt";
 static const char s409[] = "syllable";
 static const char s410[] = "Ms";
 
-/* Writers retain their individual widths. */
-static void p_vfp0000(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 2); }
-static void p_vfp0001(void *p, const void *v)
-{ memcpy((char *)p + 4, v, 1); }
-static void p_vfp0002(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 1); }
-static void p_vfp0003(void *p, const void *v)
-{ memcpy((char *)p + 5, v, 1); }
-static void p_vfp0004(void *p, const void *v)
-{ memcpy((char *)p + 1, v, 1); }
-static void p_vfp0005(void *p, const void *v)
-{ memcpy((char *)p + 2, v, 1); }
-static void p_vfp0006(void *p, const void *v)
-{ memcpy((char *)p + 3, v, 1); }
-static void p_vfp0007(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 2); }
-static void p_vfp0008(void *p, const void *v)
-{ memcpy((char *)p + 2, v, 1); }
-static void p_vfp0009(void *p, const void *v)
-{ memcpy((char *)p + 3, v, 1); }
-static void p_vfp0010(void *p, const void *v)
-{ memcpy((char *)p + 4, v, 1); }
-static void p_vfp0011(void *p, const void *v)
-{ memcpy((char *)p + 5, v, 1); }
-static void p_vfp0012(void *p, const void *v)
-{ memcpy((char *)p + 6, v, 2); }
-static void p_vfp0013(void *p, const void *v)
-{ memcpy((char *)p + 8, v, 1); }
-static void p_vfp0014(void *p, const void *v)
-{ memcpy((char *)p + 9, v, 1); }
-static void p_vfp0015(void *p, const void *v)
-{ memcpy((char *)p + 10, v, 1); }
-static void p_vfp0016(void *p, const void *v)
-{ memcpy((char *)p + 12, v, 2); }
-static void p_vfp0017(void *p, const void *v)
-{ memcpy((char *)p + 14, v, 1); }
-static void p_vfp0018(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 1); }
-static void p_vfp0019(void *p, const void *v)
-{ memcpy((char *)p + 7, v, 1); }
-static void p_vfp0020(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 1); }
-static void p_vfp0021(void *p, const void *v)
-{ memcpy((char *)p + 1, v, 1); }
-static void p_vfp0022(void *p, const void *v)
-{ memcpy((char *)p + 2, v, 1); }
-static void p_vfp0023(void *p, const void *v)
-{ memcpy((char *)p + 3, v, 1); }
-static void p_vfp0024(void *p, const void *v)
-{ memcpy((char *)p + 4, v, 1); }
-static void p_vfp0025(void *p, const void *v)
-{ memcpy((char *)p + 5, v, 1); }
-static void p_vfp0026(void *p, const void *v)
-{ memcpy((char *)p + 6, v, 1); }
-static void p_vfp0027(void *p, const void *v)
-{ memcpy((char *)p + 8, v, 2); }
-static void p_vfp0028(void *p, const void *v)
-{ memcpy((char *)p + 10, v, 1); }
-static void p_vfp0029(void *p, const void *v)
-{ memcpy((char *)p + 11, v, 1); }
-static void p_vfp0030(void *p, const void *v)
-{ memcpy((char *)p + 12, v, 2); }
-static void p_vfp0031(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 2); }
-static void p_vfp0032(void *p, const void *v)
-{ memcpy((char *)p + 2, v, 1); }
-static void p_vfp0033(void *p, const void *v)
-{ memcpy((char *)p + 3, v, 1); }
-static void p_vfp0034(void *p, const void *v)
-{ memcpy((char *)p + 4, v, 1); }
-static void p_vfp0035(void *p, const void *v)
-{ memcpy((char *)p + 5, v, 1); }
-static void p_vfp0036(void *p, const void *v)
-{ memcpy((char *)p + 6, v, 2); }
-static void p_vfp0037(void *p, const void *v)
-{ memcpy((char *)p + 8, v, 2); }
-static void p_vfp0038(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 2); }
-static void p_vfp0039(void *p, const void *v)
-{ memcpy((char *)p + 2, v, 2); }
-static void p_vfp0040(void *p, const void *v)
-{ memcpy((char *)p + 4, v, 2); }
-static void p_vfp0041(void *p, const void *v)
-{ memcpy((char *)p + 6, v, 2); }
-static void p_vfp0042(void *p, const void *v)
-{ memcpy((char *)p + 8, v, 2); }
-static void p_vfp0043(void *p, const void *v)
-{ memcpy((char *)p + 10, v, 2); }
-static void p_vfp0044(void *p, const void *v)
-{ memcpy((char *)p + 12, v, 2); }
-static void p_vfp0045(void *p, const void *v)
-{ memcpy((char *)p + 14, v, 2); }
-static void p_vfp0046(void *p, const void *v)
-{ memcpy((char *)p + 16, v, 4); }
-static void p_vfp0047(void *p, const void *v)
-{ memcpy((char *)p + 24, v, 4); }
-static void p_vfp0048(void *p, const void *v)
-{ memcpy((char *)p + 32, v, 2); }
-static void p_vfp0049(void *p, const void *v)
-{ memcpy((char *)p + 34, v, 2); }
-static void p_vfp0050(void *p, const void *v)
-{ memcpy((char *)p + 36, v, 2); }
-static void p_vfp0051(void *p, const void *v)
-{ memcpy((char *)p + 38, v, 2); }
-static void p_vfp0052(void *p, const void *v)
-{ memcpy((char *)p + 40, v, 2); }
-static void p_vfp0053(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 2); }
-static void p_vfp0054(void *p, const void *v)
-{ memcpy((char *)p + 0, v, 2); }
-
 /* char_count */
 static const delta_fielddesc f0[] = {
     { s0, s1, 0, 0, 0, -4, 1, { 0, 0, 0 } },
 };
 static const uint16_t fo0[] = { 0 };
-static void (*const pt0[])(void *, const void *) = { p_vfp0000 };
 static const uint8_t d0[] = { 0, 0 };
 
 /* inp */
@@ -562,9 +447,9 @@ static const delta_fielddesc f1[] = {
     { s227, s1, v1_5, 0, 3, -1, 0, { 0, 0, 0 } },
 };
 static const uint16_t fo1[] = { 4, 0, 5, 1, 2, 3 };
-static void (*const pt1[])(void *, const void *) = { p_vfp0001, p_vfp0002, p_vfp0003, p_vfp0004, p_vfp0005, p_vfp0006 };
 static const uint8_t d1[] = { 0, 0, 0, 0, 0, 1 };
-static const uint8_t n1[] = { 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 3, 0, 1, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 2, 0, 2, 1, 3, 0, 2, 1, 2, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 5, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 2, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 0, 1, 1, 1, 2, 1, 1, 1, 0, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 0, 2, 1, 1, 2, 2, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 2, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 2, 1, 2, 0, 1, 1, 1, 0, 2, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 1, 1, 2, 0, 2, 1, 2, 0, 1, 1, 2, 0, 2, 1, 2, 0, 1, 1, 2, 0, 2, 1, 2, 0, 1, 1, 2, 0, 2, 1, 2, 0, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static const uint8_t input_classes[] = { 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 9, 9, 9, 9, 9, 9, 8, 8, 8, 10, 0, 8, 0, 0, 0, 0, 0, 8, 0, 8, 0, 0, 8, 0, 8, 8, 0, 8, 0, 8, 0, 8, 8, 1, 1, 1, 1, 3, 2, 2, 2, 2, 5, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 13, 13, 1, 13, 1, 14, 14, 2, 14, 2, 1, 1, 2, 2, 1, 1, 1, 1, 3, 2, 2, 2, 2, 5, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 3, 5, 3, 5, 3, 5, 3, 5, 3, 0, 0, 0, 0, 0, 0, 8, 0, 8, 0, 0, 0, 0, 8, 8, 15, 15, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 0, 0, 0, 0, 0, 8, 8, 0, 0, 0 };
+static const uint8_t n1[] = { 0, 0, 0, 0, 1, 1, 1, 0, 2, 1, 1, 0, 1, 1, 2, 0, 1, 1, 3, 0, 2, 1, 2, 0, 2, 1, 3, 0, 0, 2, 0, 0, 0, 5, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 2, 0, 3, 0, 0 };
 
 /* word */
 static const char *const v2_1[] = { s233, s234, s235, s236, s237, s238, s239, s240, s241, s242, s243, s244, s245 };
@@ -589,7 +474,6 @@ static const delta_fielddesc f2[] = {
     { s318, s1, v2_10, 0, 4, -1, 0, { 0, 0, 0 } },
 };
 static const uint16_t fo2[] = { 0, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14 };
-static void (*const pt2[])(void *, const void *) = { p_vfp0007, p_vfp0008, p_vfp0009, p_vfp0010, p_vfp0011, p_vfp0012, p_vfp0013, p_vfp0014, p_vfp0015, p_vfp0016, p_vfp0017 };
 static const uint8_t d2[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 };
 
 /* morph */
@@ -598,7 +482,6 @@ static const delta_fielddesc f3[] = {
     { s0, s1, v3_0, 0, 4, -1, 1, { 0, 0, 0 } },
 };
 static const uint16_t fo3[] = { 0 };
-static void (*const pt3[])(void *, const void *) = { p_vfp0018 };
 static const uint8_t d3[] = { 32 };
 
 /* phone */
@@ -627,7 +510,6 @@ static const delta_fielddesc f4[] = {
     { s373, s1, 0, 0, 0, -4, 0, { 0, 0, 0 } },
 };
 static const uint16_t fo4[] = { 7, 0, 1, 2, 3, 4, 5, 6, 8, 10, 11, 12 };
-static void (*const pt4[])(void *, const void *) = { p_vfp0019, p_vfp0020, p_vfp0021, p_vfp0022, p_vfp0023, p_vfp0024, p_vfp0025, p_vfp0026, p_vfp0027, p_vfp0028, p_vfp0029, p_vfp0030 };
 static const uint8_t d4[] = { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 static const uint8_t n4[] = { 0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 2, 0, 0, 1, 0, 1, 1, 2, 0, 0, 1, 1, 1, 1, 4, 0, 0, 1, 0, 1, 1, 4, 0, 0, 1, 1, 1, 2, 1, 0, 0, 1, 0, 1, 2, 1, 0, 0, 1, 1, 1, 2, 2, 0, 0, 1, 0, 1, 2, 2, 0, 0, 1, 1, 1, 2, 3, 0, 0, 1, 0, 1, 2, 3, 0, 0, 1, 1, 1, 3, 3, 0, 0, 1, 0, 1, 3, 3, 0, 0, 1, 0, 1, 4, 1, 0, 0, 1, 0, 1, 4, 2, 0, 0, 1, 0, 1, 4, 3, 0, 0, 1, 0, 1, 0, 2, 0, 0, 1, 1, 1, 0, 2, 0, 0, 1, 0, 0, 5, 2, 0, 0, 1, 0, 0, 5, 3, 0, 0, 1, 0, 0, 5, 4, 0, 0, 1, 0, 0, 6, 3, 0, 0, 1, 0, 0, 6, 3, 0, 1, 1, 0, 0, 6, 1, 0, 0, 1, 0, 0, 6, 1, 0, 1, 1, 0, 0, 6, 0, 0, 1, 2, 0, 0, 0, 5, 1, 2, 2, 0, 0, 0, 6, 1, 2, 2, 0, 0, 0, 5, 3, 2, 2, 0, 0, 0, 6, 3, 2, 2, 0, 0, 0, 7, 2, 2, 2, 0, 0, 0, 6, 1, 2, 2, 0, 0, 0, 6, 3, 2, 2, 0, 0, 0, 5, 1, 1, 2, 0, 0, 0, 6, 1, 1, 2, 0, 0, 0, 5, 3, 1, 2, 0, 0, 0, 6, 3, 1, 2, 0, 0, 0, 7, 2, 1, 0, 1, 1, 0, 0, 0, 0, 0 };
 
@@ -646,7 +528,6 @@ static const delta_fielddesc f5[] = {
     { s391, s1, 0, 0, 0, -4, 0, { 0, 0, 0 } },
 };
 static const uint16_t fo5[] = { 0, 2, 3, 4, 5, 6, 8 };
-static void (*const pt5[])(void *, const void *) = { p_vfp0031, p_vfp0032, p_vfp0033, p_vfp0034, p_vfp0035, p_vfp0036, p_vfp0037 };
 static const uint8_t d5[] = { 0, 0, 128, 0, 0, 0, 96, 2, 0, 0 };
 
 /* klatt */
@@ -668,7 +549,6 @@ static const delta_fielddesc f6[] = {
     { s407, s1, 0, 0, 0, -4, 0, { 0, 0, 0 } },
 };
 static const uint16_t fo6[] = { 0, 2, 4, 6, 8, 10, 12, 14, 16, 24, 32, 34, 36, 38, 40 };
-static void (*const pt6[])(void *, const void *) = { p_vfp0038, p_vfp0039, p_vfp0040, p_vfp0041, p_vfp0042, p_vfp0043, p_vfp0044, p_vfp0045, p_vfp0046, p_vfp0047, p_vfp0048, p_vfp0049, p_vfp0050, p_vfp0051, p_vfp0052 };
 static const uint8_t d6[] = { 0, 0, 100, 0, 100, 0, 17, 43, 0, 0, 50, 0, 0, 0, 0, 0, 232, 78, 0, 0, 0, 0, 0, 0, 44, 115, 181, 0, 0, 0, 0, 0, 30, 0, 241, 216, 241, 216, 241, 216, 241, 216, 0, 0, 0, 0, 0, 0 };
 
 /* syllable */
@@ -676,7 +556,6 @@ static const delta_fielddesc f7[] = {
     { s0, s1, 0, 0, 0, -4, 1, { 0, 0, 0 } },
 };
 static const uint16_t fo7[] = { 0 };
-static void (*const pt7[])(void *, const void *) = { p_vfp0053 };
 static const uint8_t d7[] = { 120, 0 };
 
 /* Ms */
@@ -684,30 +563,29 @@ static const delta_fielddesc f8[] = {
     { s0, s1, 0, 0, 0, -4, 1, { 0, 0, 0 } },
 };
 static const uint16_t fo8[] = { 0 };
-static void (*const pt8[])(void *, const void *) = { p_vfp0054 };
 static const uint8_t d8[] = { 0, 0 };
 
 /* Not const: the runtime writes two of the words in
    each entry. The name carries the language, because a program
    may have more than one module in it. */
 delta_stmt ptbr_vstmtbl[] = {
-    { s2, f0, fo0, pt0, 0, d0,
+    { s2, f0, fo0, 0, 0, d0,
       0, 0, 1, 2, 0, 0, 0, { 39, 39 }, 0, 0, 1, 0 },
-    { s231, f1, fo1, pt1, n1, d1,
+    { s231, f1, fo1, input_classes, n1, d1,
       0, 0, 6, 6, 0, 0, 1, { 124, 124 }, 0, 0, 1, 0 },
-    { s323, f2, fo2, pt2, 0, d2,
+    { s323, f2, fo2, 0, 0, d2,
       0, 0, 11, 16, 0, 0, 0, { 39, 39 }, 0, 0, 1, 0 },
-    { s327, f3, fo3, pt3, 0, d3,
+    { s327, f3, fo3, 0, 0, d3,
       0, 0, 1, 1, 0, 0, 0, { 39, 39 }, 0, 0, 1, 0 },
-    { s374, f4, fo4, pt4, n4, d4,
+    { s374, f4, fo4, 0, n4, d4,
       0, 0, 12, 14, 0, 0, 1, { 39, 39 }, 0, 0, 1, 0 },
-    { s392, f5, fo5, pt5, 0, d5,
+    { s392, f5, fo5, 0, 0, d5,
       0, 0, 7, 10, 0, 0, 0, { 39, 39 }, 0, 0, 1, 0 },
-    { s408, f6, fo6, pt6, 0, d6,
+    { s408, f6, fo6, 0, 0, d6,
       0, 0, 15, 48, 0, 0, 0, { 39, 39 }, 0, 0, 1, 0 },
-    { s409, f7, fo7, pt7, 0, d7,
+    { s409, f7, fo7, 0, 0, d7,
       0, 0, 1, 2, 0, 0, 0, { 39, 39 }, 0, 0, 1, 0 },
-    { s410, f8, fo8, pt8, 0, d8,
+    { s410, f8, fo8, 0, 0, d8,
       0, 0, 1, 2, 0, 0, 0, { 39, 39 }, 1, 0, 1, 0 },
 };
 

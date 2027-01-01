@@ -114,3 +114,17 @@ The benchmark alternates warm handles in opposite orders. Each handle
 analyzes its entire input again. It reports the first nonempty PCM
 callback and full generation separately, without measuring NVDA or an
 audio device. Test the actual screen reader separately.
+
+### German text with Spanish intonation in dev66
+
+Use the German reader with either Castilian or Mexican Spanish pitch.
+The benchmark includes a German baseline on the same input.
+
+```sh
+python3 tools/benchmark_contour_start.py --language de --reference dev62.so --library eci/libreloq_eci.so
+```
+
+The ECI regression uses one 96-word German phrase. It checks all three
+parts separated by reading indices, both Spanish variants, cancellation
+and a switch back to native German. The same test still covers Spanish
+speech with a German contour. No timing threshold is imposed on the host.

@@ -225,7 +225,7 @@ class AuthoredRuleBindings(unittest.TestCase):
                 field = re.search(r'static const delta_fielddesc f1\[\] = \{\s*\{\s*s\d+,\s*s\d+,\s*v1_0,\s*0,\s*\d+,\s*(-?\d+)', link)
                 self.assertIsNotNone(field)
                 self.assertEqual(int(field.group(1)), -1)
-                entry = re.search(r'\{\s*s\d+,\s*f1,\s*fo1,\s*pt1,\s*n1,\s*d1,\s*0,\s*0,\s*\d+,\s*(\d+),\s*(\d+),\s*(\d+),', link)
+                entry = re.search(r'\{\s*s\d+,\s*f1,\s*fo1,\s*input_classes,\s*n1,\s*d1,\s*0,\s*0,\s*\d+,\s*(\d+),\s*(\d+),\s*(\d+),', link)
                 self.assertIsNotNone(entry)
                 self.assertEqual(tuple(map(int, entry.groups())), (len(layouts[tag]), 0, 0))
 
@@ -299,7 +299,7 @@ class AuthoredRuleBindings(unittest.TestCase):
                 names = dict(re.findall(r'static const char (s\d+)\[\] = "([^"]+)";', text))
                 table = re.search(r'delta_stmt ' + tag + r'_vstmtbl\[\] = \{(.*?)\n\};', text, re.S)
                 self.assertIsNotNone(table)
-                rows = re.findall(r'\{\s*(s\d+),\s*f(\d+),\s*fo(\d+),\s*pt(\d+),', table.group(1))
+                rows = re.findall(r'\{\s*(s\d+),\s*f(\d+),\s*fo(\d+),\s*(input_classes|0),', table.group(1))
                 self.assertGreater(len(rows), field)
                 name, descriptor, offsets, _ = rows[field]
                 self.assertEqual(names[name], "word")

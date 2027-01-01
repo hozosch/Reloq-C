@@ -2664,17 +2664,27 @@ void vinitflds(delta_state *d, uint8_t st, void *dst, const void *src)
     (void)d;
 
     memmove(dst, e->deflt, (size_t)e->length);
-    e->put[0](dst, src);
+    delta_record_write(e, 0, dst, src);
 
     if (e->variants == NULL)
         return;
 
+    int id;
     if (e->fields[0].kind == DK_SHORT)
-        memmove(dst, e->variants + *(const int16_t *)src * e->stride,
-                (size_t)e->varlen);
+        id = *(const int16_t *)src;
     else if (e->fields[0].kind == DK_UBYTE)
-        memmove(dst, e->variants + *(const uint8_t *)src * e->stride,
-                (size_t)e->varlen);
+        id = *(const uint8_t *)src;
+    else
+        return;
+
+    /* Character names share feature records. Phone variants retain
+       their own direct numbering. Leave unknown input at its defaults. */
+    if (e->variant_index) {
+        if ((unsigned)id >= (unsigned)e->fields[0].nvalues)
+            return;
+        id = e->variant_index[id];
+    }
+    memmove(dst, e->variants + id * e->stride, (size_t)e->varlen);
 }
 
 /* Advance the scan past a whole token: keep going while each node it reaches
@@ -4138,7 +4148,7 @@ int vmark(delta_state *d, uint8_t st, uint8_t fld, int32_t t, int32_t stop,
             continue;
         }
 
-        e->put[fld](TFLDS(EVV_AT(void *, next)), value);
+        delta_record_write(e, fld, TFLDS(EVV_AT(void *, next)), value);
         t = *EVV_AT(int32_t *, (next + 4)) & ~3;
     }
 
@@ -6770,54 +6780,6 @@ void rpta_ctxtr(delta_state *d, uint8_t f)
     pta_ctxt(d, &d->rpta, f, 0);
 }
 
-/* Words a minute from the engine's own speed number. */
-int calcETI2WPM(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t v = in->field;
-
-    (void)d;
-    if (v < 0)
-        v = 0;
-    if (v >= 0xfb)
-        v = 0xfa;
-
-    out->field = delta_ETI2WPM_Table[v];
-    return 0;
-}
-
-/* The pitch a voice sits at, from the baseline setting. */
-int calcMidline(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t v = in->field;
-
-    (void)d;
-    if (v < 0)
-        v = 0;
-    if (v > 0x64)
-        v = 0x64;
-
-    /* The original checks the address of the field it is about to write,
-       not the record, so the check can never fire. It is kept as it is. */
-    if ((uintptr_t)&out->field != 0)
-        out->field = delta_MidlineVals[v];
-
-    return 0;
-}
-
-/* How much to stretch or squeeze a duration, from the speed setting. */
-int calcSpeedFactori(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t v = in->field;
-    int32_t n = (v < 0) ? 0 : v;
-
-    (void)d;
-    if (n > 0x96)
-        n = 0x96;
-
-    out->value = delta_SpeedTable[(int16_t)n];
-    return 0;
-}
-
 /* Copy one rule variable into another. */
 void copyvar(delta_state *d, delta_loc *a, delta_loc *b)
 {
@@ -7026,64 +6988,6 @@ int chk_itok(const char *s)
     }
 }
 
-/* Scale an intonation value by a strength, through the exponential table. */
-int calcIntoni(delta_state *d, const delta_loc *base, const delta_loc *a,
-               const delta_loc *b, delta_loc *out)
-{
-    int32_t f0 = base->field;
-    int16_t x = a->field;
-    int16_t y = b->field;
-    int32_t r;
-
-    (void)d;
-
-    if (x == 0) {
-        r = f0;
-    } else {
-        int32_t p = (int32_t)x * (int32_t)y;
-        int32_t n = (p >= 0x7f) ? 0x7f : p;
-
-        if (n < 0)
-            n = 0;
-        else
-            n = (p >= 0x7f) ? 0x7f : p;
-
-        r = ((int32_t)delta_ExpTable[(int16_t)n] * f0) >> 14;
-        if (r > 0x7fff)
-            r = 0x7fff;
-    }
-
-    out->field = (int16_t)r;
-    return 0;
-}
-
-/* Modulate a breathiness pair by a roughness setting. */
-int modulate_pwindi(delta_state *d, const delta_loc *in, delta_loc *a,
-                    delta_loc *b)
-{
-    int16_t v = in->field;
-    int32_t n;
-
-    (void)d;
-
-    n = (v > 9) ? 9 : v;
-    if (n < 1)
-        n = 1;
-    else
-        n = (v > 9) ? 9 : v;
-
-    v = (int16_t)n;
-
-    a->field = (int16_t)(((int32_t)a->field * delta_PwindModTable[v]) >> 7);
-
-    if (v >= 5)
-        b->field = (int16_t)(((int32_t)b->field * (0x69 - v)) / 0x64);
-    else
-        b->field = (int16_t)(((int32_t)b->field * (v + 0x5f)) / 0x64);
-
-    return 0;
-}
-
 /* The boundary a helper written in C sees. A rule variable holds its value
    in the field slot or in the value slot depending on its kind, and the
    helper wants it at a width of its own choosing; these two move it across
@@ -7208,157 +7112,6 @@ int chstream(delta_state *d, int16_t v, uint8_t f)
 
     EVV_AT(uint8_t *, d->fence_marks)[EVV_AT(uint8_t *, d->fence_index)[f]] = 1;
     va->scan_field = f;
-    return 0;
-}
-
-/* The engine's own speed number from a words-a-minute figure: a binary
-   search through the same table the other direction reads, settling on
-   whichever of the two ends it closes on is nearer.
-
-   Outside the table's range the original answers with the table's own end
-   value rather than with its index. That is what it does and it is left
-   alone. */
-int calcWPM2ETI(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t hi = 0xfb;
-    int16_t lo = 0;
-    int16_t v = in->field;
-
-    (void)d;
-
-    if (v < delta_ETI2WPM_Table[0]) {
-        out->field = delta_ETI2WPM_Table[0];
-        return 0;
-    }
-    if (v >= delta_ETI2WPM_Table[250]) {
-        out->field = delta_ETI2WPM_Table[250];
-        return 0;
-    }
-
-    while (hi > lo) {
-        int16_t mid = (int16_t)(lo + (hi - lo) / 2);
-
-        if (v != delta_ETI2WPM_Table[mid] && (hi - lo) >= 2) {
-            if (v < delta_ETI2WPM_Table[mid])
-                hi = mid;
-            else
-                lo = mid;
-            continue;
-        }
-
-        if (v == delta_ETI2WPM_Table[mid] || hi == lo) {
-            out->field = mid;
-            return 0;
-        }
-
-        {
-            int32_t a = v - delta_ETI2WPM_Table[hi];
-            int32_t b = v - delta_ETI2WPM_Table[lo];
-
-            if (a < 0)
-                a = -a;
-            if (b < 0)
-                b = -b;
-
-            out->field = (a < b) ? hi : lo;
-        }
-        return 0;
-    }
-
-    return 0;
-}
-
-/* Hertz from semitones. The table covers one octave in tenths of a
-   semitone; anything above or below is brought into that octave and the
-   answer doubled or halved once per octave moved. */
-int calcST2HZ(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t shift = 0;
-    int16_t v = (int16_t)in->value;
-    int16_t idx;
-    int16_t hz;
-
-    (void)d;
-
-    v = (int16_t)(v * 100);
-
-    if (v > 0x1770) {
-        shift = (int16_t)((v - 0x1770) / 0x4b0 + 1);
-        idx = (int16_t)(v - shift * 0x4b0);
-        idx = (int16_t)((idx - 0x12c0) / 10);
-        hz = (int16_t)delta_frequencyInHz[idx];
-        hz = (int16_t)(hz << shift);
-    } else if (v < 0x12c0) {
-        shift = (int16_t)((0x12c0 - v) / 0x4b0 + 1);
-        idx = (int16_t)(v + shift * 0x4b0);
-        idx = (int16_t)((idx - 0x12c0) / 10);
-        hz = (int16_t)delta_frequencyInHz[idx];
-        hz = (int16_t)(hz >> shift);
-    } else {
-        idx = (int16_t)((v - 0x12c0) / 10);
-        hz = (int16_t)delta_frequencyInHz[idx];
-    }
-
-    out->field = hz;
-    return 0;
-}
-
-/* Semitones from hertz, the other way round. The frequency is halved or
-   doubled until it lands in the octave the table covers, the table is
-   scanned for the first entry at or above it, and the octaves moved are
-   added back on.
-
-   The original leaves its answer unset until the scan finds an entry. The
-   scan cannot come up empty, because the octave adjustment above is what
-   puts the frequency inside the table's range. */
-int calcHZ2ST(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t v = in->field;
-    int16_t oct = 0;
-    int16_t st = 0;
-    int16_t i;
-
-    (void)d;
-
-    v = (int16_t)(v * 100);
-
-    if (v > 0x65f4) {
-        while (v > 0x6633) {
-            v = (int16_t)(v >> 1);
-            oct = (int16_t)(oct + 1);
-        }
-        for (i = 0; i < 0x7a; i = (int16_t)(i + 1)) {
-            if (delta_frequencyInHz[i] >= v) {
-                st = (int16_t)delta_frequencyInST[i];
-                break;
-            }
-        }
-        st = (int16_t)(st + oct * 0x4b0);
-    } else if (v < 0x32c8) {
-        while (v < 0x3319) {
-            /* Shifted as a bit pattern and cut back to sixteen bits, which
-               is what the instruction does and what C will not promise for
-               a signed left shift. */
-            v = (int16_t)((uint32_t)(int32_t)v << 1);
-            oct = (int16_t)(oct + 1);
-        }
-        for (i = 0; i < 0x7a; i = (int16_t)(i + 1)) {
-            if (delta_frequencyInHz[i] >= v) {
-                st = (int16_t)delta_frequencyInST[i];
-                break;
-            }
-        }
-        st = (int16_t)(st - oct * 0x4b0);
-    } else {
-        for (i = 0; i < 0x7a; i = (int16_t)(i + 1)) {
-            if (delta_frequencyInHz[i] >= v) {
-                st = (int16_t)delta_frequencyInST[i];
-                break;
-            }
-        }
-    }
-
-    out->field = st;
     return 0;
 }
 
@@ -7644,67 +7397,6 @@ int forto_adv_upto_l(delta_state *d, int16_t tag, int16_t loop, int16_t bound,
     d->unknown_3c = bound;
     tok->value = v->scan_ptr;
     return 2;
-}
-
-/* The engine's own pitch number from a frequency: the same search
-   calcWPM2ETI does, over the baseline table instead, and with the frequency
-   brought into the table's range first.
-
-   Outside that range the original answers with the table's own end value
-   rather than with its index, as its twin does. */
-int calcHZ2ETI(delta_state *d, const delta_loc *in, delta_loc *out)
-{
-    int16_t hi = 0x65;
-    int16_t lo = 0;
-    int16_t v = in->field;
-
-    (void)d;
-
-    if (v < 0x190)
-        v = 0x190;
-    if (v > 0x107d)
-        v = 0x107d;
-
-    if (v < delta_MidlineVals[0]) {
-        out->field = delta_MidlineVals[0];
-        return 0;
-    }
-    if (v >= delta_MidlineVals[100]) {
-        out->field = delta_MidlineVals[100];
-        return 0;
-    }
-
-    while (hi > lo) {
-        int16_t mid = (int16_t)(lo + (hi - lo) / 2);
-
-        if (v != delta_MidlineVals[mid] && (hi - lo) >= 2) {
-            if (v < delta_MidlineVals[mid])
-                hi = mid;
-            else
-                lo = mid;
-            continue;
-        }
-
-        if (v == delta_MidlineVals[mid] || hi == lo) {
-            out->field = mid;
-            return 0;
-        }
-
-        {
-            int32_t a = v - delta_MidlineVals[hi];
-            int32_t b = v - delta_MidlineVals[lo];
-
-            if (a < 0)
-                a = -a;
-            if (b < 0)
-                b = -b;
-
-            out->field = (a < b) ? hi : lo;
-        }
-        return 0;
-    }
-
-    return 0;
 }
 
 /* Walk the scan forward until it stands on a real token. The same walk as
@@ -8090,60 +7782,6 @@ int rpta_tstctxtl(delta_state *d, uint8_t f)
 int rpta_tstctxtr(delta_state *d, uint8_t f)
 {
     return pta_tstctxt(d, &d->rpta, f, 1);
-}
-
-/* The logarithm table read at a sixteenth of a step, straight when the
-   value lands on an entry and interpolated when it falls between two. */
-static int16_t ln_at(int16_t v)
-{
-    int16_t idx = (int16_t)(v >> 4);
-    int32_t frac = v % 16;
-
-    if (frac == 0)
-        return delta_LnTable[idx];
-
-    return (int16_t)(delta_LnTable[idx]
-        + (int16_t)(((delta_LnTable[idx + 1] - delta_LnTable[idx]) * frac)
-                    >> 4));
-}
-
-/* One step of a pitch contour: how far the fundamental moves over a run of
-   statements, as a ratio read off the logarithm table and divided down. */
-int f0_stepi(delta_state *d, const delta_loc *n, const delta_loc *f0,
-             const delta_loc *step, const delta_loc *count, delta_loc *out)
-{
-    int16_t div = n->field;
-    int16_t base = f0->field;
-    int16_t st = step->field;
-    int16_t cnt = count->field;
-    int16_t delta;
-    int16_t a, b;
-    int32_t v;
-
-    (void)d;
-
-    if (base + st * cnt > 0)
-        delta = (int16_t)(st * cnt);
-    else
-        delta = (int16_t)(0x14 - base);
-
-    if (delta == 0) {
-        out->field = 0;
-        return 0;
-    }
-
-    v = (base >= 0x1070) ? 0x1070 : base;
-    if (v < 0)
-        v = 0;
-    a = ln_at((int16_t)v);
-
-    v = (base + delta >= 0x1070) ? 0x1070 : base + delta;
-    if (v < 0)
-        v = 0;
-    b = ln_at((int16_t)v);
-
-    out->field = (int16_t)((a - b) / div);
-    return 0;
 }
 
 /* How long the run between two timing positions is, in the units the field
