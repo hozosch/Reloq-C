@@ -371,8 +371,8 @@ int32_t reloq61_input_uppercase(void *state,int32_t from,int32_t mode)
             int32_t at=EVV_REF(vmover(d,EVV_AT(int32_t *,position(from)),1));
             int32_t record=vgetsc(d,0,0,at,1);
             if(record&& !(*EVV_AT(const int32_t *,record)&2)) {
-                uint8_t uppercase=2;
-                delta_record_write(&vstmtbl[1],1,TFLDS(EVV_AT(void *,record)),&uppercase);
+                void *input=TFLDS(EVV_AT(void *,record));
+                *(uint8_t *)delta_record_field(&vstmtbl[1],1,input)=2;
                 EVV_AT(delta_owner *,d->owner)->changed=1;
                 status=0;
             }

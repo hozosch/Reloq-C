@@ -39,7 +39,7 @@ static inline int32_t reloq61_text_lowercase(void *state,int32_t first,int32_t l
             unsigned name=*(unsigned char *)delta_record_field(&vstmtbl[1], 0, fields);
             unsigned char lower=reloq61_lowercase_code((unsigned char)name,language);
             if(lower!=name) {
-                delta_record_write(&vstmtbl[1],0,fields,&lower);
+                *(uint8_t *)delta_record_field(&vstmtbl[1],0,fields)=lower;
                 EVV_AT(delta_owner *,d->owner)->changed=1;
             }
         }

@@ -18,9 +18,7 @@ int32_t *vmover(delta_state *d,int32_t *at,uint8_t projection)
 {(void)d;(void)projection;return at;}
 int32_t vgetsc(delta_state *d,int32_t back,int32_t context,int32_t at,uint8_t field)
 {(void)d;if(back||context)abort();return EVV_AT(const int32_t *,at)[field]&~3;}
-static void write_name(void *record,const void *value){*(uint8_t *)record=*(const uint8_t *)value;}
 static const uint16_t offsets[]={0,1,2,3};
-static void (*const writers[])(void *,const void *)={write_name};
 static delta_stmt table[2];
 static const delta_language language={.stmtbl=table};
 typedef int32_t (*rule_fn)(void *,int32_t,int32_t,int32_t);
@@ -48,7 +46,7 @@ int main(void)
 {
  delta_state *state=(delta_state *)(memory+64);delta_vars *vars=(delta_vars *)(memory+16000);
  delta_owner *owner=(delta_owner *)(memory+14000);delta_loc *cells=(delta_loc *)(memory+8192);
- state->vars=16000;state->owner=14000;delta_lang_current=&language;table[1].field_offset=offsets;table[1].put=writers;table[1].length=4;
+ state->vars=16000;state->owner=14000;delta_lang_current=&language;table[1].field_offset=offsets;table[1].length=4;
  graph();size_t checks=0;
  for(size_t l=0;l<sizeof languages/sizeof *languages;++l){
   uint8_t expected[256];for(int c=0;c<256;++c)expected[c]=(uint8_t)c;

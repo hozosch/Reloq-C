@@ -13,7 +13,7 @@ static int32_t projected_record(delta_state*d,int32_t p,unsigned field){int32_t 
 
 
 static delta_fielddesc word_fields[11];static uint16_t word_offsets[11];
-static void (*word_put[11])(void*,const void*);static int word_ready;
+static int word_ready;
 static const char *const bank_names[]={"native","english"};
 static const char *word_value_names[11][64];
 static int word_value(int field,const char*name)
@@ -23,16 +23,15 @@ static int word_value(int field,const char*name)
  if(f->nvalues>=64)return -1;
  word_value_names[field][f->nvalues]=name;return f->nvalues++;
 }
-static void put_word_bank(void*p,const void*v){memcpy((char*)p+9,v,1);}
 int install_word_fields(void)
 {
  delta_stmt*t=&vstmtbl[4];
  if(word_ready){
   if(t->length!=16||(t->nfields!=10&&t->fields!=word_fields))return -1;
-  t->fields=word_fields;t->field_offset=word_offsets;t->put=word_put;t->nfields=11;return 0;
+  t->fields=word_fields;t->field_offset=word_offsets;t->nfields=11;return 0;
  }
  if(t->nfields!=10||t->length!=16)return -1;
- memcpy(word_fields,t->fields,10*sizeof*word_fields);memcpy(word_offsets,t->field_offset,10*sizeof*word_offsets);memcpy(word_put,t->put,10*sizeof*word_put);
+ memcpy(word_fields,t->fields,10*sizeof*word_fields);memcpy(word_offsets,t->field_offset,10*sizeof*word_offsets);
  const delta_stmt*en=delta_lang_by_id(0x10000)->stmtbl+4;
  for(int f=1;f<=2;++f){
   memcpy(word_value_names[f],t->fields[f].values,t->fields[f].nvalues*sizeof(char*));
@@ -40,8 +39,8 @@ int install_word_fields(void)
   const char*const*values=en->fields[f].values;
   for(int i=0;i<en->fields[f].nvalues;++i)if(word_value(f,values[i])<0)return -1;
  }
- word_fields[10]=(delta_fielddesc){.name="forgn",.format="%d",.values=bank_names,.nvalues=2,.kind=-1};word_offsets[10]=9;word_put[10]=put_word_bank;
- t->fields=word_fields;t->field_offset=word_offsets;t->put=word_put;t->nfields=11;word_ready=1;return 0;
+ word_fields[10]=(delta_fielddesc){.name="forgn",.format="%d",.values=bank_names,.nvalues=2,.kind=DK_UBYTE};word_offsets[10]=9;
+ t->fields=word_fields;t->field_offset=word_offsets;t->nfields=11;word_ready=1;return 0;
 }
 static char input_character(delta_state*d,int32_t at,int32_t*next)
 {
@@ -70,10 +69,9 @@ int32_t reloq_zhcn61_bank_letters(void*state,int32_t a,int32_t b)
 
 
 static delta_fielddesc phone_fields[15];static uint16_t phone_offsets[15];
-static void(*phone_put[15])(void*,const void*);static uint8_t phone_variants[1280];
+static uint8_t phone_variants[1280];
 static const char*phone_names[128];static const char*feature_names[15][64];
 static int phone_count,phone_ready;
-static void put_phone_ghost(void*p,const void*v){memcpy((char*)p+11,v,1);}
 static int feature_id(int field,const char*name)
 {
  delta_fielddesc*f=phone_fields+field;for(int i=0;i<f->nvalues;++i)if(!strcmp(feature_names[field][i],name))return i;
@@ -84,11 +82,12 @@ int install_phone_fields(void)
  delta_stmt*t=&vstmtbl[2];
  if(phone_ready){
   if(t->length!=18||t->stride!=10||(t->nfields!=14&&t->fields!=phone_fields))return -1;
-  t->fields=phone_fields;t->field_offset=phone_offsets;t->put=phone_put;t->variants=phone_variants;t->nfields=15;return phone_count;
+  t->fields=phone_fields;t->field_offset=phone_offsets;t->variants=phone_variants;t->nfields=15;return phone_count;
  }
  const delta_stmt*en=delta_lang_by_id(0x10000)->stmtbl+2;
+ if(en->nfields<=9||en->fields[9].kind!=DK_UBYTE)return -1;
  if(t->nfields!=14||t->length!=18||t->stride!=10||t->fields[0].nvalues!=47)return -1;
- memcpy(phone_fields,t->fields,14*sizeof*phone_fields);memcpy(phone_offsets,t->field_offset,14*sizeof*phone_offsets);memcpy(phone_put,t->put,14*sizeof*phone_put);memcpy(phone_variants,t->variants,470);
+ memcpy(phone_fields,t->fields,14*sizeof*phone_fields);memcpy(phone_offsets,t->field_offset,14*sizeof*phone_offsets);memcpy(phone_variants,t->variants,470);
  for(int f=1;f<14;++f)if(t->fields[f].values){if(t->fields[f].nvalues>64)return -1;memcpy(feature_names[f],t->fields[f].values,t->fields[f].nvalues*sizeof(char*));phone_fields[f].values=feature_names[f];}
  phone_count=47;memcpy(phone_names,t->fields[0].values,47*sizeof(char*));
  const char*const*names=en->fields[0].values;
@@ -97,8 +96,8 @@ int install_phone_fields(void)
   for(int f=1;f<=6;++f){const char*const*values=en->fields[f].values;unsigned value=en->variants[p*en->stride+en->field_offset[f]];int mapped=feature_id(f,values[value]);if(mapped<0)return -1;row[t->field_offset[f]]=(uint8_t)mapped;}
  }
  phone_fields[0].values=phone_names;phone_fields[0].nvalues=(int16_t)phone_count;
- phone_fields[14]=en->fields[9];phone_offsets[14]=11;phone_put[14]=put_phone_ghost;
- t->fields=phone_fields;t->field_offset=phone_offsets;t->put=phone_put;t->variants=phone_variants;t->nfields=15;phone_ready=1;return phone_count;
+ phone_fields[14]=en->fields[9];phone_offsets[14]=11;
+ t->fields=phone_fields;t->field_offset=phone_offsets;t->variants=phone_variants;t->nfields=15;phone_ready=1;return phone_count;
 }
 static int source_text(delta_state*d,int32_t first,int32_t last,char*out,size_t cap)
 {

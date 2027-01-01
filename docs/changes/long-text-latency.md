@@ -115,7 +115,7 @@ analyzes its entire input again. It reports the first nonempty PCM
 callback and full generation separately, without measuring NVDA or an
 audio device. Test the actual screen reader separately.
 
-### German text with Spanish intonation in dev67
+### German text with Spanish intonation in dev68
 
 Use the German reader with either Castilian or Mexican Spanish pitch.
 The benchmark includes a German baseline on the same input.

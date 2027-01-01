@@ -77,7 +77,8 @@ def check(source, tmp, sanitize, images):
     subprocess.run(["cc", "-std=gnu11", "-O2", "-fno-strict-aliasing", "-DEVV_ARENA=1",
                     "-DEVV_NO_BYTECODE", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                     *flags, *(f"-I{p}" for p in includes), ROOT / "tests/reloq_input_features.c",
-                    PROVIDER / "src/delta/delta.c", *files, "-o", exe], check=True)
+                    PROVIDER / "src/delta/delta.c", PROVIDER / "lang/zhcn61/foreign_bank_zhcn61.c",
+                    *files, "-o", exe], check=True)
     data = subprocess.check_output([exe])
     pos = 0
     for tag, stream, key, expected in cases:
