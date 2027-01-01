@@ -196,6 +196,10 @@ def main(inspect_adapter=None, dll_path=None, inspect_only=False, package_path=N
             assert "globalPlugins/reloqCDictionaries/__init__.py" in names
             assert not any("__pycache__" in name or name.endswith(".pyc")
                            for name in names)
+            # Linda warns about add-ons that do not list Linux.
+            listed = [line for line in archive.read("manifest.ini").decode("utf-8").splitlines()
+                      if line.startswith("platforms")]
+            assert listed == (["platforms = linux"] if platform.startswith("linux") else []), listed
             check_library(archive.read(library_entry))
             archive.extractall(path)
 
