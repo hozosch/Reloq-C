@@ -372,7 +372,7 @@ int32_t reloq61_input_uppercase(void *state,int32_t from,int32_t mode)
             int32_t record=vgetsc(d,0,0,at,1);
             if(record&& !(*EVV_AT(const int32_t *,record)&2)) {
                 uint8_t uppercase=2;
-                vstmtbl[1].put[1](TFLDS(EVV_AT(void *,record)),&uppercase);
+                delta_record_write(&vstmtbl[1],1,TFLDS(EVV_AT(void *,record)),&uppercase);
                 EVV_AT(delta_owner *,d->owner)->changed=1;
                 status=0;
             }

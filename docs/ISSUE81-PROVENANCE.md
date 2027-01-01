@@ -509,7 +509,7 @@ four timing variables and seven acoustic levels through the typed indices.
 The comparison also checks all thirteen addresses on both resets.
 Use dev65 or later to test the combined change.
 
-## Character classes and record writes in dev66
+## Character classes and record writes in dev67
 
 Each input record carries case and a character class. Some languages
 also require an accent, a phoneme name or a Korean syllable role.
