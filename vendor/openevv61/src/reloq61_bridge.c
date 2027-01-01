@@ -1270,10 +1270,13 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
      * voice tags and errors require the normal full reset. */
     int clean_guide=pitch_guide_request(q)&&(!annotated||closed_spr_only(q->text));
     int ready_guide=clean_guide&&worker&&worker->guide_ready&&!controls_changed;
-    /* English duration rules retain phrase state after synthesis. Reset
-     * that state and send the voice again without reloading the language. */
-    int restart_english=ready_guide&&(q->language>>16)==1;
-    int reset=worker&&(ready_guide?restart_english:!worker->prepared||annotated||controls_changed);
+    /* English duration rules carry state across phrases. Spanish does
+     * so for the closing tone of an aside, represented in a guide by
+     * a ')' before a separate stop. Start those scores with fresh rule
+     * state and voice controls without reloading the language. */
+    int family=q->language>>16;
+    int restart_rules=ready_guide&&(family==1||(family==2&&strchr(q->text,')')));
+    int reset=worker&&(ready_guide?restart_rules:!worker->prepared||annotated||controls_changed);
     int recover=worker&&worker->recoverable_cancel&&reusable_text&&!controls_changed;
     int prepared=worker&&worker->handle&&!reset;
     initialize();h=worker?worker->handle:NULL;
@@ -1288,7 +1291,7 @@ static int generate_core_impl(const struct reloq61_request *q,struct reloq61_res
             struct SynthThread *thread=((ECIinstance *)h->fresh)->thread;
             delta_state *machine=thread?ew_machine(thread->engine):NULL;
             int error=machine?getEngsynError(machine):0;
-            if(restart_english&&!error)
+            if(restart_rules&&!error)
                 reset_error=stl_stop(thread);
             else if(recover && (error==-3||error==-7))
                 reset_error=stl_stop_after_cancel(thread);

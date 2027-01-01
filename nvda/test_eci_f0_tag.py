@@ -194,7 +194,11 @@ def check_independent_guides(lib):
         try:
             for parts in (['Wählen Sie einen ', EciIndex(2), 'Vorgang aus'],
                           ['Eine Datei ', EciIndex(3), 'öffnen?'],
-                          ['Datum (heute) ', EciIndex(4), 'und Uhrzeit.']):
+                          ['Datum (heute) ', EciIndex(4), 'und Uhrzeit.'],
+                          # Start with the closing half of an aside, as in
+                          # a reading chunk that begins inside parentheses.
+                          # Spanish must use the same timing after a prompt.
+                          ['Datei ', EciIndex(5), 'schließen) Alt F4.']):
                 fresh = reader(donor)
                 try:
                     expected = render(fresh, parts)
