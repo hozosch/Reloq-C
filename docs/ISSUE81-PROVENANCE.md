@@ -294,6 +294,56 @@ spelling pool, literal pool and sequences of selected syllables separately.
 The original inputs are only required for the explicit migration and
 comparison tests. A repeatable build alone cannot settle data provenance.
 
+## Additional Mandarin sources in dev59
+
+The [supplementary projection](../data/unicode/mandarin-secondary-15.1.txt)
+provides 446 further syllable choices for 423 characters from the
+kTGHZ2013 and kXHC1983 fields. The generator chooses lexical defaults
+before reading this projection. In particular, the contextual alternative
+`men2` for 们 cannot displace the neutral form in 你们.
+
+The additional fields support 264 previous whole readings. Another 408
+entries previously needed a traditional partner and now have direct
+evidence for the same characters. The new totals are 93,792 lexical
+defaults, 6,945 direct selections, 8 traditional, 415 with a word-specific
+neutral tone and 442 whole exceptions. These remain 7,810 word-specific
+decisions in all. All 101,602 spellings and grammatical categories still
+need their own provenance review.
+
+## Indexed dictionary actions in dev59
+
+Run `python3 tools/audit_issue81_dictionaries.py` from the repository root.
+The development workflow saves the same report as `issue81-dictionaries`.
+It groups tables with the same name, 40-byte descriptor and complete
+stored bytes, including padding. Each group lists its module and slot
+bindings. The SHA-256 covers the descriptor followed by the stored bytes.
+This counts source entries, including repeated spellings. Packed sets,
+the Japanese banks and the Mandarin spelling pool are separate.
+
+There are 141 populated tables across 13 modules. Counting each of the
+104 distinct blocks once gives 11,968 entries out of 17,086 stored entries.
+
+| Modules | Entries per module | Entries in paired identical blocks |
+| --- | --- | ---: |
+| English, US and Britain | 3,434 and 4,224 | 3,390 |
+| French, France and Canada | 1,509 and 1,022 | 959 |
+| Spanish, Spain and Mexico | 509 and 509 | 509 |
+| Mandarin, mainland and Taiwan | 260 and 260 | 260 |
+| Korean | 2,731 | 0 |
+| German | 1,240 | 0 |
+| Italian | 623 | 0 |
+| Brazilian Portuguese | 416 | 0 |
+| Finnish | 349 | 0 |
+
+For English the 23 common tables cover slots 0 through 19 and 21 through
+23. Their keys can be reviewed together. Test each dialect against its own
+baseline, since the calling rules and pronunciations can differ even with
+the same keys and actions. Slot 24 has a different purpose in each
+dialect. Britain also uses 25 and 26. The largest single table belongs
+to Korean. It contains 1,947 entries that select consonant tensification.
+Grouping by content helps plan replacements. No dictionary action has
+been retired by this count.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -309,8 +359,7 @@ Dev54 replaces four complete set arrays. Dev56 replaces the fifth complete
 sequence, the combined Chinese string pool. From dev58 the inventory separately scans the three Mandarin
 arrays described above. The vocabulary remains derived from the earlier list.
 An all-zero Mandarin descriptor span can still match unrelated padding.
-Removing the
-character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison
+Removing the character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison
 can no longer match those complete arrays even though 17,086 other indexed
 entries remain. The ten current Japanese banks have a different representation.
 Their generator still uses original-derived choices. A changed representation
@@ -330,7 +379,7 @@ python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
 
 The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
 
-The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev56 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev59 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
 
 This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
 

@@ -8,7 +8,10 @@ Unihan `kMandarin` value. The [supplement](../unicode/mandarin-alternatives-15.1
 adds distinct pronunciations of 6,058 characters. The generator takes the
 remaining `kMandarin` values, then `kHanyuPinlu` and `kHanyuPinyin`, in that
 order. It normalizes the syllables to the engine's spelling and removes
-duplicates. It uses no ReLoq word input in this step.
+duplicates. After choosing lexical defaults, the generator adds
+[secondary readings](../unicode/mandarin-secondary-15.1.txt) from
+`kTGHZ2013` and `kXHC1983` as contextual alternatives. These projections
+use no ReLoq word input.
 
 For a lexical item, prefer the first reading with a full tone, falling
 back to the primary if there is none. For example, the neutral readings
@@ -27,11 +30,14 @@ redundant choices and invalid source labels.
 | --- | --- | --- |
 | No selection | 地 | Compose all syllables from lexical defaults. |
 | `=` | 银行 with `2=hang2` | Select a listed reading of that character. |
-| `^` | 万象包罗 with `4^luo2` | Use a reading of a traditional partner. Both directions must be unambiguous after removing self-mappings. |
+| `^` | 列陈 with `2^zhen4` | Use a reading of a traditional partner. Both directions must be unambiguous after removing self-mappings. |
 | `~` | 万乘之尊 with `2=sheng4 3~zhi0` | Apply a word-specific neutral tone to a supported syllable. |
-| `!` | 一丘之貉 with `!yi4qiu1zhi1he2` | Supply a whole reading that the above rules cannot produce. |
+| `!` | 一暴十寒 with `!yi2po4shi2han2` | Supply a whole reading that the above rules cannot produce. |
 
-In dev58 the five groups have 93,792, 6,279, 416, 409 and 706 entries.
+In dev59 the five groups have 93,792, 6,945, 8, 415 and 442 entries.
+For example, the direct readings of 迹 in 足迹 and 一 in 一丘之貉 now
+come from kTGHZ2013 and kXHC1983 respectively. The neutral default
+for 们 remains in place for 你们.
 For counting, a row with a neutral-tone choice takes priority over a
 traditional choice, and a traditional choice over direct alternatives.
 A literal can also cover a non-syllabic control or an unavailable character.

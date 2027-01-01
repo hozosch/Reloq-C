@@ -5,24 +5,27 @@ import re
 from generate_cjk_characters import SIMPLIFIED, UNIHAN_READINGS, UNICODE, variants
 from update_chinese_traditional import pinyin
 
+SECONDARY = UNICODE / "mandarin-secondary-15.1.txt"
 SUPPLEMENT = UNICODE / "mandarin-alternatives-15.1.txt"
 TRADITIONAL = UNICODE / "kTraditionalVariant.txt"
 ALTERNATIVE_SHA = "6edb05bc544a1f6dfe924608cb1b6014f192f453e2b9acea0a82654f3b6fa498"
+SECONDARY_SHA = "ff2e262a8feddcd73956514251044fac538cffd77d32edf4ad9c9468e3ffd64c"
 
 
 def project_alternatives(raw):
-    """Normalize all three properties in priority order, independent of any words."""
+    """Normalize the reading properties in priority order, independent of any words."""
     if hashlib.sha256(raw).hexdigest() != UNIHAN_READINGS:
         raise ValueError("Expected the pinned Unicode 15.1 Unihan_Readings.txt")
     fields = ("kMandarin", "kHanyuPinlu", "kHanyuPinyin")
+    secondary = ("kTGHZ2013", "kXHC1983")
     entries = {}
     for line in raw.decode("utf-8").splitlines():
         if not line.startswith("U+"):
             continue
         key, field, value = line.split("\t")
-        if field not in fields or not 0x4e00 <= int(key[2:], 16) <= 0x9fff:
+        if field not in fields + secondary or not 0x4e00 <= int(key[2:], 16) <= 0x9fff:
             continue
-        if field == "kHanyuPinyin":
+        if field == "kHanyuPinyin" or field in secondary:
             # Each location is followed by a comma-separated pronunciation list.
             values = [s for group in value.split() for s in group.split(":")[1].split(",")]
         elif field == "kHanyuPinlu":
@@ -32,6 +35,7 @@ def project_alternatives(raw):
         entries.setdefault(key, {})[field] = [pinyin(s) for s in values]
     lines = ["# Unicode 15.1.0, additional kMandarin, kHanyuPinlu and kHanyuPinyin "
              "readings in ReLoq spelling. See LICENSE-Unicode.txt."]
+    extra = ["# Unicode 15.1.0, secondary Mandarin readings in ReLoq spelling. See LICENSE-Unicode.txt."]
     for key, row in sorted(entries.items()):
         if "kMandarin" not in row:
             continue
@@ -39,7 +43,12 @@ def project_alternatives(raw):
         # The first reading is already in kMandarin-15.1.txt.
         if len(readings) > 1:
             lines.append(key + "\t" + " ".join(list(readings)[1:]))
-    return ("\n".join(lines) + "\n").encode("utf-8")
+        for field in secondary:
+            for syllable in row.get(field, ()):
+                if syllable not in readings:
+                    extra.append(f"{key}\t{field}\t{syllable}")
+                    readings[syllable] = None
+    return tuple(("\n".join(rows) + "\n").encode("utf-8") for rows in (lines, extra))
 
 
 class Readings:
@@ -59,6 +68,19 @@ class Readings:
         # choices can restore the neutral form, including grammatical suffixes.
         self.default = {c: next((s for s in values if not s.endswith("0")), values[0])
                         for c, values in self.options.items()}
+        # Supplementary dictionaries may support a contextual pronunciation
+        # without replacing the default, especially for particles such as 们.
+        extra = SECONDARY.read_bytes()
+        if hashlib.sha256(extra).hexdigest() != SECONDARY_SHA:
+            raise ValueError("Unexpected secondary Mandarin readings")
+        for row in extra.decode("utf-8").splitlines():
+            if row.startswith("#"):
+                continue
+            key, field, syllable = row.split("\t")
+            options = self.options[chr(int(key[2:], 16))]
+            if field not in ("kTGHZ2013", "kXHC1983") or syllable in options:
+                raise ValueError(f"Invalid secondary reading {row}")
+            options.append(syllable)
         # Permit a marked alternative only across a reversible pair.
         simplified = variants(SIMPLIFIED)
         traditional = variants(TRADITIONAL)

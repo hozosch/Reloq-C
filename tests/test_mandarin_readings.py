@@ -57,7 +57,7 @@ int lookup(const char *text, char *out) {
             counts[code // 256] += 1
             if core.lookup((key + "#").encode(), buf) != -1:
                 raise AssertionError(("prefix", key))
-        if counts != [93792, 7104, 706]:
+        if counts != [93792, 7368, 442]:
             raise AssertionError(counts)
         print(f"Mandarin C lookup: {counts[0]} default, {counts[1]} selected, {counts[2]} literal, "
               f"{len(expected)} negative probes, all categories and tones match")
@@ -83,8 +83,14 @@ def check_sources():
         else:
             kind = "direct"
         counts[kind] += 1
-    if list(counts.values()) != [93792, 6279, 416, 409, 706]:
+    if list(counts.values()) != [93792, 6945, 8, 415, 442]:
         raise AssertionError(counts)
+    for key, field, expected in (("你们", "", ["ni3", "men0"]),
+                                 ("足迹", "2=ji4", ["zu2", "ji4"]),
+                                 ("一丘之貉", "1=yi4 4=he2", ["yi4", "qiu1", "zhi1", "he2"]),
+                                 ("万象包罗", "4=luo2", ["wan4", "xiang4", "bao1", "luo2"])):
+        if readings.decode(key, field) != expected:
+            raise AssertionError((key, field))
     # A literal cannot conceal a supported choice. A direct reading
     # cannot be recorded as variant-derived or as an unsupported tone.
     for field in ("!yin2hang2", "2^hang2", "2~hang2", "2=ma1", "3=hang2",

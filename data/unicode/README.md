@@ -126,6 +126,11 @@ python3 tools/generate_mandarin_readings.py --unihan unihan-15.1/Unihan_Readings
   blocks of the BMP. It contains no pronunciation decisions.
 - [kMandarin-15.1.txt](kMandarin-15.1.txt) and
   [mandarin-alternatives-15.1.txt](mandarin-alternatives-15.1.txt)
-  supply the ordered pronunciation options. The [Mandarin notes](../mandarin/README.md)
+  supply the ordered pronunciation options. In dev59
+  [mandarin-secondary-15.1.txt](mandarin-secondary-15.1.txt) adds
+  446 distinct alternatives for 423 characters. Each row gives the code
+  point, the first supporting field (kTGHZ2013, then kXHC1983) and the
+  normalized syllable. This step omits readings already present above.
+  The [Mandarin notes](../mandarin/README.md)
   describe lexical defaults, variants, word-specific choices and their
   separate provenance.

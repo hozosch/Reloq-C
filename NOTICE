@@ -48,7 +48,8 @@ the Unicode copyright and permission notice accompanies the packages.
 
 Mandarin and Korean character data
 The character tables use Unicode, Inc.'s Unihan kMandarin, kHanyuPinlu,
-kHanyuPinyin, kHangul, kBigFive and kGB0 data from Unicode 15.1.0 and
+kHanyuPinyin, kTGHZ2013, kXHC1983, kHangul, kBigFive and kGB0 data from
+Unicode 15.1.0 and
 the simplified and traditional variant fields from Unicode 17.0.0.
 See data/unicode/LICENSE-Unicode.txt, data/unicode/README.md and
 data/mandarin/README.md. ReLoq's vocabulary, word classes, reading

@@ -9,7 +9,7 @@ import hashlib
 from pathlib import Path
 import re
 
-from mandarin_options import Readings, SUPPLEMENT, project_alternatives
+from mandarin_options import Readings, SECONDARY, SUPPLEMENT, project_alternatives
 from update_chinese_traditional import pinyin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -171,7 +171,9 @@ def main():
     if args.unihan:
         raw = args.unihan.read_bytes()
         output(PRIMARY, project(raw))
-        output(SUPPLEMENT, project_alternatives(raw))
+        alternatives, secondary = project_alternatives(raw)
+        output(SUPPLEMENT, alternatives)
+        output(SECONDARY, secondary)
     readings = Readings(primary())
     output(BASE, generate_base(readings).encode("ascii"))
     if args.migrate:
