@@ -13,9 +13,7 @@ import generate_mandarin_readings as model
 
 def check(source, images):
     old = (source / model.WORDS).read_text(encoding="ascii")
-    new = (ROOT / model.WORDS).read_text(encoding="ascii")
-    if old[old.index(model.TAIL):] != new[new.index(model.TAIL):]:
-        raise AssertionError("Unrelated variant or Hangul tables changed")
+    # Folded characters and Hangul are checked by test_cjk_characters.py.
     old_pool = bytes(map(int, old.split("chinese_strings[]={", 1)[1].split("};", 1)[0].strip().rstrip(",").split(",")))
     for image in images:
         if old_pool in image.read_bytes():
@@ -38,7 +36,7 @@ int lookup(const char *text, char *out) {
     const char *s = mandarin_reading(w, scratch);
     if (!s || strlen(s) >= MANDARIN_READING_SIZE) return -2;
     strcpy(out, s);
-    return w->category + (w->reading ? 256 : 0);
+    return w->category + 256 * w->kind;
 }
 """, encoding="ascii")
         subprocess.run(["cc", "-O2", "-std=c11", "-fPIC", "-shared", "-Wall", "-Wextra",
@@ -51,18 +49,52 @@ int lookup(const char *text, char *out) {
         buf = ctypes.create_string_buffer(57)
         core.lookup.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
         core.lookup.restype = ctypes.c_int
-        regular = 0
+        counts = [0, 0, 0]
         for key, (tag, reading) in expected.items():
             code = core.lookup(key.encode(), buf)
             if code < 0 or code % 256 != tag or buf.value != reading.encode():
                 raise AssertionError((key, tag, reading, code, buf.value))
-            regular += int(code < 256)
+            counts[code // 256] += 1
             if core.lookup((key + "#").encode(), buf) != -1:
                 raise AssertionError(("prefix", key))
-        if (len(expected), regular) != (101602, 91973):
-            raise AssertionError((len(expected), regular))
-        print(f"Mandarin C lookup: {regular} composed, {len(expected)-regular} exceptional, "
+        if counts != [93792, 7104, 706]:
+            raise AssertionError(counts)
+        print(f"Mandarin C lookup: {counts[0]} default, {counts[1]} selected, {counts[2]} literal, "
               f"{len(expected)} negative probes, all categories and tones match")
+
+
+def check_sources():
+    readings = model.Readings(model.primary())
+    counts = dict.fromkeys(["default", "direct", "variant", "neutral", "literal"], 0)
+    for line in model.LEXICON.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            continue
+        key, tag, *choice = line.split("\t")
+        field = choice[0] if choice else ""
+        readings.decode(key, field)
+        if not field:
+            kind = "default"
+        elif field.startswith("!"):
+            kind = "literal"
+        elif "~" in field:
+            kind = "neutral"
+        elif "^" in field:
+            kind = "variant"
+        else:
+            kind = "direct"
+        counts[kind] += 1
+    if list(counts.values()) != [93792, 6279, 416, 409, 706]:
+        raise AssertionError(counts)
+    # A literal cannot conceal a supported choice. A direct reading
+    # cannot be recorded as variant-derived or as an unsupported tone.
+    for field in ("!yin2hang2", "2^hang2", "2~hang2", "2=ma1", "3=hang2",
+                  "0=hang2", "2=hang2 2=hang2", "2=xing2"):
+        try:
+            readings.decode("银行", field)
+        except ValueError:
+            continue
+        raise AssertionError(("accepted invalid pronunciation", field))
+    print("Mandarin sources", counts)
 
 
 if __name__ == "__main__":
@@ -70,4 +102,5 @@ if __name__ == "__main__":
     args.add_argument("--reference-source", type=Path, required=True)
     args.add_argument("--image", type=Path, action="append", default=[])
     options = args.parse_args()
+    check_sources()
     check(options.reference_source, options.image)

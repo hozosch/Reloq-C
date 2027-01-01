@@ -1,0 +1,6059 @@
+# Unicode 15.1.0, additional kMandarin, kHanyuPinlu and kHanyuPinyin readings in ReLoq spelling. See LICENSE-Unicode.txt.
+U+4E01	zheng1
+U+4E02	qiao3 yu2
+U+4E07	mo4
+U+4E0A	shang0 shang3
+U+4E0B	xia0
+U+4E0C	qi2
+U+4E0D	bu0 fou3 fou1 fu1
+U+4E0E	yu4
+U+4E14	ju1 cu2
+U+4E19	bing4
+U+4E1E	sheng4 zheng1 zheng3
+U+4E26	ban4 bang4
+U+4E2A	ge0 ge3 gan4
+U+4E2D	zhong4
+U+4E31	kuang4
+U+4E32	guan4 quan4
+U+4E33	chuan4
+U+4E39	dan0
+U+4E3A	wei2
+U+4E3B	zhu4
+U+4E3C	dan3
+U+4E3E	ju0
+U+4E3F	yi4
+U+4E41	ji2
+U+4E42	ai4
+U+4E43	ai3
+U+4E47	zhe2
+U+4E48	yao1 mo2 ma0
+U+4E4B	zhu1 zhi4
+U+4E4D	zuo4
+U+4E4E	hu0
+U+4E50	yue4
+U+4E51	pan1 zhong4
+U+4E58	sheng4
+U+4E59	yi4 jue2
+U+4E5C	nie4
+U+4E5D	jiu1
+U+4E5E	qi4
+U+4E5F	yi2
+U+4E7E	gan1
+U+4E7F	luan4
+U+4E83	lin4
+U+4E86	liao3 liao4
+U+4E88	yu2 zhu4
+U+4E8B	shi0 zi4
+U+4E8E	wei2 yu1 xu1
+U+4E8F	yu2
+U+4E95	jing4
+U+4E98	xuan1 geng4
+U+4E99	geng4
+U+4E9B	suo4 suo1
+U+4E9D	zhai1
+U+4E9E	ya1 e4
+U+4E9F	qi4
+U+4EA1	wu2
+U+4EA2	gang1 geng1
+U+4EA5	jie1
+U+4EA8	xiang3 peng1
+U+4EAE	liang0 liang2
+U+4EB2	qin0
+U+4EB6	dan4 chan2 zhan1
+U+4EB9	wei3
+U+4EBA	ren0
+U+4EC0	shen0 shi2
+U+4EC2	li4
+U+4EC3	ding3
+U+4EC5	fu4 nu2
+U+4EC6	pu2
+U+4EC7	qiu2 ju1
+U+4ECB	ge4
+U+4ECE	cong1
+U+4ED4	zi1 zai3
+U+4ED6	tuo2
+U+4ED8	fu0
+U+4ED9	xian0 xian3
+U+4EDB	duo2 cha4 zhe2
+U+4EE0	han4
+U+4EE1	yi4 wu4
+U+4EE4	ling2 lian2 ling3
+U+4EE5	si4
+U+4EEF	miao3
+U+4EF0	ang2
+U+4EF1	jing1
+U+4EF3	pi2 bi4
+U+4EF6	mou2
+U+4EF7	jie4 jie0
+U+4EF8	fo2
+U+4EFB	ren2 lin4
+U+4EFD	fen0 bin1
+U+4EFF	pang2
+U+4F03	yu3 xu4
+U+4F08	lin3
+U+4F09	gang1 kang3
+U+4F0B	fan2
+U+4F0D	wu0
+U+4F0E	zhi4 qi2 qi4
+U+4F0F	fu4
+U+4F11	xu4
+U+4F12	yin2
+U+4F17	yin2
+U+4F18	you2
+U+4F19	huo0
+U+4F1A	kuai4
+U+4F20	zhuan4
+U+4F2F	bo0 mo4 ba4
+U+4F30	gu4
+U+4F32	ni3
+U+4F34	pan4
+U+4F36	ling0
+U+4F39	zu4
+U+4F3A	si4
+U+4F3C	si4
+U+4F3D	qie2 ga1
+U+4F41	ai3 si4 chi4
+U+4F43	tian2
+U+4F44	gan4
+U+4F46	tan3 yan4
+U+4F49	qia1
+U+4F4B	shao2 shao4
+U+4F4D	li4
+U+4F52	yang1
+U+4F53	ben4 cui4
+U+4F54	chan1 dian1
+U+4F55	he4
+U+4F57	tuo1 tuo4 yi2
+U+4F59	tu2 xu2 yu4
+U+4F5A	die2
+U+4F5B	bo2 bi4 fo2
+U+4F5C	zuo1 zuo2
+U+4F5D	kou4 ju1
+U+4F63	yong4
+U+4F6A	huai2
+U+4F6B	ge2
+U+4F6C	liao2
+U+4F6E	e2
+U+4F70	mo4
+U+4F74	nai4
+U+4F77	heng2
+U+4F79	gui1
+U+4F7B	tiao2 tiao4 diao3 yao2 dao4 zhao4
+U+4F7C	jiao1 xiao2
+U+4F85	hai4
+U+4F86	lai4
+U+4F89	hua2 e4 wu2
+U+4F8B	lie4
+U+4F8F	zhou1
+U+4F92	an3
+U+4F94	mao2
+U+4F96	lun4
+U+4F97	tong1 tong2 tong3
+U+4F9A	xun2
+U+4F9B	gong4
+U+4F9D	yi3
+U+4F9F	jian4
+U+4FAF	hou4
+U+4FB1	ting3
+U+4FB2	zhen1 chen1
+U+4FB5	qin3
+U+4FB8	dou1
+U+4FBB	tuo1
+U+4FBF	pian2 bian1
+U+4FC3	chuo4
+U+4FC6	shu1
+U+4FC9	wu2
+U+4FCA	shun4 dun1
+U+4FCD	lang3
+U+4FCF	xiao4 xiao1
+U+4FD3	ying2
+U+4FD4	xian4
+U+4FDA	li4
+U+4FDB	mian3
+U+4FDF	si4
+U+4FE1	shen1
+U+4FE5	ju1
+U+4FF1	ju1
+U+4FF6	shu1 ti4
+U+4FF8	beng3
+U+4FF9	ya1
+U+4FFA	yan4
+U+4FFE	bi4 bei1 pi4
+U+4FFF	chi2
+U+5000	cheng2 zheng4
+U+5005	zu2
+U+5006	liang3
+U+5008	lai4 lie1
+U+5009	chuang4
+U+500B	ge0 ge3
+U+500D	pei2
+U+5011	men4 men2
+U+5012	dao3
+U+5013	dan4 tan4
+U+5014	jue4
+U+5015	zhui4
+U+5017	peng3 ping2
+U+5018	chang2
+U+5019	hou0
+U+501A	ji1 yi1
+U+501B	qi2 qi4
+U+501C	diao4 zhou1
+U+501E	liang4
+U+5021	chang1
+U+5022	qie4
+U+5025	kong3
+U+5029	qing4
+U+502A	ni4 nie4
+U+502D	wei1 wo3
+U+5030	ling2
+U+5032	dong4
+U+5034	ben1
+U+5044	ru2
+U+5045	chong1 tong2
+U+5047	jia4 jie0 xia4 xia2 ge2
+U+5048	jie2 qi4
+U+504B	bing3
+U+504C	re4
+U+5052	dang4
+U+5055	jie1
+U+505E	ye4 zha2
+U+5062	qiao4 zou1
+U+5066	xu1
+U+506A	fu4
+U+506C	cong1
+U+5072	si1 si3
+U+5074	ze4 zhai1
+U+5075	zheng1
+U+507D	wei2 e2 gui4
+U+5080	kuai4 kui3
+U+5082	si1
+U+5085	fu0 fu1
+U+5086	yuan2
+U+508B	gou4
+U+508C	ma3
+U+508D	pang2 beng1 peng2
+U+5092	xi4
+U+5094	jian1
+U+5095	que4
+U+5096	cheng2 chen0
+U+509B	rong2
+U+509D	ta4
+U+50A2	xiang4
+U+50AA	san3 can4 ca1 sen1
+U+50AD	chong1 yong4
+U+50AE	cao2
+U+50B0	peng2
+U+50B1	shuang3
+U+50B2	ao2
+U+50B3	zhuan4
+U+50B6	qi1
+U+50BE	qing3
+U+50BF	yan1 yin4
+U+50C1	su4
+U+50C2	liu3
+U+50C4	biao1
+U+50C5	jin4
+U+50C6	lian2
+U+50C7	liao2
+U+50C8	man4
+U+50CB	lan4 tan3
+U+50CE	zun1
+U+50D1	jiao3
+U+50D3	tui2
+U+50D4	cuan2
+U+50D5	pu1 bu2
+U+50D7	lao4
+U+50DA	liao3 lao3
+U+50DC	deng4 deng1 teng2
+U+50DD	zhuan4
+U+50E2	chun3
+U+50E3	jian4
+U+50E4	chan2 chan3 shan4 da2
+U+50E5	yao2 jiao1
+U+50E7	ceng2
+U+50EA	yu4
+U+50EC	jiao4 jiao3
+U+50ED	zen4
+U+50EE	zhuang4 chong4
+U+50EF	lin3
+U+50F9	qia3 jie0
+U+50FD	zhou1
+U+5103	shan4 tan3 dan4 zhan3
+U+5104	yi1
+U+5105	dang1
+U+5107	xuan2
+U+510B	dan4 shan4
+U+510C	jiao1
+U+5110	bin4
+U+5111	an4
+U+5113	tai4
+U+5114	dao4
+U+5117	yi2 yi4 ai4
+U+5118	jin4
+U+5120	la4
+U+5121	lei2 lei4
+U+5125	di2 du2
+U+512D	qin4 qin1
+U+5131	long4 long2
+U+5132	chu2
+U+5133	chan4
+U+5134	xiang1
+U+5135	tiao2
+U+5136	xie2
+U+5137	li2
+U+513B	tang4 chang3
+U+513D	lei3 luo3
+U+513F	r0 ren2
+U+5141	yuan2
+U+5144	xiong0 kuang4
+U+5149	guang4
+U+514D	wen4 wan3
+U+5151	rui4 duo2
+U+5152	r0 ni2
+U+5153	zan4
+U+5154	tu2 chan1
+U+5169	liang4
+U+516A	yu4 shu4 shu1 zhu1
+U+516D	lu4
+U+5171	gong1 gong3 hong2
+U+5174	xing1
+U+5176	ji1 ji4
+U+5177	ju0
+U+5178	tian3
+U+5182	jiong3
+U+5185	na4 rui4
+U+5189	nan2 dan1
+U+518B	jiong3
+U+518C	zha4
+U+518F	jiong1
+U+5192	mo4
+U+5193	gou1
+U+5198	you2
+U+51A0	guan4
+U+51A5	mian2 mian4
+U+51B0	ning2
+U+51B2	chong4
+U+51B7	ling2 ling3
+U+51BC	sheng3
+U+51C0	cheng1
+U+51CC	ling4
+U+51D4	cang1
+U+51E0	ji1
+U+51F5	kan3
+U+51F9	wa1
+U+5200	diao1
+U+5206	fen4 fen0 fen2 ban4
+U+5207	qie1 qi4
+U+5212	hua2 guo4 guo3
+U+5217	li4
+U+521B	chuang1
+U+5225	bie4
+U+5228	bao4
+U+5229	li0
+U+522B	bie4
+U+5230	dao0
+U+5233	kou1
+U+5237	shua4
+U+5238	xuan4
+U+5239	cha4
+U+523A	qi4 ci1
+U+523B	kei1
+U+5245	dou1
+U+524A	xiao1 qiao4 shao4
+U+524B	ke4
+U+524C	la4
+U+524D	jian3
+U+524E	cha4
+U+5254	ti4
+U+5256	po3
+U+5257	chan4
+U+525F	chi4
+U+5260	luue4
+U+5261	yan3
+U+5262	zhuo2
+U+5265	bao1 pu1
+U+5268	huo4
+U+526B	du4
+U+526C	tuan2 zhi4
+U+526F	pi4
+U+5273	zha2
+U+5274	ai1
+U+5275	chuang1 qiang1
+U+5278	zhuan1 zhuan4
+U+5279	jiu1
+U+527D	piao4 piao2 biao3 biao1
+U+5281	qiao2
+U+5283	hua2 huai0
+U+5284	zha2
+U+5288	pi3
+U+528B	chao1
+U+5290	huo4 hua2
+U+5297	zuan1
+U+5298	mi2
+U+529B	li0
+U+52A1	wu0
+U+52A6	lie4
+U+52A9	chu2
+U+52BE	kai4
+U+52BF	shi0
+U+52C1	jing4
+U+52CC	juan1
+U+52D1	lai4
+U+52D2	le4 lei0
+U+52D6	mao4
+U+52D9	wu0 wu3 wu2 mao2 mao4
+U+52DC	yang3
+U+52DE	lao4 liao2
+U+52DF	bo2
+U+52E2	shi0
+U+52E4	qi2
+U+52E5	qiang3 jiang3
+U+52E6	jiao3 chao2
+U+52ED	dong4
+U+52F7	xiang1
+U+52FA	shuo4 zhuo2 di4
+U+52FE	gou4
+U+52FF	mo4
+U+5300	jun1 yun4
+U+5305	pao2 fu2
+U+530B	yao2
+U+5315	pin4
+U+5316	hua1 huo4
+U+5317	bei4
+U+5319	chi2
+U+531A	fang4
+U+5320	jiang0
+U+5321	wang1
+U+5328	cang2
+U+532A	fei1 fen1
+U+5331	kui4
+U+533B	yi4
+U+533C	e1 an3
+U+533D	yan4
+U+533F	te4
+U+5340	ou1 gou1 qiu1 kou4
+U+5348	wu0
+U+534A	pan4
+U+5351	bi3 bi4 pi2 ban1
+U+5352	cu4 cui4
+U+5356	mai0
+U+5357	na1
+U+5359	chi4
+U+535C	bu3 pu1
+U+535D	guan4
+U+535E	pan2
+U+535F	ji1
+U+5360	zhan1 tie1
+U+5361	qia3
+U+5364	xi1
+U+536C	yang3
+U+5370	yi4
+U+5375	kun1
+U+5377	juan4 quan2 quan1 gun3 jun4
+U+5379	su1
+U+537B	jiao3 xi4
+U+5382	han3 yan2 an1
+U+5383	yan2
+U+5384	e3
+U+5387	zhai2
+U+5388	an4
+U+538E	zhi3
+U+538F	zhai3
+U+5393	ai2
+U+5394	shi1
+U+5396	mang2
+U+5398	chan2
+U+539D	ji2
+U+53AD	ya1 yan3 yan1 yi4
+U+53B1	qian1
+U+53B2	lai4
+U+53B6	mou3
+U+53B7	hong2
+U+53B8	min0
+U+53B9	qiu2
+U+53BB	qu1
+U+53BE	du3
+U+53C0	hui4
+U+53C2	shen1
+U+53C3	shen1 san1 cen1 can4 san3
+U+53C9	cha2 cha3 cha4
+U+53CB	you0
+U+53CD	fan4
+U+53D1	fa0 fa4
+U+53D3	li4
+U+53D4	shu0
+U+53D5	yi3 li4 jue2
+U+53D6	qu1
+U+53D7	dao4
+U+53DA	jia3
+U+53DF	sou1 xiao1
+U+53E3	kou0
+U+53E4	gu4 ku1
+U+53E5	gou1 gou4 qu2
+U+53E8	tao1
+U+53EA	zhi1
+U+53EC	shao4
+U+53ED	ba0 pa1
+U+53EF	ge1 ke4
+U+53F0	yi2 si4
+U+53F1	hua4 e2
+U+53F6	xie2
+U+53F7	hao0 hao2 xiao1
+U+53F8	ci2 si4
+U+53F9	yi3 you4
+U+53FB	li4
+U+53FD	jiao4
+U+53FF	hong2
+U+5401	yu4
+U+5402	mang4
+U+5403	qi1
+U+5404	ge3
+U+5405	song4
+U+5407	ji2
+U+5408	ge3
+U+540B	dou4
+U+540C	tong0 tong4
+U+540D	ming4
+U+5410	tu4
+U+5412	zha4
+U+5413	ha4
+U+5414	ye1
+U+5416	a1
+U+5417	ma2
+U+541A	xi1
+U+541E	tian1
+U+541F	yin3 jin4
+U+5421	bi4
+U+5424	ge4 xie4
+U+5425	pou1
+U+5426	pi3
+U+5427	ba1 pa1
+U+5428	tun2 tun3
+U+5429	pen4
+U+542A	hua1
+U+542B	han4
+U+542C	ting0 yin3 yi2
+U+542D	hang2 hang4
+U+5431	zi1 qi4
+U+5432	shen3
+U+5433	yu2
+U+5434	tun1
+U+5435	miao3 chao1 chao4
+U+5436	ne0
+U+5437	chuo4 jue2
+U+5439	chui4
+U+543A	ru2
+U+543D	ou1 hou3
+U+543E	yu2 ya2
+U+5440	ya1 xia1
+U+5443	ai4 e0
+U+5445	wen3
+U+5446	bao3 ai2
+U+5448	kuang2 cheng3
+U+544A	ju1 gu4
+U+5450	ne0 ne4 na0 nuo4
+U+5454	tai3
+U+5461	min3
+U+5462	ni2 ni3 ni1
+U+5463	mou2 m4
+U+5464	ling2
+U+546B	che4
+U+546C	chi4
+U+546E	zhi1
+U+5470	ci1 ji1 xi4
+U+5471	gua1 gua3
+U+5472	ci2 zi1
+U+5473	mei4
+U+5474	hou3 hou1 gou4 gou1 gu1
+U+5475	a1 ha1 a0 ke1 huo1
+U+5476	na2 nu3
+U+5477	xia1 jia3
+U+5479	chi4
+U+547A	hao2
+U+547C	hu0 xiao1 xu1 he4 xia4
+U+547E	ya4 ta3 dan4
+U+547F	ka1
+U+5481	xian2 gan4
+U+5487	bi4
+U+5489	yang3
+U+548B	ze2 zha4 zha1
+U+548C	huo0 he0 he4 huo4 huo2 hu2
+U+548D	tai1
+U+548E	gao1
+U+5490	fu0 fu2
+U+5494	nong4 ka3
+U+5495	gu0
+U+5496	jia1 ga1
+U+549E	xian2
+U+54A1	er2
+U+54A3	gong1
+U+54A5	xi1 die2 zhi4
+U+54A6	xi1
+U+54A7	lie0 lie4 lie1 lie2
+U+54A9	mie0
+U+54AA	mie1 mai3 mi3
+U+54AC	jiao1 yao1 jiao3
+U+54AD	xi1 qia4
+U+54AE	zhu4 zhu1 ru2
+U+54AF	luo4 ka3 ka1 lo0
+U+54B0	xun2
+U+54B1	zan0 za2 za3
+U+54B3	ke2 hai2 gai1
+U+54B4	hai2
+U+54B6	shi4 guo1 gua1 hua4
+U+54B7	tiao4
+U+54B8	jian3 jian1
+U+54B9	an4 n2
+U+54BA	xuan1
+U+54BB	xu3 xiao1 xu4
+U+54BC	wai1 he2 wo3 wo1 gua3
+U+54BD	ye4 yan1 yuan1
+U+54C4	hong3 hong4
+U+54C5	hong1
+U+54C6	chi3 zha4 chi4 duo4 die3
+U+54C7	wa1 gui1 hua2 wa2
+U+54C8	ha4 he1 he2 ha3 ta4 sha4
+U+54CB	di4
+U+54CC	gu1
+U+54CF	hen3 n4
+U+54D0	qiang1
+U+54DF	yo0
+U+54E1	yun2 yun4
+U+54E5	ge0
+U+54E6	o4 e2
+U+54E7	xia4 he4
+U+54E8	sao1 xiao1 xiao4 sao4
+U+54E9	li0 li4 li3 mai2
+U+54EA	na0 nuo2 nai3 na4 nie4 ne2
+U+54EE	xiao4 xue1
+U+54F1	po4 bei4 ba1 bo2
+U+54F4	lang2
+U+54F7	luu4
+U+54FA	bu1 fu3
+U+54FC	hng0
+U+54FD	ying3 ying4 ng2 n2
+U+54FE	yue4
+U+5504	bai4
+U+5506	shua4
+U+5507	zhen1 zhen4
+U+5509	ai3 ai4
+U+550A	qian3
+U+550C	yan2 dan4
+U+550F	xie4
+U+5511	shi4
+U+5514	wu4 ng2 m2
+U+551A	qin1
+U+5524	huan0
+U+5527	jie2
+U+5529	wei3
+U+552A	beng3
+U+552B	yin2
+U+552C	hu0 xiao1 guo2 xia4 hao2
+U+552E	shu2
+U+552F	wei3
+U+5532	wa1
+U+5535	ng0 n0
+U+5536	jie4
+U+5537	yu4
+U+5538	dian4
+U+553B	lai2
+U+553C	qie4
+U+5541	dao1 zhou1 tiao2 diao4
+U+5544	zhou4
+U+5545	zhao4
+U+5547	shi4 zhai1
+U+5548	heng4 e4 za2
+U+5549	lan2 len4
+U+554A	a1 e4 a2 a3 a4
+U+554B	cai1 xiao1
+U+554C	qiang1
+U+554D	zhun1 xiang1 tui1 dui3
+U+554F	wen0
+U+5550	zu2 za2 e4 chuai4
+U+5551	za1 jie2 die2 ti4
+U+5558	wa1
+U+5559	ci1
+U+555A	tu2
+U+555C	chuo4 zhuo2
+U+555E	e4 ya1
+U+5561	pei4 pai2 pei1 bai4
+U+5566	la1
+U+5568	qing2
+U+5573	jue2
+U+5575	bo0
+U+557B	di4
+U+557D	an1
+U+5580	ke4 ke0
+U+5581	yu2
+U+5583	nan3
+U+5587	la2 la1 la0
+U+5588	xie4
+U+558A	kan4 jian1
+U+558B	zha2 qie4
+U+558F	re3
+U+5591	yin3 yin4
+U+5592	zan3 zan2 za4 zan0
+U+5594	wo1 wu1 o0
+U+5599	zhou4
+U+559A	huan0
+U+559B	yuan2 xuan3 he2
+U+559C	xi1 chi4
+U+559D	he0 he4 ye4 kai4
+U+559F	huai4
+U+55A0	chong3
+U+55A1	wei4
+U+55A2	che4
+U+55A5	zha4
+U+55A6	yi4
+U+55A7	xuan3
+U+55AA	sang1
+U+55AB	kai4
+U+55AC	jiao3
+U+55AD	yan3
+U+55AE	dan3 chan2 shan4 chan3 dan4 zhan4 tan2
+U+55AF	ben1
+U+55B0	sun1 qi1
+U+55B2	yo0
+U+55B3	zha0
+U+55BB	yu2
+U+55BD	lou0
+U+55BF	qiao1
+U+55C3	xiao1 xiao4 hu4
+U+55C4	sha4 a0 xia4
+U+55C6	qiang4 cheng2
+U+55CA	gong3 gong4
+U+55CC	yi4 wo4
+U+55CD	shuo4
+U+55CE	ma2 ma4 ma3
+U+55D1	ke4 he2 xia2
+U+55D2	ta4 da0
+U+55D4	tian2
+U+55D6	su4 sou4
+U+55D7	gu1
+U+55D9	beng1 bang4
+U+55DA	wu4
+U+55DB	xian2 qian4 qian1 qie4
+U+55DF	jie4
+U+55E1	weng3
+U+55E6	suo1
+U+55E8	hei1
+U+55EF	n3 n4 ng2 ng3 ng4
+U+55F2	dia3
+U+55FA	sui1 zui3
+U+55FB	zhe4 zhu4 zhe0
+U+55FD	sou0 shuo4 shu4
+U+5600	zhe2 di1
+U+5601	zu2 za1
+U+5604	jiao4 dao3
+U+5605	kai4 ge2
+U+5607	can4 shen3
+U+560C	piao1
+U+560D	lou0 lou3
+U+560E	ga2 ga3
+U+560F	jia3
+U+5610	jiao1 lao2 bao4 miu4
+U+5611	hu4
+U+5614	ou1 ou4 xu1 chu1 ou0
+U+5618	shi1
+U+561A	de2 dai1
+U+561B	ma2
+U+561E	le1
+U+5629	hua2
+U+562C	zuo1
+U+562E	chao1 lao4 xiao1
+U+562F	chi4
+U+5632	zhao1
+U+5638	wu3 m1
+U+5639	liao4
+U+563A	qiao4
+U+563C	xu4 shou4
+U+563D	tan1 chan1 tuo1 dan3
+U+563E	tan2
+U+563F	mo4 mu4
+U+5641	wu4 wo4
+U+5643	bo0
+U+5646	can3
+U+5648	za1 he2
+U+564B	kuo4
+U+564C	cheng1
+U+564D	jiao1 jiu1
+U+564E	yi4 sha4
+U+5660	da2
+U+5661	dan1
+U+5662	yu3 yu4 ao4
+U+5663	zhuo2 zhu2 du2
+U+5665	nang2
+U+5666	yue1
+U+566B	ai3 yi4
+U+566D	qiao4 chi1
+U+566F	ai3 ai4
+U+5670	yong3
+U+5671	xue2
+U+5672	guai4 kuo4 wei4
+U+5674	pen4 fen4
+U+5676	ge2
+U+5677	xin1 hen1
+U+5682	han3
+U+5683	ta4
+U+5684	huo4 wo4
+U+5687	he4
+U+568A	xi4 xiu4
+U+568B	zhou1
+U+568C	jie1 zhai1
+U+5693	cha1
+U+5694	zhi4
+U+5695	lu1
+U+5697	pao4 bao4
+U+5699	yao3
+U+569B	yo0
+U+569C	mei4 ma0
+U+56AE	xiang3
+U+56AF	xue4
+U+56B4	yan3
+U+56B5	chan1
+U+56B7	rang1
+U+56B9	la0
+U+56BC	jiao2
+U+56BE	huan4
+U+56C1	zhe2
+U+56C2	ao2
+U+56C3	zha1 za3
+U+56C9	luo2 luo0
+U+56CA	nang1
+U+56CB	zan4 can1
+U+56D0	nie4 yan4 e4
+U+56D4	nang0
+U+56D7	guo2
+U+56DD	nan1 yue4
+U+56E1	nie4
+U+56E2	qiu2
+U+56E4	tun2
+U+56ED	wan2
+U+56F1	chuang1
+U+5702	huan4
+U+5708	juan4 juan1 quan2 juan3
+U+570C	chui2
+U+5718	chuan2
+U+571C	yuan2
+U+571F	du4 cha3 tu2
+U+5723	ku1
+U+5729	yu2 xu1
+U+572A	yi4
+U+572B	zhun1
+U+5730	di4
+U+5731	su2
+U+5733	quan3 chou2 huai2
+U+573A	chang2
+U+573B	yin2
+U+573E	ji2 jie2
+U+5741	zhi4
+U+5746	fen2
+U+5747	yun4
+U+5748	keng1
+U+5749	dun4
+U+574A	fang0 fang2
+U+574B	fen4
+U+574E	kan4
+U+574F	pi1 pei2
+U+5751	kang4
+U+5753	xing2
+U+5754	lan4
+U+5757	yue2
+U+5762	pan3 pan4
+U+5765	ju4
+U+5768	yi2
+U+576B	zhen1
+U+576F	huai4
+U+5773	ao1 you3
+U+5776	mu4 mei2
+U+5777	ke1
+U+577B	di3
+U+577F	fu2
+U+5782	zhui4
+U+5783	la0
+U+578C	tong3 tong2
+U+578D	ji1
+U+579B	duo4
+U+57A0	ken4
+U+57A6	yin2
+U+57A7	jiong1
+U+57A9	sheng4
+U+57B8	huan2
+U+57BA	fou2 pei1 pou2
+U+57BB	bei4
+U+57BE	an4
+U+57C3	zhi4
+U+57C4	feng1
+U+57C5	fang1 di4
+U+57C6	jue2
+U+57C9	xia2
+U+57CB	man2
+U+57CF	yan2
+U+57D0	qin2
+U+57D4	pu3
+U+57DD	dian4 nie4
+U+57E1	e4 wu3 ya4
+U+57E2	juan3
+U+57E3	su4
+U+57E4	bi4 pi4 bei1
+U+57E5	zheng1
+U+57E6	wan1
+U+57E8	lun4
+U+57E9	cheng2
+U+57EB	shang3
+U+57EE	tan2
+U+57EF	yan3
+U+57F0	cai3
+U+57F1	tou4
+U+57F2	bang4
+U+57F3	xian4
+U+57F6	shi4
+U+57F9	pou3 pi1
+U+57FB	dui1 guo2
+U+57FD	sao3
+U+57FF	ni4 ban4
+U+5802	tang0
+U+5807	qin2 jin4
+U+580A	ya4
+U+580B	beng4 peng1 ping1
+U+581D	wo1
+U+5821	bu3 pu4
+U+5824	ti2 di3 shi2 wei2
+U+5825	mou2 wu3
+U+5827	nuo4
+U+5828	ai4 e4
+U+582A	chen3
+U+5831	fu4
+U+5832	ji2
+U+5834	chang2 shang1 dang4
+U+5835	zhe3 du1
+U+5837	pou3
+U+583F	kan3 xian2
+U+5842	jiang3
+U+5848	xi4
+U+584C	da1
+U+5854	da1
+U+5857	du4
+U+5859	qiao1
+U+585C	peng2
+U+585E	se4 sai4
+U+5862	wu3
+U+586B	tian3 chen2 zhen4
+U+5872	shang1
+U+5879	jian4
+U+587C	tuan2
+U+5885	ye3
+U+5886	di4
+U+588C	zhuo2
+U+5890	qin2
+U+589D	qiao4
+U+589E	zeng4 ceng2
+U+58A0	chan3
+U+58A2	fei4
+U+58A4	tui2
+U+58A5	tuan3
+U+58A6	fan1
+U+58A7	qiao2
+U+58A8	mei4
+U+58AB	cun1
+U+58AE	hui1 hui4
+U+58B1	deng1
+U+58B2	wu2
+U+58B3	fen4
+U+58BD	qiao4 ao2
+U+58BF	tu2
+U+58C5	weng4
+U+58C6	jue2 bo2
+U+58C7	shan4 dan4 tan3
+U+58CE	xun4
+U+58CF	lan4
+U+58D1	huo4
+U+58D3	ya4
+U+58D8	lei2 luu4
+U+58D9	kuang3
+U+58DE	hui4 huai2
+U+58EB	shi0
+U+58EF	zhuang1
+U+58F0	sheng0 qing4
+U+58F3	qiao4
+U+58F9	yin1
+U+5902	zhong1
+U+5903	ying2
+U+5904	chu3 chu0
+U+5906	pang2
+U+590F	jia3
+U+5910	xuan4
+U+5915	yi4
+U+5917	wan3 wan1 yuan1
+U+5918	wan1
+U+5922	meng2
+U+5927	dai4 tai4
+U+5929	tian0
+U+592A	tai0 ta1
+U+592B	fu0 fu2
+U+592C	jue2
+U+592D	wo4 wai1
+U+592E	ying1
+U+592F	ben4
+U+5931	yi4
+U+5932	ben3
+U+5934	tou0
+U+5935	tao1
+U+5938	kua4 kua3
+U+5939	jia2
+U+593E	jia2 xie2 xia2 ga1
+U+5943	ti4
+U+5944	yan1
+U+5947	ji1 ai3 yi3
+U+594A	lie4 xi3 pi2
+U+594B	kang3
+U+594E	kui3
+U+594F	cou4
+U+5951	xie4 qie4 jie2
+U+5953	she1 chi3 zha4
+U+5954	ben4 fen4
+U+5957	tao3
+U+5958	zhuang3
+U+595C	fei1
+U+595F	keng1
+U+5960	ting2 ding4 zheng4 zun1
+U+5961	xiao4
+U+5964	po4 tai3
+U+5965	yu4 you1
+U+596A	dui4
+U+5972	che3
+U+5973	nuu0 nuu4 ru3
+U+5975	ding1 tian3
+U+5976	nai0
+U+5978	gan1
+U+5979	jie3 chi2
+U+597D	hao1 hao4
+U+5981	yue1
+U+5983	pei4
+U+5984	wang2
+U+5987	fu0
+U+5988	ma0
+U+598A	ren2
+U+598B	you1
+U+598E	jie4
+U+5993	ji1
+U+5994	hang2
+U+5996	jiao3
+U+5997	xian1
+U+5999	miao3
+U+599A	pei1 pi1
+U+599C	jue2
+U+599E	hao4
+U+59A0	nan4
+U+59A7	yuan2
+U+59A8	fang1
+U+59AD	bo1
+U+59AE	ni2
+U+59AF	chou1
+U+59B3	ni3
+U+59B6	xuan2 xu4
+U+59B7	yi4
+U+59B8	e3
+U+59B9	mei0
+U+59BB	qi4
+U+59C1	xu1
+U+59C7	fu2
+U+59CD	xian1 pan1
+U+59D0	jie0 ju4 xu4 zu1
+U+59D1	gu0
+U+59D3	sheng1
+U+59D4	wei1 wei4
+U+59D5	ci3 ci1
+U+59D8	pin2
+U+59DA	tiao4 tao2 yao4
+U+59E1	huo2
+U+59E3	jiao3 xiao2
+U+59E5	mu3
+U+59E9	nian2
+U+59EB	zhen3
+U+59EC	yi2
+U+59F0	xun1 xuan4 xin1
+U+59F1	hu4
+U+59F6	ya4
+U+59FA	xian1
+U+59FC	ti2 ji4
+U+59FD	wa2
+U+59FF	zi4
+U+5A03	wa0 wa1 gui4
+U+5A09	pin4
+U+5A0A	dan1
+U+5A0B	shao1
+U+5A0D	sheng4
+U+5A11	suo3 suo4
+U+5A12	mu3 wu3
+U+5A15	cu4 lai4
+U+5A16	cu4
+U+5A17	tian3
+U+5A18	niang0
+U+5A1C	nuo2
+U+5A1D	bi3
+U+5A1E	sui1
+U+5A29	wan3 wen4
+U+5A2A	wu4 yu2
+U+5A2D	xi1
+U+5A36	ju1 shu1
+U+5A37	shui4
+U+5A3B	dong4
+U+5A3E	ai2 e4
+U+5A3F	e3
+U+5A40	e3
+U+5A41	luu3 luu2 lei2
+U+5A44	pei2 bu4
+U+5A46	po0
+U+5A4F	fu4
+U+5A51	wo3 nei3
+U+5A55	qie4
+U+5A57	ni3
+U+5A58	juan4
+U+5A5C	jin3
+U+5A60	guan4
+U+5A61	lai4
+U+5A64	zhou1
+U+5A65	chuo4
+U+5A66	fu0
+U+5A69	nuue4
+U+5A6A	lan3
+U+5A6B	hun4
+U+5A6D	ya1 ya3
+U+5A76	shen0
+U+5A78	yang2
+U+5A7A	mou2 mu4
+U+5A7C	ruo4
+U+5A80	yu2
+U+5A81	wei3
+U+5A82	ti2
+U+5A86	nen4 nun4
+U+5A90	xi1
+U+5A92	mei4
+U+5A94	mian3
+U+5A95	yan3 e4
+U+5A9B	yuan2
+U+5A9E	ti2 zhi1 dai4
+U+5AA0	duo4 nuo3
+U+5AAA	yun3 wo4
+U+5AAE	yu2
+U+5AAF	gui4
+U+5AB0	zou4
+U+5AB2	bi1 pi2
+U+5AB5	sheng4
+U+5ABD	ma0
+U+5ABF	chou3
+U+5AC0	shen1
+U+5AC2	sao0
+U+5AC3	zhen3
+U+5AC5	suo3
+U+5AC7	ming3 meng2
+U+5AC8	xing1 ying2
+U+5ACE	bang4
+U+5AD6	piao4 biao1
+U+5AD7	yu3 kou1
+U+5ADA	man4 yuan1
+U+5AE2	zui1
+U+5AE4	jin4
+U+5AE5	tuan2
+U+5AE7	ce4
+U+5AE8	nan3
+U+5AEA	lao2
+U+5AF6	jiao1
+U+5AFD	liao3 liao4 lao3
+U+5B08	rao3 yao3
+U+5B09	xi3
+U+5B0E	fu4
+U+5B10	yan3 jin4
+U+5B17	chan2
+U+5B1B	xuan1 qiong2 xuan2
+U+5B1F	yi3
+U+5B25	diao4
+U+5B2C	nou4
+U+5B2D	er3 ni4
+U+5B2E	yan4
+U+5B30	ying4
+U+5B38	shen0
+U+5B39	xing1
+U+5B43	rang2
+U+5B45	xian1
+U+5B48	xie2
+U+5B49	huan1
+U+5B4B	li4
+U+5B4C	lian4 luan3
+U+5B4D	yan3
+U+5B4E	shu2 chuo4
+U+5B50	zi3
+U+5B56	zi1
+U+5B57	zi0
+U+5B5B	bo2
+U+5B68	ni4
+U+5B6B	xun4
+U+5B71	chan2 jian1 zhan4
+U+5B74	ni4 yi4
+U+5B78	hua2 jiao4
+U+5B81	ning4 zhu4
+U+5B83	tuo2 yi2
+U+5B85	che4 du4
+U+5B88	shou4
+U+5B8A	jia1
+U+5B8C	kuan1
+U+5B8E	yao1
+U+5B93	fu2
+U+5B97	zong0
+U+5B9B	yuan1 yun3 yu4
+U+5B9C	yi0
+U+5B9E	shi0
+U+5BA2	qia4
+U+5BAA	xiong4
+U+5BB2	shi2
+U+5BB3	hai0 he2
+U+5BB6	jia0 jia4 jie0 gu1
+U+5BB9	yong3
+U+5BBF	xiu3 xiu4 qi1
+U+5BCE	bing3
+U+5BD8	tian2
+U+5BDF	cui4
+U+5BE0	luu4 lou2
+U+5BE6	shi0 zhi4
+U+5BE7	ning4
+U+5BE8	se4 qian1
+U+5BE9	pan2
+U+5BEA	wei2
+U+5BEB	xie4
+U+5BF0	xian4
+U+5BF4	qin4
+U+5BF5	long2
+U+5BF8	cun0 cun3
+U+5BFA	shi4
+U+5BFB	xin2
+U+5BFD	luue4
+U+5C01	bian3
+U+5C03	bu4 fu3 po4
+U+5C04	ye4 yi4
+U+5C06	jiang4
+U+5C07	jiang4 qiang1 yang2 jiang3
+U+5C08	tuan2 shuan4
+U+5C09	yu4 yun4
+U+5C0B	xin2
+U+5C0C	zhu4
+U+5C0E	dao4
+U+5C10	ji2
+U+5C11	shao0 shao4
+U+5C17	shu2
+U+5C1A	shang0 chang2
+U+5C1E	liao2
+U+5C22	wang1
+U+5C25	niao3
+U+5C28	meng2 pang2
+U+5C2F	kui3
+U+5C35	zhuai4
+U+5C39	yun2
+U+5C3A	che3
+U+5C3C	ni3
+U+5C3D	jin4
+U+5C3E	yi3
+U+5C3F	sui1
+U+5C45	ji1
+U+5C48	qu0 jue2 que4 ju2
+U+5C49	ti0
+U+5C4D	shi4
+U+5C4E	xi1
+U+5C4F	bing3 bing4 bing1
+U+5C55	zhan0
+U+5C5C	ti0
+U+5C5F	ti4
+U+5C6C	zhu3
+U+5C6E	cao3
+U+5C6F	zhun1
+U+5C70	po4 ji2
+U+5C75	yan3
+U+5C78	hong2
+U+5C79	ge1
+U+5C7D	an4
+U+5C88	xia1
+U+5C8B	ji2
+U+5C8E	cha4
+U+5C97	gang1
+U+5CA8	zu3 ju3
+U+5CAC	jia2
+U+5CAD	ling2
+U+5CC7	ke4
+U+5CCA	nie4
+U+5CD2	tong2
+U+5CD7	wei3
+U+5CD9	shi4
+U+5CDE	wei3
+U+5CEB	ye2
+U+5CFF	wu2
+U+5D00	lang3
+U+5D0E	qi3 yi1
+U+5D12	cui4
+U+5D17	gang1
+U+5D1A	ling2
+U+5D1B	yu4
+U+5D1C	duo3
+U+5D20	dong4
+U+5D24	yao2
+U+5D25	bi3
+U+5D2B	jue2
+U+5D34	wei1 wei3
+U+5D35	dang4
+U+5D3C	die2
+U+5D41	zhan4
+U+5D43	yan4
+U+5D47	xi2
+U+5D4A	cheng2
+U+5D4C	han3 kan4
+U+5D4D	mao2
+U+5D51	jie2
+U+5D52	nie4
+U+5D63	tang2
+U+5D64	ying2
+U+5D66	ai2
+U+5D6A	kao1
+U+5D6C	wei3
+U+5D6F	ci1
+U+5D71	yong2
+U+5D7A	jiao1
+U+5D7D	di4
+U+5D7E	can1
+U+5D84	chan2
+U+5D85	ao4
+U+5D89	zui3
+U+5D8F	pi3
+U+5D92	zheng1
+U+5D99	lin3
+U+5D9C	qin2
+U+5DA0	qiao2
+U+5DA1	jue2
+U+5DA6	shan4
+U+5DAC	yi3
+U+5DAE	yan3
+U+5DB0	jie4
+U+5DB7	ni4
+U+5DBC	xu4
+U+5DC1	lie4
+U+5DC2	xi1 juan4
+U+5DC6	hong1 ying2
+U+5DCB	kui4 wei3
+U+5DD9	nao2
+U+5DDB	shun4
+U+5DDC	huan1
+U+5DE0	xing2
+U+5DE1	yan2 shun4
+U+5DE2	chao4
+U+5DE8	qu2
+U+5DEE	cha1 chai1 chai4 ci1 cuo1 jie1
+U+5DF1	qi3
+U+5DF3	yi3
+U+5DF4	ba0
+U+5DF7	hang4
+U+5DFD	zhuan4
+U+5DFF	po2
+U+5E01	yin4
+U+5E06	fan2 fan4
+U+5E0A	pa1
+U+5E11	nu2
+U+5E13	wa4
+U+5E14	pi1
+U+5E15	mo4
+U+5E16	tie4 tie3
+U+5E17	fu2
+U+5E18	chen2
+U+5E1A	zhou0
+U+5E23	juan4
+U+5E34	jian3 jian1
+U+5E39	qie4
+U+5E3A	ji4
+U+5E45	bi1
+U+5E46	kai4
+U+5E53	shen1 qiao1
+U+5E55	man4
+U+5E58	ce4
+U+5E5D	chan4
+U+5E60	wu2
+U+5E62	zhuang4
+U+5E68	chan4
+U+5E69	fen4
+U+5E6A	meng3
+U+5E6C	dao4
+U+5E72	gan1 an4
+U+5E73	pian2 bing4 beng1
+U+5E74	ning4
+U+5E75	qian1
+U+5E77	bing1
+U+5E78	nie4
+U+5E79	gan1 han2 guan3
+U+5E7A	mi4
+U+5E7C	yao4
+U+5E7E	ji1 ji4 qi2
+U+5E7F	yan3 an1
+U+5E84	peng2
+U+5E87	pi2 pi3
+U+5E89	tun2
+U+5E8B	gui4
+U+5E8C	ya2
+U+5E8D	xin4 ting1
+U+5E94	ying4 ying0
+U+5E95	de0
+U+5EA6	du0 duo2 zhai2
+U+5EAC	meng2
+U+5EAE	you2
+U+5EB0	bing3
+U+5EB3	pi2
+U+5EB4	ji1
+U+5EB5	yan3 e4
+U+5EB6	zhu4 zhe1
+U+5EB7	kang4
+U+5EB8	yong2
+U+5EBE	yu2
+U+5EC1	ci4 ze4 si0
+U+5EC6	hui4 wei3
+U+5EC8	xia4
+U+5ECE	qing4 qing1
+U+5ED1	qin2
+U+5ED6	liao2
+U+5EDE	qian4
+U+5EE1	wu2
+U+5EE3	guang4 kuang4 guang1
+U+5EE7	se4
+U+5EE9	lan3
+U+5EEC	luu2
+U+5EF4	yin4
+U+5F01	pan2
+U+5F02	yi2
+U+5F04	long4
+U+5F06	qu3
+U+5F07	yan1 nan2
+U+5F0F	shi0 te4
+U+5F14	di4
+U+5F1F	di0 ti4 tui2
+U+5F21	zhang1
+U+5F2E	juan4
+U+5F32	yuan1
+U+5F35	zhang4
+U+5F37	qiang3
+U+5F38	peng1
+U+5F39	tan2 tan0
+U+5F3A	qiang3 jiang4
+U+5F40	kou1
+U+5F48	tan2 tan0
+U+5F4A	qiang2 qiang3 jiang1
+U+5F4C	mi3 ni2
+U+5F53	dang4 dang0
+U+5F56	shi3
+U+5F57	sui4
+U+5F61	xian3
+U+5F62	xing0
+U+5F66	pan2
+U+5F69	cai0
+U+5F6C	ban1
+U+5F6D	pang2 bang1 peng1
+U+5F6F	piao4 miao3
+U+5F73	fu2
+U+5F74	bo2
+U+5F75	yi2
+U+5F77	pang2 fang2
+U+5F7E	ling3
+U+5F80	wang4
+U+5F85	dai1
+U+5F8A	hui2
+U+5F8D	wa1
+U+5F8E	zheng4
+U+5F91	jing1
+U+5F97	de0 dei3
+U+5F99	si1
+U+5F9E	cong1 zong4 zong1 zong3
+U+5FA0	lai4
+U+5FA1	ya4
+U+5FA5	ti3
+U+5FA6	xia2
+U+5FA7	pian2 pian1
+U+5FAC	bang4
+U+5FAF	xi2
+U+5FB2	chi2
+U+5FB5	zheng1 cheng2
+U+5FB8	zhong1 zhong3
+U+5FBC	jiao4 jiao1 yao1
+U+5FBF	long3
+U+5FC0	rang3
+U+5FC2	ju4
+U+5FC3	xin0
+U+5FCA	ting4
+U+5FCD	ren4
+U+5FCF	qian3 qian1
+U+5FD0	keng3
+U+5FD1	dao3
+U+5FD2	tui1
+U+5FD3	han4
+U+5FD4	yi4
+U+5FD5	tai4
+U+5FDA	lie3
+U+5FDE	wen3
+U+5FE4	wu4
+U+5FE7	you4
+U+5FE8	wan2
+U+5FEA	zhong1
+U+5FEB	kuai0
+U+5FEC	shu1
+U+5FEE	qi2
+U+5FEF	shi4
+U+5FF1	dan4
+U+5FF3	zhun1 dun4
+U+5FF4	qin2
+U+5FF9	wang3
+U+5FFC	hang1 hang4
+U+5FFE	qi4
+U+6000	fu4
+U+6009	bao4
+U+600B	men2
+U+600D	zha4
+U+600F	yang1
+U+6010	kou4
+U+6013	niu2
+U+6015	bo2
+U+6017	zhan1
+U+6018	gu4
+U+601A	qu1 cu1 zu1
+U+601B	dan4
+U+601C	ling2 ling3
+U+601D	si0 sai1
+U+601E	you2
+U+6020	yi2
+U+6022	die2 tui4
+U+6027	xing0
+U+6028	yuan0 yun4
+U+602B	fei4 bei4
+U+602E	yao4
+U+6034	xue4
+U+6035	xu4
+U+6036	pi1
+U+6041	ren4 nin2
+U+6042	shun4
+U+6043	zhi4
+U+6046	geng4
+U+604C	yao2
+U+604D	guang1
+U+6051	wei2
+U+6053	qi1 xu4
+U+6054	xiao4
+U+6057	kua1
+U+605D	qi4
+U+606B	tong1
+U+606E	zhuan1
+U+606F	xi0
+U+6076	wu4
+U+607F	tong1
+U+6081	juan4
+U+6082	bi1 pi3
+U+6084	qiao3 qiao4
+U+6086	shu1
+U+6087	yu2
+U+6088	ke4
+U+608E	jiao4
+U+6096	bei3
+U+6097	men4
+U+6098	yi4
+U+6099	heng4
+U+609B	xun2
+U+60A2	lang3
+U+60B6	men1
+U+60BD	qi4
+U+60BE	kong3
+U+60C0	lun4
+U+60C5	qing0
+U+60C6	qiu1 dao1
+U+60CA	liang2
+U+60CC	wan3 yu4
+U+60CF	lin2
+U+60D0	xu4
+U+60D1	huo0
+U+60D3	juan4
+U+60D4	dan4
+U+60D9	chui4
+U+60DB	hun3 men4
+U+60DD	tang3
+U+60DF	wei3
+U+60E1	wu4 wu1 e3 hu1
+U+60E2	rui3
+U+60F0	tuo2
+U+60F4	chuan3 gua4
+U+60F5	tie1
+U+60F9	ruo4
+U+60FD	hun1
+U+60FF	shi4
+U+6100	qiu4
+U+6101	qiao3 jiu1
+U+6109	tou1 yu3
+U+610D	fen1
+U+610F	yi0 yi1
+U+6112	qi4 he4
+U+6113	shang1 tang2 yang2
+U+6116	dan1 xin4
+U+6118	qia1 ke4
+U+611F	han4
+U+6120	yun3 wen3
+U+6122	si1 si3
+U+6129	gong4 hong3
+U+612C	se4
+U+612E	yao4
+U+6130	huang3
+U+6134	chuang3
+U+613E	xi4 qi4
+U+6140	xie2
+U+6145	cao3
+U+6149	chu4
+U+614A	xian2 qian3 qie4
+U+614C	huang0 huang3
+U+614E	zhen4
+U+6152	cao2
+U+6153	piao4
+U+615D	ni4
+U+6160	ao2
+U+6162	man2
+U+6165	cao4
+U+616A	ou1
+U+616C	jin4 jin3
+U+616E	luu2
+U+6173	xian2
+U+6174	zhe2
+U+6176	qing1 qiang1
+U+6178	chi4
+U+6179	zhe2
+U+617A	luu3
+U+6181	song1
+U+6195	zheng4 deng4
+U+6196	xin4 yin2
+U+6198	xi1
+U+6199	xi3
+U+619A	da2 chan3
+U+619E	dun4 tun1
+U+61A2	jiao1
+U+61A6	lao2
+U+61A7	zhuang4
+U+61AA	xian4
+U+61AD	liao2
+U+61AE	wu2
+U+61B2	xian3
+U+61B7	chu3
+U+61B9	nong2 nang2 nao3
+U+61BC	jing4
+U+61BE	dan4
+U+61BF	ji1
+U+61C1	huan1
+U+61C6	sao1 sao4
+U+61C9	ying4 ying0
+U+61CA	yu4
+U+61D4	lan3
+U+61D5	yan4 ye4
+U+61DC	meng4 meng2
+U+61DD	ni4 ni3
+U+61DE	meng3
+U+61E0	ji4 ji1
+U+61E2	xian4
+U+61EE	you1
+U+61F0	liu3
+U+61F5	meng4
+U+61F6	lai4
+U+61FD	guan4
+U+61FF	yi1
+U+6202	mo2
+U+6207	gang4
+U+620C	qu0
+U+620E	reng1
+U+6210	cheng0
+U+6214	can2
+U+6215	zang1
+U+6216	yu4
+U+621A	qi0 cu4
+U+6220	zhi2
+U+6221	zhen3
+U+6227	chuang1 qiang4
+U+622D	you3
+U+6232	hu1 xi1 hui1 suo1 yi1
+U+6236	hu0
+U+6237	hu0
+U+623A	yi2
+U+623F	pang2
+U+6241	pian1 bian1 pian2
+U+6243	jiong3
+U+6244	jiong1
+U+6247	shan1
+U+624B	shou0
+U+624D	cai0 zai1
+U+624E	zha2 zha3 za1
+U+6250	li4 cai2
+U+6251	pi4
+U+6252	bai4 bie2 pa2
+U+6253	da0 da2
+U+6254	reng4
+U+625A	di2 yue1 li4
+U+625B	gang1
+U+625C	wu1
+U+625D	wu1
+U+625E	han4
+U+6260	chai1 zha3
+U+6261	yi3 chi3
+U+6262	qi4 jie2 ge1
+U+626B	sao4
+U+626D	niu0 chou3 zhou3 zhou4
+U+626E	ban0 fen3 fen1 huo3
+U+626F	che0
+U+6270	you4
+U+6271	cha1 qi4
+U+6272	qin2
+U+6273	pan1
+U+6276	pu2
+U+6278	zhe2
+U+6279	pi2
+U+627A	qi2
+U+627B	sun3 kan3
+U+627E	hua2
+U+627F	zheng3 zheng4
+U+6280	qi2
+U+6282	wang3
+U+6284	suo1 chao4 chao3
+U+628A	ba4 pa2
+U+628C	shen3
+U+6290	ni4 na4 rui4
+U+6295	dou4
+U+6297	gang1
+U+6298	zhe1 she2 ti2
+U+62A7	zhai3
+U+62A8	beng1
+U+62AA	pu1 ba2
+U+62AC	chi1
+U+62AD	tao1
+U+62B1	pao1 pou3
+U+62B2	he4 qia1
+U+62B3	ni2
+U+62B4	she2
+U+62B5	zhi3 qi2
+U+62B7	pei1
+U+62B9	ma1 mo4
+U+62BB	shen1
+U+62BC	xia2 jia3
+U+62C1	ya2
+U+62C2	bi4 pi4 fei4
+U+62C3	zhan3 zha4 zha2
+U+62C5	dan4 dan0 dan3 jie1
+U+62C6	che4 chi4 ca1
+U+62C7	mu0
+U+62C8	nian3 dian1
+U+62C9	la0 la2 la3 la4
+U+62CA	fu1 bu3
+U+62CC	pan1
+U+62CD	bo2
+U+62CE	ling1
+U+62D2	ju3
+U+62D3	zhi2 tuo4
+U+62D4	ba0 bo1 bie2 fa2 bei4
+U+62D6	chi3
+U+62D7	ao4 niu4 yu4
+U+62D8	gou1 ju3 ju2
+U+62DA	bian4 fen4 fan1 pin1
+U+62DB	qiao2 shao2
+U+62EE	jia2
+U+62F1	ju2
+U+62F4	quan2
+U+62F5	zun4
+U+62F6	zan3
+U+62F8	chi3 hai4
+U+62FA	se4 chuo4
+U+62FC	bing4
+U+62FD	ye4 zhuai4
+U+62FE	shi0 she4 jie4
+U+6303	die2
+U+6304	guang1
+U+6305	duo4
+U+6307	zhi2 zhi1
+U+6308	qi4 jia2 qia4 shi4
+U+630C	he2
+U+630D	jiao1
+U+630E	ku1 kou1
+U+6310	ru2 nu2
+U+6311	tiao3 tao2 diao4 tiao2 tiao0
+U+6315	she4
+U+6323	zheng4
+U+6328	ai2
+U+632B	zuo4
+U+632E	ti4
+U+632F	zhen1 zhen3
+U+6332	suo1 sha1
+U+633A	ting2
+U+633B	yan2
+U+633C	ruo2 sui1 luo4
+U+633E	jia1
+U+6341	ku4
+U+6344	ju1 qiu2
+U+6346	hun2
+U+6347	chi4
+U+6348	shu1 cha2
+U+634A	pou1 fu1
+U+634B	luo1
+U+634C	bie2
+U+634D	xian4 gan3
+U+634E	shao3 xiao1 qiao4 shao4
+U+6350	yuan2
+U+6352	sou1 song3
+U+6353	yu2
+U+6354	zhuo2
+U+6356	gua1
+U+6357	pu2 zhi4
+U+635D	shui4 yan3
+U+6365	wan1 wan3 yu4
+U+6367	feng4
+U+6369	li4
+U+636C	fu4 bu3
+U+636D	ba1 bi3
+U+636E	ju1
+U+636F	dao3
+U+6370	luo4 luo3
+U+6371	ai1
+U+6372	quan2 juan4
+U+6375	tian3 nian3
+U+6376	duo3
+U+6377	qie4 cha1
+U+637B	nie1 nian1
+U+637C	wo1 wei3 re2
+U+637D	cu4 su1 zun4
+U+637E	xia2
+U+6380	hen2
+U+6383	sao4
+U+6384	lun2
+U+6386	gang4
+U+6387	duo2 zhuo1
+U+6389	nuo2
+U+638A	pou3 fu4 pei2
+U+638B	di4
+U+638C	zhang0
+U+638E	yi3
+U+6392	bai4 pai3
+U+6394	wan4
+U+6396	ye4
+U+6397	ya3
+U+6398	ku1
+U+6399	zheng4
+U+639C	ni3 nai2 nie4
+U+639D	xu4
+U+639E	yan4 yan3
+U+639F	ding4
+U+63A0	luue3
+U+63A2	tan0 xian2
+U+63A5	xie2 sha4 cha1
+U+63A7	kong1 qiang1
+U+63A9	yan4
+U+63AA	ze2 ci4
+U+63AB	zou1 chou1
+U+63B1	shou3
+U+63BE	chuan2
+U+63C1	keng1
+U+63C2	you2
+U+63C3	jian1 qian1
+U+63C4	chou1 you2 shu1 yao2
+U+63C8	hong2 xuan4 ju1
+U+63CA	che4
+U+63CC	cai1
+U+63CD	cou4
+U+63CF	mao4
+U+63D0	chi2 shi2 di3 di1
+U+63D2	zha3
+U+63D4	song1
+U+63D5	zhen1
+U+63D6	ji2
+U+63D8	huang2
+U+63D9	bian4
+U+63DD	zuan4
+U+63DE	yan4 ye4
+U+63DF	ju1
+U+63E1	ou4
+U+63E2	qia1
+U+63E3	chuai3 duo3 zhui1 tuan2 chuai4
+U+63E5	di4
+U+63E6	la4
+U+63E9	jia2
+U+63ED	qi4 he2
+U+63EE	hun2
+U+63F0	dong3
+U+63F1	shuo4 xian1
+U+63F2	she2 ye4
+U+63F3	xie4 xie2 jia2
+U+63F4	huan4
+U+63F5	jian4 jian3
+U+63FE	wu4
+U+6401	ge0
+U+6406	gou1
+U+6409	huo1
+U+640A	zou3 zhu1
+U+640B	chi3 yi2
+U+6411	nang2 nang3
+U+6412	peng2 beng1 bang3
+U+6413	cuo3 chai1
+U+6414	sao4
+U+6415	e4
+U+6419	nuo4 nou4
+U+641A	xie2 xian4
+U+641B	lian2
+U+641C	xiao1 sou4 shao3
+U+641E	qiao1 kao4
+U+641F	xian1
+U+6424	yi4
+U+6425	dui1
+U+6428	da2
+U+6429	jie2
+U+642B	ban1 po2
+U+642C	su4
+U+642D	ta4
+U+6430	ku1
+U+6431	nai2
+U+6432	wa3 wa4
+U+6433	xia2 qia1
+U+6436	qiang1 qiang4 cheng2 cheng1
+U+6437	shen1
+U+644B	shai3 sha1
+U+644C	sun4
+U+644E	liu2 liao2 jiao3 nao2
+U+6451	guo2
+U+6452	bing4
+U+6453	peng3
+U+6455	tu2 zhi2
+U+6456	cha2
+U+6457	song3
+U+6459	lian4
+U+645F	lou1
+U+6461	xi4
+U+6462	chu1
+U+6463	zhua1
+U+6467	zui4 cuo4
+U+6468	zhi4
+U+6469	mi2 ma1
+U+646A	qiang4
+U+646E	qiao1
+U+6470	che4
+U+6471	man2
+U+6472	can2
+U+6473	ou1
+U+6474	chi1
+U+6475	su4 mi2
+U+6476	zhuan4 zhuan1
+U+6477	chao1
+U+6478	mo0 mo2
+U+6479	mo1
+U+647A	la1 xie2
+U+647B	shan3 shan1 chan1 sen1
+U+647C	qian1
+U+647D	piao1 biao4 pao1
+U+6481	qian4
+U+6485	jue4 jue2 gui4
+U+6487	bie1 pie3
+U+648B	rui2 run2 ruo2 sui1
+U+648D	zan1 zen1 qian2
+U+648F	xun2
+U+6490	cheng0
+U+6491	cheng0
+U+6492	sa3
+U+6493	xiao1 rao4
+U+6495	xi1
+U+6496	qian3
+U+649C	cheng2
+U+649D	wei2
+U+649F	jiao1 kao3
+U+64A2	tan4 dan4 xin2
+U+64A3	dan4 chan2 tan1 zhan3 shan4 tian2
+U+64A5	fa2
+U+64A8	xiao1 sou1
+U+64A9	liao2 liao3 lao4 liao4
+U+64AB	mo2
+U+64AD	bo3
+U+64AE	zui4 zuan1 chua1 zuo3
+U+64B0	xuan3 suan4
+U+64B1	tuo3
+U+64B2	bu3
+U+64BD	yao1 ji1
+U+64BE	zhua1
+U+64BF	lian4
+U+64C2	lei4
+U+64C7	zhai2 yi4
+U+64CA	ji4 xi2
+U+64CB	dang4
+U+64CF	jing3 jing4
+U+64D0	juan3 xuan1
+U+64D4	dan4 dan0 shan4
+U+64D6	qia1 jia1 zha2 gua1 ye4 ge1 lie4
+U+64D7	bo4
+U+64D8	bo4
+U+64E3	chou2
+U+64E9	nu3 ru4 nou4 ruan2
+U+64ED	huo4 hu4
+U+64F0	ning3 ning4
+U+64F1	ge0 ge2
+U+64F3	jie2
+U+64F4	tang3 guang4
+U+64F8	la4
+U+64FB	sou4
+U+64FC	lu1
+U+64FD	li4 yue4
+U+64FF	zhi4 zhai1
+U+6503	sa3
+U+6504	lu4
+U+6508	pei4
+U+6509	huo4 que4
+U+650B	lai4
+U+650E	luo2
+U+6515	jian1
+U+6518	rang4 ning2 xiang3
+U+6519	shan4
+U+651D	zhe2 nie4 sha4
+U+651E	luo3
+U+6520	mo2
+U+6522	cuan2 zuan1 zan4
+U+6523	lian4
+U+6524	nan4
+U+6526	shai4
+U+6529	tang3
+U+652D	luo3
+U+652F	zhi4 qi2
+U+6531	gui4
+U+6532	ji1
+U+653C	han4
+U+653D	bin1
+U+653E	fang3 fang1
+U+653F	zheng1
+U+6543	fen1
+U+6544	mou2
+U+654A	shou1
+U+654C	hua2
+U+6551	jiu1
+U+6554	yu4
+U+6555	sou1
+U+6556	ao4
+U+6559	jiao1
+U+655E	chang0 cheng4 zheng4
+U+6560	que4
+U+6563	san3 san1
+U+6565	jiao3
+U+6566	dui1 tuan2 diao1 dun4 dao4 zhun3 tun1 dui4 tun2
+U+6567	qi3
+U+656B	qiao1 jiao4
+U+6570	shu3 shu0
+U+6571	zhu2
+U+6578	shu3 shu0 shuo4
+U+657A	ou1
+U+6580	zhu2
+U+6581	du4 tu2
+U+6582	lian2
+U+6584	tai2
+U+6585	xue2
+U+6597	dou3 zhu3
+U+6599	liao2
+U+659C	xia2 cha2 ye2
+U+65A1	guan3
+U+65A2	tou3
+U+65A5	che4 zhe4
+U+65A6	zhi4
+U+65AB	chuo4
+U+65AC	zhan4
+U+65AE	zhuo2
+U+65AF	shi3
+U+65B3	jin3
+U+65B8	zhu2
+U+65B9	fang0 fang2 fang3 pang2 wang3 feng1
+U+65BA	jie4
+U+65BC	wu1
+U+65BD	yi4 shi3
+U+65BF	liu2
+U+65C1	peng1 beng1 bang4
+U+65C4	mao4 wu4
+U+65C7	bi4
+U+65CB	xuan4
+U+65CF	sou3 cou4 zou4
+U+65E2	xi4
+U+65EC	jun1
+U+65EE	xu4
+U+65F0	han4
+U+65F2	ying1
+U+65FD	zhun4
+U+65FF	wu4
+U+6602	yang4
+U+6606	hun2 kun4
+U+660B	jiong3
+U+660C	chang4
+U+660E	ming0 meng4
+U+660F	hun2 hun4
+U+6614	cuo4
+U+6615	xuan1
+U+6619	yu4
+U+661E	fang3
+U+6620	yang3
+U+6622	pei4
+U+6625	chun3
+U+6627	wen3 mo4
+U+662B	xiong3
+U+662D	zhao4
+U+662F	shi0 ti2
+U+6630	xia4
+U+6633	die4 yi4
+U+6635	ni3 zhi4
+U+6641	zhao1 chao4
+U+6643	huang0 huang4
+U+6645	xuan1
+U+6647	kua1
+U+665F	sheng4 jing1
+U+6662	zhi4
+U+6668	chen0
+U+666F	ying3
+U+6675	du4
+U+667B	an3 yan3
+U+6680	wang4
+U+6685	xuan3
+U+6687	xia4 jia3
+U+6688	yun4
+U+668B	min2
+U+668F	du3
+U+6695	lan2
+U+6696	xuan1
+U+66A0	hao4
+U+66A8	jie4
+U+66B4	pu4 bo2
+U+66BF	xi1
+U+66CF	xiang4 shang3
+U+66F2	qu3
+U+66F4	geng1
+U+66F7	e4 he4
+U+66FE	zeng1
+U+6700	cuo1
+U+6701	qian2 jian4
+U+6703	kuai4 kuo4
+U+6708	yue0 ru4
+U+6709	you4 wei3
+U+670A	wan3
+U+670C	ban1
+U+670D	fu0 fu4 bi4 bo2
+U+670F	ku1
+U+6710	xu1 xu4 chun3
+U+6713	tiao4 you2
+U+6718	juan1
+U+671A	mang2 wang2 meng4
+U+671B	wang0
+U+671D	zhao1 zhu1
+U+671E	qi1
+U+6723	chuang2
+U+6726	mang3
+U+6727	long3
+U+672C	ben1
+U+672D	ya4
+U+672E	zhu2
+U+672F	shu2 zhu2
+U+6731	shu1
+U+6734	po4 pu1 po1 piao2
+U+6735	duo0
+U+6737	mu4 tiao2
+U+6739	qiu2
+U+673A	wei4
+U+673E	zheng1 cheng1 ting1
+U+6742	duo3
+U+6745	wu1
+U+6746	gan3 gan4
+U+6748	cha4
+U+6749	sha1
+U+674C	wo4
+U+674E	li0
+U+6750	cai0
+U+6752	er2
+U+6753	shao2 shuo2 di2 zhuo2
+U+6754	zhe2
+U+6755	duo4
+U+675A	ge2
+U+675C	du3 tu2
+U+675D	zhi4 yi2 tuo4 duo4
+U+6760	gong1 gang4
+U+676B	zhi3 xi3
+U+676C	yuan4
+U+676D	kang4 kang1
+U+676E	bei4
+U+6774	qian1
+U+6777	ba4
+U+6778	dui4
+U+677B	niu3
+U+677C	shu4
+U+6782	yue4
+U+6787	bi3 bi4 pi1
+U+6788	pi1
+U+6789	wang0 kuang2
+U+678B	fang3 bing3
+U+678E	fu1
+U+6790	si1
+U+6792	ye1 ya2 ya4
+U+6793	zhu3
+U+6795	chen2
+U+6796	yao3
+U+6798	nen4
+U+6799	e4
+U+679C	luo3 guan4
+U+679D	qi2
+U+67AE	zhen1
+U+67AF	gu1
+U+67B1	si4 ci2
+U+67B3	zhi1
+U+67B7	jia4
+U+67B8	ju3 gou1 qu2
+U+67B9	fu2
+U+67BB	xie4
+U+67C1	tuo2 tuo3
+U+67C2	duo4 li2
+U+67C5	chi4
+U+67C8	pan2 pan4
+U+67CD	yang4 ying1
+U+67CE	fu3 fu4
+U+67CF	bo2 bo4
+U+67D0	mei2
+U+67D1	qian2
+U+67D6	shao4
+U+67D9	jia3
+U+67DA	you2 zhou2
+U+67DC	ju3
+U+67DE	zuo4 ze2
+U+67DF	ran2
+U+67E0	chu3 zhu4
+U+67E2	di4 chi2
+U+67E3	die2
+U+67E4	zu3 zu1
+U+67E5	zha1 chai2
+U+67E8	pu1
+U+67EA	ao4
+U+67ED	fu2 bo2 bie1 pei4
+U+67EE	zuo2 wu4
+U+67F1	zhu3
+U+67F2	bie2
+U+67F4	ci1 zhai4 zi4
+U+67F5	zha4
+U+67F7	zhu4
+U+67F8	bei1
+U+67F9	fei4
+U+67FD	jue2
+U+6805	shan1 ce4
+U+6812	sun3
+U+6813	shuan4 quan2
+U+6817	lie4
+U+681C	ci4
+U+681D	tian3 kuo4
+U+681F	bing1
+U+6821	jiao4 jiao3 qiao1
+U+6829	yu3
+U+682B	zun4
+U+682F	yu4
+U+6837	yang2
+U+6838	gai1 kai4
+U+683A	zhi1 zhi3
+U+683C	ge0 luo4 he4 ge1
+U+683D	zai4
+U+6841	hang2 hang4
+U+6843	tiao1 zhao4
+U+6844	guang4
+U+6845	gui3
+U+6846	kuang4 kuang2
+U+6849	an4
+U+684A	quan1
+U+684B	ti2
+U+6850	tong1 dong4
+U+6854	jie2 xie2
+U+6859	mou2
+U+686D	chen2 zhen4
+U+686F	ying2
+U+6872	bo2
+U+687B	feng4
+U+687F	han4
+U+6880	yin4
+U+6881	liang0
+U+6883	ting4
+U+688B	juan1 xie2
+U+688C	cha2 tu1
+U+688E	you4
+U+688F	jue2
+U+6898	xian4 jian4
+U+689D	tiao1
+U+68A1	kuan3
+U+68A2	shao4 xiao1
+U+68A7	wu4 yu3
+U+68A9	si4 qi3
+U+68AB	qin1
+U+68AD	xun4
+U+68AF	ti2
+U+68B1	hun2
+U+68B9	bing1
+U+68C1	tuo1 rui4
+U+68C7	song1
+U+68CB	ji1
+U+68CD	hun4 ao1 gun3
+U+68CF	zhe2
+U+68D0	fei2
+U+68D1	bei4 pei4
+U+68D3	pou3 bei4 pei2 bei1
+U+68D6	chang2
+U+68D9	lie4
+U+68DA	peng0
+U+68E3	ti4 dai4
+U+68E7	zhan3 chen2
+U+68EA	yan4
+U+68EC	juan4 quan2
+U+68EF	shen3
+U+68F0	duo3
+U+68F1	leng4 leng1 ling2 cheng1
+U+68F2	xi1
+U+68F4	su4
+U+68F5	kuan3 ke3
+U+68F7	sou3
+U+68F9	zhuo1
+U+68FA	guan4
+U+68FC	fen4 fen1
+U+68FD	chen1
+U+68FF	nie4
+U+6904	jie2 qie4
+U+6905	yi1
+U+6906	zhou4 diao1
+U+690A	cui4
+U+690C	kong1
+U+690E	zhui1
+U+690F	e3
+U+6911	pi2 bi4 pai2
+U+692F	chuan2
+U+6932	hui1
+U+6935	jia1
+U+6937	han2
+U+6939	zhen1
+U+693B	ya4
+U+693E	zhan4
+U+6942	cha2
+U+6947	guo1 kua3
+U+6953	fan2
+U+6954	xie4
+U+6956	ji2
+U+6957	jian3
+U+695A	chu0
+U+695B	ku3
+U+695E	leng4
+U+6962	you3
+U+6963	mei3
+U+6964	cong1
+U+6965	yuan2
+U+696A	die2
+U+696C	qia4
+U+696E	zhu1
+U+696F	shun3 chun1
+U+6971	cou1
+U+6974	di3 shi4
+U+6975	ji3
+U+6977	jie4
+U+697A	rou4
+U+6982	gui4 jie2
+U+6985	yun4
+U+6990	chan3 nian4 zhen4
+U+6991	fu4 bo2
+U+6994	lang3
+U+6997	jin4
+U+699C	beng1 bang4 pang2
+U+699D	xie4
+U+69A6	han2
+U+69AA	ma3
+U+69C0	kao4
+U+69C1	kao4 gao1
+U+69C7	zhen3 zhen1
+U+69CB	jue2
+U+69CC	zhui4 dui1
+U+69CD	cheng1 qiang3
+U+69CF	xian4 lian2
+U+69E2	die2
+U+69E3	gui1
+U+69E4	lian3
+U+69EB	shuan4 quan2
+U+69ED	zu2 se4
+U+69EE	shen3
+U+69EF	zui3
+U+69F1	chao3
+U+69F3	jiang1
+U+69F7	xie4 yi4
+U+69FD	zao1
+U+69FE	wan4 man2
+U+69FF	qin2
+U+6A00	zhi2 zhe2
+U+6A01	chong1
+U+6A02	yue4 yao4 luo4 liao2
+U+6A05	zong1
+U+6A06	chi1
+U+6A0A	fan4
+U+6A0F	lei2
+U+6A13	luu2
+U+6A14	chao1 jiao3
+U+6A18	cheng1
+U+6A19	biao4
+U+6A1A	du2
+U+6A1B	liao2
+U+6A1E	ou1
+U+6A20	lang3
+U+6A21	mu2
+U+6A22	mu4
+U+6A23	xiang4
+U+6A2A	heng4 guang1 guang4 huang2 huang4
+U+6A32	zhi4
+U+6A34	yi4
+U+6A38	pu2
+U+6A43	fei4
+U+6A46	wu2
+U+6A48	nao2
+U+6A4B	jiao1 jiao4 qiao1 jiao3
+U+6A4F	jian3
+U+6A50	du4 luo4
+U+6A54	tui2
+U+6A56	cheng1
+U+6A59	deng4
+U+6A5A	xiao1 qiu1
+U+6A5D	tan2 xin2
+U+6A60	nuo2
+U+6A62	duo3
+U+6A66	chuang2 zhong1 chong1
+U+6A67	ceng2
+U+6A68	fen4 fei4
+U+6A6A	yan1
+U+6A6C	qin2
+U+6A7E	qiao1 sao1
+U+6A80	shan4
+U+6A90	dan1
+U+6A91	lei4
+U+6A94	dang1
+U+6A97	bi4
+U+6A98	bo4
+U+6A9C	kuai4 hui4
+U+6A9E	xie4
+U+6AA0	jing4
+U+6AA1	shi4 tu2
+U+6AAB	sa4
+U+6AAE	chou2 dao4
+U+6AB3	bing1
+U+6AB4	hua4
+U+6AB7	mi2
+U+6ABB	jian4
+U+6ABD	ruan3 ru2
+U+6AC2	di2
+U+6AC5	ji4
+U+6ACE	guang4 guo3 gu3
+U+6AD1	lei3
+U+6AD6	chu1
+U+6AD7	mei4
+U+6ADF	luo4 yue4
+U+6AE1	zhu4
+U+6AE8	luu2
+U+6AE9	yan3
+U+6AEC	qin4 guan4
+U+6AED	ji4
+U+6AF0	gui1
+U+6AF9	qiu1 xiu1
+U+6AFC	shan1
+U+6AFE	you4
+U+6B00	rang4
+U+6B03	zhan4
+U+6B04	lian4
+U+6B08	zui4
+U+6B0A	guan4
+U+6B0F	luo3
+U+6B10	li3
+U+6B11	zuan4
+U+6B13	tang3
+U+6B19	luo3
+U+6B20	qian0
+U+6B21	zi1 ci2
+U+6B22	huan0
+U+6B25	huan1 yu4
+U+6B26	han1 xian1 qian2
+U+6B2A	xi4 qu4
+U+6B2C	ai4
+U+6B2D	yin1
+U+6B2F	kai4
+U+6B31	xia2
+U+6B36	sou4
+U+6B38	ai3 xie4 e2 ei2 e3 ei3 e4 ei4 e1
+U+6B3B	xu1
+U+6B3C	chuai4
+U+6B3D	qin4 yin2
+U+6B3E	xin1
+U+6B3F	qian4 dan4
+U+6B41	ke4 qian3
+U+6B42	chuan2
+U+6B43	xia2
+U+6B47	ya4
+U+6B4C	ge0
+U+6B4D	yang1
+U+6B4F	qun1
+U+6B50	ou3
+U+6B52	xiao1
+U+6B56	yi3
+U+6B59	xi1 xie2
+U+6B5B	lian3
+U+6B61	huan0
+U+6B63	zheng0 zheng1
+U+6B6A	wai3
+U+6B6D	zhi4
+U+6B70	sha4
+U+6B72	suo4
+U+6B78	kui4 kui2
+U+6B79	e4 dai1
+U+6B7E	wen3
+U+6B81	wen3
+U+6B8D	bi4
+U+6B91	jing1 jing4
+U+6B95	ye4 bo2
+U+6B96	shi4
+U+6B97	yan4 yan1
+U+6B99	men4
+U+6BA8	kui4
+U+6BB7	yin3 yan1
+U+6BB8	keng1 sheng1
+U+6BBA	shai4 sa4 xie4 shi4
+U+6BBC	qiao4
+U+6BBD	yao2 xiao4
+U+6BC1	hui4
+U+6BC6	kou1 qu1
+U+6BCB	mou2
+U+6BCD	mu2 wu3 wu2
+U+6BD2	dai4
+U+6BD4	bi4 pi2 pi3
+U+6BDB	mao0 mao4
+U+6BE3	mao4
+U+6BE5	xun4
+U+6BED	nuo4
+U+6BF3	qiao1 xia1
+U+6BF8	sui1
+U+6BF9	yu2
+U+6BFC	ke3 da1
+U+6C00	shu1 yu2 dou1
+U+6C02	li2
+U+6C04	rong2
+U+6C0F	zhi1 jing1
+U+6C10	di3 zhi1
+U+6C13	meng2
+U+6C14	qi0 qi3
+U+6C1C	ri4
+U+6C23	qi0 xi4
+U+6C24	yan2
+U+6C32	yun2
+U+6C36	cheng2 zheng4
+U+6C3C	mei4
+U+6C3D	qiu2
+U+6C3E	fan4
+U+6C3F	qiu2 jiu3
+U+6C40	ting4 ding4
+U+6C41	xie2 shi2
+U+6C43	pa4 pa1
+U+6C4B	yue4 que4 shuo4
+U+6C4D	huan2
+U+6C4E	fa2
+U+6C4F	tai4
+U+6C52	mang3
+U+6C53	you2
+U+6C55	shuan4
+U+6C56	chi2
+U+6C57	han2 gan1
+U+6C59	yu2 wa1 yu1
+U+6C60	tuo2 che4
+U+6C64	tang0
+U+6C65	ji4
+U+6C67	yan2
+U+6C69	yu4 hu2
+U+6C6A	wang3 hong2
+U+6C6D	tun1
+U+6C71	fu2
+U+6C75	han2 cen2
+U+6C76	wen2 min2 men2
+U+6C78	pang1
+U+6C7A	que1 xue4
+U+6C7B	huang3
+U+6C7C	you2
+U+6C7D	gai4 yi3
+U+6C7E	pen2 fen1
+U+6C82	yin2
+U+6C86	hang2 kang4
+U+6C87	wei3
+U+6C88	chen2 tan2
+U+6C89	chen1
+U+6C8C	tun2 chun2 zhuan4
+U+6C8D	hu2
+U+6C8F	qie4
+U+6C91	niu3
+U+6C92	mo4
+U+6C93	ta4
+U+6C95	wu4 fu1
+U+6C96	chong4
+U+6C97	tian1
+U+6C99	sha4 suo1
+U+6C9D	zi3
+U+6CA1	mo4 me0
+U+6CAB	mo0
+U+6CAC	hui4
+U+6CAE	ju1 ju4 jian1 zu3
+U+6CB0	duo2
+U+6CB1	duo4 chi2
+U+6CB4	zhen3
+U+6CB6	chi2 shi4
+U+6CB8	fu2
+U+6CB9	you4
+U+6CBB	chi2
+U+6CBD	gu3
+U+6CBE	tian1 dian4 chan1
+U+6CBF	yan4 yan3
+U+6CC2	ying2 ying3 jiong1
+U+6CC3	gou1
+U+6CC4	yi4
+U+6CC5	you1
+U+6CC6	die2
+U+6CCA	bo2 po4
+U+6CCB	hui3
+U+6CCC	bi4
+U+6CCD	ben4
+U+6CCF	ku1
+U+6CD1	ao1
+U+6CD4	han4
+U+6CD5	fa0
+U+6CD6	liu3
+U+6CD9	peng1
+U+6CDA	zi3
+U+6CDB	feng3 fa2
+U+6CDC	chi2 zhi4
+U+6CDE	zhu4
+U+6CE0	ling3
+U+6CE1	pao1 pao2
+U+6CE2	bei1 bi4
+U+6CE3	li4 se4
+U+6CE5	ni4 ni3 nie4 ning4
+U+6CE7	xue4
+U+6CE8	zhou4
+U+6CEB	xuan2 juan1
+U+6CEC	xue4
+U+6CEF	mian4
+U+6CF5	pin4 liu2
+U+6CFC	po0
+U+6D00	zhou1
+U+6D01	ji2
+U+6D04	hui4
+U+6D07	yan1 ye1
+U+6D0A	cun2
+U+6D0B	xiang2 yang3
+U+6D11	fu4
+U+6D12	xi3 xian3 sen3 cui3 xun4
+U+6D13	qi4 zi4
+U+6D17	xian3
+U+6D18	kao4
+U+6D1A	hong2
+U+6D1D	yan4 e4
+U+6D1E	tong2
+U+6D21	lei3
+U+6D29	yi4
+U+6D2B	yi4
+U+6D2C	shuo4
+U+6D2E	yao2 dao4
+U+6D2F	jie2
+U+6D33	ru2
+U+6D34	peng1
+U+6D35	xuan4
+U+6D38	huang4
+U+6D3B	huo0 guo1
+U+6D3C	gui1
+U+6D3D	he2
+U+6D3E	mai4 bai4 pa1
+U+6D3F	hu4
+U+6D5A	xun4 cun2
+U+6D5B	han4 gan1
+U+6D5C	bin1
+U+6D5F	di2
+U+6D65	ya4
+U+6D67	cheng2 ying2 zheng4 ying4
+U+6D69	gao3 ge2
+U+6D6A	lang2
+U+6D72	hong2
+U+6D78	qin1
+U+6D79	xia2
+U+6D7B	jiong1
+U+6D7D	nei3
+U+6D80	jian3
+U+6D82	tu0 chu2 ye2
+U+6D87	qing3
+U+6D89	die2
+U+6D8A	ren3
+U+6D8C	chong1
+U+6D8E	yan4 dian4
+U+6D91	sou1 shu4
+U+6D92	yun1
+U+6D93	yuan4 xuan4
+U+6D94	qian2 zan4
+U+6DA3	hui4
+U+6DA8	zhang4
+U+6DAA	pou2
+U+6DAD	tao1
+U+6DAE	shua1
+U+6DB2	shi4
+U+6DB3	nang2
+U+6DB4	wan3 yuan1
+U+6DB5	han4
+U+6DB6	tuo4
+U+6DBC	liang4
+U+6DBD	hun4
+U+6DBF	zhuo2
+U+6DC1	ji2
+U+6DC8	hu4
+U+6DC9	guan4
+U+6DCA	han4 yan3 han2
+U+6DCB	lin4
+U+6DCC	chang4 chang3
+U+6DCD	diao1
+U+6DD1	chu4
+U+6DD2	qian4
+U+6DD6	zhao4 zhuo1 chuo4
+U+6DD9	shuang4
+U+6DDA	li4
+U+6DDC	peng2
+U+6DE0	pei4
+U+6DE1	yan4 tan2
+U+6DE2	xu4
+U+6DE6	han2
+U+6DE8	cheng2
+U+6DEA	lun3 guan1
+U+6DEB	yan4 yao2
+U+6DEC	zu2
+U+6DF0	shen3 na4
+U+6DF2	hu1 hu3
+U+6DF3	zhun1 zhun3
+U+6DF7	hun2 gun3 kun1
+U+6DF9	yan3
+U+6DFA	jian1 jian4 can2 zan4
+U+6DFB	tian4
+U+6E00	ben1
+U+6E02	min2
+U+6E03	re4
+U+6E05	qing4
+U+6E1C	nuan2
+U+6E1D	yu1
+U+6E1E	wu4
+U+6E1F	ting1
+U+6E20	ju4
+U+6E22	feng2
+U+6E25	ou4 wu1
+U+6E26	guo1
+U+6E27	ti2 di1
+U+6E29	yun4
+U+6E2B	die2 zha2 yi4 qie4
+U+6E2F	hong4
+U+6E31	gong4
+U+6E34	jie2 kai4 he2
+U+6E38	liu2
+U+6E39	qing4
+U+6E3E	hun4 gun3
+U+6E43	ba2
+U+6E45	lan4
+U+6E4D	zhuan1
+U+6E4F	min3
+U+6E51	xu3 xu4
+U+6E53	pen4
+U+6E54	zan4 zhan3 qian2 jian4
+U+6E5B	chen2 dan1 tan2 jin4 yin3 chen3 yin2 shen4
+U+6E5D	xie2
+U+6E5E	zhen1
+U+6E5F	kuang4
+U+6E63	hun1 mian4
+U+6E69	dong3 tong2
+U+6E6A	nuan3
+U+6E6B	jiu4 jiu1 qiu1 jiao1
+U+6E6E	yin1
+U+6E6F	tang0 tang4 shang1 yang2
+U+6E74	pan2
+U+6E77	hun2
+U+6E89	xie4
+U+6E8E	gui4
+U+6E93	lian3 xian2 xian4 nian2 lin2
+U+6E96	zhuo2
+U+6E98	kai4
+U+6E9A	da2
+U+6E9C	liu4 liu2
+U+6E9D	gang3 kou4
+U+6E9F	ming3 mi4
+U+6EA0	zha1
+U+6EA5	fu1 bu4 bo2 po4
+U+6EA6	mei2
+U+6EAA	qi1
+U+6EAF	shuo4
+U+6EB1	zhen1
+U+6EB2	sou3 shao1
+U+6EB3	yun3
+U+6EB4	chou4
+U+6EB7	hun2
+U+6EB9	se4
+U+6EBA	ruo4 niao4
+U+6EBD	ru2
+U+6EC0	xu4
+U+6EC2	peng1
+U+6EC3	weng3
+U+6EC7	tian2 zhen1
+U+6EC8	xue4
+U+6ECA	xie1 qi4
+U+6ECB	ci2 xuan2
+U+6ECE	ying1
+U+6ED1	hua0 gu3
+U+6EEF	chi4
+U+6EF2	sen1 qin1 lin2
+U+6EF8	xu3
+U+6EF9	hu3
+U+6EFF	men4
+U+6F00	qing1
+U+6F02	piao1 piao3 biao1
+U+6F06	qie4
+U+6F0A	luu3 lou3
+U+6F0E	song3
+U+6F0F	lou2
+U+6F14	yan4
+U+6F15	cao4
+U+6F19	zhuan1
+U+6F1A	ou4
+U+6F21	tang4
+U+6F22	tan1
+U+6F23	lan2
+U+6F26	tai1
+U+6F28	peng2 beng3
+U+6F2C	se4 qi4
+U+6F2F	ta4 lei3
+U+6F32	zhang4 zhang1
+U+6F34	chuang2 chong2
+U+6F37	kuo4 huo4
+U+6F38	jian1 qian2 chan2
+U+6F3A	chuang3
+U+6F3B	xiao4 liu2
+U+6F3C	cui1
+U+6F3F	jiang4
+U+6F4E	pie1 piao4
+U+6F4F	jue2 shu4
+U+6F50	jiao3 qiao2
+U+6F51	po0 bo1
+U+6F52	xiang4 yang3
+U+6F58	pan4 bo1 pan2 fan1
+U+6F59	gui1
+U+6F5A	xiao1 sou1
+U+6F5D	ya4
+U+6F60	sun4
+U+6F62	huang4 guang1
+U+6F66	lao4 lao2 liao2 liao3
+U+6F68	zong1
+U+6F6A	zhi4
+U+6F6C	tan1
+U+6F6D	xun2 yin3 dan4
+U+6F6F	yin2
+U+6F70	xie4
+U+6F73	zha1
+U+6F75	san4
+U+6F7C	chong1 zhong1
+U+6F7D	pu3
+U+6F84	deng4
+U+6F86	ao4 nao4
+U+6F87	lao2
+U+6F89	han4
+U+6F8A	cun2
+U+6F8D	zhu4
+U+6F8E	peng2
+U+6FA0	sheng2
+U+6FA1	cao1
+U+6FA3	han4
+U+6FA4	shi4 yi4 duo2
+U+6FA8	cuo2
+U+6FA9	xiao4
+U+6FAB	man4 ou3
+U+6FAC	ci2
+U+6FAD	yong3
+U+6FAE	kuai4 hua2
+U+6FB3	yu4
+U+6FB4	xuan4
+U+6FB6	dan4 zhan1
+U+6FB9	dan1 shan4 tan2
+U+6FC0	ji0 jiao4 jiao1
+U+6FC2	xian3
+U+6FC4	wo1
+U+6FC6	pen1
+U+6FC8	sha4
+U+6FCA	wei4 huo4
+U+6FCE	ting4
+U+6FD4	mi2 ni3
+U+6FD5	ta4 xi2
+U+6FD8	ning2 ni4
+U+6FDC	jin1
+U+6FDE	pi4
+U+6FDF	ji3 qi2
+U+6FE1	ruan3 er2 nuan2 nuo4
+U+6FE2	zui3
+U+6FE4	chao2 shou4 dao4
+U+6FE9	hu4
+U+6FEB	jian4 lan3 lan2
+U+6FEC	xun4
+U+6FED	kai4 ke4
+U+6FEF	shuo4 zhao4
+U+6FFA	jian1 zan4
+U+6FFC	po1 li4
+U+7001	yang3
+U+7005	ying4 jiong1
+U+7006	dou4
+U+7007	wang1
+U+700B	chen4 pan2
+U+700E	mie4
+U+700F	liu1
+U+7011	bao4 bo2
+U+7022	dui4
+U+7024	wai1
+U+7027	shuang1
+U+7030	mi3 ni3
+U+7033	zun4
+U+7034	ying3 ying4
+U+7039	yao4
+U+703C	nang3 rang4
+U+7042	ze2 jiao4
+U+7044	ni4
+U+704C	huan4
+U+7051	xian3 xi3 li2 shi1
+U+7052	cuan2 qian2 za1
+U+7053	luan4
+U+7058	han4 nan4
+U+7060	lan4
+U+7065	quan2 quan4
+U+706B	huo1
+U+706C	huo3
+U+706F	ding1
+U+7075	ling0
+U+7079	yu4
+U+7083	ben4
+U+7085	gui4
+U+708E	yan4 tan2
+U+708F	yan2
+U+7090	feng1
+U+7094	xue4 que1
+U+7095	hang1
+U+7096	tun2
+U+70A4	zhao1 zhao3
+U+70AA	chu4
+U+70AE	pao2 bao1
+U+70B0	fou3
+U+70B8	zha2
+U+70BA	wei2
+U+70C4	yao4
+U+70CA	yang4
+U+70CB	xiao1
+U+70CF	ya1 wu4
+U+70D4	dong4
+U+70D9	luo4
+U+70DB	chong2
+U+70DC	xuan1 hui3
+U+70DF	yin1
+U+70E0	hui3 ai3
+U+70E6	fan0
+U+70F0	fu1
+U+70F2	che4
+U+70F4	jing3
+U+70FB	shan1
+U+7103	huo4
+U+7104	hun1
+U+7105	kao4
+U+7106	ye4 yue4 yuan1
+U+7109	yi2
+U+710C	qu1
+U+710F	qi4
+U+711A	fen4
+U+711E	tui1 jun4
+U+7121	mo2
+U+7123	ju4
+U+7125	ai4
+U+7126	qiao2
+U+712B	re4
+U+712C	yi4
+U+712F	zhuo1 zhuo2 chuo4
+U+7131	yi4
+U+7136	ran0
+U+7138	ying1 gu3
+U+713B	gua1
+U+7146	xia4
+U+7147	hun2 yun4 xun1 xuan4
+U+7149	lan4
+U+714E	jian4 jian3
+U+7152	hui1
+U+7154	qian2 shan1
+U+7156	xuan1
+U+715E	sha4
+U+7160	ye4
+U+7163	rou3
+U+7166	xiu1
+U+7168	yu4
+U+7169	fan0
+U+716C	yang4
+U+7174	yun4 wen3
+U+717E	yun1
+U+7180	ye4
+U+7187	xiao1 kao3 kao4
+U+718F	xun4
+U+7191	qian1
+U+7192	xing2 jiong3
+U+7199	yi2
+U+719C	zong3
+U+719D	ao1
+U+719F	shou2
+U+71A2	beng4 feng1
+U+71A3	cui3
+U+71A5	tong1
+U+71A8	yu4 wei4
+U+71AC	ao1
+U+71AF	ran3
+U+71B0	ou4
+U+71BF	huang3
+U+71C0	dan3 chan4
+U+71C2	xun2 qian2
+U+71C6	xiao1
+U+71C9	tun2 dun1
+U+71CB	qiao2 jue2 zhuo2
+U+71CC	ben4
+U+71CD	xi1
+U+71CE	liao3 liao4
+U+71D2	shao4
+U+71D4	fen2
+U+71D5	yan1
+U+71D6	qian2
+U+71D9	dang4
+U+71DF	cuo1
+U+71E0	ao4
+U+71E4	lie4
+U+71E5	sao4
+U+71ED	kuo4
+U+71F8	ruan3
+U+71F9	bing4
+U+71FE	tao1
+U+71FF	shuo4 shao4
+U+7204	lie4
+U+7206	bo2
+U+7209	lie4
+U+720C	huang3 kuang3
+U+720D	luo4 yue4
+U+7213	xun2
+U+721D	jiao4
+U+721E	tong2
+U+722A	zhua3
+U+722D	zheng4
+U+722F	cheng4
+U+7232	wei2
+U+7236	fu3
+U+7237	ye0
+U+7238	ba0
+U+723A	ye0
+U+723B	xiao4
+U+723D	shuang1
+U+723E	mi3 ni3
+U+723F	qiang2
+U+7247	pian1 pan4
+U+7251	mian4
+U+7253	pang1
+U+7259	ya4
+U+725A	cheng4
+U+725E	le4
+U+725F	mao4 mu4
+U+7260	tuo2
+U+7262	lao4 lou2
+U+7269	wu0
+U+726B	qiu2 zang1
+U+7270	chou1
+U+7274	di1 zhai1
+U+727D	qian4
+U+727E	wu2
+U+7284	yi1
+U+7286	te4
+U+728D	qian2 jian3
+U+729B	li2
+U+72A5	pao4
+U+72A7	suo1
+U+72AA	rao2
+U+72B4	an2 jian4 han1
+U+72B5	he2
+U+72B9	you4
+U+72BA	gang3
+U+72BB	pei4 fei4
+U+72BF	fan1
+U+72C2	jue2
+U+72C3	nuu4
+U+72C4	ti4
+U+72CB	quan2 chi2
+U+72CC	xing1
+U+72CF	yi2
+U+72D3	pi1
+U+72DF	xuan1 heng2
+U+72E0	yan2 ken3 hang3
+U+72E1	xiao4
+U+72E2	mo4
+U+72E4	jie2 kuai4
+U+72E7	shi4
+U+72EA	dong4
+U+72F5	zhuo2
+U+72F6	shi3
+U+72F8	li0
+U+72FB	xun4 jun4
+U+72FC	lang3 lang4 hang3
+U+7308	pi2
+U+730E	xi1 que4
+U+7313	luo3
+U+7317	yi3 ji4 e1 wei1
+U+731A	wei4
+U+7325	wei4
+U+7329	xing0
+U+732B	miao2 mao2
+U+732C	wei0
+U+732D	chuan4 shan1
+U+7330	jia2 qie4
+U+7332	he4 ge2 hai4
+U+7335	pian4
+U+7336	yao2
+U+733C	po4
+U+7341	ma3
+U+7343	ai2
+U+734B	gao1
+U+734F	mu2
+U+7356	fen4 fen2
+U+735C	lin4
+U+735D	yu4
+U+735E	zhuang4
+U+735F	xiao1
+U+7360	lao3
+U+7366	xie1 lie4
+U+736A	hua2
+U+736C	ha3 jie3
+U+736E	mi2
+U+7373	ru2
+U+7374	meng2
+U+7376	you1 nao2
+U+7377	jing3
+U+737B	suo1 xi1
+U+737E	quan2
+U+737F	nao2
+U+7380	e3
+U+7384	xuan4
+U+7385	yao1
+U+7386	xuan2
+U+7387	shuai4 luue4
+U+738B	wang4 yu4
+U+739F	min2
+U+73A1	ya4
+U+73A2	fen1
+U+73A7	yun3
+U+73AA	yin2 qian2 lin2
+U+73B5	gan1
+U+73B7	dian1
+U+73B9	xuan4 xian2
+U+73BC	ci1 cuo1
+U+73C6	tai1
+U+73C7	ju4
+U+73DE	li4
+U+73E2	ken4
+U+73E9	heng2
+U+73F5	ting3
+U+73F6	ti2
+U+73F7	wu4
+U+7401	qiong2
+U+7405	lang4
+U+7406	li0
+U+7408	fu1
+U+7415	bing3
+U+7417	cui4
+U+741E	wang4
+U+741F	yu4
+U+7420	tian4
+U+7422	zhuo2
+U+7423	pei3
+U+742F	gun4 guan1 guan4
+U+743F	hui1
+U+7452	yang2 dang4
+U+7457	huan2
+U+7469	ying3
+U+7471	tian4
+U+7472	cheng1 cang1
+U+7479	tu1
+U+747E	jin4
+U+7485	zao3
+U+7489	lian2
+U+748F	zhi4
+U+749A	jue2
+U+74A1	jin1
+U+74AF	kuai4
+U+74B0	huan4
+U+74B7	fu1
+U+74B8	pian2
+U+74BE	ji4
+U+74C8	li0
+U+74CA	xuan2
+U+74D5	xi3
+U+74D7	wei3 wei4
+U+74DB	ye4 yan3
+U+74DF	pao2
+U+74E0	hu2 huo4 gu1
+U+74E1	hu2
+U+74E6	wa4
+U+74E8	hong2
+U+74E9	wa3
+U+74ED	dan1
+U+74F9	juan4
+U+74FF	pou3
+U+7504	zhen4 juan4
+U+750C	ou3
+U+750E	chuan2
+U+7514	dan4
+U+7518	han1
+U+751A	shen4
+U+751F	sheng0
+U+7528	yong0
+U+752B	fu0 fu1 pu3
+U+752C	dong4
+U+752D	qi4
+U+752F	ning4
+U+7531	yao1
+U+7532	jia0
+U+7534	you2
+U+7538	dian4 tian2 sheng4 ying4
+U+753A	ting3 zheng4 tian3 ding1
+U+753D	quan3 zhun4
+U+753E	zi1
+U+753F	mang2
+U+7547	tian2
+U+754F	wei1 wei3
+U+7550	bi4
+U+7557	fu2
+U+7559	liu4 liu3
+U+755C	xu4
+U+755D	mou3
+U+755F	ji4
+U+7564	chou2 shi4
+U+7568	fan1
+U+756A	fan2 bo1 po2 pan1 pan2 pan4 pi2
+U+756C	yu2
+U+7576	dang4 dang0
+U+7578	qi2
+U+7579	yuan3
+U+757A	jiang4
+U+757D	tuan3
+U+7584	lin2
+U+7586	jiang4
+U+758B	shu1 ya3
+U+758C	qie4
+U+7590	di4
+U+7591	ning2
+U+7594	ne4
+U+7598	gong1
+U+7599	yi4
+U+75A3	you4
+U+75A6	xue4
+U+75A8	ya2
+U+75B4	e1 qia4
+U+75B5	zi1 zhai4 ji4
+U+75B8	da0
+U+75B9	chen4
+U+75BA	bian3
+U+75BD	ju3
+U+75C0	gou1
+U+75C6	ni4 nian3
+U+75C7	zheng1
+U+75CB	chong2
+U+75CC	tong2
+U+75CF	you4 yu4
+U+75D1	shi3
+U+75D2	yang2
+U+75D5	gen4
+U+75E1	pu1 pu4
+U+75E6	pi1
+U+75EA	tuan3
+U+75ED	peng2 bing4
+U+75F1	fei2 fei3
+U+75F3	lin4
+U+75F6	dian3
+U+75F7	ye4 e4
+U+75FE	ke1
+U+7608	zhi4
+U+760D	dang4
+U+7610	yu4
+U+7615	xia1
+U+7616	yin4
+U+761F	wo4 yun1
+U+7623	lei3
+U+7625	cuo2
+U+7628	chen1
+U+7629	da2
+U+7633	lu4
+U+7635	ji4
+U+763B	luu2
+U+7642	liao4 shuo4
+U+7646	lao4
+U+7649	dan4 dan3 tan2
+U+764C	yan2
+U+7650	wei1
+U+7651	nong2
+U+7658	lai4
+U+765B	bing3
+U+765F	bie2 bie1
+U+7669	la4
+U+767B	de2
+U+767C	fa0 fa4 bo1
+U+767D	bai0 bo2
+U+767E	bo2 mo4
+U+7680	xiang1 bi1
+U+7684	di4 di2
+U+7685	ba4
+U+7687	wang3
+U+768B	hao2 gu1
+U+7693	hui1
+U+7696	huan4
+U+769B	jiao3 po4
+U+76A4	pan2
+U+76AA	luo4 bo1
+U+76BA	zhou1
+U+76BB	cu3
+U+76BD	zhan3 dan3
+U+76BF	ming3
+U+76C5	chong1
+U+76CD	ke3
+U+76D2	an1
+U+76D3	wu1
+U+76D6	gai0
+U+76D8	pan0
+U+76DB	cheng2
+U+76DF	meng4
+U+76E1	jin4
+U+76E3	jian4 kan4
+U+76E4	pan0 xuan2
+U+76E7	luu2 lei2
+U+76E9	chou2
+U+76EC	gu4 gu1
+U+76EF	cheng2
+U+76F3	mang2
+U+76F7	xian2 min2
+U+76F8	xiang4
+U+76F9	zhun1
+U+76FB	pan3
+U+76FC	fen2
+U+76FE	shun3 yun3
+U+7701	xing3 xian3
+U+7703	hun4
+U+7707	miao4
+U+7708	chen3
+U+770A	mei4
+U+770B	kan1
+U+770F	yang3 ying4
+U+7711	ao1 ao3
+U+7717	xu1 kou1
+U+7719	chi4
+U+771C	mie4
+U+7720	mian3 min3
+U+7723	chou1
+U+7729	huan4 juan4
+U+772A	fang3
+U+772B	pan4
+U+772D	hui1 xie2 wei4
+U+772F	mi3 mi4 mi2
+U+7730	zhi4
+U+7734	shun4 xun2
+U+773C	wen3
+U+773D	mi4
+U+7740	zhao2 zhuo2 zhao1
+U+7743	jun4 juan1
+U+7744	qiao2 xiao1
+U+7746	huan3
+U+7747	ti1 ti2
+U+7749	zhuai4
+U+7754	huan2 lun3
+U+7755	wan4 wan1
+U+7756	cheng1
+U+775B	jing0 jing3
+U+775F	zui4
+U+7762	hui1 wei3
+U+776A	ze2 du4 gao1
+U+776B	she4
+U+7771	xia2
+U+7772	xing4
+U+777D	kui4 ji4
+U+777E	hao4
+U+7780	wu2
+U+7787	mi3 mi4
+U+7789	ji4
+U+778B	tian2 tian4 shen4
+U+778F	huan2
+U+7791	meng2 mian2
+U+7797	dou1
+U+779C	lou2 luu2
+U+779E	men2 men4
+U+779F	piao4 piao1
+U+77A0	zheng4
+U+77A2	mang2 meng4
+U+77A4	shun4
+U+77A5	bi4
+U+77AD	liao3
+U+77AF	jian4
+U+77B2	xue4
+U+77B4	wu3 mi2
+U+77B5	lin4 lian2
+U+77B6	wei4 kui4
+U+77B7	xian2
+U+77BF	ju4 ji2
+U+77C3	cheng1
+U+77C6	xue1 yue4 wo4
+U+77C7	meng3
+U+77CC	guo1
+U+77CE	xuan4
+U+77D4	quan2
+U+77D5	man2
+U+77D6	li2
+U+77DC	qin2 guan1
+U+77DE	jue2 xu4
+U+77E0	zhuo2
+U+77E3	xian2
+U+77E5	zhi4
+U+77E9	ju0
+U+77EF	jiao1
+U+77F3	dan4
+U+77F5	diao1
+U+77F8	gan4 gan3 han4
+U+77FA	da1
+U+77FB	qia4
+U+77FC	kong4 qiang1
+U+77FD	xi1
+U+7809	xu1 hua1
+U+780A	kang4
+U+780C	qie4
+U+780F	fen1 pin1
+U+7814	yan4 xing2
+U+781D	jie2 ge2 fa3
+U+781F	zha4 zuo2
+U+7820	zu1
+U+7822	luo3
+U+7825	zhi3
+U+7829	fei4
+U+782B	zhu3
+U+782C	li4 la1
+U+782E	nu2
+U+7830	ping1 peng4
+U+7832	bao2 pu1
+U+7835	e4
+U+7844	guang1
+U+7845	he4
+U+784A	gui4
+U+784C	luo4 li4
+U+784D	ken4 keng1 yin3
+U+784E	keng1
+U+7850	tong2
+U+7851	ping2
+U+785C	qing4
+U+785D	qiao4
+U+785E	ke4 ku4
+U+7865	bang4
+U+7866	long4
+U+7867	tong2
+U+786A	e2 yi3
+U+786B	chu4
+U+786C	geng3
+U+7876	cen2
+U+787B	keng3
+U+787C	peng1
+U+787D	yan3
+U+787E	duo3
+U+7882	cong2
+U+788A	zhan4
+U+788C	luo4 liu4
+U+788F	xi1
+U+7893	dui1
+U+7895	qi1 qi3
+U+7896	lun4 lun2
+U+7899	gang1
+U+789F	she2
+U+78A1	zhou2
+U+78A3	ke3 ya4
+U+78A8	wei3
+U+78AA	an3 kan4
+U+78AE	di1
+U+78B1	xian2
+U+78B4	cha1
+U+78BB	qiao1
+U+78BF	xie4
+U+78C2	liu4
+U+78C3	ti2
+U+78C5	pang1 pang2
+U+78C6	ke3 gu1
+U+78C8	kui3
+U+78CD	qia4 ya4
+U+78CE	qi1
+U+78D1	wei4 ai2 gai4
+U+78D3	zhui4
+U+78D5	ke3
+U+78D6	la1
+U+78DA	tuan2 tuo2
+U+78DC	qi1
+U+78DD	qiao1
+U+78DF	lu4
+U+78E3	ca4
+U+78E4	yin1
+U+78E5	lei2
+U+78E8	mo0 mo4
+U+78E9	zhu2
+U+78EC	qing3
+U+78F4	deng1
+U+78F7	lin4 lin3 ling2
+U+78F9	dian4
+U+78FA	kuang4 gong3
+U+78FB	bo1
+U+78FC	she2
+U+78FD	qiao3 qiao4 ao2
+U+7906	xian3
+U+7909	qiao1 qiao4 ao2
+U+790A	huo4
+U+790C	lei4 lei3
+U+7910	hu2
+U+7918	qi4
+U+7919	yi2
+U+7925	xin2
+U+7926	gong3
+U+7927	lei4 lei3
+U+792B	luo4
+U+7939	yan3
+U+793A	qi2 zhi4 shi2
+U+7941	zhi3
+U+7947	chi2 zhi1
+U+7948	gui3
+U+794A	fang1
+U+794C	chong1
+U+7953	fei4
+U+7955	bi4
+U+7956	jie1
+U+795D	zhou4 chu4
+U+795E	shen0 shen1
+U+7960	si4
+U+7968	piao1
+U+796D	zhai4
+U+7971	lei4
+U+7981	jin1
+U+798E	zheng1
+U+798F	fu4
+U+7993	shang1
+U+799C	ying2
+U+79A7	xi1
+U+79A8	ji4 qi2
+U+79AA	shan4 tan2
+U+79B0	ni3 xian3
+U+79BA	yu4
+U+79BB	chi1
+U+79C4	zi4
+U+79C5	na2
+U+79C7	zhi2
+U+79CD	zhong4 chong2
+U+79CF	mao4
+U+79D1	ke4
+U+79D8	bi4 bie2
+U+79DC	ni4
+U+79DF	ju1
+U+79E4	cheng1 ping2
+U+79EF	zhi3
+U+79F0	chen4
+U+79F2	shi4
+U+79F3	kuo4
+U+79F4	ge2
+U+79F8	ji2
+U+79FB	chi3 yi4
+U+79FF	bu1 pu1
+U+7A04	ze4
+U+7A0C	shu3
+U+7A0D	shao4
+U+7A0E	tuo1 tui4 tuan4
+U+7A15	zhun3
+U+7A18	qi2
+U+7A19	zhi4
+U+7A1C	leng4
+U+7A1E	hua4
+U+7A1F	lin3
+U+7A20	tiao2 diao4
+U+7A21	zu2 su1
+U+7A27	qie4
+U+7A2B	bi4
+U+7A2E	zhong4 chong2
+U+7A2F	zong3
+U+7A30	xu1
+U+7A31	chen4 cheng4
+U+7A34	jian1 lian4 lian3
+U+7A35	jiu1
+U+7A37	ze4
+U+7A39	zhen1 bian1
+U+7A3C	jia0
+U+7A3D	qi3
+U+7A3E	kao4 gao4 jiao4
+U+7A47	shan1 cen1
+U+7A48	men2 mi2
+U+7A49	chi2 ti2
+U+7A4B	jiu1
+U+7A56	ji4
+U+7A58	rao4
+U+7A5B	bo2
+U+7A5C	tong2 zhong4
+U+7A65	yu3
+U+7A67	zi4
+U+7A6A	bie2
+U+7A6B	hu4
+U+7A6E	pao1
+U+7A70	rang3 reng2
+U+7A71	jue2
+U+7A73	zan4
+U+7A74	jue2
+U+7A75	ya4
+U+7A76	jiu0 jiu4
+U+7A79	qiong1 kong1
+U+7A7A	kong4 kong3
+U+7A7B	yu3
+U+7A7E	yao3
+U+7A7F	chuan4 yuan1
+U+7A80	tun2
+U+7A88	yao4
+U+7A8B	ku1
+U+7A8C	pao4 liao2 liu4
+U+7A90	wa1
+U+7A92	die2
+U+7A94	yao3
+U+7A95	tiao1
+U+7A96	zao4
+U+7A97	cong1
+U+7AA8	yin4 yin1
+U+7AAB	ye1
+U+7AAC	dou1
+U+7AAF	yao4 qiao1
+U+7AB3	yu2
+U+7AB6	lou2
+U+7ABA	kui3
+U+7ABC	ke1
+U+7ABE	cuan4
+U+7ABF	long0
+U+7AC0	cheng4
+U+7AC4	cuan1
+U+7AC7	du2
+U+7ACB	wei4
+U+7AD8	kou3
+U+7AD9	zhan1
+U+7ADC	neng2
+U+7AE0	zhang4
+U+7AE5	zhong1
+U+7AE7	zhen3
+U+7AF5	hua1
+U+7AF7	kan4
+U+7AFA	du3
+U+7AFB	jin1
+U+7AFF	gan4 gan3
+U+7B06	ba0
+U+7B0D	rui4
+U+7B0F	wen3 wu4
+U+7B10	hang4
+U+7B12	jin4 han2
+U+7B13	pi2 bi1
+U+7B1A	xia2 na4
+U+7B24	shao4
+U+7B27	shan4
+U+7B2E	zha4 zuo2
+U+7B30	fei4
+U+7B3C	long0 long3
+U+7B4A	jiao3 jiao4
+U+7B4B	qian2
+U+7B4D	yun2 xun4
+U+7B51	zhu2
+U+7B52	dong4 tong2
+U+7B54	da1
+U+7B60	jun1
+U+7B64	lang4
+U+7B67	xian4
+U+7B69	tong3 yong3 dong4
+U+7B6B	zhi3
+U+7B74	jia1
+U+7B76	gao3
+U+7B7D	wu2
+U+7B81	bu4 fu2 pu2
+U+7B84	bei1 bi1 bi4 pai2
+U+7B88	chi2
+U+7B89	dai4
+U+7B8C	zhao4
+U+7B8E	hu3
+U+7B90	jing1 qiang1
+U+7B91	zha2
+U+7B96	lin3
+U+7B97	suan0
+U+7B98	qun1
+U+7BA0	zhui1
+U+7BA2	wan3
+U+7BAC	na4
+U+7BB4	jian3
+U+7BB5	xing3 sheng3
+U+7BB7	shi1
+U+7BB8	zhuo2
+U+7BB9	yao4 chuo4
+U+7BBE	xiao1 qiao4
+U+7BC0	jie1
+U+7BC5	duan1
+U+7BC9	zhu4
+U+7BCA	hong2
+U+7BD4	xun1
+U+7BE2	gong1 gan3
+U+7BE3	pang2
+U+7BE6	pi2
+U+7BE7	huo4
+U+7BE9	shi1
+U+7BEC	cang1
+U+7BF2	sui4
+U+7BF4	zhu2
+U+7BF7	peng0
+U+7BF8	cen1 zan1
+U+7BF9	suan3 zuan3
+U+7BFB	biao1
+U+7BFF	zhuan1
+U+7C00	zhai4
+U+7C02	guo2
+U+7C07	chuo4 cou4
+U+7C09	chou4
+U+7C0D	luu3 ju4
+U+7C0E	ji2
+U+7C1B	si1
+U+7C1C	tang1
+U+7C28	zhuan4
+U+7C2A	zan3
+U+7C2B	xiao3
+U+7C33	gan4
+U+7C38	bo4
+U+7C3B	ke1
+U+7C3F	bo2
+U+7C48	jian1
+U+7C4B	mi2
+U+7C4C	tao2
+U+7C4D	jie4
+U+7C53	ban1 pan1
+U+7C54	shu3
+U+7C5B	jian1
+U+7C60	long0 long3
+U+7C67	ju3
+U+7C74	za2
+U+7C83	pi1
+U+7C86	chao3
+U+7C87	jing1
+U+7C98	nian2
+U+7CA2	ci2 ji4
+U+7CA3	se4
+U+7CA5	yu4
+U+7CB0	fu1
+U+7CB9	sui4
+U+7CBC	lin3
+U+7CBE	qing2 jing4
+U+7CBF	hua4
+U+7CC4	bian1
+U+7CCA	hu0 hu1 hu4
+U+7CDC	mei2
+U+7CDD	san1
+U+7CE8	jiang1
+U+7CF6	diao4
+U+7CF8	si1
+U+7CFA	jiu3
+U+7CFB	xi0 ji4
+U+7CFD	zheng1
+U+7CFE	jiao3
+U+7D00	ji3
+U+7D04	yao1 yao4 di4
+U+7D05	gong1 jiang4
+U+7D06	ou1
+U+7D07	ge1 jie2
+U+7D0A	wen4
+U+7D0B	wen4
+U+7D12	jie2 jie4
+U+7D14	zhun3 tun2 quan2 zi1 zhun1
+U+7D15	pi2 bi3 bi1 bi4 chi3
+U+7D17	miao3
+U+7D1F	jin4
+U+7D21	bang3 fang4
+U+7D22	suo0
+U+7D28	fu4
+U+7D2C	chou1 zhou4
+U+7D2E	zha1
+U+7D2F	lei3 lei2 luu4 lie4
+U+7D32	yi4
+U+7D34	bi4
+U+7D35	shu1
+U+7D36	qu3
+U+7D39	chao1
+U+7D3C	fei4
+U+7D3E	tian3 jin3
+U+7D43	xuan4
+U+7D44	qu1
+U+7D45	jiong3
+U+7D4F	yi4
+U+7D50	jie1 ji4
+U+7D53	kua1
+U+7D54	mo4
+U+7D59	geng1
+U+7D5C	xie2 qia4 jia2 qi4
+U+7D5E	xiao2 jiao4
+U+7D60	ai3
+U+7D61	lao4
+U+7D62	xun2
+U+7D63	bing1 peng1
+U+7D66	ji3 xia2
+U+7D67	tong2 tong1
+U+7D69	diao4 dao4
+U+7D6E	chu4 nuu4 na4
+U+7D6F	hai4
+U+7D79	xuan4
+U+7D7A	zhi3
+U+7D7B	wen4 man2 wan4
+U+7D83	shao1
+U+7D84	huan4 wan4
+U+7D85	xian1
+U+7D86	bing3
+U+7D88	ti4
+U+7D89	xiu4
+U+7D8F	sui2 shuai1 rui2 tuo3
+U+7D93	jing0 jing4
+U+7D96	xian4
+U+7D9C	zeng4 zong4
+U+7D9D	shen1
+U+7D9F	lie4
+U+7DA2	tao1 diao4
+U+7DA6	qi4
+U+7DA7	zhun4
+U+7DAA	qing1 zheng1
+U+7DAD	yi2
+U+7DAE	qing4
+U+7DB4	zhui0 chuo4
+U+7DB7	zu2
+U+7DB8	guan1
+U+7DBA	yi3
+U+7DBD	chao1
+U+7DC2	tan3 chan1
+U+7DC4	hun4 hun2
+U+7DCF	cong1
+U+7DD1	lu4
+U+7DDB	ruan4
+U+7DDD	qi4 qi1 ji2
+U+7DDF	zhong4
+U+7DE1	min3 mian2 hun2
+U+7DE2	mao2
+U+7DE3	yuan4
+U+7DE4	ye4
+U+7DE8	bian3 bian4
+U+7DEA	geng4
+U+7DF0	xu1 yu2
+U+7DF5	zong4
+U+7DF6	pian2 bian3
+U+7DF7	gun3
+U+7DFC	wen1
+U+7E0D	bang4
+U+7E0E	hu2
+U+7E10	chao4 cu4 zhou1
+U+7E12	cuo4 suo3
+U+7E17	sui1 shuai1
+U+7E19	rong3 rong4
+U+7E1D	zhen3
+U+7E1F	rong3
+U+7E21	zeng1
+U+7E23	xuan2
+U+7E2B	feng2
+U+7E2E	su4
+U+7E2F	yin3
+U+7E31	cong2 zong3
+U+7E33	zhuan4
+U+7E34	qian1
+U+7E38	mo4
+U+7E39	piao1
+U+7E3D	zong1 cong1
+U+7E3F	xian1 xiao1 sao1 can3
+U+7E40	cui3
+U+7E41	pan2 po2
+U+7E43	beng1 beng4
+U+7E44	yi4
+U+7E45	zao3
+U+7E46	jiu1 miu4 mu4 miao4 liao2 liao3 liao4 lu4
+U+7E47	you2 zhou4
+U+7E51	jue1
+U+7E52	zeng4 ceng2
+U+7E54	zhi4
+U+7E58	jue2
+U+7E59	fan2
+U+7E5A	rao3
+U+7E5E	rao3
+U+7E5F	chan2
+U+7E62	hui2
+U+7E69	sheng0 ying4 min3 sheng4
+U+7E6A	gui4
+U+7E6B	ji4
+U+7E70	sao1 qiao1
+U+7E73	zhuo2 jiao4 he2
+U+7E75	tan2 chan2
+U+7E79	shi4
+U+7E7B	ru2
+U+7E80	fu2
+U+7E85	li4
+U+7E8D	lei3 lei4
+U+7E94	shan1
+U+7E95	xiang1 sang1
+U+7E96	jian1
+U+7E9A	xi3 li3 sa3
+U+7E9B	du2
+U+7ECF	jing0
+U+7ED3	jie1
+U+7ED5	rao3
+U+7ED9	ji3
+U+7EF3	sheng0
+U+7EF7	beng3
+U+7F00	zhui0
+U+7F1D	feng2
+U+7F3A	kui3
+U+7F54	wang2
+U+7F55	han4
+U+7F5C	du2
+U+7F5D	jie1
+U+7F62	ba0
+U+7F64	kun1
+U+7F6A	zui0
+U+7F6B	hua4 guai3
+U+7F6E	zhi0
+U+7F71	nan3
+U+7F77	ba0 pi2 pi4 bi3 bai3
+U+7F85	luo1 luo0
+U+7F8B	mie1
+U+7F8F	xiang2
+U+7F97	you3
+U+7F99	mei3
+U+7F9B	xi1
+U+7FA1	yan2 yi2
+U+7FA5	qian1
+U+7FA7	zui1
+U+7FA9	yi2 xi1
+U+7FAB	kang4
+U+7FAC	xian2 yan2
+U+7FB8	lian2
+U+7FB9	lang2
+U+7FBD	hu4
+U+7FC1	weng3
+U+7FCD	bi4 po1
+U+7FCF	lu4
+U+7FDB	shu1
+U+7FDF	zhai2
+U+7FE2	zhou1
+U+7FEB	wan4
+U+7FEE	li4
+U+7FEF	hao4
+U+7FF5	qu2
+U+7FF9	qiao2
+U+8006	zhi3 shi4
+U+800C	neng2
+U+800E	nuo4
+U+800F	er2
+U+8010	neng2
+U+8011	zhuan1
+U+8017	mao2 mao4
+U+8019	pa2
+U+801B	chi2
+U+801D	chu2
+U+8023	lun2
+U+8024	jie4
+U+8025	tang3
+U+802B	ze2
+U+802C	lou3
+U+8033	reng2
+U+8036	xie2 ye1
+U+8037	zhe2
+U+803A	ying2
+U+8049	tui3 zhuo2
+U+804A	liu2
+U+804F	nuu4
+U+8051	zhe2
+U+8052	guo1
+U+8058	ping4
+U+805E	wen4
+U+8071	you2
+U+8072	sheng0
+U+8076	zhe2 she4 ye4
+U+8077	te4
+U+807B	jian4
+U+807D	ting0
+U+8084	si4
+U+8086	ti4
+U+8089	ru4
+U+808B	lei4 jin1
+U+808C	ji4
+U+8090	qi4
+U+8091	di2
+U+8096	xiao1
+U+809A	du3
+U+809C	chen1
+U+80A1	gu0
+U+80A2	shi4
+U+80A3	han4 qin2
+U+80A5	bi3
+U+80A8	pang1 feng1
+U+80A9	xian2
+U+80AB	chun2 tun2 zhuo1
+U+80AD	nu4
+U+80AE	hang2 gang1
+U+80B2	zhou4
+U+80B6	bi4
+U+80B7	xu4
+U+80B8	bi4
+U+80BA	pei4
+U+80C2	shen1 chen1
+U+80C6	tan2 tan3 da2
+U+80C7	bi4 fei3
+U+80CC	bei1
+U+80CD	gu1 hu4
+U+80CF	fei4
+U+80D3	peng1
+U+80D4	ci2 ji2
+U+80D5	fu1 fu2 zhou3
+U+80D6	pan4 pan2
+U+80D7	zhen3 zhun1
+U+80DC	xing1 qing4 sheng1
+U+80DD	chi1 di4
+U+80DE	pao2 pao4
+U+80E5	xu3
+U+80EC	nuu3
+U+80EF	kua3
+U+80F2	gai1 gai3
+U+80F3	ge2
+U+80F5	zhi4
+U+80F6	xiao2
+U+80FA	e4
+U+80FD	tai2 nai2 nai4 xiong2
+U+80FF	kui4
+U+8100	zheng1 zheng4
+U+8102	zhi3
+U+8105	xian4 xi1
+U+810A	ji3
+U+810F	zang1
+U+8114	ji1
+U+8115	wen4
+U+8116	bo1
+U+8118	huan4
+U+811A	jue2
+U+811B	keng1
+U+811E	qie1
+U+811F	luan2 pao1
+U+8120	chan1
+U+8125	qu1 jie2
+U+8126	te4
+U+8128	ji2
+U+8129	you3 tiao2 xiao1
+U+812A	chi1
+U+812E	tui3
+U+812F	fu3
+U+8131	tui4
+U+8139	chang2
+U+813A	sui4
+U+813C	lang3
+U+813E	pai2 bi4 pi4
+U+813F	biao4 biao3
+U+8142	guo4 hua4
+U+8143	quan1 quan2 juan4
+U+8144	hou2 chuai2
+U+814A	xi1
+U+814C	a1 ang1
+U+814D	dian4
+U+814F	zhui4
+U+8150	fu0
+U+8154	kong4
+U+815D	ruan3 nao4 nen4 er2
+U+815E	dun4 tu2
+U+8166	nao4
+U+8167	yu2
+U+816F	dun4
+U+8171	qian2
+U+817E	teng0
+U+8180	pang2 pang1 bang4 pang3
+U+8181	xian4 yan2
+U+818A	bo0 po4 lie4
+U+818F	gao4
+U+8194	biao1
+U+8195	huo4
+U+8198	piao3
+U+819A	lu2
+U+819B	tang1
+U+819E	zhuan3 chuan3 chun2
+U+81A0	jiao3 hao2 nao3
+U+81A6	lian3
+U+81A8	peng4
+U+81AA	zha4 zhai4
+U+81AB	liao3
+U+81AD	kui4 dui4
+U+81AF	tun2
+U+81B0	pan2
+U+81B4	wu3 mei2
+U+81B8	wei3
+U+81BB	dan4
+U+81C2	bei0
+U+81C4	ju1
+U+81C6	yi3
+U+81C8	ge2
+U+81CA	sao4
+U+81D1	ru2 er2 nen4 nuan3
+U+81D2	yue4
+U+81D8	lie4
+U+81DA	luu3
+U+81DF	zang1
+U+81E1	luan2
+U+81E2	zan1
+U+81E4	xian2 qin4
+U+81E6	jiong3
+U+81E7	cang2 zang4
+U+81E8	lin4
+U+81E9	jiong3
+U+81ED	xiu4
+U+81F1	bian1
+U+81F3	die2
+U+81F4	zhui4
+U+81F7	zhi2
+U+81F8	jin4
+U+81FE	yu3 yong3 kui4
+U+8202	chuang1 zhong1
+U+8204	que4 tuo1
+U+8205	jiu0
+U+8207	yu4 yu2
+U+8208	xing1 xin4
+U+8209	ju0
+U+820C	gua1
+U+820D	she4 shi4
+U+8212	yu4
+U+8214	tan1
+U+8219	qi4
+U+8221	xiang1
+U+8229	fan2
+U+822C	pan2 ban3 bo1
+U+8233	zhou3
+U+823C	hong2
+U+823D	feng2
+U+8244	shao4
+U+824C	qian4
+U+8250	jie4 zong1
+U+8252	mo4
+U+825E	tiao4
+U+825F	zhuang4 tong2
+U+8267	wo4
+U+826E	gen4 hen2
+U+826F	liang3
+U+8272	shai3
+U+8274	bo2 pei4
+U+827B	ji2
+U+827C	ding3
+U+827D	qiu2
+U+827E	yi4
+U+827F	reng2 reng4
+U+8286	cha1
+U+8289	gan3
+U+828A	qian4
+U+828B	yu2 xu1 yu3
+U+828D	xiao4 que4 di4
+U+828E	xiong1
+U+8290	xia4
+U+8292	huang1 huang3
+U+8293	zi3 zi1
+U+8294	hu1
+U+8298	bi4
+U+829A	chun1
+U+829F	wei3
+U+82A3	fou3 fu1
+U+82A5	gai4
+U+82A6	lu0 hu4
+U+82A7	zhu4
+U+82A9	yin2
+U+82AA	chi2
+U+82AB	yuan2
+U+82AD	pa1
+U+82AE	ruo4
+U+82AF	xin4
+U+82B1	hua0
+U+82B4	hu1
+U+82B8	yun4
+U+82BB	zou1
+U+82BE	fu2
+U+82D0	di4
+U+82D1	yuan1 yu4 yun4
+U+82D3	lian2
+U+82D4	tai1
+U+82D5	tiao2
+U+82D9	ji1
+U+82DB	he1
+U+82DE	pao2 biao1
+U+82DF	gou1
+U+82E3	qu3
+U+82E4	pi1
+U+82E5	re2 re4
+U+82E6	gu3 hu4
+U+82E7	zhu4
+U+82E9	pa1
+U+82EB	shan4 tian1 chan1
+U+82F1	yang1
+U+82F2	zha4 zuo2
+U+82F4	cha2 zha3 zu1 jie1 bao1 xie2
+U+82F6	nie4
+U+82F9	peng1
+U+82FB	pu2
+U+82FC	rui2
+U+82FD	gua1
+U+82FE	bie2 mi4
+U+8300	bo2 fei4 bei4 bi4
+U+8301	zhu2
+U+8304	qie2
+U+8306	mao3
+U+8307	pei4 fei4
+U+8308	zi3 ci3 chai2
+U+8316	luo4
+U+831B	jian4
+U+831C	xi1
+U+831D	zhi3
+U+831F	wei3
+U+8320	xiu1 kou4
+U+8324	duo1
+U+8325	gui4
+U+8327	chong2
+U+832B	mang1 huang3
+U+832C	chi2
+U+832D	xiao4 qiao4
+U+832E	niao3
+U+8332	ci2
+U+8337	pei4 bo2 ba2
+U+8338	rong2 rong3
+U+833B	mu3
+U+8343	chuo4
+U+8345	da2 ta4
+U+8349	zao4
+U+8351	yi2
+U+8352	huang3 kang1 huang2
+U+8353	peng1
+U+8356	cha1
+U+8371	wei4
+U+8377	he4 he1
+U+8379	pu2
+U+837A	yun2
+U+837C	cha2 ye2 shu1
+U+837D	wei3
+U+8380	nong2
+U+8386	fu3
+U+8389	li2 chi2
+U+838B	ji2
+U+838E	suo1 sui1
+U+8391	feng1
+U+8394	xi2 qing3
+U+8396	ying1
+U+8398	xin1
+U+839B	ting3
+U+839C	diao4 di2
+U+839E	guan1 wan3
+U+83A0	xiu4
+U+83A4	you2
+U+83A5	rou4
+U+83A6	xiao1
+U+83A7	wan4
+U+83A8	lang2 liang2
+U+83A9	piao3
+U+83AB	mo0 mu4
+U+83AC	wan3 mian3
+U+83BD	mang2
+U+83C0	yu4 yun4
+U+83C5	guan1
+U+83C6	cuan2 chu4 cong2
+U+83C7	gu0
+U+83CC	jun4
+U+83CD	ren3
+U+83CF	ge1
+U+83D1	zi1 zi4
+U+83DF	tu4
+U+83E5	si1
+U+83E8	sha4
+U+83E9	bei4 bo2
+U+83EC	zhao3
+U+83ED	zhi1 chi2
+U+83EF	hua1 hua4 kua1
+U+83F2	fei3 fei4
+U+83F3	qin1 jin1
+U+83F4	yan3
+U+83F8	yu1 yu4
+U+83F9	zu1 ju4
+U+83FD	jiao1
+U+83FE	tian4
+U+83FF	dao3
+U+8401	ji1
+U+8406	pi4 bei1 ba2
+U+8409	fei2 fu2
+U+840C	ming2
+U+840E	wei4 wei3
+U+8411	zhui1
+U+8412	juan4
+U+8429	jiao1
+U+842D	ju3
+U+842E	yu3 yu4
+U+842F	bei4
+U+8433	nan2
+U+8437	shao1 shuo4
+U+8439	bian1 pian2
+U+843A	mu4
+U+843D	la4 lao4 luo1
+U+843F	huo2
+U+8443	ze2
+U+8446	bao1
+U+8447	rou3
+U+8449	she4
+U+8450	fen2
+U+8451	feng4
+U+8457	zhao2 zhu4 zhuo2 zhao1 chu2
+U+845A	shen4
+U+845B	ge3
+U+845D	jing4
+U+8460	shan1
+U+8461	bei4
+U+8463	zhong3
+U+8465	qian2
+U+846D	xia2
+U+8470	jun4 suo3
+U+8471	chuang1
+U+8474	qian2
+U+8476	ding3
+U+8477	xun1
+U+847D	yao3
+U+848D	hua1 kui1 e2
+U+8490	hui4
+U+8494	shi4
+U+8498	na2
+U+8499	meng1 meng3
+U+849D	huan2
+U+84A1	pang2
+U+84A3	shu2
+U+84A6	wo4
+U+84A9	ju4 ji2
+U+84AF	kuai4
+U+84B2	bo2
+U+84B5	xi4
+U+84BC	cang3
+U+84BF	gao3
+U+84C1	qin2
+U+84C2	mi4
+U+84C3	sou3
+U+84C7	gu1
+U+84CB	gai0 ge3
+U+84D1	sui1
+U+84D4	zhuo2
+U+84E7	tiao2 di2
+U+84E8	xiu1
+U+84EB	zhu2
+U+84EC	peng4
+U+84EE	lian3
+U+84EF	zong3 song3
+U+84F2	ou1 xu1 fu1
+U+84F4	tuan2
+U+84FB	ju2
+U+84FC	lu4 lao3 liu3
+U+84FF	su4
+U+8503	jiang4
+U+8507	xi4
+U+8508	piao3 biao4
+U+850D	cu1
+U+8513	wan4 man2
+U+8514	bo0
+U+8515	dai4 chai4
+U+8516	cu3 zha1
+U+8517	zhe0
+U+8518	san1 san3
+U+851A	yu4
+U+851E	luu3 ju4 liu3
+U+851F	cou4 chuo4
+U+8521	sa4 ca1
+U+8522	bo4
+U+8523	jiang1
+U+8528	jun4
+U+852A	jian1 shan1
+U+852B	yan1 yan4
+U+852C	shu3
+U+852D	yin4
+U+8535	cang2
+U+853D	bie1 pie1
+U+8541	tan2 xun2
+U+8543	fan2 pi2 bo1
+U+8548	tan2
+U+8549	qiao2 qiao1
+U+854A	juan3
+U+854E	jiao1
+U+8558	yao2
+U+855D	zui4
+U+855E	jue2 zhuo2
+U+855F	fei4
+U+8561	fei4
+U+8562	kuai4
+U+8569	tang1 tang4
+U+856A	wu3
+U+8570	yun4
+U+8579	yong1
+U+857A	qie4
+U+857B	hong4
+U+8582	xiao4
+U+8584	bo2 bu4 bo4
+U+858B	zi1
+U+858C	xiang3
+U+858D	luan4
+U+8594	se4
+U+8599	zhi4
+U+859C	bo4 bo2 bai4 pi4
+U+859F	lian3 yan2 kan4
+U+85A5	zhu2
+U+85A7	kao3
+U+85B3	yuan3
+U+85B5	zhou4 dao4
+U+85B6	wo1
+U+85BA	ci2 qi4
+U+85C2	cong4
+U+85C3	hao4 he4
+U+85C7	yu3 yu2 yu4 xu1
+U+85C9	jie4
+U+85CB	di2 zhuo2
+U+85CF	zang4 zang1
+U+85D0	mo4
+U+85D6	qian1
+U+85E5	shuo4 luue4
+U+85E8	pao1
+U+85E9	fan2
+U+85EA	shu3 cou4
+U+85F0	liu3
+U+85F1	hui2
+U+85F4	wen1
+U+85F7	zhu1
+U+85F8	zhu1 zha1
+U+85FF	he2
+U+8600	ze2
+U+8601	e4
+U+8604	ji1 qin2
+U+8606	lu0
+U+8609	mang2
+U+860B	pin2
+U+8616	bo4
+U+8617	bi4
+U+8618	xiang1 nang1
+U+861E	xian1
+U+8622	long3 long4
+U+8627	ju4
+U+862B	lan4
+U+862C	hui3 gui1
+U+8634	song1
+U+864E	hu0 hu4
+U+8651	bi4
+U+8652	xi1 ti2 zhi4
+U+8655	chu3 chu0 ju4
+U+8656	hu2 hu4
+U+865F	hao0 hao2
+U+8660	hao2
+U+8669	se4
+U+866B	hui3
+U+866D	dao1
+U+866E	ji1
+U+8670	cheng1
+U+8675	ye3
+U+8677	gan1
+U+8679	hong4 gong4
+U+867A	hui3
+U+8684	bang4
+U+868C	pi2 feng1 beng4
+U+8694	zhi3
+U+8695	tian3
+U+8696	wan2
+U+8697	que1
+U+8698	hui4 you2
+U+8699	qian2
+U+869D	ci4
+U+86A3	gong0 zhong1
+U+86A4	zhao3
+U+86A5	fu3
+U+86AB	pao2
+U+86B0	zhu2
+U+86B3	chi1 di4
+U+86B4	you3 niu4
+U+86B5	ke4
+U+86B6	han2
+U+86BA	tian4
+U+86BC	qu2 xu4
+U+86BE	bo3
+U+86C4	gu3
+U+86C6	ju1
+U+86C7	yi2 tuo2 chi2
+U+86D1	mao2
+U+86D2	luo4
+U+86D5	hui3
+U+86D6	bang4
+U+86D8	yang3
+U+86D9	jue2
+U+86DE	she2
+U+86E1	xu3
+U+86E3	jie2 qie4
+U+86E4	ge2 ha1 e2
+U+86E9	gong3
+U+86EA	ni2
+U+86F8	xiao1
+U+86FE	yi3
+U+8704	zhen4
+U+8705	pu2
+U+8706	xian3
+U+8707	zhe2
+U+870B	liang2
+U+870D	yu2
+U+870E	xuan1
+U+8712	yan4 dan4
+U+8713	dian4
+U+8715	yue4
+U+871A	fei3 pei4 bei4
+U+8721	qu4 zha4 ji2
+U+8722	meng4
+U+8724	xi1
+U+8726	lun3
+U+8729	diao4
+U+872E	guo1
+U+8730	fei4
+U+8731	miao2
+U+8732	wei3
+U+8733	tun1
+U+8734	xi2
+U+8735	yun1
+U+8737	juan3
+U+8739	wei4
+U+873B	jing1
+U+873C	wei3 tong2
+U+873E	luo3
+U+873F	wan3
+U+8743	zhuo1
+U+8747	ying0
+U+874D	ji2
+U+874E	he2
+U+8751	xie4
+U+8755	li4 long2
+U+8759	pian2
+U+875A	nao2
+U+875D	yuan1
+U+875F	wei0
+U+8761	ruan3
+U+8764	jiu1 you2
+U+8765	wu2 wu4
+U+8766	ha2 jia3
+U+8769	zhong1
+U+876D	chi2
+U+8773	dai4
+U+8776	tie1
+U+8777	xi2
+U+8778	luo2 guo3
+U+8779	ao3
+U+877A	yu3
+U+8783	bang3
+U+8785	ci4
+U+8787	qi1
+U+878C	pan2 huan4
+U+8794	si1
+U+8795	pi1
+U+879A	nai2 neng3
+U+879B	xia2
+U+879D	hui3
+U+879E	ma1 ma4
+U+87A3	teng2
+U+87AE	dai4
+U+87B2	die2
+U+87B6	ju4
+U+87B9	chan2
+U+87BE	yin2
+U+87C6	ma0 mo4
+U+87C8	yu4
+U+87C9	liao4
+U+87CA	meng2
+U+87D2	meng3
+U+87DC	qiao2
+U+87DE	bie2
+U+87E0	fan2
+U+87E3	qi2
+U+87E6	ben1
+U+87E7	liao2
+U+87EB	xun2
+U+87EC	ti2 shan4
+U+87EF	rao4
+U+87F1	mou2
+U+87F2	zhong4 tong2
+U+87FA	dan4 chan2 tuo2
+U+87FB	ji3
+U+87FF	ji4
+U+8800	ji2
+U+8803	luo2 guo3
+U+8805	ying0
+U+8816	yue4
+U+8820	mian2
+U+8821	li3 luo3 luo2 li4
+U+8829	chu2
+U+882D	pang2
+U+8830	shang4 rang3
+U+8831	ye3
+U+8838	huan4
+U+883C	jue2
+U+883E	shu2
+U+8840	xie3
+U+8843	fou3
+U+8846	zhong1
+U+884C	hang2 xing4 hang4 heng2
+U+884D	yan2
+U+884E	kan3
+U+8855	tong2 dong4
+U+8856	long4
+U+8858	yu4
+U+8859	yu2 yu4
+U+885D	chong3 chong4
+U+8863	yi4
+U+8869	cha4
+U+886F	pen2
+U+8870	suo1 cui1
+U+8877	zhong4
+U+8879	ti3 zhi1 qi2
+U+887F	qin4
+U+8882	yi4
+U+8889	tuo3
+U+888A	ling2
+U+888B	dai0
+U+888C	pao2 pao4
+U+888D	bao4
+U+8892	zhan4
+U+8893	jie3
+U+8894	ke4 kua3
+U+8898	yi4 tuo2
+U+889A	fu2
+U+889C	mo4
+U+88A2	fan2
+U+88A4	mou2
+U+88A6	jue2
+U+88A7	gou4
+U+88A9	chan1
+U+88AB	bi4 pi1 pi4
+U+88B1	fu0
+U+88B2	nuo3
+U+88B3	qi3 duo3 nuo3
+U+88B7	jia2 jia1 jie2
+U+88B8	zun4
+U+88B9	mo4
+U+88BC	luo4
+U+88BF	gua4
+U+88C2	lie3
+U+88CC	jia1 xie2
+U+88CE	cheng3
+U+88D2	bao1
+U+88D3	jie1
+U+88E1	li0
+U+88E2	shao1
+U+88E7	chan4 tan3
+U+88E8	pi2
+U+88EF	dao1
+U+88F3	chang2
+U+88F4	fei2
+U+88F7	gun3
+U+88FA	an1 yan4
+U+88FC	xi1
+U+88FE	ju4
+U+88FF	qi3
+U+8906	shi4
+U+8907	fu2
+U+8908	chong1 zhong4
+U+890A	pian2
+U+890D	tuan1
+U+890E	you4
+U+8911	yuan2
+U+8915	tou2
+U+8918	yi1
+U+891A	zhe3 zhu3
+U+891E	wen1
+U+8925	nu4
+U+8928	cha2
+U+8929	pan2
+U+892A	tun4
+U+892E	ying4
+U+8936	die2 xi2
+U+8939	nie4
+U+8940	ji4
+U+8942	shan1
+U+8943	pou2
+U+8946	pu2
+U+8948	juan4
+U+894A	cuo1
+U+894E	bo4
+U+894F	fei4
+U+8957	duo2 yi4
+U+8958	hui4
+U+895C	chan4 dan1
+U+895D	chan1
+U+8961	du2
+U+8962	zhan4 chan2 zhan1
+U+896C	bei1
+U+8971	long4
+U+8973	shan1
+U+8975	zhe2
+U+8978	cuan2
+U+897F	xi0
+U+8981	yao1 yao3
+U+8982	ban3
+U+8983	yan3
+U+898B	xian4 jian0
+U+898F	gui4 xu4
+U+8995	pie1
+U+8996	shi0
+U+8998	dan1 ji1
+U+89AA	qin0 qing4
+U+89B0	qu4
+U+89B1	zhan1
+U+89B5	bian3
+U+89B6	luan3
+U+89BA	jiao4
+U+89BD	lan4
+U+89BF	ji2
+U+89C0	guan4
+U+89C1	xian4 jian0
+U+89C6	shi0
+U+89C9	jiao4
+U+89D2	jue2 lu4 gu3
+U+89D5	chu4 cheng2
+U+89D6	kui4 gui4
+U+89DC	zui3
+U+89DD	zhi3
+U+89DF	xie4
+U+89E3	jie4 xie4
+U+89ED	qi3 qi2
+U+89F0	da3 zha3
+U+89F3	que4 jue2
+U+89F7	hu4
+U+89FB	lu4
+U+89FF	wei2
+U+8A00	yan4 yin2
+U+8A04	kao1
+U+8A07	jun4 heng1
+U+8A08	ji0
+U+8A0D	cha1 cha4
+U+8A0F	xu3
+U+8A10	ji4
+U+8A11	dan4 shi1 tuo2 tuo3
+U+8A13	xun0
+U+8A18	ji0
+U+8A1C	bin1
+U+8A22	xi1 yin2
+U+8A24	na2
+U+8A2C	miao3 chao3
+U+8A2F	sa4
+U+8A30	zhun1
+U+8A31	hu3
+U+8A34	su0
+U+8A35	chi4
+U+8A3E	zi3
+U+8A40	che4 dian1 zhan4 tie1
+U+8A46	ti4
+U+8A49	na2 nu4
+U+8A51	tuo2 duo4 yi1 xi1
+U+8A52	dai4 tai2
+U+8A54	zhao1
+U+8A58	chu4
+U+8A59	bo2
+U+8A65	ge2
+U+8A67	qie4
+U+8A6B	du4
+U+8A6C	hou4
+U+8A71	hua0
+U+8A73	yang2
+U+8A76	chou2
+U+8A77	dong4
+U+8A79	dan4
+U+8A7B	luue4 luo4
+U+8A80	chi3
+U+8A82	diao4
+U+8A83	chi3 chi4 duo4
+U+8A87	qu4
+U+8A8F	lang4
+U+8A90	e3
+U+8A92	ei3 ei4 xi1 yi4 e1 e2 e3 e4
+U+8A9E	yu4
+U+8AA4	wu0
+U+8AAC	shui4 yue4 tuo1
+U+8AB0	shei2
+U+8AB3	jue4
+U+8ABA	lai4
+U+8ABD	na2
+U+8ABF	tiao2 zhou1
+U+8AC0	bei1
+U+8AC5	ji1
+U+8ACB	qing4 qing2
+U+8ACD	zheng1
+U+8ACE	cuo4 zuo4 zha3 jie4
+U+8ACF	zhou1
+U+8AD2	liang2
+U+8AD4	ji2
+U+8AD5	xia4 huo4
+U+8AD6	lun2
+U+8AD7	nie4
+U+8ADC	xie4
+U+8ADE	pian2
+U+8ADF	di4
+U+8AE3	gua1
+U+8AE6	ti2
+U+8AEB	lan4
+U+8AED	tou3
+U+8AF0	shai1 ai1
+U+8AF3	tou3
+U+8AF4	gan1
+U+8AF5	nan4
+U+8AF7	feng4
+U+8AF8	chu2
+U+8AFF	xu3
+U+8B00	mou0
+U+8B01	ai3
+U+8B05	chou1 chao3
+U+8B08	pao2
+U+8B09	dui3 tui2 gui3
+U+8B0D	ying1 hong1
+U+8B0F	sou3 sou4
+U+8B11	xia4 xi2
+U+8B13	zhen4
+U+8B15	si1
+U+8B19	zhan4
+U+8B1A	yi4 xi4
+U+8B1C	quan2
+U+8B1D	xie0
+U+8B1E	xiao1
+U+8B23	xu1
+U+8B24	piao1
+U+8B26	qing3
+U+8B2B	ze2
+U+8B2F	zha1 zha3 zu3
+U+8B31	luu3
+U+8B32	zao4 san1 chen3
+U+8B33	xu2
+U+8B35	che4
+U+8B36	shu4 zhe1
+U+8B37	ao4
+U+8B3B	chi2
+U+8B3C	xiao1
+U+8B3E	man4
+U+8B40	xian4
+U+8B41	wa4
+U+8B42	dan4
+U+8B4A	xiao1
+U+8B4C	wa2 gui3
+U+8B51	qiao4
+U+8B54	quan2
+U+8B55	mo2
+U+8B56	jian4
+U+8B58	shi4 shi0 zhi4
+U+8B59	qiao2
+U+8B67	lian2
+U+8B68	nou2
+U+8B6E	xie4 hui4
+U+8B78	chou2
+U+8B7A	yi3 ni3 yi4 yi2
+U+8B80	dou4
+U+8B89	tui1
+U+8B96	chan4
+U+8B99	huan4
+U+8B9C	dang4
+U+8B9D	zhan2
+U+8BA1	ji0
+U+8BAD	xun0
+U+8BB0	ji0
+U+8BBD	feng4
+U+8BC6	shi4 shi0
+U+8BC9	su0
+U+8BDD	hua0
+U+8BEF	wu0
+U+8BF6	ei3 ei4
+U+8C01	shui2
+U+8C03	tiao2
+U+8C0B	mou0
+U+8C22	xie0
+U+8C37	lu4 yu4
+U+8C3E	long2
+U+8C3F	ji1
+U+8C41	huo4 hua2
+U+8C43	gan3
+U+8C45	long4
+U+8C48	kai3
+U+8C49	chi3
+U+8C4A	feng1
+U+8C4D	bian3
+U+8C5A	dun1 dun4
+U+8C63	yan4
+U+8C64	kun1
+U+8C67	fu4 pu1
+U+8C69	huan1
+U+8C6B	xie4 shu1
+U+8C70	hu4 huo4 gou4
+U+8C73	ban1
+U+8C80	duo4
+U+8C86	huan1
+U+8C87	mao4 ken3
+U+8C88	mo4
+U+8C89	mo4 he2 ma4
+U+8C8A	ma2
+U+8C8C	mo4
+U+8C8D	mai2 yu4
+U+8C92	tuan4
+U+8C97	yu2
+U+8C9E	zheng1
+U+8CA0	fu0
+U+8CA4	yi4
+U+8CAB	wan1
+U+8CAC	zhai4
+U+8CB6	fa2
+U+8CB8	te4
+U+8CBB	fu2 bi4
+U+8CC1	fen2 ben1 fen4 fei2 ban1 lu4 pan1
+U+8CC7	zi4
+U+8CC8	gu3 jia4
+U+8CD2	sha1
+U+8CE2	xian4
+U+8CE3	mai0
+U+8CF9	ai4
+U+8CFA	zuan4
+U+8D04	zhi2
+U+8D07	bin1
+U+8D0D	dan4
+U+8D16	shu4
+U+8D17	yan2
+U+8D1B	gong4 zhuang4
+U+8D1F	fu0
+U+8D66	ce4
+U+8D68	xiong2
+U+8D6B	shi4
+U+8D73	jiu4
+U+8D76	qian2
+U+8D7A	qin3
+U+8D7D	gui4
+U+8D7F	di4
+U+8D81	zhen1 chen2 nian3 zhen3
+U+8D83	tu2
+U+8D84	qie4
+U+8D85	chao3 chao4 tiao4
+U+8D89	ju2
+U+8D8A	huo2
+U+8D8C	jie2
+U+8D8D	qu1
+U+8D8F	huo2
+U+8D90	chi4
+U+8D91	ci4
+U+8D92	tiao4 tiao3
+U+8D99	diao4
+U+8D9C	qu1 qiu2
+U+8D9E	qi4 ji2
+U+8D9F	zheng1 zheng4 cheng2 tang1
+U+8DA0	chao4 tiao4 zhuo2
+U+8DA1	wei3 ju4
+U+8DA3	cu4 qu1 cou3 zou1
+U+8DA5	cu4
+U+8DA8	cu4 qu4 cou3
+U+8DAA	guang1
+U+8DAB	jiao4 chao3
+U+8DAF	yue4 yao4
+U+8DB2	zu1
+U+8DB3	ju4
+U+8DB5	bo1 zhuo2 chuo4 pao2
+U+8DB6	wu1
+U+8DB9	gui4
+U+8DBC	yan4 yan2 jian1
+U+8DBD	pang2 fang1
+U+8DBF	sa4 qi4
+U+8DC1	pa2
+U+8DC2	qi3 qi4 ji1 zhi1
+U+8DC5	chi4
+U+8DC8	jian4 chen2 tian4
+U+8DCB	bei4
+U+8DCC	die2 tu2
+U+8DD0	ci3 zi3
+U+8DD1	pao2 bo2
+U+8DD4	qu3
+U+8DD5	tie1 die2 zhan4
+U+8DD7	fu4
+U+8DD8	ban4
+U+8DD9	qu1 qie3 zhu4 qie4
+U+8DDB	bi4 po1
+U+8DE2	dai4 duo1 chi2
+U+8DE3	xian1 sun3
+U+8DE4	qiao1
+U+8DE6	chu2
+U+8DE7	zun1
+U+8DE8	ku4 kua1 kua3
+U+8DE9	shi4
+U+8DEB	qiang1 qiong1
+U+8DEC	xie4
+U+8DEE	die2
+U+8DEF	luo4
+U+8DF0	beng4 bing3
+U+8DF2	jie2
+U+8DF3	diao4 tao2
+U+8DFC	qu4
+U+8DFE	chou1
+U+8DFF	duo2 chuo1
+U+8E00	cu4
+U+8E01	keng1
+U+8E03	qiao4
+U+8E05	chi4
+U+8E06	qun1 cun2 zun1 qiu4 zhun1
+U+8E09	lang2 liang4 lang4
+U+8E0F	ta1
+U+8E11	ji1 ji4
+U+8E12	wei1 rui2
+U+8E13	cu4
+U+8E14	diao4 zhuo1 tiao4 chuo4
+U+8E16	qi4 que4
+U+8E1C	leng2 cheng3
+U+8E20	wo4
+U+8E21	juan3
+U+8E22	die2
+U+8E23	pou4
+U+8E24	cu4 cui4
+U+8E26	qi1 ji1 ji3 yi4
+U+8E27	di2
+U+8E29	kui2
+U+8E2B	pan2
+U+8E30	yao2 chu1
+U+8E31	chuo4
+U+8E33	chun3 chun1
+U+8E35	zhong4
+U+8E36	zhi4 ti2 chi2 shi4
+U+8E39	shuan4 duan4 chuan3
+U+8E3B	gua3 tuo2
+U+8E3C	tang3 shang1
+U+8E3E	bi4
+U+8E42	rou3
+U+8E43	re4 na4
+U+8E44	di4
+U+8E45	zha1
+U+8E4A	xi1
+U+8E4C	qiang4
+U+8E4D	zhan3 chan2
+U+8E53	liu4
+U+8E54	can2
+U+8E5A	tang4 cheng1
+U+8E5B	die1 dan1 zhi4
+U+8E60	zhuo2
+U+8E61	qiang4
+U+8E62	zhi2
+U+8E63	man2 liang3
+U+8E68	ran3
+U+8E6C	deng4
+U+8E6D	ceng2
+U+8E71	chong4
+U+8E72	zun2 cun2 zun1 cun3 cuan2 qun3
+U+8E74	zu2
+U+8E76	gui4
+U+8E78	lin2
+U+8E7A	qiao4
+U+8E7B	qiao1 jiao3 jue2 ju2 xue4
+U+8E85	zhuo2
+U+8E87	chuo4
+U+8E8D	ti4
+U+8E92	yue4 luo4
+U+8E93	zhi1
+U+8E94	zhan4
+U+8E98	long3
+U+8EA0	xie4
+U+8EA6	zuan1
+U+8EA9	qi4
+U+8EAB	juan1
+U+8EBA	tang4
+U+8EBD	yan4
+U+8EC1	luu3
+U+8EC3	tuo3
+U+8ECA	ju1
+U+8ECB	zha2 ga2
+U+8ED0	xian4
+U+8ED2	xian3 xian4 han3 jian1
+U+8ED9	qi2
+U+8EE5	gou1 gou4 ju1
+U+8EE7	chi2
+U+8EE8	ling3
+U+8EEA	ao4
+U+8EEC	ben4
+U+8EF5	fu3 fu4 rong2
+U+8EF8	zhu2 zhou4
+U+8EFA	diao1
+U+8EFC	die2 zhe2
+U+8EFD	qing1
+U+8F03	jue2 xiao4
+U+8F05	lu4 ya4
+U+8F06	kai4
+U+8F07	chun1
+U+8F09	zai3 dai4 zai1 zi1
+U+8F10	yuan3
+U+8F11	qun1
+U+8F15	qing4
+U+8F17	yi4
+U+8F18	ling2 leng4
+U+8F1C	zi4
+U+8F20	hua4 hui4
+U+8F26	lian3
+U+8F27	peng1
+U+8F2D	er2
+U+8F2E	rou3
+U+8F2F	ji0
+U+8F31	kan4
+U+8F34	shun3
+U+8F35	ya4 e4 qie4
+U+8F38	shu4
+U+8F39	bu2
+U+8F3C	yun1
+U+8F3E	nian3
+U+8F3F	yu4
+U+8F41	kan3
+U+8F42	gu1
+U+8F44	he2
+U+8F47	xiao3
+U+8F49	zhuan4
+U+8F51	lao2 liao2 liao3 liao4
+U+8F54	lin4
+U+8F58	huan4
+U+8F6C	zhuan4
+U+8F7D	zai3
+U+8F91	ji0
+U+8F9F	bi4 mi3
+U+8FA0	zui1
+U+8FA5	yi4
+U+8FA8	bian3 ban4 pian4
+U+8FAF	pian2 bian3 ban4
+U+8FB4	zhen3
+U+8FB9	bian0
+U+8FBE	ti4 ta4
+U+8FBF	chan2
+U+8FC6	yi3 tuo2
+U+8FC7	guo0
+U+8FCB	guang4 kuang2
+U+8FCE	ying4
+U+8FD0	yun3
+U+8FD2	xiang2
+U+8FD5	wu3
+U+8FD8	huan2 fu2
+U+8FE1	chi2
+U+8FE3	chi4
+U+8FE4	yi3 tuo2
+U+8FE6	xie4
+U+8FEB	pai3
+U+8FEC	wang3
+U+8FED	yi4 da2
+U+8FEE	zuo4
+U+8FF1	yi2
+U+8FF7	mi4
+U+8FFD	dui1 tui1
+U+9002	kuo4
+U+9004	feng2
+U+900C	you2
+U+900F	shu1
+U+9010	di2 zhou4 tun2
+U+9017	zhu4 tou2 qi2
+U+9018	si4
+U+9019	yan4 zhei4
+U+901A	tong4
+U+901B	kuang2
+U+901C	wu3
+U+901E	ying2
+U+9020	cao4 cao1
+U+9021	xun4 suo1
+U+9022	peng2 pang2
+U+9023	lian3 lian4 lan4
+U+9028	lai4
+U+9029	ben1
+U+902B	zhu2
+U+902C	peng1
+U+902E	dai4 di4
+U+902F	dai4
+U+9034	chuo4
+U+9035	kui3
+U+903E	dou4
+U+903F	tang2
+U+9041	qun1 xun2
+U+9043	an4
+U+9047	yong2 ou3
+U+904E	guo0 guo1 huo4
+U+9052	qiu1
+U+9053	dao0 dao3
+U+9054	ta4
+U+9055	hui2
+U+905B	liu4
+U+905E	shi4 dai4
+U+905F	zhi4 xi1
+U+9060	yuan4
+U+9063	qian4
+U+9069	di2 ti4 zhe2
+U+9070	shi4 dai4
+U+9072	zhi4
+U+9074	lin4
+U+9078	xuan4 suan4 shua1
+U+907A	wei4 sui2
+U+907D	qu2
+U+9084	huan2 xuan2
+U+9085	zhan4
+U+9088	miao2
+U+908A	bian0
+U+908B	lie4
+U+908C	chi2
+U+908F	luo4
+U+9091	e4
+U+9093	shan1
+U+9095	yong3
+U+909A	fu4
+U+909F	hang2 kang1
+U+90A1	fang4
+U+90A2	geng3
+U+90A3	nuo2 nuo4 nei4 na3 nei3 ne2 na1
+U+90AA	ya2 ye2 xu2 she2
+U+90AF	han4
+U+90B2	bian4
+U+90BA	qiu1
+U+90C2	hai2
+U+90C3	xia2
+U+90C4	xi4
+U+90C5	ji2
+U+90C7	xun2
+U+90CD	na3 fu2
+U+90D7	chi1
+U+90DA	yu2
+U+90DD	shi4
+U+90E2	cheng2
+U+90E8	pou3
+U+90E9	ao3
+U+90ED	guo2
+U+90F0	ju3
+U+90F2	lei3
+U+90F4	lan2
+U+90F5	chui2
+U+90FD	du1
+U+90FE	yan1
+U+9109	xiang3 xiang4
+U+9112	ju4
+U+9117	qiao1 jiao1
+U+911A	mo4
+U+911C	lu4
+U+9123	zhang4
+U+9124	wan4
+U+912B	ceng2
+U+9130	lin4
+U+9131	pi2 pan2
+U+9132	duo1
+U+9135	sao1
+U+9139	ju4
+U+913A	kuo4
+U+913F	qi2
+U+9140	yan3
+U+9144	quan1
+U+9147	cuo2
+U+9148	li2 zhi2
+U+914A	ding3
+U+914F	yi2
+U+9150	hang4
+U+9153	yan4 yin3
+U+9156	dan1
+U+9161	duo4
+U+9162	zuo4
+U+9163	han4
+U+9168	zui4
+U+916A	luo4 lu4
+U+916C	chou0
+U+916E	dong4 chong2
+U+917B	fu2
+U+9180	zhui4
+U+9183	ang1
+U+9188	dan4
+U+918B	zuo4
+U+918D	ti3
+U+918E	jian3
+U+9192	cheng2 jing1
+U+9194	chou1
+U+919B	chuo4
+U+919D	cuo3
+U+91A6	chan3
+U+91A7	ou1
+U+91AB	yi3
+U+91AE	qiao2 zhan4
+U+91B1	po4 po1
+U+91B3	shi4
+U+91B6	lian3 xian1 jian3
+U+91B7	yi3 ai4
+U+91BB	shou4 dao4
+U+91C0	niang2
+U+91C3	shi1 li2
+U+91C6	bian3
+U+91C7	cai4
+U+91CB	yi4
+U+91CC	li0
+U+91CD	chong2 tong2
+U+91CE	shu4
+U+91CF	liang0 liang2
+U+91D0	li2 lai2 tai1 lai4
+U+91D1	jin4
+U+91D3	ga2
+U+91D5	liao4
+U+91D8	ding4 ling2
+U+91D9	po1
+U+91E4	shan1 xian1
+U+91E5	jiao3
+U+91E7	chuan1
+U+91E9	fan4 fan2
+U+91EA	yu2
+U+91EB	wu1
+U+91EC	gan1
+U+91ED	gong1
+U+91F0	ren4 jian4
+U+91F5	cha1
+U+91F6	yi2 ye3
+U+91FD	pi1 zhao1
+U+91FE	ya2
+U+91FF	yin3 yin2
+U+9200	ba1 pa2
+U+9202	qin2 zhen4
+U+9206	zhong1
+U+9207	fu3
+U+9208	bu4
+U+9209	rui4
+U+920A	qin4
+U+9210	han2
+U+9212	xi4
+U+9214	chao3
+U+9215	chou3
+U+9217	dui4
+U+921A	bi1 bi3
+U+922E	ni2
+U+9231	min3
+U+9232	pi4
+U+9236	ci2 tai2
+U+9237	hu2 gu4
+U+9239	pi2
+U+923E	zhou4
+U+923F	dian4
+U+9240	ge2
+U+9241	zhen4
+U+9243	zu2
+U+9244	tie3
+U+9246	qian2 tie1
+U+9247	yi2
+U+9248	she2 yi2 tuo2 ta1
+U+924B	pao2 bao2
+U+924D	se4
+U+924F	zu1 zhu4 ju3 cha2 xu2
+U+9250	zu2
+U+9255	po3
+U+9257	an1
+U+925A	mao3
+U+925B	yan2
+U+9264	gou4 qu2
+U+9265	xu4
+U+9268	ni3 nie3
+U+9269	nie4
+U+926E	shen2 shen1
+U+9275	zhuo2
+U+927A	keng1 er3
+U+927B	ge1 ge4
+U+927C	ping2
+U+927E	mao2
+U+927F	ge1 ke1 ha1
+U+9284	jiong1
+U+9289	si4
+U+928A	hui4
+U+928B	ren3
+U+928E	qiong1
+U+928F	shuo4
+U+9290	li4
+U+9291	xian1 xi3
+U+9292	jian1
+U+9295	yi2
+U+9297	hou2
+U+929A	diao4 tiao2 qiao1 yao4
+U+929B	tian3 gua1
+U+92B4	zhi4
+U+92B8	nie4
+U+92B9	you4
+U+92BB	ti1
+U+92BE	gong3
+U+92BF	yong1
+U+92C0	dou4 tu4
+U+92C1	luu4
+U+92C2	meng2
+U+92C5	zi3
+U+92C6	jun1
+U+92CB	yan2
+U+92CC	ting3
+U+92D1	jian1 juan1
+U+92D6	tuo2
+U+92D7	juan1 juan4
+U+92D8	wu2 hu2
+U+92D9	yu2 wu2
+U+92DC	chuo4
+U+92DE	xing4 jing1
+U+92DF	qian1 qin1 jin4
+U+92E4	ju3
+U+92E6	ju2
+U+92E8	e2
+U+92EA	pu1 pu0
+U+92ED	dui4 yue4
+U+92F7	nie4
+U+92F8	ju1
+U+92FA	yuan1 wan3 wan1
+U+92FB	jian1
+U+92FC	gang4
+U+9300	fen1
+U+9301	kua3 ke4
+U+9307	fu2 pei2
+U+930A	zu1
+U+930B	beng4
+U+930D	bei1 bi1 pi2
+U+930E	gan4 qian4
+U+930F	ya4
+U+9311	li4
+U+9312	a1
+U+9315	gun3
+U+9317	zhui4 wei4
+U+931E	dui4 duo4
+U+931F	xian1 yan3
+U+9321	yi3
+U+9322	qian0 jian3
+U+9323	chuo4
+U+932A	tun3
+U+932B	ti4
+U+932D	diao1
+U+932F	cu4 xi1
+U+9332	luu4
+U+933D	jian3
+U+9347	jie1 jie3
+U+9349	chi2 di2 shi4
+U+934A	jian4
+U+934B	guo3
+U+9356	zhen1
+U+9366	she2
+U+9369	nuo4
+U+9371	xie2
+U+9376	si1
+U+937A	du3 zhe3
+U+937C	qian2
+U+9388	cha1
+U+9389	ta4
+U+938A	pang1
+U+938D	se4
+U+9390	zu2
+U+9391	ta4 ge2
+U+9392	hao1
+U+9397	cheng1 qiang4
+U+9398	ge2
+U+939A	dui1 zhui4
+U+939D	sa4
+U+939E	pi1
+U+93A3	ying1 jiong3
+U+93A6	liu4
+U+93A9	shi4 se4
+U+93AC	gao3
+U+93AE	zhen1 tian2
+U+93AF	luo3
+U+93C2	kou1
+U+93C3	chuo4
+U+93C5	xiu4
+U+93C7	xuan2
+U+93C8	lian2
+U+93C9	sou1
+U+93D0	liu4 liao2
+U+93D1	di1
+U+93D2	qiao1 can4
+U+93D3	cong1
+U+93D5	ao2
+U+93D6	biao1
+U+93DC	tang2
+U+93E4	luu2
+U+93E9	zan4
+U+93F8	sui4 rui4
+U+93F9	qiang1
+U+93FE	xian4 sa4
+U+9403	nao4
+U+940B	tang4
+U+940D	yu4
+U+9413	dui1 dun1
+U+9416	qi2
+U+9419	deng1
+U+941C	dun1
+U+941F	ti4
+U+9427	jian3
+U+9430	sao4 cao2
+U+9431	qian1
+U+9432	shu3
+U+9434	bei4
+U+9435	die2
+U+9436	xuan4
+U+9439	guo1
+U+943A	dang0 cheng1 tang1
+U+943B	qu2
+U+943C	ben1
+U+9448	ni3
+U+944F	ning3
+U+9450	ru2 rou2
+U+9456	mi4
+U+9458	lei3
+U+945B	gong3
+U+9460	yue4 li4
+U+946B	xun4
+U+946D	lan2
+U+946F	qian1
+U+9470	yue4
+U+9472	rang2
+U+9474	hui1
+U+9479	cuan4
+U+947D	zuan4
+U+947F	zuo4 zu2 zao4
+U+9480	yi3
+U+94B1	qian0
+U+94DB	dang0
+U+94FA	pu1 pu0
+U+9577	chang2 zhang4
+U+957D	liao2
+U+957F	chang2
+U+9580	men0
+U+9584	shan3
+U+9588	bi4
+U+958B	qian1
+U+9592	jian4 jian1 jian3
+U+9593	jian0 jian4 jian3
+U+9594	min2
+U+9595	xia3
+U+9598	ya1 ge1
+U+959B	peng4
+U+959C	e3
+U+959E	guan1
+U+95A1	he2 hai4 gai1 kai3
+U+95A4	ge1
+U+95A7	xiang4
+U+95AC	lang3 liang3
+U+95AE	ting3
+U+95B6	tang1
+U+95B7	sha1
+U+95BB	yan3 yan4
+U+95BC	yu4 yan1
+U+95C2	xiang4 juan3
+U+95C6	pan3
+U+95C7	an3 an1 yin1 yin3
+U+95CB	jue2 kui2
+U+95CC	lan4
+U+95CD	she2
+U+95D5	que1 jue2
+U+95D6	chen4
+U+95DB	tang1 chang1
+U+95DC	wan1 wan3
+U+95DE	han3 xian4
+U+95DF	se4 ta4
+U+95E3	tang1
+U+95E8	men0
+U+95EE	wen0
+U+95F4	jian0 jian4
+U+95F7	men1
+U+95F9	nao0
+U+9622	wei2
+U+9623	yi4
+U+9624	yi2 tuo2
+U+9628	ai4
+U+962C	kang4 gang1
+U+962D	yan3
+U+962E	yuan2
+U+9638	ai4
+U+963B	zhu4
+U+963E	ling2
+U+963F	e1 e3 a3 a4
+U+9640	duo4
+U+9641	zhi4 yi3
+U+9642	pi2 bi4 po1
+U+9644	bu4 fu1
+U+964D	xiang2 xiang4
+U+964F	sui2
+U+9650	wen3
+U+9658	jing4
+U+965A	wu3
+U+965F	de2
+U+9660	bu1 bu4
+U+9664	zhu4 shu1
+U+966B	pei2
+U+966C	zhe2
+U+966D	yi3
+U+966F	lun4
+U+9670	yin4 an1
+U+9673	zhen4
+U+9674	bi4
+U+9676	yao2 dao4
+U+9678	liu4
+U+967C	du3
+U+967E	er2
+U+9681	yan3
+U+9683	yu2 yao2
+U+9684	ti2
+U+9686	long1
+U+968A	zhui4 sui4
+U+968B	duo4 tuo3 tuo1
+U+9691	gai1 ai2 qi2
+U+9693	duo4
+U+9694	rong3 ji1
+U+9695	yuan2
+U+9697	wei3 gui1
+U+9698	e4
+U+969C	zhang1
+U+96A6	pi2
+U+96A7	zhui4
+U+96A9	yu4
+U+96AA	jian3 yan2
+U+96B0	xie4
+U+96B1	yin4
+U+96B6	dai4 yi4 di4
+U+96B9	cui1 wei2
+U+96BA	que4 he4
+U+96BB	huo4
+U+96BD	jun4
+U+96BE	nan0 nan4
+U+96C0	qiao1 qiao3
+U+96C3	jie4
+U+96C5	ya1 ya2
+U+96C7	hu4
+U+96C9	kai3 yi3 si4
+U+96CB	jun4 zui4
+U+96DA	huan2
+U+96DB	ju2 ju4
+U+96E2	li4 li3 chi1 gu3
+U+96E3	nan0 nan4 nuo2
+U+96E8	yu4
+U+96E9	yu4 xu1
+U+96ED	xi2
+U+96F1	pang2 fang1
+U+96F6	lian2
+U+96F7	lei4
+U+96FA	meng2
+U+96FD	hu1
+U+9700	nuo4 ru2 ruan3
+U+9704	xiao4
+U+9705	zha2 sha4 sa4 yi4
+U+9707	shen1
+U+970D	he4 suo3
+U+9719	yang1
+U+9727	meng2
+U+9732	lou4
+U+9738	po4
+U+973E	li2
+U+973F	mao4 wu4
+U+9743	sui3 suo3
+U+9747	ling2
+U+9748	ling0
+U+9749	yi3
+U+9752	jing1
+U+9758	qing1 jing4
+U+9759	jing0
+U+975A	liang2
+U+975C	jing0
+U+975E	fei3
+U+9761	mi3 ma2
+U+9762	mian0
+U+9766	mian3
+U+9768	yan3
+U+9769	ji2
+U+976C	jian1 kan1 han4
+U+9776	ba4
+U+977A	wa4
+U+9781	bai4 bi4
+U+9785	yang3 yang4
+U+9788	sa3 ta4
+U+978A	ji2
+U+978B	wa1
+U+9794	men4
+U+9795	bian1
+U+9798	shao1
+U+9799	juan1
+U+979D	zhang3
+U+979E	bi4 pi2 bei1
+U+97A0	qu1 qiong1
+U+97A2	zha2 die2
+U+97A8	she2 mo4
+U+97AA	mou2
+U+97AB	qu1
+U+97AC	jian4
+U+97B4	fu2 bu4 bai4
+U+97B8	bing3
+U+97BC	hui4
+U+97BD	qiao1 jue1
+U+97C3	ta4
+U+97CB	hui2
+U+97CF	juan4
+U+97D2	shao1
+U+97DB	fu2
+U+97DC	tao4
+U+97DE	wen1
+U+97E1	xue1
+U+97E2	hui4
+U+97F9	ying1
+U+9801	xie2
+U+9803	qing1 kui3
+U+9807	an4
+U+980C	rong2
+U+980E	ken3
+U+980F	gang1 hang4
+U+9811	kun1
+U+9812	fen2
+U+9813	du2
+U+9815	dian4
+U+9817	po3 po4 pi2
+U+981C	han2 qin1 ge2
+U+981E	an4
+U+9821	jia2 jie2
+U+9826	ke1 ke2
+U+9827	dui1
+U+9828	bian4
+U+9829	ping3
+U+982B	tao1 tiao4
+U+982D	tou0
+U+9834	jing3
+U+9838	geng3
+U+983B	bin1
+U+9841	ding3
+U+9842	lai2
+U+9843	shan3
+U+9846	ke3 kuan3
+U+9847	zu2
+U+9848	jiong1 jiong3 xian4
+U+984C	di4
+U+9850	hun2 hun4
+U+9851	yan4
+U+9852	yu2
+U+9854	ya2
+U+9858	yuan3
+U+985A	tian2 tian4
+U+985D	kua3
+U+9861	zhuai4
+U+9864	qiao4
+U+9869	qin4 han4 qian3
+U+986B	zhan4 shan1
+U+986F	xian4
+U+9872	lin3
+U+9887	po1
+U+98A8	feng4 feng3
+U+98A9	diu1
+U+98AE	pao2
+U+98AF	li4
+U+98B0	fu2
+U+98B3	ji3
+U+98B5	xiao1
+U+98BB	yao4
+U+98BE	sao1
+U+98C2	liao2
+U+98C3	piao4
+U+98DF	shi0 si4 yi4
+U+98E6	gan1
+U+98E9	zhun4
+U+98EC	yong3
+U+98ED	shi4
+U+98F1	can1
+U+98F2	yin4
+U+98F3	zhu4
+U+98F4	si4
+U+98F5	ze2
+U+98FE	chi4
+U+9902	tian2
+U+9903	jiao4
+U+9904	he2
+U+9905	bing0
+U+990A	yang4
+U+9910	sun1
+U+9914	bu1
+U+9918	ye2
+U+9919	xi1
+U+991B	kun1
+U+9921	kan4
+U+9924	dan4
+U+9927	nei3
+U+992A	nuan4
+U+992B	hun2
+U+9930	zhan1
+U+9932	he2
+U+9933	xing2
+U+993E	liu2
+U+9940	tao1 xian4
+U+994B	tui2
+U+994C	xuan3
+U+9950	ye1 en4
+U+9951	qi2
+U+9962	nang3
+U+997C	bing0
+U+9997	qiu2
+U+9998	xu4
+U+999E	po4
+U+99A5	bi4
+U+99A7	wo4
+U+99AE	ping2
+U+99AF	qian2 han2
+U+99B1	duo4 dai4
+U+99B2	tuo1
+U+99B6	shi4
+U+99B8	jin4
+U+99BE	dan3
+U+99C3	kuai4
+U+99CD	peng1
+U+99D2	ju4
+U+99D4	zu4 zu3
+U+99D5	jia1
+U+99D8	dai4 zhai4 tai1
+U+99DD	tuo0
+U+99E8	xuan4
+U+99F1	jia4
+U+99FA	liang2
+U+9A00	e2
+U+9A03	si4 tai3
+U+9A06	dong4
+U+9A0E	ji4
+U+9A24	jue2
+U+9A29	tui2
+U+9A2B	jian3
+U+9A2F	bang3
+U+9A30	teng0
+U+9A36	zhu1 zhou4 qu1
+U+9A37	sao3 xiao1
+U+9A3A	chi4
+U+9A40	ma4
+U+9A41	yao4
+U+9A43	piao4
+U+9A55	xiao1 ju1 qiao2
+U+9A59	zhan4
+U+9A61	zang3
+U+9A6A	chi2
+U+9A6B	piao1
+U+9A7C	tuo0
+U+9AA8	gu2 gu1
+U+9AAB	wan2
+U+9AAF	kang3
+U+9AB0	gu3
+U+9AB1	jia2 xie4
+U+9AB4	zhai4
+U+9AB8	gai1
+U+9AB9	jiao1 xiao1
+U+9AC1	kua4
+U+9AC2	ge2
+U+9AC6	po4
+U+9AC8	pang2 pang3
+U+9AC9	jue2
+U+9ACA	cuo1
+U+9AD2	zang3
+U+9AD4	ti1
+U+9AD8	gao4
+U+9ADF	piao4 shan1
+U+9AEA	fa3
+U+9AEE	fa3
+U+9AF3	rou2 meng2
+U+9AF4	fei4
+U+9AF6	er4
+U+9AFA	yue4
+U+9AFB	jie2
+U+9AFE	shao3 shao4
+U+9B04	ti4
+U+9B06	song4 song2
+U+9B0C	chui2 duo3
+U+9B16	san4
+U+9B1E	nang4
+U+9B20	kuai4
+U+9B24	ning2
+U+9B27	nao0
+U+9B28	xiang4
+U+9B29	he4
+U+9B32	li4 e4
+U+9B34	li4
+U+9B35	xin2
+U+9B37	zeng3
+U+9B39	xie2
+U+9B3B	zhou1 ju1
+U+9B3E	qi2
+U+9B41	kui3 kuai4
+U+9B44	bo2 tuo4
+U+9B4B	chui2
+U+9B4F	wei2 wei1
+U+9B57	chou2
+U+9B5D	ji4
+U+9B5F	gong1
+U+9B61	di2
+U+9B63	yu2
+U+9B64	hua4
+U+9B65	qie4 ji4
+U+9B66	suo1
+U+9B6D	wan3
+U+9B6E	bi3
+U+9B6F	luu3
+U+9B71	hu4
+U+9B73	shi1
+U+9B75	fen4
+U+9B7A	ge3
+U+9B7B	xia1
+U+9B7C	xie2
+U+9B7D	han1
+U+9B7E	pi2
+U+9B7F	lin2
+U+9B81	ba4
+U+9B86	ji4
+U+9B88	qu2 gou3
+U+9B8A	bo2
+U+9B8B	chou2
+U+9B8D	pi2 ju4
+U+9B8F	zheng1
+U+9B91	bao1 pao1
+U+9B93	zha4
+U+9B9A	qia4
+U+9B9D	zhen4
+U+9B9F	an1
+U+9BA5	ge2
+U+9BA7	yi2
+U+9BA8	qi2
+U+9BA9	bi4
+U+9BAC	ku4
+U+9BAD	xie2 hua4 wa1 kui2
+U+9BAE	xian0 xian3 xian4
+U+9BC5	shen3
+U+9BC6	bu1
+U+9BC8	you2 chou2
+U+9BD6	qing1
+U+9BE1	fei1
+U+9BE6	ai3
+U+9BE8	qing2
+U+9BFD	ji4
+U+9C02	ze2
+U+9C08	qie4 zha2
+U+9C13	xi2
+U+9C14	jian1 xian2
+U+9C16	wei3
+U+9C1C	jian1
+U+9C1F	pang2
+U+9C25	guan4 kun1 gun3
+U+9C28	die2
+U+9C2A	ge2
+U+9C3A	sao1 can1
+U+9C43	qiu1
+U+9C44	tuan2 lian4
+U+9C45	yong2
+U+9C52	zun4
+U+9C53	tuo2
+U+9C56	jue2
+U+9C5A	xi1
+U+9C63	shan4
+U+9C66	sheng2 meng3
+U+9C6E	yu2
+U+9C72	la4
+U+9C73	lu4 luo4
+U+9C7A	li3
+U+9C7B	xian3
+U+9C9C	xian0
+U+9CE5	diao3 dao3 que4
+U+9CE9	qiu2 zhi4
+U+9CED	zhao1
+U+9CF1	han4 yan4
+U+9CF7	chi4
+U+9CFA	gui1
+U+9CFB	fen2
+U+9CFD	qian1 zhan1
+U+9D01	ao3
+U+9D02	gui1
+U+9D09	ya3
+U+9D0B	fang3
+U+9D13	bi4
+U+9D16	wen2
+U+9D1D	gou1 gou4
+U+9D22	ao1
+U+9D29	hu2
+U+9D33	an1 e4
+U+9D39	xiang2
+U+9D3A	yi2
+U+9D3B	hong4
+U+9D41	xiao1
+U+9D43	diao3
+U+9D45	ge2
+U+9D4D	juan1 guan4
+U+9D4F	bu1 pu1 pu2
+U+9D5C	ti1
+U+9D60	gu3 he4
+U+9D63	chi4
+U+9D6A	ya1
+U+9D6C	feng4
+U+9D72	que0
+U+9D84	qing1
+U+9D89	chun0 tuan2
+U+9D8C	qu1
+U+9D97	chi2
+U+9D9B	jie4
+U+9D9D	bi4
+U+9DA1	he4
+U+9DA3	bian3
+U+9DA8	zhi4
+U+9DA9	mu4
+U+9DAC	qiang1
+U+9DAE	hu2
+U+9DBB	hu2
+U+9DBC	qian1
+U+9DBD	xun4
+U+9DC2	yao2
+U+9DC9	si1
+U+9DD4	ao4
+U+9DD5	xiao4
+U+9DD6	yi4
+U+9DD9	zhe2
+U+9DDC	luu3
+U+9DDE	shuang3
+U+9DE4	tan2
+U+9DF8	shu4
+U+9E00	zhu2 chu4
+U+9E02	qi1
+U+9E0A	bi4
+U+9E0F	mang2
+U+9E1B	huan1 quan2
+U+9E4A	que0
+U+9E51	chun0
+U+9E75	lu2
+U+9E79	jian3
+U+9E7D	yan4
+U+9E7F	luu2
+U+9E83	biao1 piao3
+U+9E86	cu1
+U+9E87	qun2
+U+9E97	li2 li3 si1
+U+9E99	yan2
+U+9EB2	yan4
+U+9EBB	ma0 ma1
+U+9EBD	ma2 ma0 me0
+U+9ED0	li2
+U+9EDA	jian1
+U+9EDD	yi1
+U+9EDE	zhan1 duo4
+U+9EE6	ye4
+U+9EE7	lai2
+U+9EE8	tang3 cheng4
+U+9EEC	yan3 jian1
+U+9EEE	tan4 zhen4 shen4
+U+9EEF	an1
+U+9EF0	yan1
+U+9EF1	zhen4
+U+9EF3	wa1
+U+9EF4	mei4
+U+9EF5	dan3
+U+9EF9	xian4
+U+9EFD	meng3 min3 meng2
+U+9F02	zhao1
+U+9F06	meng3
+U+9F0E	zhen1
+U+9F15	tong2
+U+9F1C	cao4
+U+9F24	wen4
+U+9F25	fei4
+U+9F33	xi2
+U+9F3F	hui1
+U+9F41	ku4
+U+9F43	he4
+U+9F4A	ji1 ji4 zi1 zhai1 jian3
+U+9F4D	ji4
+U+9F56	ya4
+U+9F57	yin3 yan3
+U+9F5B	shi4
+U+9F5C	zi1
+U+9F5F	zha1
+U+9F63	chi3
+U+9F66	qian3 yin2 kun3
+U+9F6C	wu2
+U+9F6E	qi3
+U+9F70	ce4 zha4
+U+9F71	chuo4
+U+9F75	yu2
+U+9F79	cuo2
+U+9F7E	e4
+U+9F8D	mang2
+U+9F8F	wo4
+U+9F90	long2
+U+9F93	long2
+U+9F95	ke4
+U+9F9C	qiu1 jun1

@@ -14,7 +14,7 @@ extern void cpp_delete(void *);
 #include "reloq_cjk_data.inc"
 #include "reloq_mandarin_reading.h"
 #include "reloq_chinese_traditional.inc"
-#include "reloq_korean_extra.inc"
+#include "reloq_cjk_characters.h"
 #define COUNT(a) (sizeof(a)/sizeof *(a))
 struct text_buffer {char *data;size_t length,capacity;};
 struct cjk_romanizer {
@@ -55,12 +55,6 @@ static size_t encode(char out[4],uint32_t cp)
     if(cp<2048){out[0]=(char)(0xc0|(cp>>6));out[1]=(char)(0x80|(cp&63));return 2;}
     if(cp<65536){out[0]=(char)(0xe0|(cp>>12));out[1]=(char)(0x80|((cp>>6)&63));out[2]=(char)(0x80|(cp&63));return 3;}
     out[0]=(char)(0xf0|(cp>>18));out[1]=(char)(0x80|((cp>>12)&63));out[2]=(char)(0x80|((cp>>6)&63));out[3]=(char)(0x80|(cp&63));return 4;
-}
-static uint32_t chinese_form(uint32_t cp)
-{
-    size_t lo=0,hi=COUNT(chinese_variants);
-    while(lo<hi){size_t m=lo+(hi-lo)/2;if(chinese_variants[m].from<cp)lo=m+1;else hi=m;}
-    return lo<COUNT(chinese_variants)&&chinese_variants[lo].from==cp?chinese_variants[lo].to:cp;
 }
 static const struct traditional_reading *traditional_identity(uint32_t cp)
 {
@@ -955,12 +949,9 @@ static int korean(struct cjk_romanizer *r,const unsigned char *text,size_t n)
                 i+=length;kind=2;continue;
             }
         }
-        int hanja=0;
-        if(ideograph(cp)){
-            size_t lo=0,hi=COUNT(korean_hanja);
-            while(lo<hi){size_t m=lo+(hi-lo)/2;if(korean_hanja[m].cp<cp)lo=m+1;else hi=m;}
-            if(lo<COUNT(korean_hanja)&&korean_hanja[lo].cp==cp){cp=korean_hanja[lo].syllable;hanja=1;}
-        }
+        uint32_t original=cp;
+        if(ideograph(cp))cp=korean_form(cp);
+        int hanja=cp!=original;
         if(cp>=0xac00&&cp<=0xd7a3) {
             int next_kind=hanja?4:1;
             if(kind!=next_kind&&korean_property(r,hanja?'J':'H',&active))return -1;
@@ -968,9 +959,7 @@ static int korean(struct cjk_romanizer *r,const unsigned char *text,size_t n)
             if(say(&r->output,korean_onsets[syllable/588])||say(&r->output,korean_vowels[syllable/28%21])||say(&r->output,korean_codas[syllable%28]))return -1;
             kind=next_kind;
         } else if(cp>=0x3131&&cp<=0x318e) {
-            size_t lo=0,hi=COUNT(korean_jamo);
-            while(lo<hi){size_t m=lo+(hi-lo)/2;if(korean_jamo[m].cp<cp)lo=m+1;else hi=m;}
-            if(lo<COUNT(korean_jamo)&&korean_jamo[lo].cp==cp){if(say(&r->output," `gL3_")||say(&r->output,korean_jamo[lo].reading))return -1;}
+            if(say(&r->output," `gL3_")||say(&r->output,korean_jamo_name(cp)))return -1;
             kind=3;active=SIZE_MAX;
         } else {
             int p=punctuation(cp);cp=width_fold(cp);if(p)cp=(unsigned)p;

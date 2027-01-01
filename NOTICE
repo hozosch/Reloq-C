@@ -46,10 +46,13 @@ snapshot hash and build generator are identified in data/unicode/README.md;
 the Unicode copyright and permission notice accompanies the packages.
 
 
-Mandarin character readings
-The base table uses Unicode, Inc.'s Unihan kMandarin data from Unicode
-15.1.0. See data/unicode/LICENSE-Unicode.txt and data/mandarin/README.md.
-The ReLoq vocabulary, category codes and exceptions have separate origins.
+Mandarin and Korean character data
+The character tables use Unicode, Inc.'s Unihan kMandarin, kHanyuPinlu,
+kHanyuPinyin, kHangul, kBigFive and kGB0 data from Unicode 15.1.0 and
+the simplified and traditional variant fields from Unicode 17.0.0.
+See data/unicode/LICENSE-Unicode.txt, data/unicode/README.md and
+data/mandarin/README.md. ReLoq's vocabulary, word classes, reading
+preferences and exceptions have separate origins.
 
 CMU Pronouncing Dictionary (CMUdict)
 The English compound data in src/reloq_wordseg_compounds.inc, spelling
@@ -274,7 +277,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /* POSSIBILITY OF SUCH DAMAGE.                                       */
 /* ----------------------------------------------------------------- */
 
-Unicode 17.0.0 Unihan readings and variant mappings
+Unicode 15.1.0 and 17.0.0 Unihan readings and variant mappings
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE

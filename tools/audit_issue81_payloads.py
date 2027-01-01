@@ -13,9 +13,9 @@ import re
 import struct
 
 ARRAY = re.compile(
-    r'\bconst\s+(uint8_t|unsigned char|int16_t|int32_t)\s+(\w+)\[(\d*)\]'
+    r'\bconst\s+(uint8_t|unsigned char|uint16_t|int16_t|int32_t)\s+(\w+)\[(\d*)\]'
     r'\s*(?:__attribute__\(\(aligned\(8\)\)\))?\s*=\s*\{([^{}]+)\};')
-CODE = {'uint8_t': 'B', 'unsigned char': 'B', 'int16_t': 'h', 'int32_t': 'i'}
+CODE = {'uint8_t': 'B', 'unsigned char': 'B', 'uint16_t': 'H', 'int16_t': 'h', 'int32_t': 'i'}
 
 
 def arrays(source, pattern):

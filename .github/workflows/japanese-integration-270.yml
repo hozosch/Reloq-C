@@ -2,7 +2,7 @@ name: ReLoq 3.0 development against 2.7.0
 on:
   push:
     branches: [codex/japanese-integration-270-20261222]
-    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'nvda/_reloq*.py']
+    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'data/unicode/**', 'data/mandarin/**', 'data/chinese_traditional_readings.json', 'nvda/_reloq*.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,6 +38,8 @@ jobs:
           python3 -B tests/test_english_stress.py --reference-source release-source
           python3 -B tests/test_english_phrase.py --reference-source release-source
           python3 -B tests/test_cjk_word_rules.py --reference-source release-source
+          python3 -B tools/generate_cjk_characters.py --check
+          python3 -B tests/test_cjk_characters.py --reference-source release-source
           python3 -B tools/generate_mandarin_readings.py --migrate release-source --check
           python3 -B tests/test_mandarin_readings.py --reference-source release-source
           python3 -B tools/update_chinese_traditional.py --check

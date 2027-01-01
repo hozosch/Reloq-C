@@ -1,6 +1,5 @@
-/* Mandarin spelling lookup. The generated index stores the byte offset
- * of an override, or zero to spell out the independent character readings.
- * The caller owns the scratch space for each candidate. */
+/* The shared syllable alphabet comes from the pinned Unicode projections.
+ * A caller owns scratch space for each speculative word. */
 #ifndef RELOQ_MANDARIN_READING_H
 #define RELOQ_MANDARIN_READING_H
 
@@ -26,10 +25,24 @@ static const struct chinese_word *find_word(const char *key)
 static const char *mandarin_reading(const struct chinese_word *word,
                                     char output[MANDARIN_READING_SIZE])
 {
-    if (word->reading) return (const char *)chinese_strings + word->reading;
+    if (word->kind == MANDARIN_LITERAL)
+        return (const char *)mandarin_literals + word->reading;
+    if (word->kind == MANDARIN_SELECTED) {
+        const uint16_t *ids = mandarin_selected + word->reading;
+        size_t used = 0;
+        for (unsigned i = 0; ids[i]; ++i) {
+            if (i == MANDARIN_WORD_LENGTH) return NULL;
+            const char *syllable = mandarin_syllables[ids[i]];
+            size_t size = strlen(syllable);
+            memcpy(output + used, syllable, size);
+            used += size;
+        }
+        output[used] = 0;
+        return output;
+    }
     /* Only the generator's verified U+4E00..U+9FFF spellings use this
      * path. Each such character occupies exactly three UTF-8 bytes.
-     * An explicit override handles mixed input and nonstandard tones. */
+     * Literal entries cover mixed input and unsupported readings. */
     const unsigned char *p = chinese_strings + word->word;
     size_t n = 0;
     for (unsigned i = 0; *p; ++i, p += 3) {

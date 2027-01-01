@@ -1,13 +1,15 @@
 """Generate Mandarin base readings from Unihan and pack the reviewed word list.
 
 Only the explicit migration reads the old vocabulary. The regular build uses
-the pinned kMandarin projection and a text lexicon with optional overrides.
+the pinned Unicode projections and a text lexicon with optional selections.
 """
 import argparse
+from collections import Counter
 import hashlib
 from pathlib import Path
 import re
 
+from mandarin_options import Readings, SUPPLEMENT, project_alternatives
 from update_chinese_traditional import pinyin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +21,6 @@ BASE = ROOT / CJK / "reloq_mandarin_base.inc"
 READINGS_SHA = "9e994009088c3d72e3f7bef8ffa9a0e59b3fb03683865671401d3706b97d339c"
 PROJECTION_SHA = "3a63911b288fd8d2592ac85e308a265b0e4da7b3d48e44d348059152b2d771e3"
 START, END = 0x4e00, 0xa000
-TAIL = "struct chinese_variant {"
 MARKER = "/* Generated Mandarin lexicon ends here. */\n"
 
 
@@ -48,18 +49,15 @@ def primary():
     return table
 
 
-def compose(table, word):
-    return "".join(table.get(c, "?") for c in word)
-
-
 def rows(values, width):
     return "".join(",".join(str(x) for x in values[i:i+width]) + ",\n"
                    for i in range(0, len(values), width))
 
 
-def generate_base(table):
+def generate_base(readings):
+    table = readings.default
     # This projection is independent of the word inventory and categories.
-    syllables = sorted(set(table.values()))
+    syllables = sorted(readings.alphabet())
     if len(syllables) > 65535 or any(not re.fullmatch("[a-z]{1,6}[0-4]", s) for s in syllables):
         raise ValueError("Unexpected Unihan syllable")
     lookup = {s: i+1 for i, s in enumerate(syllables)}
@@ -86,8 +84,8 @@ def reference(source):
         yield get(key), int(category), get(reading)
 
 
-def migrate(source, table):
-    lines = ["# Spelling, category code, optional pronunciation. See data/mandarin/README.md."]
+def migrate(source, readings):
+    lines = ["# Spelling, category code, optional selection. See data/mandarin/README.md."]
     previous = None
     for key, category, reading in reference(source):
         # The old lower-bound search never selects the second row for 鼾.
@@ -95,16 +93,23 @@ def migrate(source, table):
             continue
         previous = key, reading
         line = f"{key}\t{category}"
-        if compose(table, key) != reading:
-            line += "\t" + reading
+        choice = readings.selection(key, reading)
+        if choice:
+            line += "\t" + choice
         lines.append(line)
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-def pack(table):
+def pack(readings):
+    # All words retain a separate category. Regular readings need no
+    # syllable sequence. Alternatives and unsupported literals are distinct.
     data = bytearray(1)
+    literals = bytearray(1)
+    sequences = [0]
     index, offsets, previous = [], {}, ""
-    regular = 0
+    alphabet = sorted(readings.alphabet())
+    ids = {value: i+1 for i, value in enumerate(alphabet)}
+    counts = Counter()
     for line in LEXICON.read_text(encoding="utf-8").splitlines():
         if line.startswith("#"):
             continue
@@ -114,26 +119,40 @@ def pack(table):
         previous = word
         key = len(data)
         data.extend(word.encode("utf-8") + b"\0")
-        default = compose(table, word)
-        override = 0
+        offset = kind = 0
         if extra:
-            value, = extra
-            if value == default or not re.fullmatch("[a-z0-5]{1,56}", value):
-                raise ValueError(f"Unexpected override for {word}")
-            if value not in offsets:
-                offsets[value] = len(data)
-                data.extend(value.encode("ascii") + b"\0")
-            override = offsets[value]
-        elif "?" in default:
-            raise ValueError(f"Missing Mandarin reading for {word}")
+            field, = extra
+            if not field:
+                raise ValueError(f"Empty selection for {word}")
+            reading = readings.decode(word, field)
+            if isinstance(reading, str):
+                kind = 2
+                if reading not in offsets:
+                    offsets[reading] = len(literals)
+                    literals.extend(reading.encode("ascii") + b"\0")
+                offset = offsets[reading]
+                counts["literal"] += 1
+            else:
+                kind = 1
+                offset = len(sequences)
+                sequences.extend(ids[s] for s in reading)
+                sequences.append(0)
+                counts["neutral" if "~" in field else "variant" if "^" in field else "direct"] += 1
         else:
-            regular += 1
-        index.append(f"{{{key},{override},{int(tag)}}},\n")
-    print(f"Mandarin: {len(index)} entries, {regular} composed, {len(index)-regular} exceptions, {len(data)} bytes in pool")
-    return ("/* Mandarin spellings, word classes and exceptional readings.\n"
+            readings.decode(word, "")
+            counts["default"] += 1
+        index.append(f"{{{key},{offset},{int(tag)},{kind}}},\n")
+    if len(sequences) > 65536 or len(literals) > 65536 or len(data) > 2**32:
+        raise ValueError("Mandarin offsets out of range")
+    print(f"Mandarin: {len(index)} entries, {dict(counts)}, {len(data)} bytes in spelling pool, "
+          f"{len(literals)} bytes in literals, {len(sequences)} syllable codes")
+    return ("/* Mandarin spellings, word classes and reading selections.\n"
             " * Generated by tools/generate_mandarin_readings.py. */\n"
             "static const unsigned char chinese_strings[]={\n" + rows(data, 28) + "};\n"
-            "struct chinese_word {uint32_t word,reading;uint8_t category;};\n"
+            "static const unsigned char mandarin_literals[]={\n" + rows(literals, 28) + "};\n"
+            "static const uint16_t mandarin_selected[]={\n" + rows(sequences, 24) + "};\n"
+            "enum mandarin_kind { MANDARIN_DEFAULT, MANDARIN_SELECTED, MANDARIN_LITERAL };\n"
+            "struct chinese_word {uint32_t word;uint16_t reading;uint8_t category,kind;};\n"
             "static const struct chinese_word chinese_words[]={\n" + "".join(index) + "};\n" + MARKER)
 
 
@@ -150,15 +169,14 @@ def main():
         else:
             path.write_bytes(data)
     if args.unihan:
-        output(PRIMARY, project(args.unihan.read_bytes()))
-    table = primary()
-    output(BASE, generate_base(table).encode("ascii"))
+        raw = args.unihan.read_bytes()
+        output(PRIMARY, project(raw))
+        output(SUPPLEMENT, project_alternatives(raw))
+    readings = Readings(primary())
+    output(BASE, generate_base(readings).encode("ascii"))
     if args.migrate:
-        output(LEXICON, migrate(args.migrate, table))
-    # Variant mapping and Hangul are maintained separately in the same file.
-    existing = (ROOT / WORDS).read_text(encoding="ascii")
-    suffix = existing[existing.index(TAIL):]
-    output(ROOT / WORDS, (pack(table) + suffix).encode("ascii"))
+        output(LEXICON, migrate(args.migrate, readings))
+    output(ROOT / WORDS, pack(readings).encode("ascii"))
 
 
 if __name__ == "__main__":

@@ -255,6 +255,45 @@ remain subject to provenance review, including the decision to override
 a default. The presence of an independent character table does not by
 itself establish independent word selection.
 
+## Hanja, spelling variants and Mandarin lexical choices in dev58
+
+The [character generator](../tools/generate_cjk_characters.py) rebuilds
+the 4,620 Korean Hanja entries from the KS X 1001 readings in Unihan.
+It obtains 4,605 results through the field priority and the Korean
+initial-sound rule. Fifteen named preferences retain the earlier choices.
+The generator also builds modern compatibility letter names from Hangul.
+The 43 empty jamo names keep their former language marker.
+The earlier character tables and token sequences were available during
+development. The phonetic token interface remains a separate dependency.
+
+The Mandarin reader folds only ideographs. Big5 and GB 2312 membership,
+Unicode simplified variants and the missing-character marker account
+for 8,305 of its 8,707 nonidentity mappings. The [compatibility file](../data/mandarin/folding.tsv)
+records 402 substitutions and 18 decisions to keep the input.
+The old table also contained 32 entries outside the two eligible Han
+ranges. Those entries have no callers in this reader.
+
+The [Mandarin generator](../tools/generate_mandarin_readings.py) uses
+full lexical tones and the [supplemental readings](../tools/mandarin_options.py)
+from Unihan. All 101,602 spellings keep their prior reading and category.
+
+| Source of the word reading | Words | What remains to review |
+| --- | ---: | --- |
+| Lexical defaults | 93,792 | Vocabulary, segmentation and grammatical categories |
+| Alternatives for the same characters | 6,279 | Selection of a listed reading in context |
+| Reversible traditional partner | 416 | Selection and applicability across forms |
+| Word-specific neutral tone | 409 | Tone choice and any other selections in the word |
+| Whole literal reading | 706 | Complete exception, control or spelling outside the table |
+
+The five groups are mutually exclusive. All groups retain word selection
+and category decisions. The reduction from 9,629 to 7,810 words with
+nondefault choices concerns the default tone rule. The 706 literal
+readings are only one part of that remaining set. The [word list notes](../data/mandarin/README.md)
+document the format and the tests. The candidate inventory tracks the
+spelling pool, literal pool and sequences of selected syllables separately.
+The original inputs are only required for the explicit migration and
+comparison tests. A repeatable build alone cannot settle data provenance.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -267,8 +306,8 @@ The dev53 Linux x64 build contained the following **selected complete byte seque
 
 Five of these sequences were also listed in every image of the [2.7.0 inventory](issue81-release-270.json).
 Dev54 replaces four complete set arrays. Dev56 replaces the fifth complete
-sequence, the combined Chinese string pool. The inventory continues to scan
-the current pool, which still contains the original-derived vocabulary.
+sequence, the combined Chinese string pool. From dev58 the inventory separately scans the three Mandarin
+arrays described above. The vocabulary remains derived from the earlier list.
 An all-zero Mandarin descriptor span can still match unrelated padding.
 Removing the
 character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison

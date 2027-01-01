@@ -85,3 +85,47 @@ and noninitial voicing. A single variant edge can suggest a character
 with a Japanese reading. This never changes the input spelling. Variant
 relationships do not imply that readings are interchangeable in general.
 Only selected whole-word matches are used.
+
+## Korean and Mandarin character sources in dev58
+
+The Unicode 15.1.0 inputs below are uncompressed files from
+[Unihan.zip](https://www.unicode.org/Public/15.1.0/ucd/Unihan.zip).
+The initial projection used the installed unicode-data copies of both.
+See the [Unicode notice](LICENSE-Unicode.txt) and the
+[Unihan field descriptions](https://www.unicode.org/reports/tr38/tr38-35.html).
+
+| File | SHA-256 of the uncompressed input |
+| --- | --- |
+| Unihan_Readings.txt | 9e994009088c3d72e3f7bef8ffa9a0e59b3fb03683865671401d3706b97d339c |
+| Unihan_OtherMappings.txt | 8879f3a6eb008b2e90b6a48cae89a188ce9f635f4a3756527d917731e6d2f367 |
+
+The generators check both source digests and the digests of the committed
+projections. They also check the existing Unicode 17.0.0 simplified and
+traditional variant data above. To reproduce the projections put both
+uncompressed inputs in one directory and run from the project root.
+
+```sh
+python3 tools/generate_cjk_characters.py --unihan unihan-15.1 --check
+python3 tools/generate_mandarin_readings.py --unihan unihan-15.1/Unihan_Readings.txt --check
+```
+
+- [kHangul-15.1.txt](kHangul-15.1.txt) covers all 8,089 kHangul rows
+  in U+4E00 to U+9FFF. The reader selects the 4,620 characters with a
+  KS X 1001 reading (source 0) and prefers an education reading (E)
+  within that set. Otherwise it takes the first eligible reading.
+  It applies the initial-sound rule to the isolated character by
+  decomposing its syllable into initial, vowel and final. The 15
+  compatibility preferences in [the generator](../../tools/generate_cjk_characters.py)
+  select a listed pronunciation or its initial form. Decisions such
+  as 金 pronounced 김 and 年 pronounced 년 preserve previous behavior.
+  The program builds the names of modern compatibility jamo from
+  written Korean names and syllable components. The tokens used to
+  communicate with the Korean grammar retain its existing interface.
+- [han-repertoires-15.1.txt](han-repertoires-15.1.txt) records membership
+  in kBigFive and kGB0 for Han characters in the unified and compatibility
+  blocks of the BMP. It contains no pronunciation decisions.
+- [kMandarin-15.1.txt](kMandarin-15.1.txt) and
+  [mandarin-alternatives-15.1.txt](mandarin-alternatives-15.1.txt)
+  supply the ordered pronunciation options. The [Mandarin notes](../mandarin/README.md)
+  describe lexical defaults, variants, word-specific choices and their
+  separate provenance.
