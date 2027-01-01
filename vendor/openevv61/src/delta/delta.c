@@ -7444,19 +7444,25 @@ int actd_lookup(delta_state *d, int16_t n, delta_token *outl,
     }
 
     entry = EVV_AT(uint8_t *, d->act_table) + (int32_t)n * 0x28;
-    if (!entry[8]) {
-        /* Retired numeric actions select a branch without moving either
-           endpoint. Never send a vacant descriptor to the indexed search. */
-        int numeral = reloq61_numeral_lookup(d, n);
-        if (!numeral) return 1;
-        v->unknown_11ec = (int16_t)numeral;
-        return 0;
+    uint8_t field = entry[8];
+    uint8_t endpoints[2];
+    if (!field) {
+        /* A vacant descriptor cannot be searched. The language owns
+         * these word choices, including the English compound boundary. */
+        uint8_t split;
+        int choice = reloq61_native_action(d, n, &split);
+        if (!choice) return 1;
+        v->unknown_11ec = (int16_t)choice;
+        if (!split) return 0;
+        field = 1;
+        endpoints[0] = split;
+        endpoints[1] = 0xff;
+        p = endpoints;
+    } else {
+        p = actdlookup(d, d->lpta.node, d->rpta.node, entry);
+        if (!p) return 1;
+        memcpy(&v->unknown_11ec, p + 2, 2);
     }
-    p = actdlookup(d, d->lpta.node, d->rpta.node, entry);
-    if (p == NULL)
-        return 1;
-
-    memcpy(&v->unknown_11ec, p + 2, 2);
 
     for (which = 0; which <= 1; which++) {
         uint8_t count = *p;
@@ -7470,7 +7476,7 @@ int actd_lookup(delta_state *d, int16_t n, delta_token *outl,
         while (steps < count) {
             if (node != 0 && (*EVV_AT(const int32_t *, node) & 2)) {
                 node = (EVV_AT(const int32_t *, node))
-                    [v->fence_base + entry[8]] & -4;
+                    [v->fence_base + field] & -4;
                 continue;
             }
             node = (EVV_AT(const int32_t *, node))[1] & -4;

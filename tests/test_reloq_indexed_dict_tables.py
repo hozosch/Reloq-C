@@ -84,14 +84,14 @@ def main():
         search.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
         search.restype = ctypes.c_ssize_t
 
-        # Spelling and numeric cases have their own exhaustive comparison to 2.7.0.
+        # Spelling, numeric and native word cases have their own exhaustive comparison to 2.7.0.
         # Verify the remaining dictionaries per module to detect a missing
         # action even when another module gained entries.
         inventory = {
-            "dede61": 1240, "engb61": 4224, "enus61": 3434,
+            "dede61": 1240, "engb61": 834, "enus61": 44,
             "eses61": 509, "esmx61": 509, "fifi": 349,
             "frca61": 1022, "frfr61": 1509, "itit61": 623,
-            "kokr61": 2731, "ptbr": 416, "zhcn61": 260, "zhtw61": 260,
+            "kokr61": 0, "ptbr": 416, "zhcn61": 260, "zhtw61": 260,
         }
         cases = actions = entries_count = 0
         paths = sorted(LANGUAGES.glob("*/delta_sets_*.c"))
@@ -129,7 +129,7 @@ def main():
                 entries_count += len(entries)
             if entries_count - before != inventory[path.parent.name]:
                 raise AssertionError(f"{path}: unexpected dictionary size {entries_count - before}")
-        if actions != 157 or cases != 64916:
+        if actions != 157 or cases != 28429:
             raise AssertionError(f"incomplete dictionary corpus {actions}, {cases}")
         print(f"Indexed dictionaries: {cases} probes on {entries_count} entries in "
               f"{actions} actions across {len(paths)} language modules matched 2.4.1")

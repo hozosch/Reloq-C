@@ -2,7 +2,7 @@ name: ReLoq 3.0 development against 2.7.0
 on:
   push:
     branches: [codex/japanese-integration-270-20261222]
-    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'data/unicode/**', 'data/mandarin/**', 'data/chinese_traditional_readings.json', 'nvda/_reloq*.py']
+    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'data/unicode/**', 'data/mandarin/**', 'data/word-actions/**', 'data/chinese_traditional_readings.json', 'nvda/_reloq*.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,8 @@ jobs:
           python3 -B tests/test_issue81_audit.py
           python3 -B tests/test_reloq_packed_set_tables.py
           python3 -B tests/test_reloq_indexed_dict_tables.py
+          python3 -B tools/generate_word_actions.py --check
+          python3 -B tests/test_word_actions.py --reference-source release-source
           python3 -B tools/audit_issue81_dictionaries.py > issue81-dictionaries.json
           python3 -B tests/test_reloq_spelling_actions.py --reference-source release-source
           python3 -B tests/test_english_lead_sets.py --reference-source release-source
@@ -131,6 +133,7 @@ jobs:
           lib=eci/libreloq_eci.so
           python3 -B tools/audit_issue81_settings.py --expect-present previous/libreloq_eci.so
           python3 -B tests/test_eci_catalog.py --library "$lib" --observe
+          python3 -B nvda/test_eci_korean_kannada.py --library "$lib" --baseline previous/libreloq_eci.so
           python3 -B tests/check_legacy_xml_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_encoding_absent.py "$lib"
           python3 -B tests/check_legacy_japanese_kana_absent.py "$lib"

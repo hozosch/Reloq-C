@@ -26,6 +26,7 @@
 #include "reloq61_cjk_words.h"
 #include "reloq61_english_phrase.h"
 #include "reloq61_numerals.h"
+#include "reloq61_word_actions.h"
 
 /* What a set or an action entry keeps. The record is the language's own data
    and is the shape the language wrote it, so the store it names is four bytes
@@ -103,11 +104,10 @@ int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
 /* Extract the whole run before applying the length bound. A prefix of
    a longer input must never satisfy a shorter word request. The
    alphabet belongs to the current grammar, including its CP1252 glyphs. */
-static int text_word(delta_state *d, wchar_t *word, size_t capacity)
+static size_t word_bytes(delta_state *d, uint8_t key[BUF_BYTES], size_t capacity)
 {
     const delta_fielddesc *alphabet = &vstmtbl[1].fields[0];
     const char *const *names = alphabet->values;
-    uint8_t key[BUF_BYTES];
     if (!names || alphabet->kind != -1 ||
         !extract(d, d->lpta.node, d->rpta.node, 1, key, BUF_ROOM, 1)) return 0;
     size_t i = 0;
@@ -115,10 +115,20 @@ static int text_word(delta_state *d, wchar_t *word, size_t capacity)
         if (i + 1 >= capacity || key[i] >= alphabet->nvalues) return 0;
         const char *s = names[key[i]];
         if (!s || !s[0] || s[1]) return 0;
-        word[i] = (wchar_t)reloq_spelling_unicode((unsigned char)s[0]);
+        key[i] = (uint8_t)s[0];
     }
-    word[i] = 0;
-    return i != 0;
+    return i;
+}
+
+static int text_word(delta_state *d, wchar_t *word, size_t capacity)
+{
+    uint8_t key[BUF_BYTES];
+    size_t length = word_bytes(d, key, capacity);
+    if (!length) return 0;
+    for (size_t i = 0; i < length; ++i)
+        word[i] = (wchar_t)reloq_spelling_unicode(key[i]);
+    word[length] = 0;
+    return 1;
 }
 
 int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field)
@@ -143,11 +153,19 @@ int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field)
     return calendar != CAL_NONE ? calendar_word(calendar, word) : numeral_word(number, word);
 }
 
-int reloq61_numeral_lookup(delta_state *d, int16_t slot)
+int reloq61_native_action(delta_state *d, int16_t slot, uint8_t *split)
 {
+    int language = delta_lang_now()->id;
+    *split = 0;
+    if (language == RELOQ_ECI_KOREAN || language == RELOQ_ECI_ENGLISH ||
+        language == RELOQ_ECI_ENGLISH_BRITAIN) {
+        uint8_t key[BUF_BYTES];
+        if (!word_bytes(d, key, 24)) return 0;
+        return word_action(language, slot, (const char *)key, split);
+    }
     wchar_t word[24];
     if (!text_word(d, word, sizeof word / sizeof *word)) return 0;
-    return numeral_action(delta_lang_now()->id, slot, word);
+    return numeral_action(language, slot, word);
 }
 
 /* Spelling actions only select a pronunciation case. Use the same fenced

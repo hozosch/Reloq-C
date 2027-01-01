@@ -421,18 +421,26 @@ def without_word_blocks(m, tag, names, actions=False):
         record = table[i*width:(i+1)*width]
         if (slot != i or name != label + suffix or record[8] != 1 or
                 not 0 <= start < end <= len(data) or
-                any(j != i and off == start for j, _, off in entries)):
+                any(j != i and off == start and (not actions or other != "vacant")
+                    for j, other, off in entries)):
             raise ValueError(f"{tag}: unexpected {section} record {i}")
         count = int.from_bytes(record[12:16], "little")
         if actions:
             # Each key has a 16-bit index followed in the payload by
-            # its terminator, two unchanged endpoints and a case number.
+            # its terminator, two endpoints and a case number.
             stop = start + 2 * count
             for j in range(count):
                 off = int.from_bytes(data[start+2*j:start+2*j+2], "little")
                 pos = start + 2 * count + off
                 nul = data.find(b"\0", pos, end)
-                if nul <= pos or nul + 5 > end or data[nul+1:nul+3] != b"\xff\xff":
+                if nul <= pos or nul + 5 > end:
+                    raise ValueError(f"{tag}: truncated word action {i}")
+                left, right = data[nul+1:nul+3]
+                if label == "compounds" and tag in ("enus61", "engb61"):
+                    if not (0 < left < nul - pos and right == 255 and
+                            data[nul+3:nul+5] == bytes((1, 0))):
+                        raise ValueError(f"{tag}: invalid compound split")
+                elif left != 255 or right != 255:
                     raise ValueError(f"{tag}: malformed word action {i}")
                 stop = max(stop, nul + 5)
         else:
@@ -448,6 +456,10 @@ def without_word_blocks(m, tag, names, actions=False):
           for i, name, off in entries]
     for start, end in sorted(cuts, reverse=True):
         data = data[:start] + data[end:]
+    if actions and not data:
+        if any(table):
+            raise ValueError(f"{tag}: empty store with active word descriptors")
+        data = bytes(1)  # the loader still binds the vacant slots to offset zero
     return {**m, section: dict(at=at, store=data), key: table}
 
 
@@ -515,8 +527,35 @@ def native_sets(m, tag):
     return m
 
 
+# The English root tables after slot 23 remain dialect-specific. Korean
+# slot 0 and English slot 20 were already retired by without_characters.
+ENGLISH_WORD_ACTIONS = {
+    0: "noun_cmpnd1", 1: "noun_cmpnd2", 2: "eng_gramm_cat_dict",
+    3: "eng_gramm_cat_disambig_dict", 4: "homog_roots", 5: "eng_homog_words",
+    6: "compounds", 7: "nonlex_prefixes", 8: "lex_prefixes", 9: "clitics",
+    10: "suffixes", 11: "pnames", 12: "places", 13: "roots1a", 14: "roots1b",
+    15: "roots2", 16: "roots3", 17: "roots4", 18: "roots5", 19: "eng_abbr",
+    21: "eng_tok_dict", 22: "eng_months", 23: "eng_words",
+}
+KOREAN_WORD_ACTIONS = {
+    1: "lookup_kor_ending_a", 2: "handle_kor_preending", 3: "is_kor_modal",
+    4: "kor_words_no_insert_l_bef_y", 5: "kor_words_to_insert_l_bef_i",
+    6: "kor_words_no_insert_n_bef_y", 7: "kor_words_to_insert_n_bef_i",
+    8: "kor_words_to_lateralize", 9: "kor_words_not_to_palatalize",
+    10: "kor_words_not_to_resyllabify", 11: "kor_words_to_neutralize",
+    12: "kor_words_to_tensify", 13: "is_kor_idiomatic_exp", 14: "words_that_makes_inton_phr",
+    15: "mark_kor_bound_nouns", 16: "kor_roots", 17: "kor_words",
+    18: "kor_pnames", 19: "kor_places",
+}
+
+
 def native_actions(m, tag):
-    return without_numerals(without_characters(m, tag), tag, actions=True)
+    m = without_numerals(without_characters(m, tag), tag, actions=True)
+    if tag in ("enus61", "engb61"):
+        return without_word_blocks(m, tag, ENGLISH_WORD_ACTIONS, actions=True)
+    if tag == "kokr61":
+        return without_word_blocks(m, tag, KOREAN_WORD_ACTIONS, actions=True)
+    return m
 
 
 def emit(m, out_c, tag):

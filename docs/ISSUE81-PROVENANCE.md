@@ -344,6 +344,41 @@ to Korean. It contains 1,947 entries that select consonant tensification.
 Grouping by content helps plan replacements. No dictionary action has
 been retired by this count.
 
+## Shared English and Korean word actions in dev60
+
+The [native selector](../vendor/openevv61/src/reloq61_word_actions.h)
+handles all 23 common English requests and the 19 remaining Korean
+requests. The US and British grammars still have separate regional
+rules. An English compound returns the position between components,
+counting source letters and skipping markers. The Korean Latin reader
+also gives the language name Kannada its own pronunciation, 칸나다.
+
+The [word sources](../data/word-actions/README.md) separate ordinary
+spelling, suffix combinations and Hangul from the old indexed records.
+The dictionary report distinguishes the old stores from these native
+selectors. Counting a spelling in two request families gives two choices.
+
+| Inventory | dev59 | dev60 |
+| --- | ---: | ---: |
+| Entries in generic indexed tables | 17,086 | 7,575 |
+| Same entries counting a shared block once | 11,968 | 5,847 |
+| Shared English word choices in the new selector | 0 | 3,389 |
+| Korean word choices in the new selector | 0 | 2,706 |
+
+The change retires 9,511 indexed entries. Those include both copies of
+the English data and repeated keys. The [comparison](../tests/test_word_actions.py)
+checks all 9,484 distinct module, request and spelling combinations,
+including which answer the original search selected for a repeated key.
+The US module retains 44 indexed regional entries and Britain retains 834.
+The empty Korean store uses one placeholder byte for the loader.
+
+The vocabulary and its bindings still depend on earlier choices, including
+the 1,926 distinct Korean tensification keys. The work removes an indexed
+lookup implementation for these requests. A decision about redistribution
+also needs the origin of the examples, assignments and downstream rules.
+The binary inventory now tracks each new word pool and selector array and
+skips all-zero descriptors that match unrelated padding.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -358,9 +393,9 @@ Five of these sequences were also listed in every image of the [2.7.0 inventory]
 Dev54 replaces four complete set arrays. Dev56 replaces the fifth complete
 sequence, the combined Chinese string pool. From dev58 the inventory separately scans the three Mandarin
 arrays described above. The vocabulary remains derived from the earlier list.
-An all-zero Mandarin descriptor span can still match unrelated padding.
+The earlier scan included an all-zero Mandarin descriptor span.
 Removing the character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison
-can no longer match those complete arrays even though 17,086 other indexed
+can no longer match those complete arrays even though many individual indexed
 entries remain. The ten current Japanese banks have a different representation.
 Their generator still uses original-derived choices. A changed representation
 cannot resolve provenance.
@@ -379,7 +414,7 @@ python3 -B tools/audit_issue81_candidate.py eci/libreloq_eci.so > inventory.json
 
 The first command rejects restored inputs or matches for any of the 14 complete modules, three distinct voice groups and 13 distinct phoneme groups. The group checks overlap the modules. The shipped code does not consume the fingerprints. For a positive control, run the same scanner with `--expect-present` on a 2.7.0 core, or use `--reference-source` with a separate checkout of the [pinned release](https://github.com/hozosch/Reloq-C/tree/d402d1693b382d42a275b49edc0364129a01d129). The second command loads the specified library, so use a trusted build.
 
-The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev59 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
+The third command reads the files without executing them. It also accepts a Windows add-on, a Linux add-on or tarball, and an Android APK. For SAPI use the individual core DLLs. Each image has a SHA-256 digest and a list of matches. Look up a digest in `probes` to find the corresponding source paths and symbols. Use `--require-no-matches` to return a nonzero status while any tracked data remain. On dev60 that result is expected. The development workflow saves separate Linux and Windows reports. For previous releases see the [package inventory](ISSUE81-RELEASE-INVENTORY.md).
 
 This scan looks for exact little-endian arrays of at least 64 bytes in the selected current sources. It cannot recognize all transformations, establish that a path runs, or certify permission when there are no matches. Check the [project notices](../NOTICE), the source tree and corresponding build scripts alongside the binary.
 

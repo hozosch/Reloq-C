@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 import struct
 
+from generate_word_actions import families
+
 PROVIDER = Path(__file__).resolve().parents[1] / "vendor/openevv61"
 
 
@@ -50,7 +52,19 @@ def inventory():
              "sha256": hashlib.sha256(desc + payload).hexdigest(), "uses": uses}
             for (name, count, desc, payload), uses in groups.items()]
     rows.sort(key=lambda row: (-row["entries"], row["name"], row["sha256"]))
+    # Keep visible the choices that moved out of the generic tables.
+    # A branch is counted once per family, including identical spellings
+    # requested in different contexts. English has two callers.
+    native = {}
+    for language in ("english", "korean"):
+        words = families(language)
+        native[language] = {
+            "choices": sum(map(len, words)),
+            "distinct_keys": len({key for group in words for key in group}),
+            "by_slot": {i: len(group) for i, group in enumerate(words) if group},
+        }
     return {"by_language": totals, "stored_entries": sum(totals.values()),
+            "native_word_choices": native,
             "entries_counting_each_block_once": sum(row["entries"] for row in rows),
             "blocks": rows}
 

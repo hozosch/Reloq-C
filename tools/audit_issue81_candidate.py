@@ -21,6 +21,7 @@ PROVIDER = ROOT / 'vendor/openevv61'
 
 def inputs():
     """Track complete groups, including the rebuilt Japanese spelling banks."""
+    yield 'word_actions', PROVIDER / 'src/reloq61_word_actions.inc', r'(english|korean)_action_(words|pairs)'
     yield 'chinese', PROVIDER / 'rom/cjk/reloq_cjk_data.inc', 'chinese_strings|mandarin_literals|mandarin_selected'
     yield 'japanese', PROVIDER / 'rom/jajp/japanese_words.inc', r'japanese_words_\d+'
     for path in sorted((PROVIDER / 'lang').glob('*/delta_sets_*.c')):
@@ -35,7 +36,8 @@ def probes():
         count = 0
         for name, blob in arrays(path, pattern):
             count += 1
-            if len(blob) < 64:
+            # Empty descriptors can match arbitrary alignment padding.
+            if len(blob) < 64 or not any(blob):
                 continue
             key = digest(blob)
             payloads[key] = blob
@@ -44,7 +46,7 @@ def probes():
             row['sources'].append(f'{path.relative_to(ROOT).as_posix()}#{name}')
         if not count:
             raise ValueError(f'No arrays recognized in {path}')
-    if {r['group'] for r in catalog.values()} != {'lookup', 'chinese', 'japanese'}:
+    if {r['group'] for r in catalog.values()} != {'lookup', 'chinese', 'japanese', 'word_actions'}:
         raise ValueError('Missing source group')
     return catalog, payloads
 

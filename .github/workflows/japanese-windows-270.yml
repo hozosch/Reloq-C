@@ -36,6 +36,8 @@ jobs:
           if ($LASTEXITCODE) {throw 'Legacy settings in add-on'}
           python -B nvda/test_eci_f0_tag.py --library $dll
           if ($LASTEXITCODE) {throw 'Contour transfer or cancellation failed'}
+          python -B nvda/test_eci_korean_kannada.py --library $dll --baseline baseline/synthDrivers/reloqC/eci.dll
+          if ($LASTEXITCODE) {throw 'Korean Kannada pronunciation or indices changed'}
           python -B tests/test_eci_catalog.py --library $dll
           if ($LASTEXITCODE) {throw 'Initial voice controls changed'}
           python -B tests/test_japanese_character_names.py --release baseline/synthDrivers/reloqC/eci.dll --candidate $dll

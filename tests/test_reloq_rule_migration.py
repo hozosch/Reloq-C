@@ -101,7 +101,7 @@ class AuthoredRuleBindings(unittest.TestCase):
             for key, slot in (("previous", "s130"), ("mode", "s163"), ("per", "s179"), ("number", "s183")):
                 self.assertIn(f".{key} = english_character_field(state, {fields[slot]})", shared)
 
-    def test_english_action_removal_keeps_other_slots(self):
+    def test_english_character_removal_keeps_other_slots(self):
         spec = importlib.util.spec_from_file_location(
             "reloq_sets", PROVIDER / "tools/module/sets.py")
         sets = importlib.util.module_from_spec(spec)
@@ -111,11 +111,15 @@ class AuthoredRuleBindings(unittest.TestCase):
         model = dict(acts=dict(at=entries, store=bytes(range(20)) + b"NAMErest"),
                      act_table=b"x" * 800 + b"y" * 40 + b"z" * 40)
         for tag in ("enus61", "engb61"):
-            out = sets.native_actions(model, tag)
+            # This fixture ends at slot 21. Only the character pass may
+            # accept it. The complete word migration requires all 23 blocks.
+            with self.assertRaises(ValueError):
+                sets.native_actions(model, tag)
+            out = sets.without_characters(model, tag)
             self.assertEqual(out["acts"]["at"], entries[:20] + [(20, "vacant", 0), (21, "next", 20)])
             self.assertEqual(out["act_table"], b"x" * 800 + bytes(40) + b"z" * 40)
             self.assertEqual(out["acts"]["store"], bytes(range(20)) + b"rest")
-            self.assertEqual(sets.native_actions(out, tag), out)
+            self.assertEqual(sets.without_characters(out, tag), out)
         self.assertIs(sets.native_actions(model, "frfr61"), model)
 
     def test_english_read_survives_regeneration(self):

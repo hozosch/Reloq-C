@@ -17,6 +17,9 @@ static const struct korean_source_word korean_source_words[]={
  {"jaguar",7,{8,20,33,12,27,39,35}}, /* action 13 */
  {"joongang",6,{8,20,39,24,36,24}}, /* action 14 */
  {"kaist",7,{9,36,31,18,34,5,34}}, /* action 15 */
+ /* Kannada (칸나다): keep the final n of 칸 before the onset of 나.
+  * English adaptation reduces the first vowel and supplies only one n. */
+ {"kannada",7,{K_kh,K_a,K_n,K_n,K_a,K_d,K_a}},
  {"kedo",4,{9,32,8,40}}, /* action 17 */
  {"ketel",5,{9,32,5,32,25}}, /* action 16 */
  {"korea",5,{9,40,26,31,36}}, /* action 18 */

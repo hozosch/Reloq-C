@@ -39,6 +39,11 @@ The GPL text is also available at https://www.gnu.org/licenses/gpl-3.0.html.
 This notice covers ReLoq C; it grants no rights to proprietary Eloquence,
 IBM, Apple or other third-party software, data or trademarks.
 
+English and Korean word choices
+The spelling inventories, branch choices and compound boundaries in
+data/word-actions and their generated selectors retain original-derived
+choices. See data/word-actions/README.md and docs/ISSUE81-PROVENANCE.md.
+
 Japanese character encoding
 The JIS X 0208 to Unicode mapping in data/unicode/JIS0208.TXT is Unicode,
 Inc.'s mapping, version 2.0, used under the Unicode License v3. Its source,
