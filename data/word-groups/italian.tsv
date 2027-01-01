@@ -1,0 +1,1120 @@
+# ReLoq word groups. See README.md for bindings and provenance.
+
+[itit61.0]	initial_apostrophe_words
+'STA	'STO	'Sta	'Sto	'sta	'sto
+
+[itit61.1]	truncated_words
+be'	ca'	da'	de'	di'	mi'	mo'	po'	sta'	to'	va'
+
+[itit61.2]	unaccented_ita_words
+abita	abolita	abortita	accanita	accomandita	acquisita	addolcita	adibita	aggredita	agguerrita	agita	allestita
+ammonita	ammuffita	anita	appesantita	applaudita	apposita	approfondita	arricchita	arrossita	arrostita	arrugginita	assistita
+assorbita	attribuita	avvertita	avvilita	avvita	bibita	bollita	buonuscita	calamita	chiarita	cita	civita
+colpita	compatita	compravendita	concepita	condita	conferita	conseguita	consentita	contropartita	convertita	costituita	costruita
+crescita	custodita	dedita	deferita	definita	differita	digita	dimagrita	diminuita	distribuita	dita	divertita
+eccita	edita	eredita	esaurita	eseguita	esercita	esibita	esita	esplicita	evita	facilita	fallita
+favorita	felicita	ferita	finita	fornita	fortuita	fruita	fuggita	fuoriuscita	garantita	gestita	gesuita
+gita	gradita	gratuita	guarita	illecita	imbottita	impadronita	impallidita	impaurita	impazzita	implicita	incita
+incognita	indebita	indebolita	inedita	infinita	ingelosita	inghiottita	ingrandita	inserita	insolita	insospettita	intimidita
+investita	invita	ipocrita	irrita	istituita	istruita	limita	malavita	marcita	margherita	matita	matsushita
+mentita	merita	moscovita	nascita	necessita	nutrita	orbita	ospita	partita	partorita	patita	pattuita
+pentapartita	pentita	percepita	perdita	perseguita	preferita	prevendita	proibita	proseguita	pulita	rapita	recepita
+recita	rendita	restituita	ribadita	ricostruita	riferita	rifinita	rifornita	rinascita	ringiovanita	ripartita	ripulita
+risalita	risuscita	rita	riunita	riuscita	rivendita	rivincita	salita	sancita	saudita	sbalordita	sbiadita
+sbigottita	scaturita	scolpita	sdebita	seguita	sentita	seppellita	servita	sfuggita	sita	smarrita	smentita
+solita	sollecita	sortita	sostituita	spedita	stabilita	subita	suggerita	suscita	svanita	svendita	tacita
+tradita	trasferita	travestita	trita	ubbidita	udita	unita	uscita	vendita	vestita	vincita	visita
+vita	vomita
+
+[itit61.3]	unaccented_era_words
+adopera	alberghiera	altera	annovera	anticamera	atmosfera	bandiera	barbanera	barbera	barriera	baviera	bianconera
+brera	bufera	buonasera	calogera	camera	cameriera	carriera	cartiera	cassettiera	cassiera	cera	cerniera
+chiacchiera	ciminiera	colera	collera	considera	contrabbandiera	corriera	costiera	crociera	delibera	dentiera	desidera
+dispera	eccetera	edera	era	esagera	esaspera	estera	federa	fiera	fodera	frontiera	galbusera
+galera	genera	gilera	giornaliera	guerriera	infermiera	intera	lamiera	leggera	lettera	libera	locandiera
+lucera	maniera	manifatturiera	manodopera	marghera	maschera	matera	mera	miniera	nera	nicotera	nocera
+oliera	opera	ospedaliera	panettiera	pantera	papera	parrucchiera	passeggera	passera	pasticcera	pattumiera	pera
+pestifera	petroliera	petrolifera	piera	portiera	povera	preghiera	prigioniera	primavera	ragioniera	recupera	remunera
+ricovera	rimprovera	ringhiera	riviera	rossonera	saliera	salsiera	scacchiera	scarcera	schiera	sera	severa
+sfera	sincera	smaschera	spera	spolvera	sportsera	stasera	straniera	suocera	supera	svizzera	tastiera
+telecamera	tenera	tessera	ulcera	vera	vipera	voghera	zattera
+
+[itit61.4]	unaccented_ira_words
+aggira	aspira	attira	delira	elvira	gira	ira	ispira	lira	mira	palmira	respira
+rigira	satira	sospira	stira	tira
+
+[itit61.5]	unaccented_ieta_words
+dieta	inquieta	lieta	vieta
+
+[itit61.6]	final_a_grave_words
+accadra'	aiatolla'	andra'	avra'	avvarra'	avverra'	baccala'	bogota'	bonta'	cadra'	canada'	chissa'
+cinecitta'	citta'	civilta'	condurra'	conterra'	crudelta'	dara'	difficolta'	disporra'	diverra'	dovra'	eta'
+explua'	facolta'	fara'	fedelta'	gia'	godra'	indurra'	interverra'	introdurra'	la'	lealta'	liberta'
+maesta'	manterra'	meta'	onesta'	opporra'	otterra'	papa'	parra'	perverra'	podesta'	porra'	potesta'
+potra'	poverta'	pra'	predisporra'	prevarra'	produrra'	proporra'	realta'	ridurra'	rimarra'	riproporra'	riterra'
+sapra'	sara'	scadra'	semiliberta'	sofa'	sosterra'	sottoporra'	spa'	stara'	terra'	tradurra'	ultra'
+umilta'	varra'	vedra'	verra'	volonta'	vorra'
+
+[itit61.7]	unaccented_ero_words
+accornero	alberghiero	albero	alghero	andrebbero	avrebbero	avventuriero	ballestrero	bianconero	brennero	calogero	calzaturiero
+cappero	cero	cimitero	clero	cocomero	considero	cravero	davvero	decisero	desidero	dicastero	doppiozero
+dovrebbero	ebbero	effimero	elicottero	ero	esonero	estero	esubero	farebbero	fecero	fiammifero	fiero
+forestiero	fornasiero	fossero	frigorifero	gambero	genero	giampiero	giornaliero	gualtiero	guerriero	impero	infruttifero
+intero	invero	lattiero	leggero	libero	lusinghiero	macero	magistero	mammifero	manifatturiero	mattiniero	mero
+messaggero	ministero	misero	mistero	monastero	nero	novero	numero	ospedaliero	ovvero	papavero	papero
+passeggero	passero	pensiero	pero	petrolifero	piero	pistolero	potrebbero	povero	presero	prigioniero	prospero
+recupero	ricovero	rimasero	rimprovero	rossonero	ruggero	saccarifero	sarebbero	sciopero	sentiero	severo	sgombero
+sincero	spero	starebbero	straniero	sughero	suocero	svizzero	tenero	tesero	torero	totonero	triplozero
+uccisero	utero	vedrebbero	vennero	vero	verrebbero	vinsero	vorrebero	zero	zucchero
+
+[itit61.8]	unaccented_iro_words
+cairo	capogiro	ciro	ghiro	giro	janeiro	respiro	ritiro	siro	sospiro	tiro
+
+[itit61.9]	final_o_grave_words
+accadro'	ando'	andro'	avro'	avvarro'	avverro'	buro'	cadro'	cio'	condurro'	conterro'	daro'
+diro'	disporro'	diverro'	dovro'	faro'	fontenblo'	godro'	indurro'	interverro'	introdurro'	manterro'	nicolo'
+oblo'	oltrepo'	opporro'	otterro'	parro'	percio'	pero'	perverro'	politburo'	porro'	potro'	predisporro'
+prevarro'	produrro'	proporro'	provvedero'	puo'	rho'	ridurro'	rimarro'	riproporro'	riterro'	sapro'	saro'
+scadro'	sosterro'	sottoporro'	staro'	talbo'	terro'	tradurro'	varro'	vedro'	verro'	vorro'
+
+[itit61.10]	final_e_acute_words
+affinche'	alcunche'	allorche'	altroche'	ancorche'	anziche'	benche'	bide'	carate'	carne'	casce'	cinquantatre'
+cosicche'	cupe'	diessee'	dopoche'	dopodiche'	esse'	finche'	fontenble'	forfe'	giacche'	giosue'	granche'
+macche'	mose'	mule'	ne'	nestle'	noe'	nonche'	novantatre'	oltreche'	ottantatre'	perche'	pie'
+poiche'	pote'	pressoche'	purche'	pure'	quarantatre'	raitre'	se'	sempreche'	sessantatre'	settantatre'	sicche'
+sme'	societe'	teste'	trentatre'	turne'	ventitre'	zerotre'
+
+[itit61.11]	final_e_grave_words
+ahime'	aime'	caffe'	cioe'	e'	te'
+
+[itit61.12]	final_i_grave_words
+acconsenti'	altresi'	apri'	ati'	bensi'	colpi'	consenti'	cosi'	costitui'	defini'	esordi'	fini'
+forli'	fri'	giovedi'	giuri'	li'	lunedi'	macri'	martedi'	mercoledi'	mondovi'	mori'	parti'
+riferi'	riusci'	segui'	si'	sri'	subi'	trasferi'	usci'	venerdi'	vi'
+
+[itit61.13]	final_u_grave_words
+cefalu'	du'	gesu'	gialloblu'	gioventu'	giu'	insu'	laggiu'	lassu'	menu'	niu'	peru'
+piu'	quassu'	ragu'	rossoblu'	ru'	segnopiu'	servitu'	tabu'	tribu'	virtu'	vu'
+
+[itit61.14]	masc_a_nouns
+boa	boia	cinema	geometra	gorilla	lama	monarca	patriarca	poeta	problema	programma	stratega
+telegramma	tema
+
+[itit61.15]	fem_nouns
+analisi	auto	automobile	barbarie	bici	canzone	congerie	diagnosi	dinamo	diocesi	effigie	foto
+gru	ipotesi	legge	madre	mano	metropoli	moglie	moto	notte	oasi	progenie	radio
+serie	sete	specie	superficie	virtù
+
+[itit61.18]	ital_measure_words
+=italian_metric
+Hz	anni	hertz	m	metri	mq	sec	secondi
+
+[itit61.19]	roman_num_trigger
+capitolo	capo	parte	secolo	sezione	titolo
+
+[itit61.21]	ital_word_acronyms
+and
+
+[itit61.22]	ital_acros
+af	ag	an	ap	ar	at	av	az	ba	bo	co	cri
+cu	ec	eeg	en	ep	es	et	fi	ge	ic	if	im
+ir	is	ja	lu	na	nu	pa	pe	ra	ri	ro	ru
+ta	to	ud	za
+
+[itit61.23]	ital_san_names
+Benedetto	Chiaro	Fabrizio	Fancesco	Fernando	Gennaro	Gimignano	Giovanni	Giuseppe	Lorenzo	Marco	Marino
+Massimo	Nicola	Paolo	Pietro	Sebastiano	Silvestro	Teodoro	Tomaso	Vincenzo	Zaccaria
+
+[itit61.24]	ital_santo_names
+Stefano
+
+[itit61.25]	ital_sant_names
+Abbondio	Achille	Ada	Adolfo	Agnese	Agostino	Ana	Antonio	Edmondo	Emiliano	Ignazio	Innocenzo
+Ottavio
+
+[itit61.26]	ital_santa_names
+Caterina	Chiara	Dorotea	Giovanna	Lidia	Lucia	Luisa	Margherita	Maria	Marina	Sofia	Teresa
+
+[itit61.27]	e_pronounced_e
+accenn	adempi	antenna	avvenn	capello	cece	cest	clavicembal	crebb	crest	decim	dett
+divenn	ella	empi	entr	ferm	fess	fett	frett	grett	insieme	less	mess
+mett	nebbi	nett	penn	quell	quest	scend	sembr	semplic	senn	speci	spess
+stell	stess	strett	tenn	tett	trenn	trenta	vend	venti	vett
+
+[itit61.28]	e_pronounced_E
+Giuseppe	allen	cet	cetra	chela	clement	commem	congen	criteri	deced	degen	dev
+dilemm	ecco	epic	fet	fetid	flemm	gemm	gen	legg	lev	mel	memor
+merci	meta	metod	mezz	miserer	nemesi	pecc	pezz	prego	prezz	reggia	regol
+rispett	segg	sepp	sett	stemm	strenn	tren	vecchi	vet	zebra	zel	zenit
+zero	zet
+
+[itit61.29]	o_pronounced_o
+abbandon	agost	allora	ampoll	ancora	bocc	boll	borg	botte	cod	cognom	confezion
+cort	dodici	dopo	dopp	for	forc	fosse	giovan	gorg	gott	gozz	ispezion
+lavor	lor	midoll	mogl	most	mostr	ora	perdon	poll	post	pozz	rod
+rom	ross	rozz	selezion	siccom	soffi	sol	son	sorg	sozz	stopp	tort
+toss	voc	vot
+
+[itit61.30]	o_pronounced_c
+Madonn	avvolt	cols	colt	corn	cos	donn	dorm	dors	drog	forz	gioi
+monocrom	mors	nonn	porr	pors	propri	prossim	qualcos	ros	sborni	sciols	sciolt
+scors	tolsi	tolt	tors	vols	volt
+
+[itit61.31]	i_pronounced_i
+Haiti	Zaire	abbazi	addi	agenzi	agoni	albani	allegri	allergi	amnisti	anatomi	andrein
+anomali	antipati	appendicectomi	armeri	armoni	asfissi	assenteism	austriac	autonom	autopsi	avari	avvi
+bali	batteri	bavari	beccari	borghesi	bugi	bulgari	calori	categori	cavalcavi	chichibio	chilocalori
+cocain	compagni	corridoi	corsi	cortesi	croceri	deific	demagogi	detraibil	devi	didascali	dinasti
+dio	diplomazi	ebraic	editori	egemoni	emorragi	enciclopedi	energi	epidemi	epifani	eresi	eroin
+esattori	eutanasi	fantasi	farmaci	fattori	ferrovi	filosofi	folli	fosch	frusci	funivi	gabriel
+garanzi	garzi	gelosi	gerarchi	giuri	impreditori	invi	ipocrisi	ironi	lauri	leucemi	liut
+logori	lombardi	maestri	magi	malatti	malinconi	mani	melodi	messi	mezzadri	migliori	miop
+miopi	miriad	monarchi	mormori	mosaic	nicosi	nostalgi	obli	olimpiad	omeli	ortodossi	ortopedi
+ossi	parodi	pavi	pazzi	pendi	period	piol	poesi	polizi	prigioni	probatori	proib
+protein	psichiatri	pulizi	qualsias	rapsodi	retrovi	ricevitori	rinvi	romani	ronzi	rosoli	sartori
+scali	sciat	scrivani	sfolgori	simpati	sincroni	sinergi	sinfoni	sintoni	sofi	spiam	spiar
+spiat	spion	stereofoni	strategi	suic	suin	supremazi	telefoni	teleogi	teori	ticchetti	tunisi
+turchi	tuttavi	utopi	veicol	vial	viol	zootecni
+
+[itit61.32]	i_pronounced_y
+arteri	feri	imperia	maceri	materi	miseri	seri	siberi	valeri
+
+[itit61.33]	u_pronounced_u
+altrui	ambedue	ambidue	balau	baul	bue	bui	cadaun	circuit	deum	due	duo
+fluid	fluttuante	fortuit	fui	giand	gratuit	intuit	liut	paur	tedeum
+
+[itit61.34]	gli_pronounced_gli
+negligent
+
+[itit61.35]	gli_pronounced_Li
+end
+
+[itit61.36]	giV_pronounced_giV
+regia
+
+[itit61.37]	giV_pronounced_gV
+elogi	murgi	orologi
+
+[itit61.38]	sci_pronounced_sci
+sciat	sciav	scier
+
+[itit61.39]	z_pronounced_D
+arzill	balzac	benz	donz	inzacch	inzupp	manzan	penz	verz	zanz
+
+[itit61.40]	zz_pronounced_dD
+aguzzin	amazzon	azzard	azzecc	azzurr	buzz	dirozz	dozzin	frammezz	gazz	grezz	magazzin
+mezz	orizzont	rozz	zazzer
+
+[itit61.41]	zz_pronounced_tT
+addrizz	aizz	drizz	frizz	guizz	indirizz	intirizz	isvizz	lizz	nizz	pellizz	pizz
+polizz	raddrizz	ravizz	rizz	schizz	stizz	strizz	svizz
+
+[itit61.42]	VsV_pronounced_s
+aseps	asim	casori	dinosaur	girasol	rosic	staser
+
+[itit61.43]	e_notpronounced_e
+specie
+
+[itit61.44]	e_notpronounced_E
+pecchia	pecchie	seppia	trenta
+
+[itit61.45]	o_notpronounced_o
+bocce	boccia	codice	codici	cortic	orafa	orafe	orafi	orafo	soffic	soldi	soldo
+solfa	solida	solide	solidi	solido	solita	solite	soliti	solito
+
+[itit61.46]	o_notpronounced_c
+end
+
+[itit61.47]	i_notpronounced_i
+avarizi	ferroviari	invidi	invischi	manicomi	marinai
+
+[itit61.48]	i_notpronounced_y
+dia	diagnosi	diatriba	diurno	pia	pio	sia	spia	spiano	spie	spio	trio
+zia	zie	zio
+
+[itit61.49]	u_notpronounced_u
+duole	duoli	duomo
+
+[itit61.50]	sci_notpronounced_sci
+sciatica	sciatto
+
+[itit61.51]	sci_notpronounced_sc
+scia	sciamo	sciano	sciare	scie	scio
+
+[itit61.52]	VsV_notpronounced_s
+prese	presero	presi
+
+[itit61.53]	not_prfx
+anteprim	antibiotic	antica	antiche	antichi	anticip	antico	antidiluv	antidot	antilop	antipati	architett
+archiv	automatizz	autonomi	autopsi	autore	autorizz	biac	biad	bian	bias	bibit	bifor
+big	bilanc	bion	bisacc	bisanz	bisav	bisbigl	bisell	bisogn	bisont	biss	bisticc
+bisunt	bitum	bivacc	bizant	disacerb	disalve	disamin	disamor	disarcion	disastr	disautor	disbosc
+discend	discendenz	discender	discern	disces	discett	discio	disciplin	discotec	discredit	discrimin	discut
+diserb	disered	disert	disest	diset	disgreg	dislign	disoss	dispar	dispiac	disput	dissangu
+disse	dissert	dissip	dissoc	dissuad	distanz	distill	distingu	distribu	distribuisc	distric	disturb
+emigr	euro	fotograf	illanguid	illeggiadr	illivid	illud	illumin	imbarc	imbottigl	immaginar	imperi
+imperterr	implic	impost	improvvis	incall	incann	incaparb	incup	incut	indag	indiz	indug
+inebr	infest	infoc	infur	ingegn	inger	ingo	innov	inond	inquin	inquis	insid
+insign	insil	insinu	insist	insozz	instaur	interess	interferon	interim	intern	interpret	interrog
+invit	ipocris	ipocrit	ipotec	ipotizz	irid	irizz	iron	ironizz	irret	irrigid	irrit
+irrobust	irror	irruvid	liquef	malatt	maledic	males	malese	malign	malincon	malmen	metabolizz
+metafor	metamorfos	micronizz	miniaturizz	minier	minimizz	minister	ministr	monocol	monocrom	monolit	monomi
+monopol	motorizz	nonna	nonno	paracadut	paraf	parafras	paragon	paragraf	paralizz	paranoi	pericol
+perifras	periodizz	perit	periz	portaere	portare	portat	post	postegg	posticip	postill	postul
+preced	precett	precipit	precis	preclud	preconizz	pred	predic	predilig	preg	prelud	prem
+presag	present	presenz	presep	presid	preso	prest	presul	presum	presunt	presunz	prevaric
+preventiv	proclam	procomb	procrastin	prod	prodig	profan	profess	profet	profetizz	profil	profit
+programm	progred	proib	proletarizz	prolifer	prolific	prolud	proman	promulg	pronostic	pronunc	pronunz
+propag	propaggin	propin	propiz	proporzion	proposit	prorog	prosa	prosciug	proselit	prosodi	prosopop
+prospett	prostern	prostitu	prostr	protegg	protes	protocoll	prototein	prototip	protrud	prov	prova
+provi	provoc	resin	resipol	ricatt	riesc	rilass	rimbalz	rinunc	ripet	riprist	rise
+risibil	risipol	risparm	rispett	risult	rita	riusc	rivitalizz	soprabandon	soprabit	sopraggitt	sopravanz
+strad	strage	stragl	strale	strame	stran	strat	straz	suberific	subisc	subit	sublim
+superfic	superstit	telefon	trigl	tripano	trist	trita
+
+[itit61.54]	is_prfx
+coesist	coinci	coinquilin	cointeress	coinvol	demoral	desal	desegreg	desensibil	destabil	pregiudic	presenti
+presentim	presuntuos	risec	rised	riseg	risem	risent	riserb	riserv	risied
+
+[itit61.55]	ital_short_not_prfx
+bliobus	bus	cadum	com	det	ela	ele	eli	elo	ene	fugi	fugio
+iettile	iettili	man	mum	pera	peri	pero	peti	peto	prio	se	si
+te	ti	via	ziari	ziario	ziosa	ziose	ziosi	ziosissime	ziosissimi	ziosissimo	ziosità
+zioso
+
+[itit61.56]	single_syll
+cui	dai	dei	fai	gioi	hai	lei	lui	mai	miei	nei	poi
+sai	sei	stai	vai
+
+[itit61.57]	not_enclitic_word
+caten	cautel	cimel	clientel	miscel	ragnatel	rivel	sfacel	stel	tutel
+
+[itit61.58]	ital_ambiguous_enclitics
+ci	gli	la	le	li	lo	mi	ne	si	ti	vi
+
+[itit61.59]	ital_enclitics
+cela	cele	celi	celo	cene	gliela	gliele	glieli	glielo	gliene	mela	mele
+meli	melo	mene	sela	sele	seli	selo	sene	tela	tele	teli	telo
+tene	vela	vele	veli	velo	vene
+
+[itit61.60]	no_clitic_strip
+amici	appendici	capaci	capitolo	concerti	controviale	controviali	dagli	decisivi	dettagli	diplomatici	direttivi
+diversi	emersi	esperti	fasci	fotografici	generici	gravami	mortale	mortali	natale	natali	numerici
+pendici	persone	poligrafici	politici	programmatici	radici	ragnatele	seguaci	statale	statali	successivi	unici
+utile	utili	vasi	viale	viali	vivaci	vocali
+
+[itit61.61]	no_vbclitic_strip
+ester	inter	mater	moder	nottur
+
+[itit61.62]	some_verb_endings
+a	ano	ate	ete	i	ino	ite
+
+[itit61.63]	can_have_enclitic
+doveva	ecco
+
+[itit61.64]	irreg_ital_pp
+acces	acclus	accort	afflitt	allus	apert	appes	assolt	assunt	avvenut	bevut	chiest
+chius	colt	concess	conclus	condott	convint	copert	cott	dat	decis	desert	dett
+difes	dipes	dipint	dirett	discuss	divis	emers	espress	evas	fatt	fint	fritt
+giunt	invas	iscritt	lett	mess	mort	moss	nascost	nat	offert	offes	pers
+persuas	piant	pres	prodott	promess	protett	res	rimast	risolt	rispost	rott	scelt
+sces	scomess	scopert	scritt	soffert	sorpres	spent	stat	strett	success	svolt	tes
+tolt	uccis	vint	vissut	vist	volt
+
+[itit61.65]	short_ital_pp
+adit	amat	dat	odiat	sciat	stat	udit	unit
+
+[itit61.66]	short_2pl_verbs
+adite	amate	date	dite	fate	odiate	sciate	siate	state	udite	unite
+
+[itit61.67]	irreg_ital_misc_vbs
+mis	pres	vid
+
+[itit61.68]	stress_exc_final
+about	accendigas	account	airbag	alcooltest	armagnac	balzac	berlinguer	bicchier	bidet	bouquet	brigadier
+buffet	bulldog	bureau	calvados	caput	cavalier	chalet	champagne	chilovolt	ciclocross	collant	cross
+cuscus	database	deschamps	dietrofront	elettrochoc	elettroshock	etilotest	exchange	exxchange	fennec	fernet	fit
+forestier	gas	gigaelettronvolt	gilet	ginseng	golf	iceberg	identikit	ingegner	kaputt	kilim	kilovolt
+kit	kuwait	lanciabas	leblanc	liquigas	madras	mammut	martinitt	megavolt	megawatt	menu	millivolt
+moquette	mucopus	mugic	narcotest	nordest	nullius	ogas	palasport	pantacollant	paracadum	pass	patapum
+patatrac	pendentif	pensier	petit	photofit	picnic	pierrot	pilaf	pingpong	plus	prigionier	print
+quartier	ragionier	reset	reumatest	robot	shalom	stranier	stress	strong	sudest	tapum	text
+tiramisu	tomtom	turbogas	vasistas	vietcong	volant	volt
+
+[itit61.69]	stress_exc_pen
+abundantiam	abutilon	acid	acromion	action	adam	alcol	alice	amen	amminoalcol	animation	arthur
+attinon	auguri	austin	automation	aviano	backgammon	bacon	bandonion	bantam	barman	belfast	bernard
+betel	boston	bourbon	bristol	british	burnham	bushel	camion	candid	canyon	carol	clacson
+claxon	clinton	clistron	cobol	cocktail	colon	comedian	compilation	connection	consistam	convention	coram
+corporation	cotton	crafen	cripton	cromlech	croton	crypton	dacron	dalton	david	delikatessen	deregulation
+desktop	desman	devon	diem	diesel	difficil	dirham	dolman	dolmen	dominion	dralon	ecolabel
+ectropion	eden	electron	eleison	elson	enel	entropion	eran	ergal	escalation	farad	fashion
+fiat	fiction	finish	fiscal	fitoplancton	formica	fortran	fotofinish	franklin	freon	fusion	futbol
+garden	gebel	glicol	golden	golem	gospel	gossip	gremlin	gulash	harem	hazard	helion
+hesitation	hilton	ibidem	idem	imation	immersion	internal	ipopion	irap	italian	item	jodel
+kelvin	kiev	kindergarten	kleenex	klystron	koilon	kolchoz	kolossal	krapfen	kronprinz	krupton	kyrieleison
+latin	leben	lepidodendron	lichen	lilion	limnoplancton	loden	logeion	london	loran	loren	lumen
+maiden	maxwell	mcdonnell	megacolon	melton	memorial	memoriam	merrill	mesocolon	metal	microfarad	micromicron
+micron	millimicron	minoli	model	modem	moscon	nanofarad	nanoplancton	natron	necton	neon	nepal
+neuston	nichel	nicol	nicola	niton	nitroglicol	nobel	nomination	nylon	open	opinion	option
+organ	orlon	oscar	osol	oxford	ozono	panel	paragona	paragone	paragoni	password	pecten
+personam	picofarad	pidgin	pixel	plancton	plankton	polialcol	position	program	promotion	protoquamquam	psammon
+pticozoon	pullman	putamen	quamquam	quidam	quondam	racon	radon	raion	rationem	rayon	reception
+record	regimental	requiem	rimmel	sandwich	satem	serial	session	shetland	shogun	sisal	situation
+skiman	slogan	special	sportsman	stalin	standard	station	storace	strudel	stuntman	symbol	system
+tandem	tangram	tartan	tarzan	tasmanian	tecan	technicolor	teflon	telson	toron	totem	traction
+tuaregh	tunnel	vegan	vessel	vibram	vietnam	vistavision	viton	w'u'rstel	wagon	walkman	wigwam
+windows	workshop	yiddish	zooplancton
+
+[itit61.70]	stress_exc_ante
+adynaton	aerobus	afghanistan	alcool	altazimut	amsterdam	ananas	anchorman	andersen	angeles	angelus	animus
+anthony	asina	asine	asini	asino	auditel	autobus	azimut	badminton	bancomat	barbara	baribal
+benefit	biathlon	bibliobus	birmingham	boomerang	bucarest	budapest	business	canone	canoni	capital	caravan
+cardigan	cefali	cefalo	cellofan	charleston	chiloton	chilowatt	clergyman	colophon	colossal	columnist	continuum
+copyright	criminis	curriculum	damocle	decathlon	decatlon	decibel	deficit	directory	dominicus	dominus	dracula
+edafon	edison	editor	elena	elibus	emmental	epathlon	epatlon	epatopancreas	epiploon	epsilon	facciano
+fanotron	festival	filobus	fisherman	forfora	forfore	general	generis	habitat	handicap	hominculus	hominem
+hysteron	ignitron	incipit	indianapolis	integrum	interim	internet	interpol	ipsilon	istanbul	italy	kalashnikov
+kennedy	kiloton	kilowatt	leadership	legomenon	libitum	litteram	madison	magnetron	magnificat	marketing	martire
+maximum	mediaset	medical	megaron	megaton	mellotron	meraklon	meteosat	michelangelo	microsoft	minibus	minimal
+minimum	minneapolis	molotov	montreal	motorcaravan	musical	octopus	odeon	oeconomicus	omicron	omnibus	omnitel
+optacon	optical	optimum	organum	orthicon	orticon	ostracon	ostrakon	pakistan	pancreas	panteon	pantheon
+parkinson	parmalat	parsifal	partnership	pectoris	pentathlon	pentatlon	permafrost	perpetuum	personal	pesaro	popelin
+possumus	preside	proteron	publishing	rapidograph	recital	recordman	registered	rotterdam	scuolabus	senegal	singleton
+skeleton	slivoviz	snorkeling	speculum	spiritual	superman	taradash	telecom	telemarketing	temporis	temporum	terital
+terminal	terminus	testimonial	thyratron	tiratron	unicum	vescovi	vescovo	vidicon	visiting	vocalist	xoanon
+zeppelin	ziggurat	zimbalon
+
+[itit61.71]	firstsyll_stress
+abit	accumul	agit	applic	arbitr	augur	auspic	calcol	calibr	capit	celebr	chiacchier
+circol	colloc	crepit	critic	deleg	disput	domin	dubit	evit	evoc	gener	giudic
+implic	incit	indic	integr	irrit	lamin	laure	limit	line	liquid	litig	logor
+luccic	lucid	macin	magin	mastic	merit	milit	nomin	obblig	occup	oner	oper
+ordin	ospit	pascol	pattin	penzol	pizzic	platin	pratic	predic	prorog	provoc	regol
+replic	rogit	rosic	rosol	rotol	sagom	scapit	scarcer	scioper	scivol	scricchiol	seguit
+semin	sfolgor	smascher	soffoc	sollecit	spazzol	specul	sperper	stimol	stipul	strepit	super
+supplic	termin	valut	viol	vomit
+
+[itit61.72]	secondsyll_stress
+accomod	alline	allucin	anticip	arrampic	assimil	collabor	comunic	consider	convalid	deliber	deline
+desider	determin	dissemin	elabor	elimin	esager	esamin	esasper	esoner	evapor	facilit	felicit
+fotograf	giustific	illumin	inedit	interpret	interrog	intitol	modific	moltiplic	necessit	ostacol	partecip
+recapit	ripeton	signific	soprabit	telefon	verific
+
+[itit61.73]	thirdsyll_stress
+elemosin	identific
+
+[itit61.74]	ere_verbs
+accader	appartener	attener	aver	avveder	cader	caler	compiacer	contener	detener	dispiacer	doler
+dover	equivaler	giacer	goder	intrattener	intravveder	invaler	licer	maner	mantener	ottener	parer
+paver	permaner	persuader	piacer	posseder	poter	provveder	saper	scader	scompiacer	seder	soggiacer
+soler	sostener	sottacer	spiacer	suader	tacer	temer	tener	trattener	valer	veder	voler
+
+[itit61.75]	penult_stress
+abbuon	accendin	affatic	affil	aiol	alberic	alger	amic	andre	andreol	anidrid	antic
+appendic	arcaic	armid	assemble	assol	atmosfer	audac	auster	baffon	ballestrer	barbaner	benedic
+bianconer	bocchin	boccin	bover	brac	bracciol	brianzol	brunic	budin	bufer	buonamic	buonaser
+caball	campagnol	cannol	capac	capitan	capriol	carin	carriol	cetriol	chimer	cimiter	cognom
+coler	compiac	consol	controfil	cornic	corte	crater	criter	davver	defil	diarre	dicaster
+disper	dispiac	divan	domin	doppiozer	ebre	edific	efficac	enric	enzim	era	etanol
+europe	fagiol	famigliol	fatic	faver	federic	felic	ferrer	figliol	fiorin	for	formaggin
+fulger	gabbian	galate	galer	genocid	ghiacciol	giovanil	girasol	giubile	gnol	gradin	guardian
+guine	ide	ierser	imbarcader	imper	incapac	inefficac	infelic	infil	ingegner	inter	invan
+inver	laiol	lanific	legger	lenzuol	lice	livre	lucan	lucian	lumac	magister	maledic
+mancin	mare	margher	menne	meschin	messager	messer	metanol	minister	miserer	mister	mitteleurope
+monaster	mosche	mozambic	muran	muse	naric	negrisol	nemic	nocciol	nom	oke	ombelic
+omicid	opac	orefic	orfe	orolog	ovver	pallavol	panter	paranoic	parasol	parer	partenope
+passagger	pendic	perfor	pernic	piagniste	piazzol	piccin	pignol	pistol	pistoler	plate	porticciol
+poter	predic	primav	priol	profil	radic	raffil	refil	reggian	reggin	regim	riaffil
+rifil	rifug	rinfil	romagnol	rome	rosol	rossoner	rubric	rugger	sacrific	safil	sassuol
+scarriol	seguac	sever	sfagiol	sincer	sorvol	spagnol	spinac	sportser	staser	straffil	stratosfer
+sublim	suffrag	superfic	tacchin	tadde	tagliol	tiriter	tiroid	toniol	torer	torne	totoner
+tovagliol	trafil	trafor	trasvol	trince	triplozer	tritol	trofe	ubriac	uffic	uol	usignol
+vagon	verac	vernic	vetriol	vivac	vogher	vorac	zuccherific
+
+[itit61.76]	antipen_stress
+abac	aban	abiatic	abilit	abit	absit	accendisigar	accogl	accomandit	accredit	acid	acque
+adam	addebit	addom	ademp	adig	agat	agens	agil	agit	albatr	alber	alcam
+alib	aliquot	alit	alkal	allodol	allogen	alluc	alogen	alve	amalgam	amazzon	anaa
+analis	anatr	androgin	angel	annibal	anomal	ansit	anticamer	antidot	apostrof	apposit	aquil
+arab	arid	asparag	assicredit	atom	attonit	augur	balsam	barbar	bariton	battit	benemerit
+bibit	breton	bufal	bulgar	burocrat	cagliar	calabr	canap	cannibal	caspit	catastrof	cattedr
+centigrad	cesar	cespit	chiacch	chiloertz	cinem	civit	clavicembal	cofan	cogl	comis	comod
+comp	compit	composit	comput	condomin	coniug	consolid	conson	credit	crescit	crimin	dattil
+debit	decrepit	demerit	deposit	diagnos	dian	dibattit	dieres	difficil	digit	dinam	dioces
+disamin	disciogl	disfan	dispar	docil	dollar	ebet	edil	edit	elettric	empire	epoc
+equivoc	eran	esercit	esil	esit	esplicit	esposit	facil	facsimil	federtess	fegat	femmin
+fenomen	ferre	fertil	fossil	fradici	fragil	fremit	fulmin	garofan	genov	gettit	giacom
+giovan	gomit	gracil	grandin	harem	hostess	idone	illecit	imperterrit	impet	implicit	incognit
+incub	indagin	insolit	interim	interpret	intrinsec	inutil	ipocrit	ippolit	ipsilon	lampad	lecit
+libidin	licantrop	ligur	limit	liqiud	macchin	macin	madid	mandorl	medic	mediocredit	medit
+megaertz	memor	metod	miop	miriad	missil	monit	monocrom	monolit	mosaic	multipl	nascit
+nemes	nomad	nubil	numer	oas	obblig	ocean	odeon	olimpiad	orbit	orfan	organ
+origin	oroscop	padov	pagin	parafulmin	parentes	pattin	pecor	pelag	perdit	period	petal
+pettin	pirovan	platan	platin	plumbe	polizz	porpor	portaere	postum	presbit	prestit	primogenit
+prodig	proiettil	proposit	prorog	protes	prototip	pudic	pugil	pulpit	qualsias	rabarbar	raccogl
+reciproc	record	reddit	reduc	regol	remor	rendit	rettil	rimin	rondin	sabat	sandal
+satellit	satir	scandal	scegl	sciogl	secondogenit	sian	sigar	sillab	simil	sindrom	sinod
+sintes	sintom	solit	sopprannom	spirit	sproposit	stabil	stefan	stereotip	steril	stipit	stomac
+stupid	suonan	superstit	svoltas	tacit	tensil	teram	tessil	timpan	togl	tramit	transit
+trapan	tremit	tunnel	umil	univoc	uomin	util	vale	vandal	vendit	venet	verosimil
+vertigin	vigil	vincit	visit
+
+[itit61.77]	short_3pl_verbs
+adono	amano	danno	odiano	sanno	sciano	udono	vanno
+
+[itit61.78]	short_misc_verbs
+dai	do	sa	sai	so	va	vai
+
+[itit61.79]	ital_wh_quest_words
+che	chi	com'è	come	cosa	dov'è	dove	perché	qual	qual'è	quale	quali
+quando	quant'è	quanta	quante	quanti	quanto
+
+[itit61.80]	ital_wh_words
+quanta	quante	quanti	quanto
+
+[itit61.81]	ital_pick_up_words
+con	di	e	ma	o
+
+[itit61.82]	ital_verb_endings
+a	ai	ano	assi	asti	ava	avi	avo	e	ei	esse	essi
+este	esti	ette	ettero	etti	eva	evi	evo	i	iate	ii	ino
+irai	issi	issimo	isti	ite	iva	ivi	ivo	o	ono	ì	ò
+
+[itit61.83]	ital_adv_noun_prep
+dentro	dietro	fuori	innanzi	meno	più	prima	sopra	sotto	su
+
+[itit61.84]	ital_zero_stress_verbs
+fa	facciam	facciamo	faccian	facciano	facciate	faccio	facemmo	facendo	facente	facesse	facessero
+facessi	facessimo	faceste	faceva	facevam	facevamo	facevan	facevano	facevate	facevi	facevo	fai
+fan	fanno	farai	faran	faranno	farebbe	farebbero	farei	farem	faremmo	faremo	fareste
+faresti	farete	farà	farò	fate	faà	fece	fecero
+
+[itit61.85]	ital_modals
+debba	debban	debbano	deva	devan	devano	deve	devi	devo	devon	devono	dobbiam
+dobbiamo	dobbiate	dovei	dovemmo	dovesse	dovessero	dovessi	dovessimo	doveste	dovesti	dovete	dovette
+dovettero	doveva	dovevam	dovevamo	dovevan	dovevano	dovevi	dovevo	dovrai	dovran	dovranno	dovrebbe
+dovrebbero	dovrei	dovremmo	dovremo	dovreste	dovresti	dovrete	dovrà	dovrò	possan	possano	possiam
+possiamo	possiate	posson	possono	potei	potemmo	potesse	potessero	potessi	potessimo	poteste	potesti
+potete	potette	potettero	poteva	potevam	potevamo	potevan	potevano	potevate	potevi	potevo	potrai
+potran	potranno	potrebbe	potrebbero	potrei	potrem	potremmo	potremo	potreste	potresti	potrete	potrà
+potrò	puoi	può	vogli	vogliam	vogliamo	voglian	vogliano	vogliate	voglio	voglion	vogliono
+volemmo	volendo	volente	volesse	volessero	volessi	volessimo	voleste	volesti	volete	voleva	volevam
+volevamo	volevan	volevano	volevate	volevi	volevo	volle	vollero	volli	vorrai	vorran	vorranno
+vorrebbe	vorrebbero	vorrei	vorremmo	vorremo	vorreste	vorresti	vorrete	vorrà	vorrò	vuoi	vuol
+vuole
+
+[itit61.86]	ital_hav_verbs
+abbi	abbia	abbiam	abbiamo	abbian	abbiano	abbiate	avemmo	avesse	avessero	avessi	avessimo
+aveste	avesti	avete	aveva	avevam	avevamo	avevan	avevano	avevate	avevi	avevo	avrai
+avran	avranno	avrebbe	avrebbero	avrei	avrem	avremmo	avremo	avreste	avresti	avrete	avrà
+avrò	ebbe	ebbero	ebbi	ha	hai	han	hanno	ho
+
+[itit61.87]	ital_stare_verbs
+sta	stai	stan	stanno	starai	staran	staranno	starebbe	starebbero	starei	starem	staremmo
+staremo	stareste	staresti	starete	starà	starò	state	stava	stavam	stavamo	stavan	stavano
+stavate	stavi	stavo	stemmo	stessero	stessimo	steste	stesti	stette	stettero	stetti	stiam
+stiamo	stian	stiano	stiate	sto	stà
+
+[itit61.88]	ital_be_verbs
+eran	erano	eravam	eravamo	eravate	eri	ero	fossero	fossim	fossimo	foste	fosti
+fu	fui	fummo	furon	furono	sarai	saran	saranno	sarebbe	sarebbero	sarei	sarem
+saremmo	saremo	sareste	saresti	sarete	sarà	sarò	siam	siamo	sian	siano	siate
+siete	sii	son	sono	è
+
+[itit61.89]	ital_subord_conj
+affinchè	affinché	benchè	benché	dunque	finchè	finché	nonchè	nonché	però	purchè	purché
+siccome
+
+[itit61.90]	ital_pastpart_endings
+ato	ito	uto
+
+[itit61.91]	ital_prespart_endings
+ando	endo
+
+[itit61.92]	ital_noun_endings
+aggine	aggio	aio	ario	erìa	ezza	iere	ista	itudine	izia	mento	toio
+torio	trice	zione
+
+[itit61.93]	ital_unambig_vb_endings
+ammo	avamo	avate	emmo	erai	eranno	eremo	erete	erèbbe	erèbbero	erèi	eréemmo
+eréste	erésti	erò	evamo	evate	iamo	immo	irai	iranno	iremo	irete	irè
+irèbbe	irèbbero	iréemmo	iréste	irésti	irò	ivamo	ivate	àrono	àssero	àssimo	àvano
+érono	éssero	éssimo	évano	ìrono	ìssero	ìssimo	ìvano
+
+[itit61.94]	ital_not_verbs
+aerei	antiaerei	antivenerei	cerei	cinerei	contraerei	controaerei	erei	eterei	funerei	massimo	mediomassimo
+minimassimo	minimomassimo	passero	pavano	pessima	pievano	quiete	richiamodivano	scrivano	siderei	sterei	subaerei
+supermassimo	tiranno	venerei	viperei
+
+[itit61.95]	ital_not_verb
+bacon	ballon	boccon	coglion	colon	cripton	division	dominion	pompon	tallon
+
+[itit61.96]	ital_adverbs
+abbastanza	addosso	adesso	affatto	allora	almeno	altrimenti	altrove	anzitempo	appena	assai	attorno
+avanti	balzelloni	barcolloni	carponi	comunque	così	dappertutto	dapprima	davvero	dintorno	domattina	dovunque
+ecco	finora	frattanto	già	giù	gratis	indietro	infine	inoltre	intanto	invano	invece
+laggiù	lassù	là	lì	magari	mai	neanche	nemmeno	neppure	nossignore	né	oltremodo
+ormai	ovunque	parimenti	penzoloni	peraltro	perfino	perlomeno	piuttosto	qua	quaggiù	quasi	quassù
+qui	quindi	sempre	sissignore	soltanto	soprattutto	stamane	stamattina	stanotte	stasera	suppergiù	talora
+tardi	tentoni	tuttavia	tuttora	volentieri
+
+[itit61.97]	not_ital_adv
+cle	de	depri	fre	incle	se	vee
+
+[itit61.98]	adverb_nounadj
+accanto	basso	bene	bocconi	certo	chiaro	corto	davanti	domani	dondoloni	duro	forse
+forte	ginocchioni	girandoloni	giusto	ieri	insieme	intorno	lontano	male	meglio	mica	no
+oggi	peggio	piano	poi	presto	proprio	rotoloni	ruzzoloni	saltelloni	sicuro	sodo	solo
+spesso	sì	tastoni	via	vicino
+
+[itit61.99]	adverb_verb
+ancora	apposta	appunto	meno	presso	storto	subito
+
+[itit61.100]	ital_advs_in_det_adj
+più
+
+[itit61.101]	ital_preps
+a	con	da	dentro	di	dopo	fin	fino	fra	fuori	in	per
+senza	sopra	sotto	su	tra
+
+[itit61.102]	ital_prep_phrs
+a meno di	al fine di	dentro di	dopo di	fuori di	mal di	prima di
+
+[itit61.103]	ital_adjs
+acustic	allegr	alt	ambigu	american	amichevol	amoros	anacronistic	analitic	analogic	antagonistic	anterior
+antic	anzian	artistic	assolut	attual	automobilistic	avar	azzurr	bell	bianc	bizzarr	borsistic
+brav	brev	britannic	brutt	buff	buon	calcistic	camorristic	canades	caotic	capac	capitalistic
+car	caratteristic	carin	castan	cattiv	central	cert	ciclistic	cines	civilistic	classic	commercial
+commoss	complicat	comun	copert	corean	cort	definit	delicat	destr	different	difficil	diffus
+dignitos	dilettantistic	diligent	diminutiv	dinamic	diplomatic	dirett	diritt	divers	divertent	doloros	eccellent
+economic	egoistic	egual	elegant	elettric	energetic	enorm	esatt	essenzial	essoteric	estrem	etern
+europe	evident	facil	famos	fantasios	favolos	favorevol	ferroviar	fieristic	fort	frances	frenetic
+fresc	general	generos	gentil	giall	giornalistic	giovan	grand	grass	gross	immens	impiantistic
+important	indipendent	industrial	inferior	inflazionistic	ingles	intelligent	intens	interessant	interior	internazional	inutil
+italian	leggendar	lent	liber	liberal	linguistic	logistic	lung	magr	mal	marin	material
+matern	meraviglios	militar	modern	mondial	monetar	mort	natural	nazional	necessar	ner	nervos
+normal	nuov	omogene	operistic	ordinar	organic	ottim	ottimistic	parigin	particolar	partigian	pensionistic
+perfett	personal	piacevol	pianistic	piccol	pien	poderos	polacc	politic	pover	precedent	prezios
+prim	primitiv	principal	professionistic	profond	psichic	pubblic	rapid	rar	razional	real	realistic
+recent	regolar	relativ	religios	ricc	ross	rott	sacr	scientific	scur	second	secondar
+segret	semplic	semplicistic	sensibil	sicur	significativ	simpatic	sinistr	social	soddisfacent	solid	spagnol
+special	statistic	stranier	straordinar	stupend	sufficient	superior	suprem	tedesc	televisiv	tennistic	territorial
+terroristic	total	tragic	tranquill	trist	turistic	ufficial	uman	umoristic	unic	universal	urbanistic
+util	vag	valoros	vast	vecc	ver	verd	violett
+
+[itit61.104]	ital_demonstratives
+quegli	quei	quel	quell'	quella	quelle	quello	quest	quest'	questa	queste	questi
+questo
+
+[itit61.105]	ital_indefs
+alcun	altr	cert	certun	ciascun	nessun	ogn	ognun	talun	tutt	var	vari
+
+[itit61.106]	ital_unambig_arts
+agli	ai	al	alla	alle	allo	cogli	coi	col	colla	colle	collo
+dagli	dai	dal	dalla	dalle	dallo	degli	dei	del	della	delle	dello
+i	il	negli	nei	nel	nella	nelle	nello	sugli	sui	sul	sulla
+sulle	sullo	un	una	uno
+
+[itit61.107]	ital_subj_pron
+egli	ella	io	lei	loro	lui	noi	tu	voi
+
+[itit61.108]	ital_possessives
+loro	mia	mie	miei	mio	nostra	nostre	nostri	nostro	sua	sue	suo
+suoi	tua	tue	tuo	tuoi	vostra	vostre	vostri	vostro
+
+[itit61.109]	ital_reflexives
+me	noi	se	sè	te	voi
+
+[itit61.110]	before_subjunctive
+affinchè	benchè	che	magari	nonostante	purchè	qualora	quantunque	se	sebbene
+
+[itit61.111]	infs_short_stems
+adir	amar	aver	ber	dar	dir	esser	far	odiar	sciar	star	udir
+unir
+
+[itit61.112]	ital_nouns_vs_verbs
+fotografia
+
+[itit61.113]	noun_verb_set
+addizioni	affezioni	alimenti	alimento	ambizioni	argomenti	argomento	assaggi	assaggio	aumenti	aumento	azioni
+cagioni	cementi	cemento	cimenti	cimento	collezioni	commenti	commento	commissioni	complimenti	complimento	condizioni
+confezioni	convenzioni	danza	defezioni	deflazioni	delizia	dilazioni	dimensioni	documenti	documento	emozioni	emulsioni
+equipaggi	equipaggio	esperimenti	esperimento	fermenti	fermento	frazioni	frizioni	funzioni	giustizia	incrementi	incremento
+inflazioni	influenza	ingaggi	ingaggio	ispezioni	lamenti	lamento	lesioni	letizia	menti	mento	menzioni
+movimenti	movimento	oltraggi	oltraggio	ossessioni	paia	paio	parlamenti	parlamento	pavimenti	pavimento	perfezioni
+perizia	propaggini	proporzioni	ragioni	razioni	regolamenti	regolamento	relazioni	rivoluzioni	sacramenti	sacramento	saggi
+saggio	sanzioni	sdraio	segmenti	segmento	selezioni	sevizia	sezioni	sgomenti	sgomento	sovvenzioni	stagioni
+stazioni	strumenti	strumento	tormenti	tormento	viaggi	viaggio	visioni
+
+[itit61.114]	nounadj_set
+egizia	egizie	operaia	operaie	operaio	patrizia	serie
+
+[itit61.115]	verb_not_noun
+abbaia	abbaio	accarezza	addormento	ammezza	appaia	appaio	appassioni	appezza	appollaia	appollaio	apprezza
+approvvigoni	attrezza	avanza	avvantaggio	battezza	carezza	compaia	compaio	connatura	dezza	dimezza	disprezza
+divezza	fidanza	frammezza	imprigioni	incavezza	incoraggio	indizia	inguaia	inguaio	inizia	intelaia	intelaio
+intramezza	pranza	raccapezza	rammento	rappezza	ridimensioni	saggini	scavezza	scoraggio	smento	snatura	spaia
+spaio	sperimento	spezza	sprigioni	supplizia	svezza	tappezza	vizia
+
+[itit61.116]	adj_not_noun
+creditizia	creditizie	duratura	durature	fittizia	fittizie	mature	mezza	mezze	natalizia	natalizie	prematura
+premature	propizie	redditizia	redditizie	romanze	sature	seria	vitalizia	vitalizie
+
+[itit61.117]	adj_verb_set
+avvezza	matura	propizia	romanza	satura
+
+[itit61.118]	ambiguous_are_verbs_abc
+abba	abbacc	abbacin	abbagl	abbandon	abbass	abboff	abbon	abbord	abbozz	abbracc	abbriv
+abbuon	abiss	abit	abiur	abomin	abort	abus	accatt	accenn	accent	accett	acchit
+accia	acciacc	acciottol	accoll	accomod	accompagn	acconc	accord	accost	accozz	accredit	accumul
+accus	acerb	acet	acidific	acquerell	acquet	acquist	ad	adag	adatt	addebit	addentr
+addizion	addobb	addoss	addottor	adir	ador	adorn	adott	adulter	adus	aer	affacc
+affann	affett	affezion	affid	affin	affitt	affond	affresc	aiut	altern	alz	am
+amid	ammass	ammazz	ammend	ammicc	ammoll	amnist	ampl	anagramm	anchilos	ancor	and
+angar	angol	angosc	angust	anim	annasp	annest	annull	annunc	annus	ans	anticip
+apocop	apostrof	appalt	apparecc	appell	appogg	apprett	appront	ar	arabesc	arbitr	architett
+archiv	aren	argent	argin	argoment	arm	armegg	arpegg	arpion	arred	arremb	arrest
+arricc	arring	arriv	arrocc	arruff	articol	artigl	arzigogol	ascolt	asfalt	asfiss	aspett
+assagg	assalt	assed	assest	assett	assill	astrolog	attacc	attiv	attracc	attravers	attrezz
+augur	aument	auspic	autentic	avanz	avar	avv	avvantagg	avvent	avventur	avvezz	avvis
+azion	azzard	azzim	bac	bacchett	bad	bagn	bagord	balbett	balen	balestr	ball
+ballonzol	balocc	balugin	balz	balzell	banchett	bar	baratt	barcoll	bard	barell	barr
+bas	bast	baston	battagl	bazzic	beatific	becc	becchett	bend	benefic	bersagl	bestemm
+biasim	biff	bighellon	bilanc	bisbigl	bisell	bisogn	biss	bisticc	bitum	bivacc	blind
+blocc	bocc	bocciard	bofonc	bomb	bombard	bonific	borbogl	borbott	bord	bordegg	borsegg
+bottin	box	bracc	bracchegg	bram	brevett	brig	brill	brillant	brin	brontol	bronz
+bruc	brulic	brutt	buc	bucherell	bugger	bulin	bullon	buratt	burl	burrific	busc
+buscher	buss	butt	cabr	cac	cacc	cadenz	cag	cagion	cagl	cal	calafat
+calamit	calandr	calc	calcin	calcol	calett	calibr	calm	calmier	calpest	calum	calunn
+calz	camb	cammin	camp	campegg	campion	cancell	cancren	candegg	cann	cant	canterell
+canz	capit	capitan	capitol	capitozz	capon	capott	cappon	capt	carambol	caramell	carbur
+carcer	card	caren	carezz	caric	carregg	carrell	carrozz	cartocc	carton	casc	casell
+cass	castig	castr	catalog	catapult	catram	cattur	caus	cautel	cav	cavill	cement
+cen	censur	centellin	centin	centr	centrifug	centuplic	cer	cesell	cess	cestin	chet
+chiacchier	chiam	chiapp	chiav	chiavard	chiazz	chin	chiocc	chiocciol	chiod	chios	ciabatt
+cianc	ciangott	ciarl	cib	cical	cicc	cifr	cigol	cilindr	cim	ciment	cincisc
+cinguett	cint	ciocc	ciondol	circol	circond	citofon	ciucc	ciurm	civett	classific	claudic
+coagul	cocc	coccol	codific	cogit	coglion	col	coll	collaud	collazion	colleg	collezion
+colloqu	colm	colonn	color	coltiv	coltr	comand	combin	cominc	commend	comment	commerc
+commiser	commission	comod	compassion	complet	complic	compliment	complott	comport	compr	comput	con
+conc	concim	concion	conclam	concord	concret	condens	condizion	confess	confett	confezion	confin
+confisc	confort	confront	conged	congegn	congel	congestion	congettur	congreg	conguagl	coniug	conquist
+consegn	conserv	consigl	consol	conson	consult	consum	cont	contag	contatt	contegg	contest
+contingent	continu	contrabband	contrar	contrast	controll	convalid	convenzion	convit	convogl	cop	corazz
+corbell	coric	cornific	coron	corpor	corred	corrucc	corrusc	cortegg	cost	costum	cov
+cozz	crep	crepit	cresim	cresp	cribr	cricc	crivell	crocc	crogiol	croll	crom
+cronometr	crosc	crost	crucc	cucin	cull	culmin	cumul	cur	curios	curv
+
+[itit61.119]	ambiguous_are_verbs_d_l
+damasc	damaschin	dann	danz	dat	dattilograf	daz	declin	decoll	decret	dedic	defezion
+deflazion	degn	deliber	delir	deliz	dentell	denunc	denunz	deposit	deriv	desider	dest
+destin	deterior	dett	dialog	difett	diffid	digiun	dilan	dilazion	dilegg	dilegu	dilett
+dilung	diluv	dimentic	dimission	diplom	dirott	dirup	disacerb	disamin	disamor	disastr	disautor
+disbosc	disciplin	discredit	discrimin	diserb	disert	dispett	distanz	dittong	divezz	divin	divorz
+do	dolor	domand	domicil	domin	don	dop	doppdor	dormicc	dos	doss	dot
+dottoregg	dottrin	dovin	drag	drappegg	drog	dubit	duell	duplic	dur	eccettu	eccliss
+ecliss	edific	effig	elemosin	elenc	elog	emozion	emul	emulsion	encom	entr	entusiasm
+enucle	equilibr	equipagg	erpic	err	erutt	esamin	escom	esempl	esil	esit	esoner
+espatr	esplet	esplicit	esrcit	estas	estern	esul	etern	etichett	f	fabbric	falc
+falcid	fall	fals	fantastic	farfugl	farnetic	fasc	fascin	fatic	fattur	favell	fecond
+feltr	ferm	ferr	fiacc	fianc	fiat	fid	fidanz	figl	figur	fil	filett
+film	filtr	finanz	fiocc	fiocin	fiorett	firm	fisc	fischiett	fiss	fiut	flott
+fluidific	foder	fogg	fogn	folgor	fond	for	foragg	forg	form	formicol	formul
+fornic	fornich	forz	fotograf	frammezz	fran	franc	frantum	frasegg	frattur	fredd	freg
+frequent	fres	frett	frign	fris	frizion	frizz	frod	froll	frull	frusc	frust
+frustr	frutt	fruttific	fucil	fucin	fug	fulmin	fum	funest	funzion	fustell	gabb
+gabell	gagnol	gall	galopp	garb	garrott	garz	gass	gatig	gatton	gel	gemell
+gemin	gemm	gener	germin	germogl	gess	gesticol	gett	getton	ghiacc	ghigliottin	ghign
+ghind	gingill	gioc	giocherell	giostr	giov	gir	girandol	girell	giubil	giudic	giulebb
+giunt	giur	giustific	giustiz	glass	glor	gloss	gnaul	gocc	gocciol	gomm	gonf
+gongol	gorghegg	gorgogl	govern	gozzovigl	gracc	gracid	gradin	gran	granul	gratific	gratt
+grattugg	grav	graz	grid	grillett	gripp	gromm	grond	guad	guadagn	guard	guast
+guat	guazz	guf	guid	guizz	gust	ibrid	idolatr	idoss	idrat	idrogen	illumin
+imbarc	imbianc	imbocc	imbrogl	immagin	immobilizz	immortal	impacc	impast	impegn	impenn	imper
+impiastric	impieg	impium	implic	importun	impost	improvvis	incant	incend	incentiv	incett	inchin
+inchiostr	inciamp	inclin	incontr	increment	incroc	indennizz	indic	individu	indiz	indovin	indug
+industr	infest	infett	infic	infingard	inflaz	influenz	infortun	infrasc	ingagg	ingann	ingarbugl
+ingegn	ingombr	ingorg	ingrass	ingross	inimic	iniz	innesc	innest	inoltr	inpront	insegn
+insid	insult	intars	integr	intercett	interess	intern	interpret	intervall	intim	intonac	intopp
+intralc	intrallazz	intrecc	intric	intrig	intrugl	inum	inurb	inv	invas	invent	inventar
+invilupp	invit	ipotec	irid	irrit	ispezion	iss	istor	istrad	lacc	lacer	lacrim
+lagn	lam	lambicc	lamin	lamp	lampegg	lanc	lapid	lapp	lardell	lasc	lastric
+latr	laure	lav	lavor	lecc	leg	legg	legh	legittim	legn	lesin	lesion
+less	lev	levit	lib	liber	libr	licenz	lim	limit	linc	line	liquid
+lisc	lisciv	list	litig	litigh	litograf	livell	loc	lod	logor	lord	lott
+luccic	lucid	lucr	lusing	luss	lustr	lut
+
+[itit61.120]	ambiguous_are_verbs_m_q
+ascur	macc	macchiett	macell	macer	machhin	macin	maciull	macul	mag	magagn	maggior
+magnific	malign	manc	mand	manegg	mang	manganell	manifest	manipol	manovr	mantec	marc
+maregg	marezz	margin	marin	marit	martell	martor	mascher	maschiett	massacr	massell	massicc
+mastic	mater	matton	matur	mavig	mazzol	med	medic	men	mendic	menom	menzion
+meravigl	merc	merend	merigg	merit	merl	merlett	mescol	mest	mestic	metamorfos	miagol
+micc	miglior	milit	millant	millimetr	mim	min	minacc	minchion	ministr	minor	minut
+mir	misc	miscel	mistific	misur	mitragl	mobilit	moccic	modan	modell	modific	modul
+mol	molest	moll	mollegg	moltiplic	mond	mont	mordicc	mormor	mortas	mostr	motiv
+mottegg	mozz	mugol	mugugn	mulin	mult	mur	music	mut	mutil	mutu	n
+naufrag	nause	negoz	nerb	nett	ninn	ninnol	nitrat	nitrogen	nolegg	nom	nomin
+not	notific	novell	nover	numer	nuot	nutric	obblig	obiett	obl	obliqu	occult
+od	odor	offic	oggettiv	ol	olezz	oltragg	ombr	omolog	oner	oper	opp
+opt	or	orb	orchestr	ordin	orient	origin	orin	orizzont	orl	ormegg	orn
+orz	os	ospit	ossequ	ossession	ossid	ossigen	ost	ostacol	ostegg	ottim	otton
+ottuplic	ovatt	ovv	oz	pa	pac	pacigic	pag	pal	pales	pallegg	palpit
+palud	pan	panific	pannegg	papp	par	paracadut	paraf	paraffin	parafras	paragon	paragraf
+parc	parchegg	paregg	parific	parlott	parod	partecip	pascol	pass	passegg	pasticc	pastific
+pastur	patin	patrocin	pattin	pattugl	pavent	paves	paviment	pazient	pecc	pedal	pedin
+peggior	pel	pellegrin	pen	pencol	pendol	pennell	pens	penzol	pep	perd	perdon
+peregrin	perfezion	pericol	perifras	perit	periz	pernott	perpetu	pes	pesc	pest	pettegol
+pettin	piag	piagnucol	piall	piallett	piant	pianton	piastrell	piazz	picc	picchett	piccon
+pieg	pieghett	pig	pigl	pigol	pil	pill	pillott	pilot	pinz	piomb	pioviggin
+piroett	pirograf	pisc	pisol	pispol	pittur	pizzic	pizzicott	placc	plag	plan	plasm
+platin	plor	poet	pogg	pol	pomiv	pomp	pontific	popol	popp	port	pos
+postegg	postill	pot	potenz	pralin	pranz	pratic	precett	precipit	precis	pred	predic
+preg	prem	presenz	presid	press	prest	preventiv	prezz	prill	princip	priv	privileg
+proclam	procrastin	prodig	profan	profess	profet	profil	profitt	programm	prolifer	prolific	pronostic
+pronunc	pronunz	propagand	propaggin	propin	propiz	proporzion	prospett	protest	protocoll	prov	pruegg
+pubblic	pugn	pugnal	pungol	punt	puntegg	puntell	punzon	purg	puzz	quadr	quadrett
+quadruplic	qualific	qualifich	querel	question	questu	quiet	quietanz	quintuplic	quot	soann
+
+[itit61.121]	ambiguous_are_verbs_rs
+rabbocc	rabesc	raccapezz	raccont	raccorc	raccord	racimol	rad	raddobb	radic	radun	ragg
+ragguagl	ragion	ragl	raling	ram	ramazz	ramific	rammaric	rammend	ramp	rampogn	rampoll
+randell	rantol	rao	rapin	rappezz	ras	rasc	rasp	raspoll	rassett	rastrell	rate
+rateizz	ratific	ratin	rattopp	ravv	raziocin	razion	razz	razzol	realizz	recalm	recapit
+recidiv	reclin	reclut	recuper	recus	referenz	refriger	regal	regim	registr	regn	repert
+replic	residu	resin	respir	rest	restaur	reticol	retin	rettific	ribalt	ribell	ricam
+ricatt	ricett	ricicl	ricord	ricover	ricus	ridoss	rig	rigurgit	rim	rimbalz	rimbors
+rimbrott	rimorc	rimpast	rimpatr	rimpiatt	rimprov	rincar	rincul	rinfacc	rinfresc	rinnov	rinunc
+rinunz	rip	ripar	ripian	ripristin	ripud	risc	riserv	risparm	rispett	riss	ristor
+risult	ritm	riverber	rivoluzion	rizz	rog	roll	romanz	romb	ronz	rosic	rot
+rotol	rotond	rovesc	rovin	rub	russ	rutt	ruzz	ruzzol	sabb	sacchegg	sacrific
+saett	sagg	saggin	sagom	sal	salar	salass	sald	saliv	salmod	salp	salt
+saltell	salterell	salut	salv	san	sanguin	sanzion	saponific	sapor	satellizz	satin	satiregg
+satoll	satur	saz	sbacell	sbaciucc	sbad	sbadigl	sbaf	sbaff	sbagl	sball	sballott
+sbalz	sband	sbaragl	sbarazz	sbarb	sbarc	sbarr	sbass	sbatacc	sbav	sbianc	sbocc
+sborn	sbors	sbott	sbozz	sbracc	sbrait	sbran	sbratt	sbrendol	sbrigl	sbrindell	sbrogl
+sbruff	sbuff	sc	scacc	scaffal	scagl	scaglion	scald	scalf	scalm	scampan	scampanell
+scandagl	scann	scannell	scans	scapicoll	scapol	scapp	scappucc	scarabocc	scardass	scarogn	scarrocc
+scarrucol	scart	scartabell	scartocc	scass	scatarr	scaten	scatt	scavezz	scem	scemp	sched
+schegg	scherm	scherz	schiacc	schiaff	schiamazz	schiant	schiatt	schidion	schier	schif	schiocc
+schis	schium	schiv	schizz	sciabol	sciabord	sciacqu	scialacqu	scialb	sciam	scimmiott	scintill
+sciocc	sciolin	sciorin	sciropp	sciup	scivol	scleros	scocc	scodell	scodinzol	scol	scoll
+scombussol	scompagin	scompagn	sconcert	sconquass	scont	scontr	scop	scopp	scoppiett	scorc	scord
+scoregg	scorn	scorpor	scort	scortic	scosc	scoss	scotol	scott	scozzon	scredit	screpol
+screz	scricc	scricchiol	scrittur	scrocc	scrutin	scudisc	scus	sdebit	sdra	secc	second
+sed	seg	seghett	segment	segn	segnal	seguit	selc	selezion	sell	semin	sentenz
+sequestr	serb	seren	serr	setacc	seviz	sezion	sfagl	sfald	sfarfall	sfavill	sferz
+sfiduc	sfitt	sfoc	sfog	sfogl	sfratt	sfrigol	sfringuell	sgambett	sganc	sgarr	sghemb
+sgobb	sgomber	sgombr	sgomin	sgorb	sgorg	sgretol	sgusc	sibil	sifistic	sigill	sigl
+silenz	sillab	silur	simul	sincer	sincop	sindac	singhiozz	sinistr	siring	sistem	slitt
+smacc	smalt	smerc	smerigl	smott	smuss	snod	sod	soff	soffitt	soffoc	soggettiv
+soggiorn	sogn	solc	solf	solfegg	sollazz	sollecit	somm	son	sond	sopraggitt	sorbett
+sortegg	sorvol	sospett	sospir	sost	sotterr	soverc	sovesc	sovvenzion	sp	spacc	spagl
+spall	spalm	spanc	spann	spannocc	spar	sparigl	sparpagl	spasim	spaz	spazz	spazzol
+specc	specific	specul	sper	speriment	speron	sperper	spezz	spiaccic	spicc	spicciol	spig
+spinton	spir	spirit	spittin	spogl	spolp	spolver	sporc	spos	sprang	sprec	spreg
+spret	sprizz	sproloqu	spron	sproposit	spruzz	spum	sput	sputacc	squagl	squam	squarc
+squart	squass	squilibr	squill	st	stabb	stacc	staff	stagg	stagion	stagn	stamp
+stampigl	stanc	stang	stanz	starn	starnazz	stas	stazion	stazz	stazzon	stecc	stenograf
+stent	sterr	sterz	stil	still	stim	stimol	stip	stipend	stipul	stir	stiv
+sto	stomac	stopp	storn	stornell	storp	stozz	stracc	stralc	stramazz	stran	strapazz
+strapp	strascic	strascin	straz	streg	strepit	strigl	strill	strimpell	string	strisc	stritol
+strizz	strofin	strombazz	strombett	stropp	strozz	strument	strusc	struttur	stucc	stud	stuf
+stupr	stur	stuzzic	sublim	succ	succhiell	sud	suffrag	suggell	suggestion	suicid	supplic
+suppliz	sussid	sussult	sussurr	susurr	sutur	sv	svas	svegl	svent	sventol	svillanegg
+svilupp	svirgol	svolazz
+
+[itit61.122]	ambiguous_are_verbs_t_z
+tabacc	tabul	tacc	tacchegg	tacit	tagl	talent	tallon	tamburell	tampon	tapp	tar
+tard	targ	tarl	tarm	tarp	tartuf	tass	tast	ted	tel	telefon	telegraf
+temper	tempest	tempr	tentenn	tenzon	termin	tern	terrazz	terrific	terzarol	tes	tesser
+test	testimon	tif	timbr	tir	titol	tocc	tombol	ton	tonc	tonnegg	torc
+torch	torment	torn	torne	tortur	tos	tost	traball	trabocc	tracc	trachegg	tracoll
+tratt	trucc	truff	tuff	ubriac	uccell	ud	uffic	uggiol	ulcer	ultim	ulul
+uman	umil	un	uncin	url	urt	us	ustion	usur	utilizz	vaccin	vag
+vagabond	vaghegg	valic	valut	vang	vangh	vanghett	vant	var	varc	varch	vaticin
+veget	vegl	vel	velegg	vellic	ven	vendemm	vendic	vener	verg	vergogn	verific
+vernic	vers	viagg	viet	vigil	viol	violent	vir	virgolett	vision	visit	vitalizz
+vituper	viz	voc	vocalizz	vog	volantin	volt	voltegg	voltol	voltur	vomit	vortic
+vot	vuot	zaff	zamp	zampett	zampill	zapp	zappett	zavorr	zig	zigrin	zigzag
+zill	zimbell	zinc	zirl	zoccol	zuccher	zufol
+
+[itit61.123]	ambiguous_ere_verbs
+accad	allud	av	batt	cad	ced	cern	cign	cogl	combatt	conosc	conviv
+corr	cuoc	deduc	distingu	divid	dol	dov	erg	esim	fott	frang	frigg
+fung	gem	giac	imprim	insist	luc	mesc	mung	nacond	nasc	pend	perd
+piov	pot	prelud	procomb	prud	recid	regg	resist	rod	romp	sap	scriv
+serp	sol	sorg	spend	strid	suad	tem	tend	tess	ung	val	vert
+vinc	viv	vol	volg
+
+[itit61.124]	ambiguous_ire_verbs
+ad	ag	ammon	annu	arrost	asser	aul	band	bev	bland	boll	brand
+brun	brus	brustol	canut	cap	carp	cartapecor	chiar	colp	compar	copr	custod
+dic	diruggin	divis	edit	emp	farc	favor	fer	fin	fint	fior	forn
+frin	garant	gest	gio	grad	grugn	gua	gualc	guar	imbott	impatt	incivil
+indolenz	infertil	infier	ingobb	insign	insolent	inumid	lamb	langu	larg	len	ment
+mis	mor	muff	mugg	mun	muo	nascond	nitr	nutr	ord	padron	part
+pattu	pazz	pent	per	piat	poltr	pong	pres	presag	pul	rancid	recens
+s	sann	scand	scarn	schern	scolp	scur	sdruc	serv	sorb	sort	squitt
+stabil	starnut	statu	stizz	storm	stupid	sugger	svelt	svil	tall	terr	tolg
+toss	trad	usc	v	vad	valg	vann	ven	verr	vest	vid	zitt
+
+[itit61.125]	common_verbs_a
+abball	abbarbagl	abbarbic	abbarc	abbaruff	abbatt	abbell	abbever	abbic	abbigl	abbin	abbindol
+abbiosc	abbisc	abbisogn	abbitt	abbocc	abbonacc	abbond	abboracc	abbotton	abbozzol	abbranc	abbrev
+abbriv	abbronz	abbruciacc	abbrum	abbrun	abbrustol	abbrut	abbrutt	abbu	abbuff	abburatt	abdic
+aberr	abilit	abitu	abol	aborr	aborstisc	abrad	abrog	accagl	accalapp	accalc	accald
+accalor	accamp	accan	accanisc	accannell	accanton	accaparr	accapezz	accapigl	accapp	accappon	accarezz
+accartocc	accas	accasc	accaserm	accastell	accatast	accatt	accavalc	accavall	accec	acced	acceler
+accend	accentr	accentu	accerc	accert	accest	acchet	acchiapp	acchiocciol	acciabatt	acciambell	acciarp
+accigl	accing	acciucc	acciuff	accivett	acclam	acclar	acclim	acclimat	acclud	accocc	accoccol
+accod	accogl	accoltell	accomiat	accomun	acconsent	accontent	accopp	accor	accorc	accorg	accorp
+accorr	accosc	accostum	accoton	accovacc	accovon	accucc	accud	accul	acetific	acid	acquartier
+acquatt	acquiet	acquis	acu	acumin	acutizz	add	addens	addent	addentell	addestr	addipan
+addirizz	addit	addocil	addolc	addolcisc	addolor	addomestic	addopp	addorm	addorment	addottrin	addu
+adduc	adegu	ademp	ader	aderg	aderisc	aderizz	adesc	adib	adocc	adombr	adont
+adoper	adopr	adugg	adul	adun	adung	aff	affaccend	affam	affardell	affascin	affastell
+affatic	affattur	affianc	affiat	affibb	affien	affievol	affigg	affigl	affil	affioc	affligg
+afflosc	afflu	affoc	affog	affoll	affoss	affratell	affrett	aggir	aggiung	aggiust	aggrapp
+agisc	allatt	ammal	ammanier	ammanigl	ammann	ammans	ammant	ammar	ammassell	ammassicc	ammatass
+ammatt	ammatton	ammest	ammezz	amministr	ammir	ammobil	ammodern	ammogl	ammonisc	ammont	ammonticc
+ammorbid	ammort	ammortizz	ammorz	ammosc	ammost	ammucc	ammucid	ammuff	ammuffisc	ammus	ammutin
+ammutol	amoregg	amplific	amput	analizz	anatomizz	anchegg	anel	anestetizz	anfan	anglicizz	annacqu
+annaff	annebb	anneg	anner	annett	annichil	annid	annient	anno	annobil	annod	annott
+annover	annuvol	anodizz	ansim	antepo	appa	appallottol	appann	appar	apparigl	apparisc	apparten
+appassion	append	appesant	appesantisc	appet	appezz	appian	appiatt	appiccic	appied	appiopp	applaud
+applic	appo	appoder	appolla	appont	appopp	apprest	appropr	approssim	approvvigion	appru	appur
+arcaicizz	arcaizz	arcu	ard	argu	ariegg	armonizz	aromatizz	arrabb	arraff	arrampic	arranc
+arrang	arrend	arretr	arricciol	arrol	arross	arrossisc	arrostisc	arrovell	arrovent	arruggin	arrugginisc
+arruol	asciug	asperg	aspir	assembl	asserragl	asset	assever	assicur	assid	assider	assiep
+assimil	assist	assoc	assod	assoggett	assolc	assold	assolv	assomigl	assorb	assord	assort
+assottigl	assue	assum	assurg	ast	asterg	astra	atomizz	atrofizz	attanagl	attecc	attegg
+attend	attenu	atterg	atterr	attill	attizz	attorcigl	attorn	attossic	attra	attribu	attribuisc
+attrist	attu	attut	auscult	automatizz	autorizz	avall	avoc	avvall	avvalor	avvamp	avved
+avvelen	avver	avvert	avvicend	avvicin	avvil	avvilisc	avvilupp	avving	avvist	avvit	avviticc
+avvizz	azzann	azzecc	azzer	azzitt	azzopp	azzuff
+
+[itit61.126]	common_verbs_bc
+baciucc	bambinegg	bambolegg	banalizz	barbic	barbific	barbugl	barric	battezz	becchegg	beffegg	bel
+bened	benedic	bevicc	bianchegg	biascic	biforc	biondegg	bizantinegg	blater	bluff	bocchegg	boicott
+brancic	brancol	brind	bruciacc	buffonegg	bulic	burocratizz	calcific	calcitr	caldegg	campicc	camuff
+canalizz	cancerizz	cand	cang	cannibalizz	cannonegg	canonizz	canticc	capacit	capegg	capisc	capitalizz
+caratterizz	carbonizz	catalizz	catechizz	cauterizz	cavalc	cel	celebr	cens	centralizz	cerc	certific
+cev	chiarific	chied	chiud	ciancic	cianfrin	cianfrugl	cicatrizz	cing	circoncid	circu	cist
+cit	ciurl	civilizz	classichegg	climatizz	cloroformizz	coadiuv	coalizz	coart	collabor	collettivizz	collid
+collim	colloc	collud	collutt	colonizz	colpisc	combac	commemor	commercializz	commin	commisur	comp
+compat	compatisc	compet	compiac	compiacc	compil	compo	compong	comprim	computerizz	comunic	comunistizz
+concaten	conced	concep	concern	conclud	concretizz	conculc	concup	condivid	condu	conduc	confabul
+confeder	confic	confid	conflagr	conflu	confluisc	confond	confric	confut	conglob	conglomer	congratul
+connaturar	conosc	conquid	consacr	consent	consider	consist	consolid	const	constat	contamin	contemper
+contempl	contend	contra	contraddic	contrappo	contribu	contribuisc	contund	converg	convert	convoc	coonest
+corrobor	corrug	corsegg	cosperg	costell	costern	costitu	costituisc	costru	costruisc	cre	cred
+cresc	cristallizz	cristianizz	croc	croccol	crocid	cross	cruschegg	cuc	cucc	custodisc
+
+[itit61.127]	common_verbs_d_f
+dannegg	dar	dardegg	debell	debilit	debord	decaffein	decaffeinizz	decatizz	deceler	decid	declam
+declass	decompo	decuplic	decurt	defatig	defec	defenestr	defigg	defin	definisc	deflagr	deflegm
+deflemm	deflor	deflu	defogl	defraud	deglut	deidr	deionizz	deleg	delib	delud	democratizz
+demol	denicotinizz	denigr	denud	depauper	depenn	depo	deprav	deprec	deprim	depur	derid
+derub	desalinizz	descriv	design	desin	desist	destanilizz	destitu	destregg	desum	detra	detronizz
+deturp	devast	diagnostic	dializz	dibosc	dichiar	difend	diffam	differ	differenz	differisc	diger
+digit	digrign	digrum	dilag	dilat	dilomb	dilu	dimagr	dimagrisc	dimension	dimezz	diminu
+diminuisc	dimo	dimostr	dinoccol	dipend	diping	dirad	dirig	dirizz	dirocc	dirozz	disalve
+disarcion	discend	discern	discett	discut	disered	disgreg	disoss	dispiac	dispo	dissangu	dissert
+disset	dissip	dissoc	dissuad	distill	distribu	distribuisc	distric	ditegg	divamp	divaric	divell
+diven	divent	diverg	diversific	divert	divinizz	divor	divulg	dolcific	dorm	dov	drammatizz
+dren	dribbl	drizz	eccell	eccep	echegg	economizz	edit	educ	edulcor	effemin	effemmin
+effettu	efflu	eguagl	eiacul	elabor	elettrific	elettrizz	elid	elimin	elucubr	elud	emac
+eman	emancip	emend	emerg	emigr	enunc	epur	equalizz	erbor	erig	eroicizz	erud
+esacerb	esager	esasper	esaud	esaur	esaurisc	esautor	esc	esclam	esclud	escor	escut
+esecr	eserc	esib	esibisc	esig	esilar	esist	esorbit	esorcizz	esort	esp	espand
+espettor	esplic	esplod	esplor	espo	esport	esprim	espropr	ess	essicc	esterific	esteriorizz
+estetizz	estingu	estirp	estra	estrad	estrapol	estrud	esulcer	esult	esum	eterific	europeizz
+evacu	evad	evagin	evangelizz	evapor	evidenz	evit	evoc	evolv	facilit	falsific	familiarizz
+fanatizz	favoleggfavoregg	favorisc	felicit	fend	ferisc	fertilizz	ferv	festegg	fiammegg	fianchegg	ficc
+figg	filegg	filosofegg	finalizz	fing	finisc	fiorentinizz	fiorisc	fiscalizz	flamb	flan	flett
+flirt	flu	fluttu	focalizz	folegg	forb	formalizz	fornisc	fortific	forv	fosforegg	fossilizz
+francesizz	frappo	fraternizz	frem	fren	frontegg	fru	frug	fugg	fulg	fumig	furoregg
+fustig
+
+[itit61.128]	common_verbs_g_k
+gallegg	galvanizz	gann	garantisc	garegg	gargarizz	garr	gassific	gattegg	gavazz	gaz	gelific
+gemic	generalizz	gerarchizz	germanizz	gestisc	getton	gherm	ghettizz	gigantegg	gigionegg	gironzol	giung
+gliss	glorific	god	goffr	grandegg	gratin	gravit	grem	grufol	grug	guaiol	guarisc
+guarn	guatt	guerregg	handicapp	harveizz	ibern	idealizz	identific	idolegg	idrolizz	iett	ignor
+illanguid	illeggiadr	illivid	illud	imagin	imbacucc	imbaldanz	imbalsam	imbambol	imbandier	imbarbar	imbastard
+imbav	imbavagl	imbellett	imbestial	imbiacc	imbiett	imbiond	imbirbon	imbizz	imbizzarr	imbols	imbon
+imborghes	imbosc	imbossol	imbottigl	imbozz	imbozzim	imbrac	imbrachett	imbranc	imbratt	imbrecc	imbrigl
+imbrillantin	imbrocc	imbrod	imbrodol	imbronc	imbudell	imbullett	imburr	imbussol	imit	immagazzin	immalincon
+immedesim	immezz	immiser	immucid	immunizz	immuson	impacchett	impadron	impadronisc	impagin	impagl	impalc
+impall	impallid	impallidisc	impallin	impalm	impan	impanc	impann	impantan	impaper	impappin	imparent
+imparucc	impasticc	impatacc	impaur	impazz	impazzisc	impec	imped	impedisc	impegol	impeleg	impellicc
+impennacc	impensier	imperl	impermal	impermeabilizz	impern	imperson	impervers	impetr	impiallacc	impiastricc	impicciol
+impidocc	impietr	impigr	impillaccher	impingu	impo	impollin	impoltron	impolver	impomat	imporpor	impossess
+impossibilit	impover	imprec	impregn	imprezios	imprigion	imput	imputrid	impuzzolent	inabiss	inacerb	inal
+inalve	inamid	inanell	inarc	inarid	inaspr	inast	incall	incalor	incamer	incamic	incammin
+incanagl	incanal	incancren	incann	incannucc	incanut	incaparb	incapon	incapp	incappell	incapricc	incapsul
+incapucc	incardin	incarn	incarogn	incart	incartapecor	incartocc	incasell	incaston	incaten	incavezz	incavigl
+incavol	incazz	incener	incepp	incercon	inceron	incespic	inchiavard	incid	incign	inciner	incipr
+inciprign	incist	incit	incitrull	includ	incocc	incoll	incoller	incolonn	incomb	incominc	incoragg
+incord	incorn	incornic	incorpor	incravatt	incremin	incresp	incretin	incrin	incrod	incrost	incrud
+incrudel	inculc	incune	incup	incut	indag	indebol	indeman	indemon	indietregg	indign	indispett
+indispo	indolc	indottrin	indu	induc	indulg	industrializz	inebet	inebr	inedit	infagott	infang
+infarin	infastid	infatu	inferoc	infervor	infeud	infial	infiamm	infiasc	infil	infilz	infinocc
+infioc	infiochett	infistol	infitt	infittisc	infligg	influ	influisc	infoc	infolt	inforc	infornac
+infort	infoss	infracid	infradic	infreddol	infrigid	infur	infurb	ingavon	ingelos	ingelosisc	ingentil
+inger	inghia	inghiott	inghiotton	inghirland	ingiall	ingigant	inginocc	ingioiell	inglob	ingo	ingoff
+ingolf	ingoll	ingolos	ingozz	ingran	ingrand	ingravid	ingrinz	ingrull	ingrupp	inguant	ingurgit
+inib	innaff	innamor	innegg	innerv	innervos	innov	inocul	inond	inorgogl	inorrid	inquin
+inquis	insacchett	insalvatic	insapon	inscatol	inscen	insecc	inselvatic	inser	inserisc	insignor	insil
+insinu	insoppett	insoppettisc	insord	insozz	install	instaur	insteril	institu	instrad	insudic	insuffl
+insuperb	intabarr	intas	intasc	intavol	intela	intend	intener	intensific	intepid	intercid	interiorizz
+interloqu	interpell	interpo	interr	interrog	interverr	intign	intimid	intimidisc	intirizz	intisic	intitol
+inton	intorbid	intorpid	intramezz	intrappol	intrid	intrist	introdu	introduc	introiett	intron	intrud
+intrufol	intrupp	intu	inturgid	inva	invad	inve	invecc	invelen	inverd	invermin	invernic
+invesc	invest	investig	invetr	invigliacc	invigor	invil	inviper	invisc	involg	involgar	inzaccher
+inzepp	inzolf	inzotic	inzupp	ionizz	ipnotizz	ipotizz	irizz	ironizz	irret	irrigid	irrobust
+irror	irruvid	ischeletr	iscriv	ispanizz	ispess	ispir	istaur	isteril	istig	istill	istitu
+istru	istruisc	istupid	iter
+
+[itit61.129]	common_verbs_l_p
+laicizz	larghegg	latinegg	latinizz	lavoricc	led	legalizz	leggicc	leggiucc	letic	levig	liberalizz
+lift	lignific	liofilizz	liquef	localizz	locuplet	lottizz	lubrific	lumegg	magnetizz	malmen	mangan
+mangiucc	manten	manteng	manterr	manualizz	marcisc	marmorizz	martirizz	mascolinizz	massific	materializz	matrizz
+meccanizz	medit	mellific	memorizz	mercantegg	mercerizz	mercific	merg	meridionalizz	metabolizz	metallizz	mett
+micronizz	miet	migr	militarizz	mimetizz	mineralizz	ming	miniaturizz	minimizz	mistific	miticizz	mitig
+mitizz	mitridatizz	moder	modernizz	molc	monopolizz	montic	moralegg	moralizz	mord	mordenz	mordicc
+mormoregg	morsic	mortific	motorizz	mummific	municipalizz	muov	muss	narcotizz	narr	naturalizz	nazionalizz
+nebulizz	necessit	neg	negh	neregg	neutralizz	nevic	nidific	nobilit	normalizz	nuoc	obbed
+obliter	obnubil	occhiegg	occidentalizz	occlud	occup	offend	offr	offusc	ombregg	omogeneizz	ondegg
+ondul	onnubil	opacizz	opin	oppo	opprim	organizz	origl	oscill	ospedalizz	osserv	ossific
+ostin	ostracizz	ostru	otten	ottenebr	otteng	otterr	ottien	ottimizz	ottund	ottur	ovalizz
+ozonizz	padregg	padronegg	paganegg	palettizz	palific	palp	palpegg	paralizz	parcellizz	pargolegg	parl
+partegg	particolaregg	partor	partorisc	pastegg	pastorizz	patisc	pattegg	pavonegg	pedantegg	pedisc	pelletizz
+penalizz	penetr	pennellegg	percep	percepisc	percol	percuot	perequ	perfor	periodizz	perman	perme
+peror	perpetr	perquis	perscrut	persever	persist	personalizz	personific	persuad	pervad	perven	perverr
+pervert	piac	piacc	pianegg	piang	pianific	pietrific	pigl	pignolegg	pignor	pilucc	ping
+plac	plastific	plaud	plissett	po	polarizz	polemizz	polimerizz	politicizz	polverizz	ponder	ponz
+porg	pospo	posticip	postul	preced	preclud	preconizz	predilig	predispo	prefer	preferisc	prend
+prepo	pressurizz	presum	prevaric	prezzol	primegg	privatizz	produ	produc	profetizz	progred	proib
+proibisc	proletarizz	prolud	proman	promulg	propag	propo	prosciug	prostern	prostitu	prostr	protegg
+protra	protrud	provoc	provvid	pubblicizz	puddell	pulisc	pullul	puls	pun	pung	puntualizz
+punzecc	pupinizz	purific	put
+
+[itit61.130]	common_verbs_qr
+quantific	quantizz	quotizz	rabberc	rabbon	rabbrivid	rabbu	raccatt	racchiud	raccomand	raddens	raddolc
+raddrizz	radicalegg	radicalizz	raffazzon	raffigur	raffin	rafforz	raggiung	raggomitol	raggranell	raggrinz	raggrum
+raggrupp	raggruzzol	rallegr	rallent	rammagl	rammorbid	randegg	randomizz	rannicc	rannuvol	rapisc	rappattum
+rappresent	rassomigl	rattizz	rattrapp	rattrist	ravvalor	ravvilupp	razionalizz	rec	recep	reclamizz	reclud
+recrimin	redargu	redig	redim	regolarizz	regred	reific	relativizz	releg	rend	repell	reper
+reprim	requis	resping	responsabilizz	restitu	retribu	reumatizz	ribad	ribadisc	ricev	ricompo	ricondu
+ricup	rid	ridacc	ridest	ridicolizz	ridimension	ridu	riesc	rifas	rifer	riferisc	riflett
+rifocill	rilass	rilutt	riman	rimbamb	rimbecill	rimbell	rimbosc	rimembr	rimodern	rimpagin	rimpiatt
+rimpicciol	rimpiccol	rimpingu	rimpolp	rimugin	rimuner	rincas	rincatucc	rincor	rinfocol	ring	ringalluzz
+ringiovan	ringraz	ringuain	rinsangu	rinsav	rintan	rintuzz	ripo	riprodu	risarc	risied	rispond
+ritra	rivalegg	river	rivolg	romanizz	ronf	rosicc	rossegg	rote	rotondegg	ruffianegg	rumoregg
+
+[itit61.131]	common_verbs_s
+miel	sabot	saccarific	salg	salific	salmegg	sanc	sanforizz	sanguific	santific	sapp	sbalestr
+sbalord	sbanc	sbandier	sbaracc	sbarbic	sbatt	sbertucc	sbevazz	sbiad	sbiadisc	sbigott	sbirc
+sbocconcell	sbollent	sbologn	sbosc	sbotton	sbozzim	sbozzol	sbrac	sbranc	sbrecc	sbriciol	sbrig
+sbrodol	sbuc	sbucc	sbudell	sbugiard	sbullett	sbuzz	scaccol	scad	scamic	scanal	scandalizz
+scanton	scapezz	scapocc	scappell	scapricc	scapsul	scaravent	scarbon	scarcer	scardin	scarific	scarmigl
+scarnific	scarpin	scarriol	scarsegg	scartavetr	scassin	scatur	scaturisc	scavalc	scegl	scelg	scend
+scenegg	scern	scervell	scever	schematizz	schiaffegg	scial	scianc	scind	sciogl	sciolg	sclerotizz
+sco	scolarizz	scollin	scolpisc	scombiccher	scompa	scompar	scompo	sconsigl	scoperc	scopr	scor
+scoragg	scorg	scornic	scorrazz	scostol	scotenn	scov	scrost	scrut	sculett	scuo	scuot
+sdam	sdent	sdilinqu	sdiren	sdog	sdogan	sdrucciol	sec	secolarizz	sedu	seduc	segreg
+segu	sembr	semplific	sensibilizz	sent	separ	seppell	seppellisc	serpegg	sfaccend	sfaccett	sfacchin
+sfagiol	sfam	sfarin	sfas	sfat	sfebbr	sfegat	sferragl	sferruzz	sfiamm	sfibb	sfibr
+sfil	sfolt	sforbic	sfracell	sfrasc	sfrat	sfrecc	sfrittell	sfrond	sfugg	sfuoc	sgamb
+sganasc	sgangher	sgattaiol	sghignazz	sgnacc	sgol	sgomitol	sgonnell	sgott	sgozz	sgraffign	sgrammatic
+sgranc	sgranocc	sgrass	sgrid	sgropp	sgroppon	sgross	sgrovigl	sgrum	sguain	sgualc	sguinzagl
+shift	shocc	shock	shunt	sied	signific	signoregg	sillogizz	simbolegg	simbolizz	simigl	simpatizz
+sincronizz	sindacalizz	sinterizz	sintetizz	sintonizz	situ	slabbr	slacc	slam	slappol	slatt	slog
+slogg	slomb	smag	smagl	smagr	smaliz	small	sman	smantell	smarr	smarrisc	smascell
+smascher	smazz	smembr	sment	smentisc	smett	smezz	smidoll	sminu	sminuzz	smist	smoccol
+smonac	smorz	smott	smozzic	snatur	snebb	snerv	snid	snobb	snocciol	snud	sobbarc
+sobill	soccomb	socializz	soddisf	soffr	soggiog	solegg	solennizz	solidarizz	solidific	sollev	solubilizz
+solv	somegg	somigl	sommerg	sonnecc	sonorizz	sop	sopper	sopprim	soprecced	sopredific	sorregg
+sorrid	sorsegg	sorvegl	sosterr	sostitu	sostituisc	sottilizz	sottopo	sottra	sovietizz	sovrappo	sovrast
+sovrimpo	sovvert	sp	spa	spacchett	spagin	spal	spalanc	spand	sparecc	sparg	spassion
+spatr	spaur	spaziegg	specializz	sped	spegn	spelacc	spell	spenn	spennacc	spertic	spett
+spezzett	spiattell	spiccic	spidocc	spieg	spiegazz	spigr	spilluzzic	sping	spiritualizz	spium	spiumacc
+splend	spodest	spoetizz	spolla	spolmon	spoltron	sponsorizz	sposs	spossess	spost	sprem	sprigion
+sprimacc	sprint	sprofond	spulc	spumegg	spupazz	sputtan	squadern	squintern	stabilisc	stabilizz	stambur
+stan	standardizz	statalizz	stemp	stepid	sterilizz	stiepid	stigmatizz	stilizz	stiracc	stord	storicizz
+strabil	strabuzz	stralun	strarip	stratific	stravacc	stress	striminz	strin	stripp	strugg	strumentalizz
+studiacc	stup	sub	suberific	subisc	succed	succid	suffumic	sugg	suggerisc	suntegg	super
+suppl	suppur	surclass	suscit	sussist	sussum	svalig	svamp	svan	svanisc	svapor	svecc
+svelen	svell	sven	sventr	svergin	svern	svett	svezz	svicol	svign	svigor	svillanegg
+svin	sviolin	svirilizz	svis	sviscer	svit	svolg
+
+[itit61.132]	common_verbs_t_z
+tac	tagliegg	tagliuzz	tamburegg	tampin	tappezz	tatu	tecnicizz	tempific	temporegg	ten	teng
+tent	teorizz	terg	terrorizz	tesaurizz	tesorizz	testific	tien	ting	tinn	tintegg	tipizz
+tirannegg	titill	togl	toller	tonific	tore	torregg	toscanegg	toscanizz	tossicc	tossisc	totalizz
+tra	tracann	tracim	tradisc	tradu	traduc	tramand	trascin	trasferisc	trasmett	traspo	trov
+ubbid	ubbidisc	ubic	uccid	ud	ufficializz	uguagl	umanizz	umidific	un	unific	unisc
+universalizz	urbanizz	urg	ustol	usufruisc	usurp	vac	vacill	vagol	valorizz	vampegg	vanegg
+vanific	vaporizz	ved	vedr	vend	veng	venn	ventil	verbalizz	verdegg	versegg	versific
+verzic	vess	vetrific	vetrifich	vetriolegg	vezzegg	vibr	vidim	vien	vig	vinific	visualizz
+vitaminizz	vivacc	vivacizz	vivific	vocifer	volatilizz	volgarizz	vorr	vulcanizz	vulner	zoppic	zum
+
+[itit61.135]	not_ital_denominators
+batt	cattolic	cristian	enn	incant	med	protestant	uman
+
+[itit61.136]	ital_irreg_denominators
+decimi	decimo	mezzi	mezzo	noni	nono	ottavi	ottavo	quarti	quarto	quinti	quinto
+sesti	sesto	settimi	settimo	terzi	terzo
+
+[itit61.137]	title_before_name
+dottore	maestra	maestro	new	san	sant	santa	santo	signor	signora	signorina
+
+[itit61.138]	ital_short_phrs
+quanto mai	tutta quanta	tutte quante	tutti quanti	tutto quanto
+
+[itit61.139]	ital_unfunc_phrs
+cosa nostra
+
+[itit61.140]	ital_said_verbs
+allud	esclam	insist	proromp	protest
+
+[itit61.141]	ital_one_word_tags
+anzitutto
+
+[itit61.142]	ital_two_word_tags
+ad esempio	ciò nonostante	dopo tutto	in fondo	innanzi tutto	per esempio	senza dubbio	tutto sommato
+
+[itit61.143]	ital_three_word_tags
+a parte tutto
+
+[itit61.144]	ital_one_word_continuation_phrase
+allora	bene	comunque	dunque	insomma	no	scusi	si	sì
+
+[itit61.145]	ital_two_word_continuation_phrase
+buon giorno	buona sera	va bene
+
+[itit61.146]	ital_sua_vocatives
+altezza	eccellenza	maestà	santità	signoria
+
+[itit61.147]	nofunct_advs
+mai	più
+
+[itit61.148]	words_after_be_for_pause
+difficile	essenziale	facile	importante	impossibile	improbabile	inutile	necessario	obbligatorio	possibile	previsto	probabile
+rappresentata	rappresentato	stata	stato	sufficiente	utile
+
+[itit61.149]	ital_nuc_accented_words
+xyz
+
+[itit61.150]	ital_non_accented_words
+oggi
+
+[itit61.151]	E_e_homographs
+accetta	affetto	collega	corregge	dette	esca	legge	messe	mezzo	pera	pesca	tema
+vendette	venti
+
+[itit61.152]	c_o_homographs
+pose	rosa	tocco

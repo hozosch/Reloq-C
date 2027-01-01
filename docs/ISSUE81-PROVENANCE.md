@@ -426,6 +426,46 @@ the grammar. The Japanese reading and accent sources, Mandarin vocabulary,
 language rules and acoustic data also remain in scope for issue 81.
 The zero in the first row covers only the former indexed search.
 
+## Retirement of the packed membership tables in dev62
+
+The second lookup path answered yes or no for a language-specific word
+group. For example, a grammar can check whether an expression introduces
+a date or starts a compound. All 13 modules now use immutable native
+requests and the previously separated language rules. The module writer
+no longer emits packed tables or stores. Starting a voice no longer
+constructs descriptors or copies pointers for these lookups.
+
+The [new sources](../data/word-groups/README.md) keep regional differences
+and record the callers of each list. The [generator](../tools/generate_word_groups.py)
+shares lists across dialects and stores complete words and phrases with
+common suffixes. Its data come from eight text files and the form rules.
+It needs no historical checkout to build.
+
+| Measure | Count |
+| --- | ---: |
+| Historical packed descriptor slots including 136 vacant slots | 2,320 |
+| Active membership requests | 2,184 |
+| Historical records for those requests | 152,242 |
+| Memberships after removing repeated entries within each request | 151,683 |
+| Distinct lists after sharing identical membership across callers | 1,399 |
+| Distinct spellings, including stems and phrases | 86,569 |
+
+The [membership test](../tests/test_reloq_packed_set_tables.py) reads
+the original 2.7.0 inputs, checks the old search for each distinct key,
+compares each assignment and probes the compiled C reader for both hits
+and misses. It checks every regional binding. The dedicated tests cover
+the other 136 slots. The [ECI test](../tests/test_eci_word_actions.py)
+includes 136 comparisons of phonemes, audio and source positions.
+
+**Scope of the change.** The two old runtime lookup implementations are
+retired. The data sources document the earlier word choices, which still
+need independent evidence, replacement or permission. For example, a
+single change to the shared English measurement forms reaches both
+dialects. The [inventory](../tools/audit_issue81_dictionaries.py)
+separates active membership requests from word choices that select a
+pronunciation branch. These counts do not measure progress on the
+remaining acoustic and language rules or Japanese and Mandarin lexicons.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
@@ -442,8 +482,9 @@ sequence, the combined Chinese string pool. From dev58 the inventory separately 
 arrays described above. The vocabulary remains derived from the earlier list.
 The earlier scan included an all-zero Mandarin descriptor span.
 Removing the character blocks, lead, calendar and numeral sets changed the surrounding arrays. A byte comparison
-can no longer match those complete arrays even though many individual indexed
-entries remain. The ten current Japanese banks have a different representation.
+stopped matching those complete arrays before the individual entries were
+migrated. Since dev62, the scanner tracks the three word group arrays and
+26 word selector arrays separately. The ten current Japanese banks have a different representation.
 Their generator still uses original-derived choices. A changed representation
 cannot resolve provenance.
 

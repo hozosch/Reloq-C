@@ -1,0 +1,1528 @@
+# ReLoq word groups. See README.md for bindings and provenance.
+
+[frca61.0 frfr61.0]	fren_per_unit_words
+an	centimètre	cm	h	heure	j	jour	kg	kilogramme	kilomètre	km	m
+millimètre	min	minute	mm	mn	mois	mètre	s	sec	seconde	semaine
+
+[frca61.1 frfr61.1]	fren_disk_words
+disque	disquette	lecteur
+
+[frca61.2 frfr61.2]	fren_pick_up_words
+alors	bref	certes	comme	donc	eh	et	mais	ou
+
+[frca61.3 frfr61.3]	prenom_liaison_con
+ancien	bon	certain	charmant	dernier	excellent	galant	grand	gros	haut	long	léger
+mauvais	moyen	méchant	petit	plein	premier	prochain	saint	second	vilain
+
+[frca61.4 frfr61.4]	two_word_liaison_expressions
+accent aigu	bas âge	cas échéant	droit acquis	droit exclusif	droit humain	etats unis	eux autres	fait accompli	heureux anniversaire	joyeux anniversaire	mis en
+nous autres	parfait état	temps utile	tout autre	vous autres	états unis
+
+[frca61.5 frfr61.5]	three_word_liaison_expressions
+arts et métiers	bas en haut	bout en bout	bout à l'	bras et jambes	comment allez vous	comment allez-vous	corps et âme	d'ores et déjà	droit au but	dès à présent	fait et cause
+faits et gestes	femmes et hommes	fond en comble	gros et gras	haut en bas	hommes et femmes	lot-et-garonne	mesdames et messieurs	messieurs et mesdames	mieux en mieux	mis à jour	moins en moins
+monts et merveilles	mot à mot	nuit et jour	ores et déjà	part et d'autre	petit à petit	pied à terre	pied-à-terre	pieds et poings	plus en plus	plus ou moins	point en point
+ponts et chaussées	pot au feu	pot au lait	pot aux roses	pot à eau	pot-au-feu	prêt-à-porter	quand est ce	quand est-ce	rien à faire	tant et plus	temps en temps
+temps à autre	temps à temps	tout et pour	vingt et hun	vingt et hunième	vingt et un	vingt et unième
+
+[frca61.6 frfr61.6]	tout_a_liaison_expr
+coup	côté	fait	l' heure	la fois	son aise	trac
+
+[frca61.7 frfr61.7]	tout_au_liaison_expr
+début	fond	hasard	long	moins	plus	tout
+
+[frca61.8 frfr61.8]	a_initial_endings
+a	ai	aient	ait	ant	ante	asse	assent	assez	assiez	assion
+
+[frca61.9 frfr61.9]	vowel_ending_prefixes
+a	anti	bi	contre	dé	entre	euro	extra	homo	hypo	hétéro	idio
+macro	micro	mono	multi	poly	proto	pré	psycho	re	soubre	ultra
+
+[frca61.10 frfr61.10]	no_oe_deletion_after_prefixes
+anti	euro	extra	homo	hétéro	macro	micro	mono	multi	poly	proto	psycho
+ultra
+
+[frca61.11 frfr61.11]	no_nasal_vowel
+barman	batman	beethoven	binse	birdman	cameraman	chan	clamser	darwin	domtom	ericksen	fan
+friedman	gin	golden	gym	hoffman	ingrid	intifada	joachin	johnson	karen	lichen	loden
+longman	manhattan	marilyn	nelson	pollen	recordman	schuman	spleen	superman	sven	talisman	tennisman
+thomson	trueman	van
+
+[frca61.12 frfr61.12]	fren_silent_c
+accroc	aspect	banc	blanc	brieuc	broc	caoutchouc	clerc	croc	distinct	escroc	estomac
+franc	indistinct	instinct	irrespect	jonc	leblanc	marc	porc	respect	succinct	suspect	tabac
+tronc
+
+[frca61.13 frfr61.13]	fren_silent_final_l
+acul	coutil	cucul	cul	fournil	fusil	gentil	goupil	persil	sourcil
+
+[frca61.14 frfr61.14]	final_x_pron_z_liaison
+afflux	chamonix	crucifix	flux	perdrix	prix	reflux
+
+[frca61.15 frfr61.15]	ch_pronounced_C
+gaspacho	gaucho
+
+[frca61.16 frfr61.16]	fren_ch_pronounced_k
+archéen	archéenne	auroch	bronchopneumonie	chao	chaotique	charismatique	charisme	chianti	chiromancie	choeur	cromlech
+cétérach	dichotomie	eucharistie	krach	lichen	loch	looch	mach	manichéen	manichéenne	michael	tachine
+tachiscopie	tachiscopique	tachistoscope	tachistoscopique	tech	varech	échocardiographie	échographie
+
+[frca61.17 frfr61.17]	fren_j_pronounced_J
+jackpot	jazz	job	jogging	jumping	junkie
+
+[frca61.18 frfr61.18]	ome_pronounced_cm
+majordome	pogrome	rome	tome
+
+[frca61.19 frfr61.19]	sh_pronounced_sh
+leadership	mitsubishi
+
+[frca61.20 frfr61.20]	sch_pronounced_sk
+dyschromatomie	dyschromatopsie	eschatologie	eschatologique	ischiatique	ischion	ischémie	ischémique	scherzando	scherzo	schiedam	scholiaste
+scholie
+
+[frca61.21 frfr61.21]	fren_pronounced_final_d
+ad	ahmad	ahmed	alfred	bagdad	bled	bred	caïd	celluloïd	david	ed	end
+food	ford	fred	gerald	hand	hinterland	ingrid	maud	mohammed	muhammed	oued	portland
+rachid	raid	rhodoïd	sud	tabloïd	talmud	tchad	trinidad	yod	zed
+
+[frca61.22 frfr61.22]	initial_eu_pronounced_y
+eu	eue	eues	eumes	eurent	eus	eusse	eussent	eusses	eussiez	eussions	eut
+eutes	eûmes	eût	eûtes
+
+[frca61.23 frfr61.23]	eu_pronounced_eu
+heureuse	heureux	heuristique	veule	veulerie
+
+[frca61.24 frfr61.24]	en_pronounced_En
+addenda	agenda	appendice	appendicectomie	appendicite	appendiculaire	chrétienté	consensus	magenta	marengo	mémento	poulenc
+
+[frca61.25 frfr61.25]	ent_verbs_pronounced_an
+cons	dém	press	rep	ress
+
+[frca61.26 frfr61.26]	ay_pronounced_aj
+ayatollah	aye	cayeu	cobaye	fedayin	gayal	himalaya	himalayen	himalayenne	kayak	kayakiste	malayopapaye
+papayer	raya
+
+[frca61.27 frfr61.27]	a_pronounced_o
+football	footballeur	footballeuse	footballistique
+
+[frca61.28 frfr61.28]	oy_pronounced_cj
+arroyo	boy	boyard	cacaoyer	cacaoyère	caloyer	caloyère	coyau	coyote	goy	goyave	goyavier
+oyat	samoyède	yoyo
+
+[frca61.29 frfr61.29]	nounadj_er_pronounced_Er
+box	fi	report	support
+
+[frca61.30 frfr61.30]	er_pronounced_Er
+afrikan	afrikand	aleksand	alexand	am	av	canc	cash	ch	chart	chest	cock
+contain	corn	cuill	d	dev	div	dock	doppl	dragst	dév	enf	ent
+est	f	gangst	geys	hi	hiv	holt	hyp	ins	int	jock	junk
+jupit	kell	las	m	magist	munst	mâchef	neck	nev	nig	outrem	p
+perv	pok	pold	polyest	polyéth	post	pow	quat	quimp	rev	revolv	rov
+révolv	s	scann	sett	start	sup	t	thund	ti	trav	tun	univ
+v	wat	winchest	éth
+
+[frca61.31 frfr61.31]	nounadj_er_pronounced_oer
+driv	flipp	interview	jogg	sell
+
+[frca61.32 frfr61.32]	er_pronounced_oer
+bloom	boost	bootlegg	bulldoz	croon	cutt	dogg	freez	knick	knickerbock	lead	outrigg
+roll	rov	scoot	tagg	travell
+
+[frca61.33 frfr61.33]	ien_pronounced_En_stems
+abst	adv	appart	b	circonv	cont	contrev	conv	dev	disconv	dét	entret
+interv	maint	obt	obv	parv	prov	prév	redev	ressouv	ret	rev	sout
+souv	subv	surv	t	v
+
+[frca61.34 frfr61.34]	gn_exceptions
+agnation	agnosie	agnostique	cognation	cognitif	cognition	cognitive	diagnose	diagnostic	diagnostique	diagnostiquer	gneiss
+gnome	gnomique	ignition	pugnace	pugnacité	stagnant	stagnation	stagner
+
+[frca61.35 frfr61.35]	fren_pronounced_final_g
+bang	berg	boumerang	erg	gang	gong	iceberg	inselberg	jong	org	tong
+
+[frca61.36 frfr61.36]	fren_not_pronounced_final_g
+joug
+
+[frca61.37 frfr61.37]	quadr_without_glide
+quadrant	quadrette	quadrige
+
+[frca61.38 frfr61.38]	qu_pronounced_with_glide
+adéquat	adéquate	adéquation	biquadratique	coéquation	desquamation	desquamer	inadéquat	inadéquate	inadéquation	kumquat	liquation
+préréquation	qua	quark	quarte	quartet	quartette	quartidi	quartilage	quarto	quartz	quartzeuse	quartzeux
+quartzifère	quartzite	quarté	quater	quaternion	quatrillion	quatro	quatrocentiste	quatrocento	quatuor	questeur	questure
+quidam	quiddité	quorum	subaquatique	subéquatorial	subéquatoriale	équanimité	équateur	équation	équatorial	équatoriale	équatoriaux
+
+[frca61.39 frfr61.39]	equi_with_kH
+angle	distance	distant	distante	dés	latère	latéral	latérale	latéraux	molaire	moléculaire	multiple
+muscle	partition	partitionné	partitionée	pollence	pollent	pollente	pollé	pollée	polé	polée	potent
+potente	potentiel	potentielle	probable	sétinées
+
+[frca61.40 frfr61.40]	qu_pronounced_kw
+quetsche	quick	réquisit
+
+[frca61.41 frfr61.41]	fren_zz_pronounced_dz
+intermezzo	mezza	mezzanine	mezzo	mozzarella	muezzin	paparazzi	piazza	pizza	pizzaïolo	pizzeria	pizzicato
+
+[frca61.42 frfr61.42]	ll_exceptions
+abbevillien	abbevillienne	armillaire	bacillaire	bacille	bacilliforme	bacillose	bacillurie	bill	billevesée	billion	bimillénaire
+camille	capillaire	capillarite	capillarité	capillaroscopie	capilliculteur	capillicultrice	capilliculture	codicillaire	codicille	colibacille	colibacillose
+croskill	cyrille	cyrillique	drill	désillusion	désillusionnement	désillusionner	fringillidé	fritillaire	gille	grill	imbécillité
+krill	lactobacille	lapilli	lapillis	lille	lilliputien	lilliputienne	lilloi	lilloise	mamillaire	mandrill	maxillaire
+maxille	millage	mille	millefeuille	millepertui	millerandage	millerandé	millerandée	milliaire	milliampère	milliampèremètre	milliard
+milliardaire	milliardième	millibar	millier	milligramme	millilitre	millimètre	millimétrique	millimétré	millimétrée	million	millionième
+millionnaire	millivolt	millivoltmètre	millième	millénaire	millénarisme	millénariste	millénium	millépore	millésime	millésimé	millésimée
+multimilliardaire	multimillionnaire	oscilla	oscillant	oscillante	oscillateur	oscillation	oscillatoire	osciller	oscillogramme	oscillographe	oscillomètre
+oscilloscope	penicillium	piccalilli	pupillaire	pupillarité	pusillanime	pusillanimité	pénicilline	pénicillorésistant	pénicillorésistante	pénicillé	pénicillée
+quadrillion	quatrillion	quintillion	schille	schilling	sextillion	shilling	sigillaire	sigillographie	sigillographique	sigillé	sigillée
+spirillose	spongille	stillation	stillatoire	stilligoutte	streptobacille	submillimètrique	tephillim	tillandsia	tillandsie	tranquille	tranquillisant
+tranquillisante	tranquilliser	tranquillité	trillion	twill	typhobacillose	téphillim	vanilline	vanilliné	vanillinée	vanillisme	verticille
+verticillé	verticillée	vexillaire	vexille	vexillologie	vexillologue	villa	villafranchien	villafranchienne	village	villageoi	villageoise
+villagisation	villanelle	ville	villeuse	villeux	villosité	villégiateur	villégiature	villégiaturer	william
+
+[frca61.43 frfr61.43]	pronounce_final_p
+tramp	vamp
+
+[frca61.44 frfr61.44]	no_pronounce_final_p
+cantanloup	contrecoup	corp	coup	drap	galop	loup	salop	sirop	sparadrap
+
+[frca61.45 frfr61.45]	intervocalic_s_pronounced_s
+asialie	aérosol	babysitting	ecosystème	entresol	indosuez	invraisemblable	lasalle	parasol	resucée	résection	vraisemblable
+
+[frca61.46 frfr61.46]	pronounced_final_s
+abribus	acarus	acinus	adonis	aepyornis	agnès	agrostis	agrotis	airbus	albatros	albinos	alias
+alkermès	aloès	altocumulus	altostratus	amaryllis	ambitus	amphioxus	ampélopsis	anaïs	angeles	angélus	anis
+anthyllis	anthémis	antipolis	anus	arborivus	argus	arras	arénavirus	as	ascaris	asparagus	aspergès
+atlas	atos	autobus	autofocus	axis	aédès	badlands	bahamas	berbéris	bibliobus	biceps	bifidus
+blinis	blocus	bonus	borisus	bus	byssus	cacatoès	cactus	calvados	campus	cannabis	carlos
+carolus	cassis	catharsis	cauris	chorus	chtyornis	cirrocumulus	cirrostratus	cirrus	cis	citrus	clitoris
+clonus	coccus	cochylis	cofidis	cofidus	collapsus	conchylis	consensus	corpus	cortès	coréopsis	cosinus
+cosmos	cossus	couscous	crocus	cubitus	cujus	cumulonimbus	cumulostratus	cumulus	cunnilingus	cursus	cytomégalovirus
+dinophysis	dinornis	diplodocus	doloris	doris	douglas	dreyfus	décubitus	détritus	eucalyptus	eudémis	extremis
+faciès	favus	ficus	foetus	fongus	forceps	fucus	generis	gibus	gloméris	gradus	gratis
+gus	habitus	haggis	hamaméis	harris	hendiadys	hermès	herpès	hiatus	hibiscus	humus	humérus
+hypothalamus	hystéris	hédérosyphilis	hélas	ibis	ibéris	ictus	iléus	infarctus	inlandis	iris	iritis
+jacobus	jadis	jaurès	jeans	jonas	kermès	koumis	laguis	lapis	laps	lapsus	laïus
+lexis	libris	lis	locus	londrès	lons	los	lotus	lupus	lys	madras	malus
+marcus	mars	mathias	maïs	microbus	micromégas	micronucléus	minibus	minus	mirabilis	moeurs	mordicus
+morris	motus	mucus	myosis	myosotis	médius	métis	naevus	nauplius	nimbostratus	nimbus	nounours
+nucléus	numeris	nystagmus	négus	népenthèes	néréis	oaristys	oasis	oculus	oestrus	olibrius	omnibus
+onyxis	ophrys	opus	orchis	orémus	otis	ours	pagus	palmarès	pancréas	pandarus	papillomavirus
+papyrus	paraphimosis	partibus	pastis	pataquès	pecus	pedibus	pelvis	phallus	phimosis	physalis	picris
+pityriasis	plexiglas	plexus	praxis	processus	profundis	proglottis	prolapsus	pronucléus	propolis	prospectus	protococcus
+prunus	psoriasis	ptosis	pubis	pyrosis	pécopteris	pénis	quitus	rachis	raptus	rasibus	raïs
+reims	rhinocéros	rhinovirus	rhésus	rictus	rolls	rébus	rétrovirus	sanctus	sapiens	satyrisis	sialis
+sinus	sirventès	stanislas	stimulus	syllabus	synopsis	syphilis	tabes	tabès	talus	tamaris	tennis
+terminus	texas	thalamus	thichiasis	thrombus	thymus	thésaurus	tournevis	tous	triceps	trolleybus	tumulus
+tupinambis	tylenchus	typhus	tétanos	ulcus	unguis	uraeus	uranus	urus	utérus	valgus	varus
+vermis	versus	vidimus	virus	vitellus	volubis	volvulus	vénus	xérès	échinocactus	éléis	éléphantiasis
+épicanthus	épistaxis	épyornis	éros
+
+[frca61.47 frfr61.47]	pronounced_final_t
+abject	accessit	affect	artefact	audimat	audit	azimut	basket	bit	boot	brut	but
+chut	compact	contact	convict	correct	digit	direct	distinct	district	dixit	durit	déficit
+exact	fiat	gadget	granit	hit	hot	huit	hypercorrect	impact	incorrect	indirect	indistinct
+inexact	infect	intact	intellect	intranet	jackpot	kit	knout	kraft	loft	mahomet	manocontact
+mat	matmut	microcontact	méhémet	net	obit	occiput	out	paramount	pipit	prospect	prurit
+prétérit	racket	rut	réquisit	scat	scorbut	scout	select	shoot	split	strict	sweat
+sélect	tact	trakt	transit	ut	verdict	vermout	zut
+
+[frca61.48 frfr61.48]	t_pronounced_s_in_ti
+acroba	balbu	calvi	concurren	confiden	différen	dona	essen	existen	exponen	facé	impa
+iner	ini	intersti	mar	minu	nup	pa	pestilen	poten	prophé	propi	providen
+préféren	présiden	pé	péniten	péripé	quo	ra	référen	réini	résiden	spa	substan
+sédi	tangent	torren	égyp	événemen
+
+[frca61.49 frfr61.49]	w_pronounced_v
+volkswagen	waast	wagon	warrant
+
+[frca61.50 frfr61.50]	h_aspire_roots
+ha	hakim	hall	halo	herbert	hercule	hermance	hermas	hermine	hi	hie	high
+hit	ho	hop	howard	hum	hé
+
+[frca61.51 frfr61.51]	h_aspire
+hach	had	hag	hai	hain	halb	halecret	haler	haletant	haleur	halicte	hallage
+halle	halli	hallo	halte	halètement	hamac	hamada	hamb	hameau	hammam	hampe	hamster
+han	haoussa	hapalide	happ	haq	hara	harc	harce	hard	hardi	hardware	harem
+hareng	harg	hari	harki	harle	harn	haro	harp	harr	hart	has	hatt
+hau	hav	hayon	haï	heaume	hector	hein	henn	henri	herni	herpe	hers
+hertz	heurt	hibou	hic	hide	hile	hindi	hippie	hippy	hirsute	hiss	hiéra
+hob	hoch	hocky	hold	holl	hollywood	holà	homa	home	hong	honni	hont
+hooligan	hoq	horde	horion	hormis	hors	hot	hou	hoyau	huar	hublot	huch
+hue	hugue	huisclos	huit	hulotte	hulul	humage	hune	hunier	hunter	hup	hurd
+hure	hurla	hurle	huro	hurr	husky	huss	hutinet	hutte	huée	hâb	hâl
+hât	hâve	hère	hélas	hélé	hélée	héraut	héris	héro	héron	hê
+
+[frca61.52 frfr61.52]	o_initial_h_aspire
+onze	onzièeme	oui	ouistiti
+
+[frca61.53 frfr61.53]	y_liaison_trigger
+yam	yeuse	yeux	yole
+
+[frca61.54 frfr61.54]	no_glide_high_vowel
+chiite	hindouisme	ruade	shiite	triacide	truisme
+
+[frca61.55 frfr61.55]	ier_verb_stems_ient_pronounced_i
+acidif	acétif	affil	all	amnist	amod	anesthés	aném	apostas	appar	appropr	appréc
+appu	armor	asphyx	assoc	atroph	aurif	authentif	autocop	autograph	autops	avar	balbut
+barbif	bonif	béatif	bénéfic	bétif	calligraph	calomn	car	caséif	certif	charr	chât
+cinématograph	cironstanc	clarif	classif	cocuf	codif	cokéf	color	commun	concil	conf	congéd
+contrar	cop	cr	crucif	dactylograph	différenc	disgrac	disqualif	dissoc	diversif	domicil	dulcif
+décalcif	décr	déd	déf	déif	dél	démar	démultipl	démyst	dén	dénazif	dénitrif
+dépar	dépl	dépréc	dérel	désappar	désennu	dév	dévitrif	enfuenl	ennu	env	escarrif
+essu	estrop	estérif	excommun	excor	exfol	exp	expatr	expropr	extas	falsif	frigorif
+fructif	fu	gazéif	glorif	grac	gratif	gélif	histor	horrif	humidif	humil	hypertroph
+identif	incend	indulgenc	ingén	init	injur	intensif	interfol	inventor	irrad	justif	l
+lapidif	licenc	lignif	liquéf	lithograph	lubrif	lénif	madéf	magnif	man	mar	mend
+modif	momif	mortif	multipl	mystif	méf	mésall	n	nidif	nitrif	notif	négoc
+obv	octav	offic	opacif	orthograph	ossif	oubl	pacif	pall	panif	par	parod
+personnif	photocop	photograph	pl	plag	planché	planif	plastif	polycop	pontif	pr	privilég
+préjudic	psalmod	publ	purif	putréf	pép	pétrif	qualif	quintessenc	r	rad	radiograph
+rall	ramif	rapatr	rappar	rappropr	raréf	rassas	ratif	razz	recop	rectif	rel
+reman	remar	remerc	rempl	reméd	ren	renv	repl	ressu	revivif	rubéf	russif
+réconcil	récr	réexpéd	réfug	répertor	répud	résil	réédif	saccharif	sacrif	salar	salif
+sanctif	saponif	sc	scarif	scorif	signif	simplif	sk	solf	solidif	souc	sour
+spol	spécif	stipend	str	stratif	stupéf	sténograph	suppl	supplic	surl	sér	terrif
+tonif	torréf	tr	transsubstant	tuméf	télégraph	unif	var	versif	vic	vitrif	vivif
+vérif	écr	édif	électrif	ém	émac	ép	éthérif	étud
+
+[frca61.56 frfr61.56]	fren_acros
+af	ag	aix	anpe	aol	api	at	bab	bap	bet	bip	ca
+cao	cap	cea	cee	ces	ceta	chru	chu	cia	cic	cics	cio
+dea	dec	dess	dup	dut	edi	eisa	eseu	eta	fao	fen	fo
+gie	id	ime	irm	lea	mes	ocde	oms	ong	oni	paif	paj
+pao	pla	po	pop	puc	rau	rer	rip	ror	sa	sci	smapi
+sna	sni	sos	spa	ter	twa	uad	uap	uc	ue	ueo	uer
+url	us	usa	uv	vih	vo	who	zan	zar	zep
+
+[frca61.57 frfr61.57]	fren_word_acronyms
+aie	bonn	chva	cidj	cinq	cnet	coq	doigt	eau	eue	films	fnac
+fnef	gapp	gatt	haydn	hertz	jazz	khmer	oui	penh	phnom	pneus	schwa
+sdau	veldt	vingt	waltz	watts	yacht	zloty
+
+[frca61.60 frfr61.60]	fren_fem_measure_words
+année	boite	botte	bouchée	boule	bouteille	branche	centaine	cinquantaine	cuillerée	dizaine	douzaine
+feuille	gorgée	gousse	h	heure	journée	min	minute	mn	nuit	paire	part
+pilule	pincée	poignée	quarantaine	s	sec	seconde	semaine	soixantaine	tablette	tasse	tonne
+tranche	trentaine	vingtaine
+
+[frca61.61 frfr61.61]	interjections
+bonjour	bonsoir	enfin	hallo	oui	zut
+
+[frca61.62 frfr61.62]	prepositions
+afin	après	avant	concernant	contre	dedans	depuis	devant	durant	environ	excepté	fors
+hormis	instar	jouxte	lès	malgré	modulo	moyennant	nonobstant	outre	parmi	pendant	proche
+revoici	revoilà	sauf	sauve	selon	sous	suivant	touchant	versus	via	voici	voilà
+vs
+
+[frca61.63 frfr61.63]	funct_prepositions
+avec	dans	dès	entre	par	pour	près	quant	sans	sur	vers	à
+ès
+
+[frca61.64 frfr61.64]	pre_inf_preps
+apres	par	pour
+
+[frca61.65 frfr61.65]	subord_conjunctions
+lorsque	puisque	quoique	sinon	tandis
+
+[frca61.66 frfr61.66]	funct_subord_conjunctions
+comme	jusque	jusques	parce
+
+[frca61.67 frfr61.67]	rel_pronouns
+auquel	auxquelles	auxquels	combien	desquelles	desquels	duquel	laquelle	lequel	lesquelles	lesquels
+
+[frca61.68 frfr61.68]	funct_rel_pronouns
+dont	où	quand	qui
+
+[frca61.69 frfr61.69]	demonstratives
+c'	ce	ces	cet	cette
+
+[frca61.70 frfr61.70]	wh_adjectives
+quel	quelle	quelles	quelque	quelques	quels
+
+[frca61.71 frfr61.71]	pronouns
+ceci	cela	celle	celles	celui	ceux	eux	moi	soi	toi	ça
+
+[frca61.72 frfr61.72]	subj_pronouns
+elle	elles	il	ils	j'	je	on	tu
+
+[frca61.73 frfr61.73]	obj_pronouns
+lui	m'	me	s'	se	t'	te
+
+[frca61.74 frfr61.74]	subj_obj_pronouns
+nous	vous
+
+[frca61.75 frfr61.75]	poss_pronouns
+ma	mes	mon	nos	notre	sa	ses	ta	tes	ton	vos	votre
+
+[frca61.76 frfr61.76]	nomposs_pronouns
+mien	mienne	miennes	miens	nôtre	nôtres	sien	sienne	siennes	siens	tien	tienne
+tiennes	vôtre	vôtres
+
+[frca61.77 frfr61.77]	poss_nom_pronouns
+leur	leurs
+
+[frca61.78 frfr61.78]	a_prep_noun_is_adv
+peine	propos	travers
+
+[frca61.79 frfr61.79]	manner_adverbs
+ainsi	assai	autant	beaucoup	because	bésef	bézef	cependant	davantage	debout	lerche	marre
+mieux	moult	néanmoins	parceque	pis	plutôt	pourtant	surtout
+
+[frca61.80 frfr61.80]	degree_adverbs
+aussi	bien	déjà	encore	peu	presque	souvent	tellement	toujours	trop	très
+
+[frca61.81 frfr61.81]	time_adverbs
+alors	aujourd'hui	aujourdhui	auparavant	aussitôt	autrefois	bientôt	demain	derechef	dimanche	dorénavant	désormais
+encore	ensuite	fissa	hier	jadis	jeudi	lors	lundi	maintenant	mardi	mercredi	naguère
+ores	parfois	quelquefois	samedi	sitôt	tantôt	tard	toutefois	tôt	vendredi	vite
+
+[frca61.82 frfr61.82]	place_adverbs
+ailleurs	alentour	alias	arrière	auprès	autour	bis	céans	dedans	hors	ici	loin
+là	onc	oncques	onques	passim	près	quarter	ter
+
+[frca61.83 frfr61.83]	vp_adverbs
+ainsi	alors	beaucoup	bien	déjà	encore	néanmoins	peu	presque	souvent	toujours	trop
+vite
+
+[frca61.84 frfr61.84]	foreign_adverbs
+accelerando	adagio	agitato	allegretto	allegro	allégretto	allégro	amoroso	andante	andantino	animato	appasionato
+crescendo	decrescendo	deuzio	dextrorsum	diminuendo	dito	dolce	dolcissimo	fortissimo	franco	gracioso	gratis
+gratos	haut	ibidem	idem	illico	incognito	infra	item	itou	larghetto	largo	legato
+lento	maestoso	moderato	mollo	mordicus	out	pianissimo	piano	prestissimo	presto	primo	quarto
+quasi	quinto	rapido	rasibus	recta	rinforzando	rubato	scherzando	schuss	sic	sostenuto	staccato
+subito	supra	tenuto	tertio	texto	ultimo	vulgo
+
+[frca61.85 frfr61.85]	nounadjs_or_advs
+bref	cash	cher	clair	court	droit	dur	exprès	ferme	fort	impec	jaune
+juste	large	mal	menu	même	net	outre	pile	proche	soudain	vrai
+
+[frca61.86 frfr61.86]	prenom_nounadjs_or_advs
+bon	dernier	gros	haut	heureux	long	longu	mauvais	même	petit	premier
+
+[frca61.87 frfr61.87]	time_expressions
+matin	midi	soir
+
+[frca61.88 frfr61.88]	aux_words_not_plural
+borde	ch	déch	f	surt	t
+
+[frca61.89 frfr61.89]	enter_ending_verbs
+agrém	alim	arg	argum	arp	arr	augm	bonnim	cim	comm	compartim	complim
+cém	docum	déarg	délinéam	dérégle	désori	end	enrégim	expérim	ferm	fom	fragm
+implém	instrum	int	inv	lam	mouvem	ori	ornem	parem	parlem	passem	pigm
+pim	représ	ret	réarg	réglem	réinv	réori	sarm	segm	supplém	suralim	sust
+sédim	éd	év
+
+[frca61.90 frfr61.90]	ment_ending_verbs
+abi	accla	accoutu	affa	affer	affir	ai	alar	allu	amalga	ani	ar
+arri	assom	assu	autoprocla	bitu	blasphè	blâ	bou	bra	bri	bru	ca
+cal	char	chau	chlorofor	chro	chô	cla	clairse	compri	confir	confor	consom
+consu	costu	cra	crè	da	desqua	diaphrag	diffa	diplô	dor	déchau	déci
+décla	décompri	défor	déger	dégom	délégiti	dénom	déplu	dépri	déprogra	déra	désaccoutu
+désar	désarri	désenflam	désenfu	désensi	désenveni	désinfor	embau	embru	empau	emplu	endor
+enfer	enflam	enfu	enga	engom	enrhu	enta	enthousias	entrai	enveni	escri	essai
+esti	excla	exhu	expri	fantas	fil	flam	for	fra	fri	fu	gam
+gem	gendar	ger	go	gri	hu	impri	infir	infor	inhu	inno	inti
+la	li	légiti	mi	microfil	millési	mésesti	nom	oppri	outre	pal	parfu
+parsè	pau	plu	pom	pri	procla	program	préfor	prénom	présu	pâ	péri
+ra	raccoutu	rallu	rani	refer	refor	remplu	rendor	renfer	renfla	renom	renta
+ressè	retransfor	rhu	ri	ryth	réaccoutu	réaffir	réani	réar	récla	rédi	réfor
+réimpri	répri	résu	réta	slalo	som	subli	subsu	suppri	surar	surcompri	suresti
+surnom	sursè	sè	to	tra	transfor	transhu	tri	vidi	zoo	éci	écrè
+écu	éger	éli	éta
+
+[frca61.91 frfr61.91]	unambig_con_final_verb_forms
+adme	comme	comprome	convainc	corromp	dor	déclo	décomme	démet	dévê	enclo	endor
+entreme	interromp	me	ome	perme	prome	prévau	reme	rendor	repar	retransme	revau
+revê	romp	réadme	soume	transme	vainc	vau	vê	éclo	éme	équivau
+
+[frca61.92 frfr61.92]	age_verbs
+affourag	aménag	décourag	dédommag	dégag	déménag	départag	désengag	dévisag	emménag	encag	encourag
+endommag	engag	ensauvag	envisag	propag	quartag	rengag	réaménag	soulag	surnag
+
+[frca61.93 frfr61.93]	fren_said_verbs
+affirma	affirmait	affirme	ajouta	ajoutait	ajoute	apprend	apprennait	apprit	appréhenda	appréhendait	appréhende
+avertait	avertit	comfirme	commence	commenta	commentait	commente	commença	commençait	conclua	concluait	conclut
+confirma	confirmait	constata	constatait	constate	continua	continuait	continue	cria	criait	crie	disait
+disent	dit	déclara	déclarait	déclare	emporta	emportait	emporte	enquit	enquêtait	enquête	estima
+estimait	estime	exclama	exclamait	exclame	expliqua	expliquait	explique	exprima	exprimait	exprime	fit
+félicita	félicitait	félicite	hurla	hurlait	hurle	indiqua	indiquait	indique	insista	insistait	insiste
+jubila	jubilait	jubile	lance	lança	lançait	menace	menaça	menaçait	murmura	murmurait	murmure
+pensa	pensait	pense	poursuit	poursuivait	poursuivit	proclama	proclamait	proclame	protesta	protestait	proteste
+précisa	précisait	précise	prévient	prévint	raconta	racontait	raconte	reconnaissait	reconnait	reconnut	renchérait
+renchérit	reprend	reprennait	reprit	répliqua	répliquait	réplique	répond	répondait	répondit	songe	songea
+songeait	souligna	soulignait	souligne	souvenait	souvient	souvint	traduisait	traduit	écria	écrit
+
+[frca61.94 frfr61.94]	fren_said_pp_verbs
+affirmé	ajouté	appris	appréhendé	averti	commencé	commenté	conclu	confirmé	constaté	continué	crié
+dit	déclaré	emporté	enquêté	estimé	exclamé	expliqué	exprimé	félicité	hurlé	indiqué	insisté
+jubilé	lancé	menacé	murmuré	pensé	poursuivi	proclamé	protesté	précisé	prévenu	prévu	raconté
+reconnu	renchéri	reprit	répliqué	répondu	songé	souligné	souvenu	traduit	écrit	écrié
+
+[frca61.95 frfr61.95]	inf_modal_verbs
+aller	apercevoir	croire	faire	laisser	paraitre	regarder	savoir	sembler	sentir	venir	voir
+écouter
+
+[frca61.96 frfr61.96]	pastpart_modal_verbs
+allé	aperçu	cru	due	dû	laissé	paru	pourvu	pu	regardé	semblé	senti
+su	venu	voulu	vu	écouté
+
+[frca61.97 frfr61.97]	sg_modal_verbs
+aille	ailles	alla	allai	allais	allait	allas	allasse	allasses	allât	apercevais	apercevait
+apercevra	apercevrai	apercevrais	apercevrait	apercevras	aperçois	aperçoit	aperçoive	aperçoives	aperçus	aperçusse	aperçusses
+aperçut	aperçût	croie	croies	croira	croirai	croirais	croirait	croiras	crois	croit	croyais
+croyait	crus	crusse	crusses	crut	crûsse	crûsses	crût	devais	devait	devra	devrai
+devrais	devrait	devras	dois	doit	doive	doives	dus	dusse	dusses	dut	dût
+fais	faisais	faisait	fasse	fasses	fera	ferai	ferais	ferait	feras	fis	fisse
+fisses	fit	ira	irai	irais	irait	iras	laissa	laissai	laissais	laissait	laissas
+laissasse	laissasses	laisse	laissera	laisserai	laisserais	laisserait	laisseras	laisses	laissât	parais	paraissais
+paraissait	paraisse	paraisses	parait	paraitra	paraitrai	paraitrais	paraitrait	paraitras	parus	parusse	parusses
+parut	parût	peut	peux	pourra	pourrai	pourrais	pourrait	pourras	pouvais	pouvait	puisse
+puisses	pus	pusse	pusses	put	pût	regarda	regardai	regardais	regardait	regardas	regardasse
+regardasses	regarde	regardera	regarderai	regarderais	regarderait	regarderas	regardes	regardât	sache	saches	sais
+sait	saura	saurai	saurais	saurait	sauras	savais	savait	sembla	semblai	semblais	semblait
+semblas	semblasse	semblasses	semble	semblera	semblerai	semblerais	semblerait	sembleras	sembles	semblât	sent
+sentais	sentait	sente	sentes	sentira	sentirai	sentiraient	sentiras	sentiriez	sentirions	sentis	sentisse
+sentisses	sentit	sus	susse	susses	sut	sût	va	vais	vas	venais	venait
+verra	verrai	verrais	verrait	verras	veuille	veuilles	veut	veux	viendra	viendrai	viendrais
+viendrait	viendras	vienne	viennes	viens	vient	vinsse	vinsses	vint	vis	visse	visses
+vit	vois	voit	voudra	voudrai	voudrais	voudrait	voudras	voulais	voulait	voulus	voulusse
+voulusses	voulut	voulût	voyais	voyait	écouta	écoutai	écoutais	écoutait	écoutas	écoutasse	écoutasses
+écoute	écoutera	écouterai	écouterais	écouterait	écouteras	écoutes	écoutât
+
+[frca61.98 frfr61.98]	pl_modal_verbs
+aillent	allaient	allassent	allassiez	allassions	allez	alliez	allions	allons	allâmes	allâtes	allèrent
+apercevaient	apercevez	aperceviez	apercevions	apercevons	apercevraient	apercevrez	apercevriez	apercevrions	apercevrons	apercevront	aperçoivent
+aperçurent	aperçussent	aperçussiez	aperçussions	aperçûmes	aperçûtes	croient	croiraient	croirez	croiriez	croirions	croirons
+croiront	croyaient	croyez	croyiez	croyions	croyons	crurent	crussent	crussiez	crussions	crûmes	crûssent
+crûssiez	crûssions	crûtes	devaient	devez	deviez	devions	devons	devraient	devrez	devriez	devrions
+devrons	devront	doivent	durent	dussent	dussiez	dussions	dûmes	dûtes	faille	faisaient	faisiez
+faisions	faisons	faites	fallait	fallut	fallût	fassent	fassiez	fassions	faudra	faudrait	faut
+feraient	ferez	feriez	ferions	ferons	feront	fimes	firent	fissent	fissiez	fissions	fites
+font	iraient	irez	iriez	irions	irons	iront	laissaient	laissassent	laissassiez	laissassions	laissent
+laisseraient	laisseriez	laisserions	laissez	laissiez	laissions	laissons	laissâmes	laissâtes	laissèrent	paraissaient	paraissent
+paraissez	paraissiez	paraissions	paraissons	paraitraient	paraitrez	paraitriez	paraitrions	paraitrons	paraitront	parurent	parussent
+parussiez	parussions	parûmes	parûtes	peuvent	pourraient	pourrez	pourriez	pourrions	pourrons	pourront	pouvaient
+pouvez	pouviez	pouvions	pouvons	puissent	puissiez	puissions	purent	pussent	pussiez	pussions	pûmes
+pûtes	regardaient	regardassent	regardassiez	regardassions	regardent	regarderaient	regarderiez	regarderions	regardez	regardiez	regardions
+regardons	regardâmes	regardâtes	regardèrent	sachent	sachiez	sachions	sauraient	saurez	sauriez	saurions	saurons
+sauront	savaient	savent	savez	saviez	savions	savons	semblaient	semblassent	semblassiez	semblassions	semblent
+sembleraient	sembleriez	semblerions	semblez	sembliez	semblions	semblons	semblâmes	semblâtes	semblèrent	sentaient	sentent
+sentez	sentiez	sentimes	sentions	sentiraient	sentirent	sentirez	sentiriez	sentirions	sentirons	sentiront	sentissent
+sentissiez	sentissions	sentites	sentons	surent	sussent	sussiez	sussions	sûmes	sûtes	venaient	venait
+venez	veniez	venions	venons	verraient	verrez	verriez	verrions	verrons	verront	veuillent	veulent
+viendra	viendraient	viendrait	viendrez	viendriez	viendrions	viendrons	viendront	vienne	viennent	vient	vimes
+vinmes	vinrent	vinssent	vinssiez	vinssions	vint	vintes	virent	vissent	vissiez	vissions	vites
+voient	vont	voudraient	voudrez	voudriez	voudrions	voudrons	voudront	voulaient	voulez	vouliez	voulions
+voulons	voulurent	voulussent	voulussiez	voulussions	voulûmes	voulûtes	voyaient	voyez	voyiez	voyions	voyons
+écoutaient	écoutassent	écoutassiez	écoutassions	écoutent	écouteraient	écouteriez	écouterions	écoutez	écoutiez	écoutions	écoutons
+écoutâmes	écoutâtes	écoutèrent
+
+[frca61.99 frfr61.99]	modals_verb_only_comp
+aille	aillent	ailles	alla	allai	allaient	allais	allait	allant	allas	allasse	allassent
+allasses	allassiez	allassions	aller	allez	alliez	allions	allons	allâmes	allât	allâtes	allèrent
+allé	ira	irai	iraient	irais	irait	iras	irez	iriez	irions	irons	iront
+peut	peuvent	peux	pourra	pourrai	pourraient	pourrais	pourrait	pourras	pourrez	pourriez	pourrions
+pourrons	pourront	pouvaient	pouvais	pouvait	pouvant	pouvez	pouviez	pouvions	pouvoir	pouvons	pu
+puisse	puissent	puisses	puissiez	puissions	purent	pus	pusse	pussent	pusses	pussiez	pussions
+put	pûmes	pût	pûtes	va	vais	vas	venaient	venais	venait	venant	venez
+veniez	venions	venir	venons	venu	viendra	viendrai	viendraient	viendrais	viendrait	viendras	viendrez
+viendriez	viendrions	viendrons	viendront	vienne	viennent	viennes	viens	vient	vinmes	vinrent	vins
+vinsse	vinssent	vinsses	vinssiez	vinssions	vint	vintes	vont
+
+[frca61.100 frfr61.100]	be_sg_inflections
+fus	fusse	fusses	fut	fût	sera	serai	serais	serait	seras
+
+[frca61.101 frfr61.101]	be_sg_funct_inflections
+es	suis	étais	était
+
+[frca61.102 frfr61.102]	be_pl_inflections
+furent	fussent	fussiez	fussions	fûmes	fûtes	seraient	serez	seriez	serions	serons	seront
+étiez	étions
+
+[frca61.103 frfr61.103]	be_pl_funct_inflections
+soient	sont	étaient	êtes
+
+[frca61.104 frfr61.104]	hav_sg_inflections
+aie	aies	ait	aurai	aurais	aurait	auras	avais	avait	eus	eusse	eusses
+eut	eût
+
+[frca61.105 frfr61.105]	hav_sg_funct_inflections
+a	ai
+
+[frca61.106 frfr61.106]	hav_pl_inflections
+aient	auraient	aurez	auriez	aurions	aurons	avaient	aviez	avons	ayez	ayons	eurent
+eussent	eussiez	eussions	eûmes	eûtes
+
+[frca61.107 frfr61.107]	hav_pl_funct_inflections
+avez	ont
+
+[frca61.108 frfr61.108]	ccit_is_not_verb
+band	cockp	confl	contr	déconf	espr	interd	trans
+
+[frca61.109 frfr61.109]	end_is_not_verb
+différ	ref	révér	week
+
+[frca61.110 frfr61.110]	eme_verbs
+blasph	cr	pars	res	ress	s	surs	écr
+
+[frca61.111 frfr61.111]	us_verbs
+abso	disso	réso
+
+[frca61.112 frfr61.112]	ed_verbs
+assi	si
+
+[frca61.113 frfr61.113]	elle_verbs
+const	desc	dess	démi	emmi	enfi	exc	flag	interp	lib	ni	p
+quer	reb	s	sc	vi
+
+[frca61.114 frfr61.114]	ess_verbs
+adr	agr	bl	c	car	compr	conf	digr	dr	décompr	désinter	empr
+f	intér	oppr	par	pr	prof	redr	régr	str	tr	transgr	v
+
+[frca61.115 frfr61.115]	iter_pastpart
+abr	accréd	ag	al	alla	b	biscu	bo	bru	c	cog	cohab
+command	convo	coéd	coï	créd	crép	cu	dacil	discréd	dynam	déb	débil
+décap	décréd	défru	dégurg	déim	dél	déla	démér	déorb	dép	déparas	désexc
+déshér	désulf	effr	embo	enfai	exc	expl	félic	g	graff	gran	graph
+grav	hab	habil	hér	im	inc	ingurg	inv	irr	l	lic	lim
+lév	m	maltra	marm	mil	miro	méd	mér	nécess	orb	palp	paras
+plébisc	prof	précip	préméd	péricl	remboi	ressusc	retra	revis	rewr	réc	régurg
+réhab	réinv	rééd	sollic	souha	surexc	surexpl	susc	tra	trans	troch	vis
+ébru	éd	év
+
+[frca61.116 frfr61.116]	unambiguous_il_inflections
+abolit	aboule	aboutit	abrutit	accule	accumule	acidule	adoucit	adule	affabule	agit	ahurit
+annule	aplanit	aplatit	applaudit	appétit	arrête	articule	assainit	assoupit	assouvit	avilit	baie
+balaie	blackboule	blêmit	boit	bouboule	bouscule	brunit	bâtit	bégaie	bénit	calcule	canule
+capitule	cartaie	chamboule	chaule	choisit	chérit	circonscrivit	circule	coagule	compatit	compromit	conduisit
+confond	congratule	construisit	contrefit	correspond	coule	croule	croupit	crédit	crépit	cule	cumule
+dessaisit	disait	discrédit	dissimule	dort	draie	déambule	débagoule	débit	déblaie	déboule	débraie
+décapsule	découle	décrivit	déduisit	définit	défit	défoule	défraie	dégueule	déjaunit	délaie	démantibule
+démit	démodule	démolit	démoule	dénebule	dépérit	déraie	déroule	désarticule	désenraie	détruisit	dévêtit
+effond	effraie	emboutit	embraie	enchérit	enduisit	engloutit	engueule	enlaidit	enraie	enroule	ensevelit
+ensuivit	entremit	entrevit	envahit	essaie	fabule	feule	finit	fit	fleurit	flocule	fraie
+frémit	gesticule	gravit	guérit	gémit	hulule	immatricule	impart	importe	induisit	inocule	inscrivit
+instruisit	intitule	introduisit	jaunit	jugule	lotit	manipule	miaule	moisit	morfond	mugit	munit
+métaie	nuisit	obéit	omit	ondule	parfond	perd	polit	postule	poursuivit	prescrivit	prit
+produisit	promit	proscrivit	prémunit	prépaie	prévit	prête	pullule	punit	pâlit	pâtit	périt
+radoucit	raidit	rajeunit	ravit	rebâtit	recalcule	reconduisit	reconstruisit	recule	redéfinit	refit	refond
+refoule	refroidit	relaie	relit	remblaie	rembrunit	remit	renchérit	rentraie	repaie	reproduisit	ressaie
+ressaisit	retond	retraduisit	retranscrivit	revit	revêtit	rit	rosit	roucoule	rougit	rugit	réagit
+récapitule	récrivit	réduisit	réessaie	régit	réinscrivit	réintroduisit	répand	répit	répond	rétrécit	réunit
+réélit	rôtit	saboule	saisit	salit	simule	soumit	sourit	souscrivit	spécule	stimule	stipule
+strangule	stridule	subit	suivit	surenchérit	surmoule	surtond	séduisit	sévit	tapit	tarit	tond
+traduisit	trahit	transcrivit	triangule	trémule	ulule	unit	vermoule	vit	voit	vomit	vêtit
+zinzinule	zézaie	éconduisit	écoule	écrivit	écroule	édit	égaie	égueule	éjacule	élit	émascule
+émit	épand	étaie
+
+[frca61.117 frfr61.117]	unambig_tions_verbs
+abri	accep	accrédi	ache	aco	adap	affri	affré	affû	agi	ajus	aler
+ali	ampu	appor	appé	aspec	balbu	bec	bi	bizu	blabla	blu	bu
+budgé	caf	cap	car	carapa	carbona	charcu	chu	ci	cogi	cohabi	colma
+commandi	comp	compac	complé	compor	compu	concer	conglu	connec	contac	contrebu	copermu
+corse	crapahu	crava	cryp	crédi	crépi	culbu	da	dic	discrédi	discu	dispu
+disser	doig	domp	dynami	débec	débi	débili	débu	décap	décapi	décarbona	décomp
+déconcer	déconnec	décontrac	décredi	décryp	décré	dégurgi	dégus	délect	déli	délimi	délu
+déméri	dépar	déparasi	dépor	dépu	déra	désadap	désaffec	désajus	désexci	déshydra	déshéri
+désincrus	désorbi	désulfi	détec	détrac	effri	empor	encar	enfû	enkys	escomp	essar
+exci	explici	expor	facili	far	flir	flû	forje	frela	fré	fréga	félici
+gi	graffi	grani	graphi	gravi	habi	habili	humec	hydra	hébé	héri	hési
+imi	impor	impu	inci	ingurgi	ini	insis	insuppor	interconnec	interje	invi	irri
+jac	je	joux	ju	li	lici	lif	limi	lu	lévi	ma	manda
+marmi	mi	mili	minu	mouf	médi	méri	nécessi	orbi	palpi	par	parachu
+parasi	percu	permu	phagocy	phospha	plébisci	postda	profi	précipi	précomp	prémédi	prétex
+pé	péricli	rajus	rappor	rebu	rechu	recru	rediscu	reflé	rempor	repar	respec
+ressusci	revisi	rewri	rouspé	réadap	réajus	réci	réco	récomp	réescomp	réfrac	réfu
+réga	régurgi	réhabili	réhydra	réimpor	réinfec	réinjec	réinterpré	réinvi	répercu	répor	répu
+répé	sau	scru	sculpt	sollici	souffle	sulfa	suppor	suppu	surexci	surje	susci
+suspec	tarabus	transbahu	transmu	transpor	trompe	trus	tréma	té	verju	visi	végé
+é	écar	écla	édic	éjec	épa	épousse	éruc	évi	ô
+
+[frca61.118 frfr61.118]	exceptional_tions_verbs
+acclima	antida	consta	dila	désacclima	escamo	mu	oua	pira	recomp	sculp	sor
+ten
+
+[frca61.119 frfr61.119]	exceptional_tions_nouns
+cau	dévo	intui	lo	précau	préno	ques
+
+[frca61.120 frfr61.120]	tions_ambig_verb_noun
+abla	accep	adop	affec	atten	bas	collec	conten	contrac	coédi	da	dic
+diffrac	disjonc	décontrac	désaffec	désinfec	détec	détrac	excep	excré	exemp	forma	infec
+inspec	inten	inven	men	nitra	no	objec	op	persécu	por	préemp	ra
+réfrac	réinfec	réinven	réla	rétra	réédi	sécré	sélec	trac	transi	édi	éjec
+électrocu
+
+[frca61.121 frfr61.121]	ambiguous_ent_nounadj_verb_stems
+afflu	conflu	cont	converg	couv	coïncid	diverg	déterg	excell	expédi	influ	insol
+néglig	par	présid	résid	résili	somnol	urg	viol	émerg	équival
+
+[frca61.122 frfr61.122]	ambiguous_ment_nounadj_verb_stems
+dé	fer
+
+[frca61.123 frfr61.123]	ambiguous_ente_nounadj_verb_stems
+abs	appar	att	charp	cont	conting	dilig	fi	fréqu	impati	incid	innoc
+mécont	pati	perman	prés	r	rég	serp	t	tourm	v	viol
+
+[frca61.124 frfr61.124]	ambiguous_ait_nounadj_verb_stems
+abstr	attr	contref	distr	déf	entr	extr	forf	parf	retr	satisf	stupéf
+surf	tr	vautr
+
+[frca61.125 frfr61.125]	enir_verb_stems
+abst	adv	appart	bienv	circonv	cont	contrev	conv	dev	disconv	dét	entret
+interv	maint	obt	obv	parv	prov	prév	redev	ressouv	ret	rev	sout
+souv	subv	surv	t	v
+
+[frca61.126 frfr61.126]	unambiguous_verb_stems1
+abandonn	abasourd	abcèd	abcéd	abdiqu	abecqu	abhorr	abjur	abol	abomin	abond	abonn
+abouch	aboy	abras	abreuv	abrit	abrog	abrèg	absorb	absoud	absterg	abâtard	abêt
+accabl	accapar	accentu	accept	acclam	acclimat	accoint	accol	accompagn	accompl	accost	accouch
+accoud	accoupl	accour	accourc	accoutr	accoutum	accrois	accroit	accroup	accrédit	accueill	accul
+accumul	accus	accèd	accéd	accélèr	accélér	achaland	acharn	achemin	achet	achev	achopp
+achromatis	achèt	achèv	acidifi	acidul	acièr	aciér	acoquin	acquiesc	acquitt	acquér	actionn
+actualis	acèr	acér	adapt	additionn	adhèr	adhér	adjoign	adjoind	adjug	adjur	admet
+administr	admir	admonest	adonn	adopt	ador	adoss	adoub	adouc	adul	adultèr	adultér
+advin	affabul	affad	affaibl	affaiss	affait	affal	affam	affectionn	afferm	affil	affili
+affirm	affleur	afflig	afflou	affol	affouill	affourag	affourch	affranch	affriand	affriol	affruit
+affrèt	affrét	affubl	afféag	africanis	agac	agenouill	agglomèr	agglomér	agglutin	aggrav	agiot
+agit	agnel	agnell	agonis	agraf	agrand	agress	agriff	agripp	agrég	aguerr	aguich
+ahan	aheurt	aiguai	aiguay	aiguillet	aiguillonn	aiguis	aimai	aime	aimo	air	ajoint
+ajourn	ajout	ajust	alambiqu	alangu	alarg	alcalinis	alcalis	alcoolis	alent	alest	alit
+alièn	alién	alli	allong	allou	allum	alluvionn	allèch	alléch	allég	allégoris	alourd
+altern	altèr	altér	alés	amaigr	amarin	amass	amat	ambitionn	amenuis	amerr	ameubl
+ameut	amidonn	aminc	amnisti	amoch	amodi	amoindr	amoll	amoncel	amoncell	amorc	amordanc
+amort	amourach	amplifi	amput	amus	amèn	amélior	aménag	américanis	analys	anathématis	anatomis
+anesthési	anglicis	anhèl	anhél	anim	animalis	annel	annell	annihil	annot	annul	anobl
+anonn	anord	anticip	antidat	anuit	anéant	anémi	apais	apercev	aperç	apetiss	apeur
+apitoi	apitoy	aplan	apont	apost	apostasi	apostill	apparai	appareill	appari	appauvr	appell
+append	appesant	applaud	appont	appos	appren	apprivois	approfond	appropri	approuv	approvisionn	appréci
+appréhend	appuyapur	appèt	arabis	aras	arboris	aris	armori	aromatis	arpégarqu	arraisonn	arrang
+arrent	arrim	arris	arriv	arriér	arrog	arrond	arros	arrérag	articul	arçonn	ascensionn
+aseptis	aspir	assag	assaill	assain	assaisonn	assarment	assei	assembl	assen	asseoir	asserment
+asserv	assey	assibil	assign	assimil	assist	assièg	assiég	associ	assoi	assol	assombr
+assomm	asson	assort	assoup	assourd	assouv	assoy	assujett	assum	assur	assèch	assèn
+asséch	astiqu	atermoi	atermoy	atomis	attabl	attach	attard	atteign	attel	attell	attend
+attendr	atterr	attest	attif	attig	attir	attis	attitr	attiéd	attrist	attroup	atténu
+auditionn	augment	aurifi	auscult	authentifi	autographi	automatis	autoris	avach	avalis	avari	avert
+aveul	avil	avin	avitaill	aviv	avocass	avoisin	avort	avou	avèr	avér	axiomatis
+aèr	aér	babill	badigeonn	bafou	baign	baill	baisot	balay	balbuti	ballonn	banalis
+baptis	baquett	baragouin	barbifi	barguign	bariol	barèt	barét	bastionn	batelbatell	batifol	bavoch
+becquet	becquett	bedonn	berc	bern	beugl	biberonn	bichonn	biff	bifurqu	bigarr	bigorn
+biquett	biseaut	bisqu	biss	bistourn	bistr	bitum	blair	blas	blasonn	blasphém	blatèr
+blatér	bless	blett	blind	blondoi	blondoy	bloqu	blott	blous	blut	blès	blés
+bocard	boit	boitill	bombard	bondonn	bonifi	bornoi	bornoy	bossel	bossell	bottel	bottell
+bouchonn	boud	bouffonn	boug	bougonn	bouill	bouillonn	bouillott	boul	boulang	boulevers	boulin
+boulonn	boulott	bourc	bourd	bourdonn	bourgeonn	bourlingu	bourrel	bourrell	boursicot	boursoufl	bouscul
+bousill	boutonn	boutur	braconn	brad	brai	braill	bram	brand	brandill	branl	brasill
+bray	bredouill	brell	bretaill	bretaud	brettel	brettell	brevett	brigu	brill	brim	brimbal
+brinquebal	briquet	briquett	brod	broi	brou	brouett	brouill	brouillass	brouillonn	brout	broy
+bruin	bruit	brumass	brutalis	brésill	brêl	brû	brûl	budgétis	burin	busqu	butt
+buv	buvot	bâcl	bâfr	bâill	bâillonn	bâtonn	béatifi	bécot	bégai	bégay	béguet
+béguett	bémolis	bén	bénéfici	béquill	bétifi	bétonn	bêl	bêtis	cabal	caboss	cabot
+cabotin	cabr	cacard	cachott	cadenass	cafouillcagnard	cahot	caillebott	caillet	caillett	caillout	cajol
+calamin	calamistr	calandr	calcin	calfat	calfeutr	calorifug	calott	calqu	cambr	cambriol	camionn
+camoufl	canalis	canonis	canonn	cantonn	caoutchout	caparaçonn	capel	capell	capitalis	capitonn	capitul
+caponn	caporalis	capt	captur	caqu	caquet	caquett	caracol	caractéris	carambol	caramélis	carapat
+carbonat	carbonis	carbur	carcaill	card	cargu	cari	carillonn	carmin	carr	carrel	carrell
+cartai	cartay	cartonn	carèn	carén	castr	caséifi	catalys	catéchiscautéris	cautionn	cel	cendr
+censur	centralis	certifi	chabl	chahut	chamaill	chamarr	chambard	chamboul	champagnis	champlev	champlèv
+chancel	chancell	chanci	chanfrein	chansonn	chantonn	chantourn	chapard	chapel	chaperonn	chaponn	chaptalis
+charbonn	charcut	charpent	charri	charroi	charroy	chatoi	chatonn	chatouill	chatoy	chauff	chaul
+chauss	chavir	cherch	chevauch	chevill	chevret	chevrett	chevronn	chevrot	chi	chican	chicot
+chiffonn	chip	chipot	choi	chois	chop	chopp	choy	christianis	chuchot	chuint	châti
+châtr	chér	chôm	cibl	cicatris	cingl	circonstanci	circul	cisel	cisèl	cit	civilis
+clabaud	clabot	claironn	clam	clap	clapot	clappclaquemur	claquet	claquett	clarifi	classifi	clat
+claudiqu	claustr	clavet	clavett	clayonn	clich	clign	clignot	climatis	cliquet	cliquett	cliss
+cliv	cloisonn	cloitr	clopin	cloqu	clout	coagul	coalis	coass	coch	cochonn	cocufi
+codifi	coexist	cogit	cogn	cohabit	cohérit	coinc	coinç	collabor	collationn	collect	collectionn
+collet	collett	collig	colmat	colonis	color	colori	colport	coltin	commandit	commenc	commercialis
+commet	commissionn	commotionn	commu	communalis	communi	commut	commèr	commémor	commér	compar	compass
+compat	compens	compil	complai	compliqu	complèt	complét	comport	compos	compren	comprim	compromet
+compromett	comptabilis	compuls	comput	concass	concentr	conceptualis	concern	concev	concili	conclu	concrét
+concrétis	concèd	concéd	condamn	condens	conditionn	condui	confectionn	confess	confi	configur	confin
+confirm	confisqu	conflu	confond	confront	confèr	confédèr	confédér	confér	congestionn	conglomèr	conglomér
+conglutin	congratul	congré	congèl	congédi	conjoign	conjugu	conjur	connai	connect	conquér	consacr
+conseill	consen	considèr	considér	consist	consol	consolid	consomm	consonn	conspir	conspu	constat
+constell	constern	constip	constitu	constitutionnalis	construi	consult	consum	cont	contagionn	contamin	contempl
+contest	contorsionn	contourn	contraign	contrari	contredi	contremand	contremarqu	contresign	contribu	contrist	controuv
+controvers	contusionn	convain	conventionn	converg	convers	convert	convi	convoi	convoit	convoqu	convoy
+convulsionn	conç	coopt	coopèr	coopér	coordonn	copartag	copossèd	coposséd	cordel	cordell	cordonn
+correctionnalis	correspon	corrig	corrobor	corrod	corroi	corromp	corroy	corsèt	cotis	cotonn	coudoi
+coudoy	couin	coul	courrouc	courrouç	courtis	couv	couvr	coïincid	craign	crain	cramponn
+crant	craquel	craquell	cravach	crayonn	creus	crev	criaill	criminalis	crisp	criss	cristallis
+croass	crochèt	croi	croul	croustill	crucifi	crân	crèn	crèv	cré	crém	crén
+crénel	crénell	créosot	crép	crépit	cueill	cuid	culbut	culmin	cultiv	curet	curett
+cuvel	cuvell	câbl	cèl	cécéd	céd	célébr	cément	côtoi	côtoy	dagu	daign
+damasquin	damass	damn	danin	daub	dentel	dentell	descell	descend	desistu	desquam	dessabl
+dessais	dessal	dessangl	dessell	desserr	dessert	desserv	dessil	dessin	dessol	dessoud	dessoûl
+dessuint	dessèch	desséch	dessémin	desséqu	devanc	devanç	deven	devien	devienn	dialys	diapr
+dict	diffam	diffract	diffèr	différ	différenci	digèr	digér	dilacèr	dilacér	dilapid	dilat
+dilu	diminu	din	dindonn	dirig	discern	discord	discour	discrimin	discrédit	disculp	discut
+discutaill	disgraci	disjoign	disloqu	disparai	dispers	dispos	disproportionn	disputaill	disqualifi	dissimul	dissip
+dissoci	disson	dissuad	distanç	distend	distill	distingu	distord	distribu	divagu	diverg	diversifi
+divert	divinis	divis	divorç	divulgu	diès	diés	dodelin	dogmatis	domicilidomin	dompt	donn
+dorlot	dorm	douc	drain	dramatis	dribl	driv	dross	dulcifi	durc	déambul	débagoul
+déball	débalourd	déband	débanq	débaptis	débarass	débarbouill	débard	débarq	débarr	débatt	débilit
+débillard	débin	débit	déblai	déblatér	déblay	débloqu	débobin	débois	déboit	débond	débord
+déboss	débossel	débossell	débott	débouch	déboucl	débouill	déboul	déboulonn	débouq	débourb	débourr
+débours	débout	déboutonn	débrai	débraill	débranch	débray	débrid	débroch	débrouill	débroussaill	débrut
+débusq	débât	débûch	décachet	décachett	décaféin	décaiss	décal	décalamin	décalcifi	décalott	décalqu
+décamp	décanill	décant	décap	décapel	décapell	décapit	décapot	décapuchonn	décarbonat	décarbur	décarcass
+décarrel	décarrell	décarêm	décat	décav	décel	décentr	décentralis	décercl	décern	décev	déchain
+déchant	déchaperonn	décharn	déchaum	déchauss	déchevel	déchevell	déchiffr	déchiquet	déchiquett	déchir	déchou
+déchristianis	décid	décim	décintr	déclam	déclar	déclass	déclench	décliquet	décliquett	déclou	décoch
+décod	décoffr	décoiff	décoinc	décoinç	décoll	décollet	décollett	décolonis	décolor	décolèr	décolér
+décommand	décomplèt	décomplét	décompos	décomprim	décompt	déconcert	déconfis	décongestionn	déconseill	déconsidèr	déconsidér
+déconsign	décontenanç	décontract	décord	décorn	décortiq	découch	découd	découl	découp	découpl	décourag
+découronn	décous	découvr	décrass	décreus	décri	décroch	décroi	décrois	décrott	décru	décrypt
+décrédit	décrépit	décrét	déculass	déculott	décupl	décuv	décèd	décélèr	décélér	décêl	dédaign
+dédi	dédicaç	dédommag	dédor	dédouan	dédoubl	déenvenim	défalqu	défaufil	défauss	défavoris	défend
+déferl	déferr	défeuill	défi	défibr	déficel	déficell	défig	défigur	défil	défin	déflagr
+défleur	déflor	défonc	défonç	déform	défourn	défrai	défray	défraïch	défrich	défrip	défris
+défroiss	défronc	défronç	défroqu	défruit	défâch	défèr	déféqu	défér	dégag	dégain	dégant
+dégarn	dégauch	dégazonn	dégerm	dégivr	déglac	déglaç	déglingu	déglu	déglut	dégobill	dégomm
+dégonfl	dégorg	dégot	dégoulin	dégourd	dégoutt	dégoût	dégrad	dégraf	dégraiss	dégrav	dégravel
+dégravell	dégrev	dégringol	dégris	dégross	dégrouill	dégrèv	dégré	déguerp	déguis	dégurgit	dégust
+dégèl	dégénèr	dégénér	déhanch	déharnach	déherb	déhonor	déhâl	déifi	déjant	déjaug	déjet
+déjett	déjeun	déjou	déjuch	déjug	délabr	délac	délai	délain	délaiss	délait	délard
+délass	délav	délay	délaç	délect	délest	délibèr	délibér	délimit	déliné	déliss	délit
+délivr	délog	délur	délustr	délut	délègu	délégu	démaigr	démaill	démaillot	démanch	démang
+démantel	démantell	démantibul	démaquill	démari	démarqu	démarr	démasqu	démastiqu	démembr	démen	démet
+démett	démeubl	démiell	démilitaris	démin	déminéralis	démissionn	démobilis	démocratis	démod	démol	démontr
+démonétis	démoralis	démord	démouchet	démouchett	démoul	démoustiqu	démultipli	démur	démusel	démusell	démystifi
+démât	démèn	déménag	démérit	démêl	dénant	dénasalis	dénationalis	dénatt	dénatur	dénaturalis	dénazifi
+déni	déniais	dénich	dénicotinis	dénigr	dénitrifi	dénivel	dénivell	dénombr	dénomm	dénonc	dénonç
+dénot	dénou	dénoyaut	dénu	dénud	déopil	déordonn	déorganis	déorient	dépaill	dépaliss	dépann
+dépaquet	dépaquett	dépareill	dépari	déparqu	départag	dépass	dépav	dépays	dépec	dépeign	dépein
+dépelotonn	dépen	dépersonnalis	dépeupl	dépeç	déphosphor	dépiaut	dépiqu	dépist	déplac	déplai	déplant
+déplaç	dépliss	déploi	déplomb	déplor	déploy	déplum	déplâtr	dépoch	dépoint	dépol	dépolaris
+dépolitis	déport	dépos	dépossèd	déposséd	dépoudr	dépouill	dépourvoi	dépourvoy	dépoussièr	dépoussiér	dépoétis
+déprav	dépren	dépréci	dépur	déput	dépér	dépêch	dépêtr	déquill	déracin	dérad	dérag
+dérai	déraid	déraill	déraisonn	dérang	dérap	déras	dérat	dératis	déray	déreli	dérid
+dériv	dérob	déroch	dérog	dérouill	déroul	dérout	dérègl	dérégl	désabonn	désabus	désaccoupl
+désaccoutum	désaffect	désaffectionn	désaffubl	désagrèg	désagrég	désaimant	désajust	désaltèr	désaltér	désamarr	désamorc
+désamorç	désappari	désappoint	désappren	désapprend	désapprouv	désapprovisionn	désargent	désarm	désarrim	désarticul	désarçonn
+désassembl	désassimil	désassort	désavantag	désaveugl	désavou	désax	désembourb	désembourgeois	désembrai	désembray	désemmanch
+désempar	désempes	désempl	désempès	désencadr	désenchain	désenchant	désenclav	désencombr	désenfil	désenfum	désengag
+désengorg	désengren	désengrèn	désenivr	désenlac	désenlaid	désenlaç	désennui	désennuy	désenrai	désenray	désenrhum
+désenrou	désensabl	désensibilis	désensorcel	désensorcell	désentass	désentoil	désentortill	désentrav	désenvas	désenvelopp	désespèr
+désespér	déshabill	déshabitu	déshuil	déshydrat	déshydrogèn	déshydrogén	déshérit	désign	désillusionn	désincorpor	désincrust
+désinfect	désintoxiqu	désintègr	désintégr	désintéress	désist	désoblig	désobstru	désobé	désoccup	désodoris	désoeuvr
+désol	désoss	désoxyd	déstructur	désulfit	désulfur	désun	déséchou	déséquilibr	détach	détaill	détal
+détart	détax	détect	déteign	détein	détel	détell	détend	déterg	détermin	déterr	détest
+détir	détiss	déton	détonn	détord	détorqu	détortill	détourn	détraqu	détremp	détromp	détrouss
+détrôn	détérior	déval	dévalis	dévaloris	dévalu	dévast	développ	dévergond	dévergu	dévern	déverrouill
+dévers	dévi	dévid	dévir	dévisag	déviss	dévitalis	dévitrifi	dévoi	dévoil	dévor	dévou
+dévoy	dévêt	déç	effac	effan	effar	effarouch	effaç	effectu	effeuill	effil	effiloch
+efflanqu	effleur	effondr	efforc	efforç	effrang	effray	effrit	effémin	embabouin	emball	embarass
+embarbouill	embarqu	embarr	embastill	embaum	embecqu	embell	emblav	embobelin	emboit	emboss	embouch
+embouqu	embourb	embourgeois	embourr	embout	embouteill	embrai	embranch	embras	embrass	embray	embrev
+embrigad	embringu	embroch	embronch	embrouill	embrum	embrun	embrèv	embu	embusqu	embât	embéguin
+embêt	emmagasin	emmaillot	emmanch	emmen	emmiell	emmitoufl	emmortais	emmur	emmèn	emmél	emménag
+emmétr	empaill	empal	empanach	empann	empaquet	empaquett	empar	empatt	empaum	empenn	emperl
+empes	empest	empierr	empiffr	empil	empir	empièt	empiét	employ	emplum	empoch	empoign
+empoisonn	empoiss	empoissonn	emport	empot	empourpr	empoussièr	empoussiér	empreign	emprein	empress	emprisonn
+empuant	empât	empès	empêch	empêtr	encaban	encadr	encag	encaiss	encanaill	encapuchonn	encaqu
+encart	encastel	encastell	encastr	encaustiqu	encav	enceign	encein	encercl	enchain	enchant	enchatonn
+enchauss	enchemis	enchevauch	enchevêtr	enchifren	enchifrèn	enchâss	enchér	enclav	enclench	encliquet	encliquett
+enclou	encoch	encoffr	encoll	encombr	encord	encorn	encour	encourag	encroût	encuv	endaub
+endent	endett	endeuill	endiabl	endigu	endimanch	endivisionn	endoctrin	endolor	endommag	endor	endorm
+endoss	endui	endur	endurc	endêv	enfait	enfarin	enferm	enferr	enfiell	enfil	enfièvr
+enfiévr	enfl	enflamm	enfleur	enfonc	enfonç	enfou	enfourch	enfourn	enfreign	enfrein	enfum
+enfutaill	engag	engain	engazonn	engendr	engerb	englob	englout	englu	engob	engomm	engonc
+engonç	engorg	engou	engouffr	engoul	engourd	engraiss	engrang	engrav	engren	engrumel	engrumell
+engrèn	engueul	enguirland	enhard	enharnach	enherb	enivr	enjamb	enjavel	enjavell	enjoign	enjoin
+enjoliv	enjuponn	enjôl	enlac	enlaid	enlaç	enlev	enli	enliass	enlign	enlis	enlumin
+enlèv	enneig	ennobl	ennuy	enorgueill	enquiquin	enracin	enrag	enrai	enrass	enray	enregistr
+enrhum	enrich	enrob	enroch	enrou	enrouill	enroul	enrubann	enrégiment	enrên	enrôl	ensabl
+ensach	ensanglant	enseign	ensemenc	ensemenç	enserr	ensevel	ensil	ensoleill	ensorcel	ensorcell	ensoufr
+ensoutan	entabl	entach	entaill	entam	entartr	entass	entend	enterr	entich	entoil	entonn
+entortill	entour	entr	entrabâill	entraccus	entradmir	entraid	entrain	entrechoqu	entrecoup	entrecrois	entrelac
+entrelard	entrelaç	entremang	entremêl	entrepos	entrepren	entretois	entrevoût	enténèbr	enténébr	entérin	entêt
+entôl	envah	envas	envenim	envergu	enverr	environn	envisag	envoy	envoût	esbrouf	escamot
+escarmouch	escarrifi	esclaff	escroqu	espèr	espér	esquint	esquiv	essang	essart	essay	essouch
+essouffl	essui	essuy	estampill	estiv	estomaqu	estomp	estourb	estrapad	estropi	estérifi	européanis
+européis	exacerb	exagèr	exagér	exalt	examin	exaspèr	exaspér	exauc	exauç	excav	excell
+excentr	excip	excis	excit	exclam	excommuni	excori	excrèt	excrét	excursionn	excèd	excéd
+exempt	exerc	exerç	exfoli	exhal	exhauss	exhib	exhort	exhum	exhérèd	exhéréd	exig
+exist	exonèr	exonér	exorcis	expatri	expi	expir	expliqu	explor	explos	exprim	expropri
+expuls	expurg	expédi	expériment	exsud	extasi	extermin	extirp	extorqu	extrad	extrapol	extravagu
+extravas	exténu	extérioris	exulcèr	exulcér	exult	exècr	exécr	exécut	facilit	faibl	faill
+faisand	fall	falsifi	falun	familiaris	fanatis	fanfaronn	farc	farouill	fart	fascin	faucard
+fauch	faufil	façonn	feign	feindr	fend	fendill	ferilis	ferl	ferm	ferr	festoi
+festonn	festoy	feuillet	feuillett	feul	fianc	fianç	ficel	fient	fig	fignol	filett
+filoch	filout	finanç	finass	fiscalis	flagell	flageol	flagorn	flair	flamb	flamboi	flamboy
+flanch	flatt	flocul	flân	fléch	flétr	flût	foisonn	folichonn	foliot	foment	fonc
+fonctionn	fonctionnaris	fonç	forg	forjet	forjett	forlanc	forlanç	forlign	formalis	formol	forniqu
+fortifi	forç	fossilis	fossoi	fossoy	fouaill	foudroi	foudroy	fouett	foug	fouin	fourgonn
+fourmill	fourn	fourr	fourvoi	fourvoy	fracass	fractionn	francis	frapp	fraternis	fray	fredonn
+frein	frelat	frett	fricass	fricot	frictionn	frigorifi	fringu	frip	friponn	frir	fris
+frisott	frissonn	froiss	frond	fronç	frott	froufrout	fructifi	frustr	frèt	frém	frét
+frétill	frôl	fulgur	fulmin	furèt	fus	fusel	fusell	fusill	fusionn	fustig	fâch
+fédèr	fédér	fédéralis	félicit	féminis	fér	fêl	gagn	gain	galb	galipot	galonn
+galvanis	galvaud	gambad	gambill	gangren	gangrèn	gans	gargouill	garn	garrott	gasconn	gaspill
+gaud	gaufr	gaul	gauss	gazonn	gazouill	gazéifi	geign	gein	gerb	gerc	germanis
+gerç	gesticul	giboi	giboy	gicl	glan	glap	glat	glaç	gliss	glorifi	glos
+glouss	glycérin	goberg	gobet	gobett	god	godaill	godill	godronn	goguenard	goinfr	gond
+gonfl	gouaill	goudronn	goujonn	goupill	goupillonn	gourm	gournabl	goutt	gouvern	graci	gradu
+graill	graillonn	granul	grappill	grassey	graticul	gratifi	gratt	grav	gravit	grecqu	grelott
+gren	grenaill	grenel	grenell	grev	gribouill	griffonn	grign	grignot	grillag	grim	grimaç
+grimp	grinc	grinç	grisonn	grivel	grivell	grognonn	grommel	grommell	grond	grossoi	grossoy
+grouill	grumel	grumell	gré	grécis	grésill	grêl	guerroi	guerroy	guett	gueuletonn	gueus
+guign	guilloch	guind	guip	guér	guêtr	gâch	gât	gèr	gélifi	gém	gémin
+généralis	gér	gés	gên	habilit	habill	habitu	hach	hal	halet	hallucin	halèt
+hannetonn	hant	happ	harass	harcel	harcell	hard	harmonis	harnach	harponn	hauban	hav
+haï	hellénis	henn	herbag	herboris	herch	hers	heurt	hibern	hiss	histori	hivern
+hiérarchis	hoch	homogénéis	homologu	hongr	hongroy	honn	honor	hoquett	horrifi	horripil	hospitalis
+houblonn	houpp	hourd	houspill	hulul	hum	humanis	humect	humidifi	humili	hurl	hydrogén
+hypnotis	hypothéqu	hâbl	hâl	hèl	héberg	hébraïs	hébét	hél	hériss	hérit	hésit
+hûch	identifi	idolâtr	idéalis	ignifug	ignor	illumin	illusionn	imagin	imbib	imbriqu	imit
+immatricul	immerg	immigr	immisc	immisç	immobilis	immol	immortalis	immunis	impart	impatronis	imperméabilis
+impliqu	implor	impos	impressionn	imprim	improuv	improvis	imprégn	imput	impètr	impétr	inaugur
+incarcèr	incarcér	incarn	incendi	incinèr	incinér	incit	inclin	incomb	incommod	incorpor	incrimin
+incrust	incub	inculp	inculqu	incurv	indemnis	indiqu	indispos	individualis	indui	indulgenci	indur
+industrialis	infatu	infect	infest	infiltr	inflig	influenç	infléch	inform	infus	infèr	inféod
+infér	ingurgit	ingèr	ingéni	ingér	inhal	inhib	inhum	initi	inject	injuri	innerv
+innov	inocul	inond	inquiét	inscri	insculp	insensibilis	insinu	insist	insol	insolubilis	insonoris
+inspect	inspir	install	instaur	instill	institu	instrui	insuffl	insult	insurg	insèr	insémin
+insér	intensifi	intent	intercal	intercept	intercèd	intercéd	interfèr	interfér	interjet	interjett	interloqu
+internationalis	interpell	interpos	interprét	interpénètr	interpénétr	interrog	interromp	intervert	intimid	intitul	intoxiqu
+intronis	intègr	intégr	intéress	intérioris	invectiv	invent	inventori	invert	invest	invit	invoqu
+invétèr	invétér	ionis	ironis	irradi	irrigu	irrit	isol	italianis	jabl	jachèr	jachér
+jaill	jalonn	japp	jargonn	jas	jasp	javell	javellis	joign	jointoi	jointoy	jonch
+jongl	jouaill	joût	jubil	juch	judaïs	jugul	jumel	justifi	juxtapos	kidnapp	kilométr
+klaxonn	lacèr	lacér	laitonn	lambinn	lambriss	lament	lamin	lancin	lang	languey	lapid
+lapidifi	lardonn	largu	larmoi	larmoy	lass	latinis	latt	laç	laïcis	lexicalis	li
+liaisonn	liard	libell	libèr	libér	libéralis	licenic	lich	licit	lignifi	liquéfi	lisèr
+lisér	localis	lotionn	louvett	louvoi	louvoy	lov	lubrifi	lynch	lèch	lès	léch
+légalis	légifèr	légifér	légu	lénifi	lés	lésin	lévig	macadamis	macl	macul	macèr
+macér	madéfi	magnifi	magnétis	malmen	malmèn	malt	maltrait	malvers	mand	mang	mangeott
+mani	maniganç	manipul	manutentionn	manég	maquignonn	maquill	marmonn	marmoris	maronn	maroufl	marquet
+marronn	marsouin	martel	martyris	martèl	masculinis	matelass	matérialis	maugré	maçonn	menaç	mensur
+mentionn	menuis	meu	meugl	miaul	mijot	miliaris	milit	miniaturis	minimis	minç	minéralis
+mir	miroit	mithridatis	mitig	mitonn	mix	mixtionn	mobilis	model	modernis	modifi	modèr
+modér	moir	mois	moissonn	moit	molest	momifi	monnay	monopolis	mont	monétis	moqu
+moralis	morcel	morcell	mord	mordanç	mordill	mordor	morfond	morigèn	morigén	mortais	mortifi
+motoris	mouchet	mouchett	mour	moutonn	mouv	mug	muguett	multipli	murmur	musel	musell
+musqu	muss	mutill	mutin	mystifi	mâchonn	mécanis	méch	mécompt	méconnai	méfi	még
+mégiss	méjug	mémoris	mépren	mépris	mésaill	mésestim	mésus	métaill	métamorphis	métr	météoris
+mévend	mêl	nidifi	nitrifi	notifi	négoci	obvi	octavi	opacifi	orthographi	ossifi	pacifi
+palli	panifi	persist	personnifi	planchéi	planifi	plastifi	pli	pontifi	pri	privilégi	préexist
+prévariqu	préétabl	psalmodi	publi	purifi	putréfi	pétrifi	qualifi	quintessenci	ralli	ramifi	rapatri
+rappari	rappliqu	rappropri	raréfi	rassasi	ratifi	rebiqu	recopi	recreus	rectifi	reli	remani
+remari	remastiqu	remédi	reni	repair	repiqu	revendiqu	revivifi	russifi	rustiqu	réconcili	récri
+réexpédi	réfugi	répertori	répudi	résili	résist	rétabl	réédifi	saccharifi	sacrifi	salari	salifi
+sanctifi	saponifi	scarifi	scorifi	signifi	simplifi	solfi	solidifi	sophistiqu	spoli	spécifi	stipendi
+stratifi	stri	stupéfi	subsist	supplici	séri	terrifi	tonifi	torréfi	tourniqu	tri	tuméfi
+twist	unifi	vari	versifi	vici	vitrifi	vivifi	vérifi	ébarb	ébaub	ébaud	éberlu
+éblou	éborgn	ébouillant	éboul	ébourgeonn	ébouriff	ébourr	éboutébranch	ébranl	ébras	ébrou	ébruit
+ébréch	écach	écaill	écal	écangu	écarquill	écartel	écartèl	écat	échamp	échancr	échantillonn
+échapp	échardonn	écharn	échaud	échauff	échaul	échelonn	échenill	échevel	échevell	échin	échopp
+échou	écim	éclabouss	éclair	éclairc	écliss	éclop	éclus	écobu	écoeur	économis	écop
+écorch	écorn	écornifl	écoul	écourt	écout	écouvillonn	écrabouill	écras	écrivaill	écrivass	écroul
+écroût	écrèm	écrém	écrêt	écul	écum	écur	écussonn	édent	édict	édifi	édit
+édulcor	éduqu	éfaufil	égai	égaill	égal	égar	égay	égerm	égorg	égosill	égoutt
+égrain	égrapp	égratign	égren	égris	égrug	égrèn	égueul	éjacul	éject	éjoint	élabor
+élagu	élanc	élanç	élarg	électrifi	électris	électrocut	électrolys	élev	éli	élid	élim
+élimin	élingu	éloign	élong	élucid	élucubr	élud	élég	émaci	émaill	éman	émancip
+émarg	émasul	émerg	émerveill	émet	émeu	émi	émiett	émigr	éminc	éminç	émond
+émorfil	émotionn	émott	émouch	émouss	émoustill	émouv	émulsionn	émèch	éméch	énamour	énerv
+énonc	énoyaut	énuclé	énumèr	énumér	épaiss	épampr	épanch	épand	épann	épannel	épannell
+épanou	éparpill	épat	épaul	épel	épell	éperonn	épic	épierr	épil	épilogu	épin
+épinc	épincet	épincett	épinç	épiss	éploi	éploy	épluch	époint	épong	épouill	épousset
+époussett	époustoufl	épouvant	épreign	éprein	éprouv	épuc	épuis	épur	épuç	équarr	équerr
+érafl	éraill	éreint	érig	érod	éruct	établ	étai	étal	étalingu	étalonn	étam
+étamp	étançonn	étarqu	étatis	étay	éteign	étein	étend	éternis	éternu	éthérifi	éthéris
+étincel	étincell	étiol	étiquet	étir	étonn	étouff	étoup	étoupill	étourd	étrangl	étrap
+étreign	étrein	étrenn	étrill	étrip	étriqu	étronçonn	étréc	étrésillonn	étudi	étuv	étêt
+évacu	évad	évalu	évangélis	évanou	évapor	évas	éveill	évent	évertu	évid	évinc
+évinç	évit	évolu	évoqu
+
+[frca61.127 frfr61.127]	unambiguous_verb_stems2
+fuch	féassort	nargu	narr	nasalis	nasard	nasill	nationalis	naturalis	navigu	navr	nettoi
+nettoy	neutralis	nickell	niell	nivel	nivell	noirc	nolis	nomm	normalis	nourr	noyaut
+nuanç	numérot	nécessit	nécros	néglig	object	oblig	oblitèr	oblitér	obnubil	obombr	obscurc
+observ	obstin	obstru	obsèd	obséd	obtempèr	obtempér	obtur	obèr	obéi	obér	occasionn
+occup	octroi	octroy	oeilletonn	offici	officialis	offusqu	oisel	oisell	ombrag	omet	ondoi
+ondoy	ondul	opalis	opiac	opiaç	opin	oppos	oppress	opprim	opèr	opér	ordonn
+ordonnanc	ordonnanç	organis	organsin	oscill	ouill	ourd	ourl	outill	ouvr	ovalis	ovationn
+oxyd	oxygén	ozonis	pacag	pacqu	pactis	paganis	pagay	pagin	paillassonn	palissonn	palpit
+panneaut	pantel	pantell	papillonn	papillot	papot	parachev	parachèv	paraf	paraffin	parai	paralys
+parangonn	pardonn	parfair	parfil	parfond	parjur	parl	parrain	parsem	parsèm	particularis	passionn
+pastell	pasteuris	patafiol	pataug	pay	peinturlur	pel	pellett	pelotonn	pench	pend	pendill
+pendouill	pens	pensionn	perc	percut	perd	perfectionn	perfor	permet	permut	perpètr	perpétr
+perpétu	perquisitionn	persifl	persill	personnalis	persuad	persécut	persévèr	persévér	perturb	pervert	perç
+piaill	pianot	piaul	picol	picor	picot	pignoch	pill	pilonn	pindaris	pinç	pionc
+pionç	pistonn	pièt	piég	piét	piétin	plafonn	plaid	plaigi	plaign	plastronn	pleu
+pleurnich	pleuvass	pliss	ploi	plong	ploy	plébiscit	pointill	poinçonn	poireaut	polaris	polissonn
+politis	poliç	pollu	polyméris	pommel	pommell	pomponn	ponctionn	ponctu	pondèr	pondér	ponç
+popularis	poqu	porphyris	possèd	posséd	postdat	postpos	postul	poudroi	poudroy	pouponn	pourchass
+pourfend	pourléch	pourr	poursui	poétis	pralin	pren	priv	proclam	procré	procur	procèd
+procéd	profess	profèr	profér	progress	prohib	projett	prolifèr	prolifér	prolong	prolétaris	promen
+promet	promulgu	promèn	prononc	propag	prophétis	proportionn	propuls	prorog	prosaïs	prospèr	prospér
+prostern	prostitu	protèg	protég	prouv	provign	provoqu	préachet	préachèt	précautionn	précipit	précompt
+préconis	précèd	prédetermin	prédispos	prédomin	préfac	préfigur	préfèr	préfér	prémun	prénomm	préoccup
+prépar	prépos	présag	présent	préserv	présum	présuppos	présur	prétend	prévoi	prévoy	préétabl
+prêch	prôn	puddl	pullul	pulvéris	purg	pyrograv	pâm	pâtiss	pèl	pès	pèt
+péch	pénalis	pénètr	pénétr	pér	périclit	périm	péror	pérégrin	pét	pétarad	pétill
+pétitionn	pétr	quadrill	questionn	queut	quill	quitt	quittanç	quémand	quér	rabaiss	rabiboch
+rabiot	rabonn	rabot	rabougr	rabouill	rabout	rabrou	rabâch	rabât	raccommod	raccompagn	raccourc
+raccoutr	raccoutum	raccroch	rachet	rachèt	racl	racol	racont	racorn	racquitt	radiobalis	radiodiffus
+radot	radoub	radouc	rafferm	raffin	raffol	raffût	rafistol	rafl	rafraich	ragaillard	ragoût
+ragraf	ragu	rain	raisonn	rajeun	rajust	ralent	ralingu	rallum	ramag	ramass	ramen
+ramend	rameut	ramoll	ramon	ramèn	ranc	ranim	rançonn	rapetass	rapetiss	rapin	rapièc
+rapiéc	rapoint	rappareill	rappel	rappell	rapprend	rapproch	rapprovisionn	rapprêt	rass	rassembl	rassort
+rassur	rassérèn	rassérén	ratibois	ratin	ratiocin	rationalis	rationn	ratiss	rattach	rattrap	ratur
+raval	ravaud	ravigot	ravil	ravin	ravitaill	raviv	rayonn	rebaiss	rebaptis	rebiff	reblanch
+rebois	rebott	rebouch	rebouill	rebout	reboutonn	rebrod	rebrouss	rebut	rebât	recachet	recachett
+recal	recard	recarrel	recarrell	recass	recaus	recel	recens	recep	recercl	recev	rechant
+rechap	rechass	rechauss	rechign	reclass	reclou	recogn	recoiff	recoll	recolor	recommand	recommenc
+recommenç	recomparai	recompos	recompt	recondamn	recondui	reconnai	reconquier	reconquér	reconsidèr	reconsidér	reconsolid
+reconstitu	reconstrui	reconvert	recoquill	recorrig	recouch	recoud	recoup	recourb	recous	recouvr	recrach
+recroi	recrois	recroquevill	recré	recrép	recueill	recui	recycl	recèd	recèl	recèp	recéd
+recép	redemand	redescend	rediscut	redistribu	redonn	redor	redorm	redoubl	redout	redress	redémol
+refaçonn	refend	referm	refeuillet	refil	refleur	reflèt	reflét	refond	reforg	reform	refouill
+refoul	refris	refroid	refrèn	refrén	refueillett	regagn	regarn	regazonn	regimb	regonfl	regorg
+regratt	regreff	regrett	regrimp	regroup	regré	regèl	rejaill	rejett	rejoign	rejointoi	rejointoy
+rejou	relanç	relat	relav	relay	relev	relim	relou	relui	reluqu	relégu	remaill
+remaillot	remang	remarchand	remball	rembarqu	remblai	remblav	remblay	remboit	remboug	rembourr	rembours
+rembrun	rembuch	remembr	remen	remet	remeubl	remmaill	remmanch	remmen	remmèn	remont	remontr
+remouch	rempaill	rempaquet	rempaquett	rempil	rempièt	rempiét	remplac	remploi	remploy	remplum	rempoch
+rempoisonn	remport	rempot	remprunt	remu	remâch	remèn	remémor	remêl	renai	rencaiss	renchain
+renchér	rencogn	rend	rendorm	rendoss	rendoubl	rendui	rendurc	renferm	renfil	renfl	renflamm
+renflou	renfonc	renfonç	renforc	renforç	renfrogn	rengag	rengain	rengorg	rengraiss	rengren	rengrèn
+rengrén	renifl	renoirc	renomm	renonc	renonç	renou	renouvel	renouvell	renseign	rensemenc	rensemenç
+rent	rentam	rentoil	rentr	rentrain	rentrouv	renvenim	renvi	renvid	renvoy	renâcl	repai
+reparai	reparl	repart	repartag	repass	repav	repay	repeign	repein	repend	repens	repent
+reperc	reperd	reperç	repeupl	repil	replac	replant	replaç	repliss	reploi	replong	reploy
+replâtr	repol	repossèd	reposséd	repouss	repren	reprouv	représent	repèr	repér	requier	requinqu
+requér	resal	resalu	rescind	respir	resplend	resquill	ressai	ressais	ressass	ressaut	ressay
+ressem	ressembl	ressemel	ressemell	ressent	resser	resserr	ressort	ressoud	ressourç	ressu	ressui
+ressuscit	ressuy	ressèm	rest	restaur	restitu	restreign	restrein	resurg	reséqu	retaill	retap
+reteign	retein	retend	retir	retiss	retomb	retond	retord	retourn	retrac	retranch	retranscri
+retransmet	retravaill	retravers	retremp	retrouss	retrouv	retrç	retât	revaccin	revalid	revaloris	revend
+reverd	revid	revigor	revir	revoi	revol	revom	revoy	revêt	reç	rhabill	rican
+ricoch	ridiculis	rigol	rimaill	rinc	rinç	ripaill	ripolin	ripost	rissol	ristourn	rivalis
+rivet	rivett	rogn	rognonn	romanis	romanç	romp	ronchonn	ronfl	rong	ronronn	roqu
+ross	roucoul	rougeoi	rougeoy	roul	roulott	roupill	rouspèt	rouspét	roust	rouvr	rubéfi
+rudoi	rudoy	ruin	ruissel	ruissell	rumin	rutil	râl	râtel	râtell	réabonn	réabsorb
+réaccoutum	réadapt	réadmet	réaffirm	réag	réajust	réalès	réalés	réanim	réapparai	réappos	réappren
+réapprend	réapprovisionn	réargent	réarm	réassign	réassur	récalcitr	récapitul	réceptionn	réchamp	réchapp	réchauff
+récidiv	récit	réclam	récol	récolt	récrimin	récré	récupèr	récupér	récur	récus	rédig
+rédim	réemploy	réensemenç	réexamin	réfléch	réfract	réfrang	réfrigèr	réfrigér	réfut	réfèr	référ
+référenç	régionalis	régl	régn	régress	régularis	régurgit	régénèr	régénér	réhabilit	réhabitu	réimperméabilis
+réimport	réimpos	réimprim	réincarcèr	réincarcér	réincarn	réincorpor	réinstall	réinterrog	réintrodui	réintègr	réintégr
+réitèr	réitér	réjou	rélarg	rémunèr	rémunér	rénov	réoccup	réorchestr	réordonn	réordonnanç	réorganis
+réorient	répand	répar	répart	répercut	répond	réprim	réprimand	réprouv	républicanis	répugn	réput
+répèt	répét	réquisitionn	résid	résign	résin	réso	résonn	résorb	résult	résum	rétabl
+rétam	rétorqu	rétract	rétreign	rétrein	rétribu	rétrocèd	rétrocéd	rétrograd	rétréc	réun	réuss
+réveill	réveillonn	réverbèr	réverbér	révis	révolutionn	révoqu	révèl	révèr	révél	révér	rééduqu
+rééli	réévalu	rêv	rêvass	sablonn	sabord	sabot	saboul	sabr	saccag	saign	saill
+sais	salu	sanctionn	saqu	sarcl	sass	satellis	satiris	satur	sauc	saumur	saun
+saupoudr	saur	saut	sautill	sauv	sauç	savet	savett	savonn	savour	scand	scandalis
+scind	scintill	scrut	sculpt	secou	sectionn	sembl	sensilibis	seoir	ser	serfou	sermonn
+sidèr	sidér	signalis	sillonn	simul	singularis	siphonn	siég	slavis	sobordonn	socialis	soign
+solennis	solidaris	sollicit	solubilis	somnol	sonn	sonnaill	sonoris	soud	soudoi	soudoy	soufflett
+souffr	souill	soulag	soulev	soulign	soulèv	soumet	soumissionn	soupes	soupçonn	soupès	sourcill
+souri	soutach	soutir	soviétis	spritualis	spécialis	spécul	stabilis	stagn	standardis	stationn	stigmatis
+stimul	stipul	stopp	stridul	stuqu	stylis	stèr	stér	stérilis	subdivis	subdélégu	subjugu
+sublim	submerg	subodor	suborn	subrog	substitu	subtilis	subventionn	succomb	succèd	succéd	suffoqu
+suggestionn	suggèr	suggér	suint	superpos	supervis	supplant	supplé	suppos	supprim	suppur	supput
+surabond	surajout	surchauff	surcomprim	surcontr	surenchér	surentrain	surestim	surexcit	surexpos	surfac	surfaç
+surfil	surg	surglac	surglç	surgèl	surimpos	surjet	surjett	surli	surmen	surmonn	surmont
+surmoul	surmèn	surnag	suroxyd	surpai	surpass	surpay	surplomb	surpren	surprend	sursatur	sursaut
+sursem	sursèm	surtax	surtond	surveill	survolt	surélev	surélèv	surévalu	suscit	sustent	susurr
+sutur	suçot	symbolis	sympathis	synchronis	synthétis	systématis	sèch	séch	sécrèt	sécrét	sécularis
+sédui	séjourn	sélectionn	sépar	séranç	talonn	talut	tamponn	tanctanç	tangu	tanis	tann
+tannis	tapiss	taponn	tapot	taquin	tarabiscot	tarabust	taraud	targu	tatillonn	tavel	tavell
+tayloris	teign	teill	tein	temporis	tempèr	tempér	tend	tergivers	termin	terreaut	terroris
+terç	thésauris	tierç	tiraill	tisonn	tiss	titill	titub	titularis	tolèr	tolér	tond
+tonitru	tonsur	torchonn	tord	tortill	toré	totalis	toupill	tourbillonn	tourn	tournaill	tourneboul
+tournoy	touss	tracass	trah	trainaill	trainass	trait	tranchefil	tranquillis	trans	transbord	transcend
+transfigur	transfil	transform	transfus	transfèr	transfér	transgress	transhum	transig	transmet	transmigr	transmu
+transmut	transparai	transperc	transperç	transpir	transplant	transpos	transsubstanti	transsud	transvas	transverbèr	transverbér
+transvid	travaill	travers	traç	treillag	treilliss	trembl	tremblot	tremp	tress	tressaill	tressaut
+triangul	triball	trifouill	trim	trin	tringl	trinqu	tripatouill	tripot	triss	tritur	trompet
+tronçonn	trott	trottin	trouv	trucid	trusquin	trébuch	tréfil	trémouss	trépan	trépass	trépid
+trépign	tuberculin	tuberculis	tutoi	tutoy	tuyaut	tympanis	tyrannis	tâtonn	télémétr	témoign	ténoris
+tétanis	ulcèr	ulcér	ulu	uniformis	universalis	urbanis	urin	usin	usurp	utilis	vacill
+valett	vallonn	valoir	vals	vant	vaporis	vaqu	varapp	varlop	vassalis	vautr	vein
+velout	vend	vendang	veng	ventil	verbalis	verbiag	verd	verdoi	verdoy	verglac	verglaç
+vermill	vermillonn	vermoul	vern	verniss	verrouill	vess	vibr	vilipend	violac	violaç	virevolt
+virol	visionn	viss	vitriol	vitupèr	vitupér	vivot	vocalis	vocifèr	vocifér	volatilis	volcanis
+volett	volig	voltig	vouvoi	vouvoy	voût	vulcanis	vulgaris	végèt	végét	vénèr	vénér
+vétill	vêt	warrant	zigouill	zozot	zébr	zézay	ôt
+
+[frca61.128 frfr61.128]	not_reg_prespart
+amant	cocontractant	colitigant	doctorant	enfant	flagrant	galant	hispanisant	instant	intendant	malentandant	malvoyant
+néant	orant	suffrageant	vacant	warrant
+
+[frca61.129 frfr61.129]	irreg_pastpart
+adjoint	astreint	atteint	ceint	complaint	conjoint	contraint	craint	crû	disjoint	déteint	dû
+enceint	enfreint	eu	feint	geint	haï	joint	mort	oint	peint	plaint	point
+ratteint	rejoint	repeint	restreint	reteint	teint	éteint	étreint
+
+[frca61.130 frfr61.130]	not_reg_pastpart
+abri	aigu	ambigu	ami	anti	antibruit	apprenti	ardu	assidu	audit	barbu	bi
+biscuit	bossu	bruit	bévu	circuit	cocu	coli	concert	contigu	continu	cossu	cri
+crochu	crédit	demi	dessert	di	dodu	dru	envi	esprit	exigu	expert	forfait
+fortuit	fourbu	fourchu	fruit	gabarit	graffiti	gratuit	griffu	gru	huit	imbu	imprévu
+incongru	inconnu	individu	indu	invendu	inédit	issu	jeudi	joli	laitu	ledit	lundi
+malentendu	manuscrit	mardi	mari	massu	maxi	menu	merci	mercredi	mi	midi	mini
+minuit	multi	nu	pardessus	pari	parti	pli	pluri	pointu	poli	posteriori	poursuit
+priori	quasi	repu	ru	samedi	sangsu	semi	sert	ski	souci	statu	suit
+superflu	suraigu	susdit	taxi	tissu	tortu	touffu	trapu	tri	tribu	tutu	têtu
+usufruit	vendredi	vert	vertu	écu
+
+[frca61.131 frfr61.131]	ee_is_not_pastpart
+ab	abb	achill	acm	acn	act	affil	ain	ais	alcool	aliz	alm
+amiraut	amiti	anabolis	androc	ann	anxiét	apn	apog	araign	assiett	ath	athén
+aulof	auloff	aun	autodaf	azal	barbel	bat	batt	beaut	bol	bont	bou
+bu	béb	caduc	cat	centaur	chemin	chicl	chicor	chimpanz	chor	cin	cl
+clart	clavel	clerg	clich	cob	cochl	comt	cond	cong	conop	corv	cruaut
+cuiller	cép	côt	d	denr	doigt	duch	duret	dégr	déit	déloyaut	effrén
+embl	fascicul	fascée	flop	germandr	giboul	gr	gryph	gu	gynéc	honnêt	hymém
+hypog	id	incr	inébriét	ipom	jac	jacob	journ	lipp	loyaut	lyc	macchab
+maison	malhonnêt	malpropret	mar	matin	mausol	moiti	mosqu	mus	mém	naus	nich
+nizér	nouveaut	nu	nuit	nymph	nén	odyss	ond	or	orchid	pal	papaut
+parent	parit	perr	pharmacop	pierr	piét	plat	plomm	pochet	poign	pong	poup
+pr	primaut	principaut	privaut	propret	prot	pur	péd	pép	périg	périn	péron
+pêt	randonn	ros	rouleaut	royaut	récr	sauvet	scarab	serg	sociét	soir	succédan
+suit	suret	sén	taboul	tar	th	théocid	toll	trav	troch	troph	tél
+ur	vall	variét	vin	voitur	z	âcret	âpret	ébriét	échidn	ép
+
+[frca61.132 frfr61.132]	pastpart_ending_s
+absous	acquis	appris	assis	compris	conquis	entrepris	mis	mépris	omis	pris	promis
+remis	repris	soumis	surpris	transmis
+
+[frca61.133 frfr61.133]	fren_infinitives
+abaisser	abasourdir	abattre	abolir	absoudre	abstraire	accepter	acclamer	accompagner	accorder	accourir	accrocher
+accroitre	accueillir	accuser	acheter	achever	acquérir	adapter	admettre	admirer	adorer	adresser	advenir
+affirmer	agacer	agir	aider	aimer	ajouter	alimenter	aller	amener	amuser	annoncer	apercevoir
+apparaitre	appartenir	appeler	apporter	apprendre	approcher	approuver	arracher	arranger	arriver	arrêter	assister
+assurer	atteindre	attendre	attirer	attraper	augmenter	avancer	avoir	baisser	balancer	balayer	baser
+battre	bavarder	blanchir	blesser	blâmer	boire	bouger	bouillir	braire	brosser	brûler	bâtir
+bénir	cacher	casser	causer	cesser	changer	chanter	charger	chasser	chercher	choisir	chuchoter
+chérir	combattre	commander	commencer	commettre	comparer	complaire	comprendre	compter	concevoir	conclure	conduire
+connaitre	conquérir	conseiller	consentir	construire	contenir	conter	continuer	contraindre	contredire	contrefaire	convaincre
+convenir	corriger	corrompre	coucher	coudre	couper	courir	couvrir	coûter	craindre	croire	croitre
+créer	cueillir	cuire	céder	danser	demander	demeurer	descendre	dessiner	devenir	diminuer	dire
+discuter	disparaitre	distraire	donner	dormir	douter	décevoir	déchirer	décider	découvrir	décrire	décroitre
+déduire	défaire	défendre	démolir	dépeindre	dépendre	dépenser	déplaire	dépêcher	déranger	désirer	détester
+détourner	détruire	développer	effectuer	effrayer	embrasser	emmener	employer	emprunter	empêcher	encourager	endormir
+enlever	ennuyer	enregistrer	enseigner	entendre	enterrer	entourer	entreprendre	entrer	envoyer	espérer	essayer
+essuyer	excuser	exiger	expliquer	exprimer	extraire	faillir	faire	falloir	feindre	fendre	fermer
+figurer	finir	fonder	fondre	forcer	forfaire	fouiller	fournir	frapper	frire	frémir	fuir
+fumer	fâcher	féliciter	gagner	garder	geler	goûter	grandir	gratter	grimper	gronder	grêler
+guérir	gâter	gésir	gêner	habiter	haïr	hésiter	imposer	incliner	inclure	indiquer	insister
+instruire	interdire	interroger	interrompre	introduire	inviter	jeter	joindre	jouer	jouir	juger	jurer
+laisser	lancer	laver	lever	lire	louer	luire	lutter	lâcher	maigrir	manger	manquer
+marcher	maudire	mener	mentir	mettre	mirer	mobiliser	monter	montrer	moquer	mordre	moudre
+mourir	mouvoir	méconnaitre	médire	méprendre	mériter	nager	naitre	neiger	nettoyer	nommer	nourrir
+nuire	obliger	obtenir	obéir	occuper	offrir	omettre	oser	ouvrir	paraitre	pardonner	parler
+partir	passer	patiner	payer	peigner	peindre	pendre	penser	perdre	permettre	persuader	peser
+placer	plaindre	plaire	plaisanter	pleurer	pleuvoir	porter	poser	posséder	poursuivre	pousser	prendre
+presser	produire	promener	promettre	prononcer	prouver	prédire	préférer	préparer	présenter	prétendre	prévenir
+prévoir	prêter	puer	punir	pécher	périr	pêcher	quitter	raconter	raire	ranger	rappeler
+recevoir	reconnaitre	recueillir	redéfaire	refaire	refuser	regarder	regretter	relire	remarquer	remettre	remplacer
+remplir	rencontrer	rendre	renforcer	rentraire	rentrer	reparaitre	repasser	reposer	reprendre	reproduire	ressembler
+rester	retenir	retirer	retourner	revenir	revoir	rire	rompre	rougir	rouler	réduire	réfléchir
+répandre	réparer	répondre	réprimander	répéter	résoudre	réunir	réussir	réveiller	rêver	s'abaisser	s'abstenir
+s'agir	s'amuser	s'appeler	s'arrêter	s'asseoir	s'assurer	s'enfuir	s'envoler	s'excuser	s'habiller	s'informer	s'inquiéter
+s'intéresser	s'occuper	s'éloigner	s'étendre	s'évanouir	saisir	salir	satisfaire	sauter	sauver	savoir	secouer
+secourir	sembler	sentir	seoir	serrer	servir	siffler	signaler	signer	songer	sonner	sortir
+souffler	souffrir	souhaiter	souiller	soumettre	sourire	soustraire	souvenir	stupéfaire	sucer	suffire	suivre
+supporter	surfaire	surprendre	survivre	survoler	séduire	séjourner	séparer	taire	teindre	tendre	tenir
+tenter	terminer	tirer	tomber	tonner	toquer	tordre	toucher	tourner	tousser	traduire	trahir
+traire	traiter	transmettre	travailler	traverser	tricher	tromper	trouver	tuer	téléphoner	unir	utiliser
+vaincre	valoir	vendre	venger	venir	verser	vieillir	visiter	vivre	voir	voler	voyager
+vêtir	échapper	échouer	écouter	écrire	égayer	élever	élire	émouvoir	épouser	éprouver	établir
+éteindre	étonner	étourdir	évaluer	éviter	évoquer	être
+
+[frca61.134 frfr61.134]	euse_nounadjs
+affr	ambiti	amour	cr	curi	danger	doulour	délici	fam	furi	hargn	heur
+hont	joy	malheur	merveill	monstru	mystéri	nerv	nombr	préci	religi	silenci	souci
+séri
+
+[frca61.135 frfr61.135]	ve_final_nounadjs
+acti	agressi	brè	collecti	naï	positi	primiti	relati	significati	successi	vi
+
+[frca61.136 frfr61.136]	ale_final_nounadjs
+centr	commerci	famili	fédér	génér	idé	internation	loc	mondi	mor	nation	norm
+orbit	princip	pén	roy	région	soci	spéci	tot	voc	ég	élector
+
+[frca61.137 frfr61.137]	ez_final_nounadjs
+hu	jer	mergu	rec	su
+
+[frca61.138 frfr61.138]	ait_final_nounadjs
+autoportr	bienf	fortr	imparf	insatisf	l	méf	portr	souh
+
+[frca61.139 frfr61.139]	s_final_sg_nounadjs
+pays
+
+[frca61.140 frfr61.140]	adj_stems
+absolu	absurd	actuel	agricol	allemand	aléatoir	amusant	américain	analogue	ancien	antérieur	artériel
+autonom	autre	bas	basqu	bel	belg	bienveillant	bizarre	blanc	blanch	bleu	blond
+bon	brav	brillant	brun	bulgar	calm	certain	chacun	chaqu	chargé	charmant	chaud
+chéri	cinquièm	civil	clair	commun	complet	complex	complic	conscient	constant	content	continu
+contraint	court	couvert	cruel	culturel	célèbre	demi	deuxièm	difficil	différent	dign	direct
+discret	distingué	dixièm	double	douc	doux	douzièm	droit	drôl	dur	délicat	désert
+espagnol	essentiel	exact	excellent	exceptionnel	extrêm	extérieur	facil	faible	fatigué	fauss	faux
+favori	favorit	fidèl	final	fix	fol	formel	fort	fou	fragil	froid	futur
+gai	gauch	gentil	grand	grav	grec	grecqu	gros	géant	habituel	haut	homogèn
+honnêt	huitièm	humain	humid	ignorant	illustre	immens	important	imposant	inattendu	inconnu	incrédul
+indemn	indifférent	industriel	indépendant	inférieur	inquiet	inquièt	insuffisant	intellectuel	intelligent	intens	intern
+intim	intéressant	intérieur	inutil	jaun	jeun	joli	just	larg	las	lent	libre
+lointain	lourd	lâch	macro	maigre	majeur	malad	malin	marin	maritim	matériel	mauvais
+meilleur	minc	minuscul	modern	moindre	moqueur	muett	multiple	méchant	mécontent	médical	mêm
+naturel	net	nett	neuv	neuvièm	noble	noir	nombreus	nouveau	nouveaux	nouvel	nul
+obscur	officiel	onzièm	orang	pareil	parfait	patient	pauvre	permanent	perplex	personnel	petit
+plein	plusieur	pointu	postérieur	proch	prochain	professionnel	profond	provisoir	précédent	présent	prêt
+public	publiqu	puissant	pur	pâl	quatorzièm	quatrièm	quelconqu	quelqu	quinzièm	raid	rapid
+rar	rich	ridicul	rond	ros	roug	rud	rus	récent	récidiv	réel	républicain
+révolté	sag	sain	sal	satisfait	sauvag	sec	second	secret	seul	sexuel	simple
+sincèr	solid	sombre	sonor	soudain	souple	sourd	soutenu	splendid	stupid	stupéfait	suffisant
+suis	suivant	superb	suprêm	supérieur	surnaturel	surprenant	suspect	sèch	séduit	sévèr	sûr
+tard	tchèqu	tel	tenac	tendre	terrestre	timid	tièd	tranquil	treizièm	turc	turqu
+tôt	universel	util	vagu	vain	valid	vast	vert	vid	vieil	viel	vieux
+vilain	violent	violet	vit	vivant	voisin	vrai	âgé	élégant	énorm	épais	éternel
+étonnant	étrang	étrangère	étroit	éventuel	évident
+
+[frca61.141 frfr61.141]	er_ending_nounadjs
+andouill	arch	ast	b	berg	bessem	blaz	blist	bocag	boulang	cantilev	ch
+conseill	cuill	d	enti	f	fi	financi	fourrag	fromag	gauch	herbag	horlog
+houill	khm	lignag	lég	m	maraich	mat	mensong	messag	ménag	ouvri	particuli
+passag	paysag	porch	potag	quak	réguli	singuli	sup	teenag	v	vach	viag
+volaill	écaill	étrang
+
+[frca61.142 frfr61.142]	er_ambig_words
+bénéfici	fi	gabari	manag	offici	radi
+
+[frca61.143 frfr61.143]	ier_infinitives
+cri	mari	ni	oubli	remerci	suppli
+
+[frca61.144 frfr61.144]	adj_or_noun_ment_words
+accable	affaire	agré	ajuste	ali	allège	apparte	argu	assorti	avance	avive	avorte
+bascule	bâti	change	ci	clé	compli	complé	comporte	condi	creuse	cé	dessable
+docu	décreuse	décré	départe	effondre	enchevêtre	encourage	engage	enjolive	enregistre	ensable	entable
+entraine	entête	excré	fonde	frag	gise	gouverne	inclé	incré	instru	ju	juge
+liga	loge	mo	monu	mouve	paie	peuple	pi	pig	pédi	remplace	renseigne
+règle	sar	seg	ser	supplé	surcreuse	sédi	testa	traite	tégu	véhé	éclaire
+élé	étale	événeéquipe
+
+[frca61.145 frfr61.145]	adverb_ment_words
+absolu	autre	bonne	boufonne	briève	brusque	certaine	chiche	complète	conne	correcte	difficile
+directe	douce	dure	développe	entière	exacte	facile	farouche	finale	fonde	forte	fraiche
+franche	gauche	gloutonne	générale	immédiate	juste	large	lente	longue	lâche	légère	naturelle
+nette	normale	nulle	parallèle	parfaite	particulière	pleine	principale	propre	quotidienne	rapide	rare
+riche	réelle	régulière	résolu	seule	simple	subite	sèche	sûre	telle	totale	tranquille
+vache	vrai	égale
+
+[frca61.146 frfr61.146]	adj_or_noun_ent_words
+abriv	abs	abstin	acc	accid	accresc	acesc	ad	adhér	adjac	adolesc	affér
+ag	alcalesc	ambival	antécéd	appar	arboresc	ard	arg	arp	astring	auv	av
+bid	bioluminisc	biréfring	bival	c	caulesc	chiend	cli	coalesc	coeffici	cohér	compét
+concresc	concupisc	concurr	confid	congru	conniv	consci	conséqu	contin	conting	contrev	conv
+convalesc	cooccurr	coprésid	corpul	coval	d	difflu	différ	dilig	dissid	dival	dol
+déc	décad	décurr	défici	déflu	défér	déhisc	déliquesc	délitesc	dépon	effervesc	effici
+effloresc	efflu	effér	entreg	esci	excipi	excéd	expédi	ferv	flatul	flavesc	fluoresc
+frutesc	fréqu	fécul	g	gradi	grandiloqu	imman	immin	immunocompét	impati	impertin	impot
+imprud	impud	impénit	incadesc	incid	incohér	incompét	inconsci	inconséqu	incontin	inconvéni	indiffér
+indig	indol	indulg	indéc	indéhisc	ingrédi	inhér	inintellig	innoc	intellig	intercurr	interfér
+intermitt	intumesc	iridesc	jac	l	lactesc	lat	laur	luminesc	marcesc	monoval	munific
+mécont	obsolesc	occid	occur	omnipot	omniprés	omnisci	ongu	opalesc	opul	ori	parav
+pat	pati	pentaval	perman	pertin	phosphoresc	plurival	polyval	pourc	proémin	prud	préadolesc
+précéd	prés	préémin	psch	pubesc	pulvérul	purul	putresc	pénit	quadrival	quiesc	quoti
+recrudesc	red	rel	revivisc	rubesc	réc	récipi	récurr	réfring	référ	rég	réman
+rémitt	rénit	résurg	rétic	sanguinol	sempervir	serg	serp	spumesc	strid	subconsci	subjac
+subséqu	succul	surd	surémin	sénesc	tal	tang	torr	totipot	transpar	triboluminesc	trid
+trival	trucul	tumesc	turbul	turgesc	tétraval	unival	v	ventripot	vinc	virul	électroluminesc
+éloqu	émin	émolli	équipoll	équipot	érubesc	év	évanesc	évid
+
+[frca61.147 frfr61.147]	prenom_stems
+ancien	autre	beau	beaux	bel	certain	charmant	dernier	dernièr	excellent	galant	grand
+léger	légèr	méchant	plein	plusieurs	premier	premièr	prochain	quelque	saint	second	tel
+vieil	vieux	vilain	vrai
+
+[frca61.148 frfr61.148]	are_nouns
+abaque	abime	achaine	acra	affront	agnelin	agogique	agora	agrafeuse	aiglefin	aigrefin	aileron
+aine	airain	akra	alevin	alexandra	almandin	aléseuse	amble	amerloque	amharique	ami	ammoniaque
+anasarque	anavenin	andain	angora	angustura	angélique	antebois	antibois	antineutron	antébois	applique	appui
+apsara	ara	arabesque	archevêque	ardoise	argousin	arithmétique	armeuse	armoise	arnaque	arpenteuse	aspidistra
+asque	astronautique	astérisque	attaque	aubaine	aubin	aura	autocritique	automitrailleuse	autovaccin	avionique	aviron
+aéraulique	aérofrein	aérotrain	aïeux	babouin	baccara	badin	bain	baladin	baladine	baldaquin	ballotin
+bambin	bambine	banque	baragouin	baraque	baratin	barbaque	barboteuse	barbotin	baron	baroqueux	barque
+basilique	basin	bassin	bastaque	batteuse	bedaine	benjoin	benoite	berceuse	bergamasque	bernique	besoin
+biberon	bible	biffin	biftèque	bineuse	biomécanique	bionique	biotechnique	bioéthique	bique	bisque	blâme
+bois	boisson	bora	bottin	boudin	boudineuse	boulin	boulingrin	bouquetin	bouquin	bourdaine	bourgeron
+bourrasque	bourrin	bourrique	bousin	boutique	bouveteuse	boxeuse	brai	bras	brasque	brassin	breloque
+brigantin	brin	brique	brodequin	brunoise	buccin	buffletin	buisson	bulletin	bureau	burin	buron
+butin	béguin	bétonneuse	bévatron	bêtatron	bûcheron	cacatois	cacique	cadratin	caisson	calanque	calcin
+caldera	calembredaine	calepin	calibreuse	calisson	calotin	calque	caméra	cantique	capitaine	capsuleuse	caque
+carabin	caracin	caraque	carassin	carlin	carmin	carotteuse	carquois	cartable	casaque	casaquin	cascara
+cassetin	casuistique	catafalque	cathedra	catin	causeuse	caustique	caïque	ceinturon	centaine	centrifugeuse	cervoise
+cetera	chabraque	chagrin	chaine	chambertin	chamois	chamsin	chanfrein	chantefable	chapelain	chaperon	chargeuse
+charron	chartreuse	chaudron	chauffeuse	chauleuse	cheftaine	chemin	chevaine	chevron	chevrotain	chevrotin	chicotin
+chique	chistera	choléra	châtelaine	chèque	chérubin	cible	cieux	cinématique	cipolin	ciron	cirque
+cistron	citron	clairon	claustra	clavecin	clin	clique	cloaque	cloque	cloueuse	cobra	cocaïne
+coi	coiffeuse	coin	colin	colique	colloque	colombin	coltin	composeuse	confortique	connectique	connétable
+conque	constable	contribuable	copra	coprin	coque	coqueleux	coqueron	coron	couffin	couque	cousin
+cousine	coussin	couvain	couveuse	crachin	cracra	cramique	craque	craquelin	crible	criminalistique	crin
+crincrin	crique	crispin	croque	croquemitaine	crottin	croûte	cryotron	créatique	cucurbitain	cuilleron	cuisson
+culeron	cumin	cyclotron	cyprin	cysticerque	cytogénétique	dacron	daine	dalmatique	damalisque	darique	datura
+dauphin	dessein	dessin	destin	deutéron	diable	diablotin	diacoustique	diadoque	diaspora	dime	diplocoque
+diptyque	disque	dizain	doble	dolique	domaine	domotique	doucin	douvain	douzain	douçain	drain
+draine	draineuse	dribble	drible	droséra	drumlin	duralumin	dytique	débarras	débroussailleuse	décalque	décapeuse
+décavaillonneuse	déchaumeuse	déchausseuse	déchiqueteuse	déclin	décuscuteuse	dédain	défileuse	défonceuse	défroque	dégaine	dégauchisseuse
+dégras	délaiteuse	démarque	dépanneuse	dérouleuse	déserteuse	détonique	effeuilleuse	effilocheuse	embarras	empois	encarteuse
+encaustique	enclitique	encyclique	engin	engrois	enrobeuse	ensemble	entrain	entraineuse	entretoise	entroque	entérocoque
+entérovaccin	environs	escadron	escarpin	essoreuse	estampilleuse	esterlin	ethnarque	eunuque	euro	exarque	extra
+extrudeuse	eyra	fable	fabrique	fagotin	faine	falarique	fanfaron	fantassin	faquin	farcin	fatras
+faucheux	fedayin	felouque	fenestron	festin	fiasque	fifrelin	filin	fin	flandrin	flaque	flasheuse
+flasque	flein	fleuron	florin	flûte	foin	fois	folioteuse	fondeuse	fontaine	foreuse	forgeron
+fortin	foulque	frai	fraichin	fraiseuse	framboise	francisque	francolin	frangin	frangine	frasque	fredaine
+frein	fresque	fretin	fridolin	frisson	friteuse	front	fumeron	funin	fusain	futaine	féra
+gable	gadin	gain	gaine	galopin	galurin	gandin	gandoura	gerbera	gerboise	gestique	gibelin
+gin	giron	gite	glaceuse	glouteron	glyptique	godron	gorgerin	goualeuse	goudron	goudronneuse	gourdin
+gournable	gouverneuse	gradin	grain	graine	grappin	gras	grateron	gratin	gratteron	gravillonneuse	gravois
+grelin	grenadin	gressin	groin	grondin	gueuse	gueux	gyrin	gâble	générique	habanera	hadron
+haine	haras	harnois	hautbois	hautin	haveuse	hennin	hipparque	hièble	hiérarque	homilétique	horsain
+houlque	houque	hourque	hourra	huitain	huron	hypocras	hypéron	hérisson	héron	hérésiarque	imprimeuse
+informatique	infâme	inoui	interclasseuse	interféron	intestin	intron	isospin	isotron	jable	jaque	jaquelin
+jardin	jaseron	jasmin	jettatura	jobelinkaolin	jonque	juron	kelvin	khamsin	khâgneuse	khâgneux	klystron
+kora	kénotron	ladin	laideron	laine	laiteron	lamantin	lambrequin	lambrusque	lapin	lapine	laque
+larbin	larcin	larron	lavandin	lendemain	lessiveuse	levain	levron	lexique	lin	liseron	liseuse
+litron	longeron	lopin	loque	lupin	lupulin	luron	lusin	lutrin	lycra	lysimaque	lépidodendron
+macaque	macareux	macaron	maceron	machin	macque	macreuse	madras	magasin	magnétron	maillotin	main
+majolique	malinois	mancheron	manganin	manique	mannequin	manoque	manque	mantique	mantra	maque	marasque
+marasquin	marcassin	mari	marin	maringouin	marisque	marjolaine	marlin	maroquin	marque	marraine	marron
+marsouin	mascara	mascaron	masque	massepain	matraque	matras	maïeutique	maïolique	membron	mercatique	merlin
+merrain	meuleuse	microcoque	micron	migraine	milouin	minerai	minichaine	minois	misaine	mitaine	mitrailleuse
+mitron	mocassin	mois	moise	moisson	moissonneuse	mollusque	momordique	monarque	moque	moraine	mortaiseuse
+motofaucheuse	motteux	moucheron	moulin	mousseron	moïse	mucron	muezzin	muffin	muqueuse	muretin	muscadin
+musique	médecin	médiastin	mélique	méningocoque	ménisque	métèque	mûron	nable	naissain	napperon	natron
+navarin	navarque	neutron	neuvain	nique	niveleuse	noise	nomenklatura	nourrain	nourrisson	novocaïne	novotique
+numéro	nuque	nébuleuse	néphron	obstétrique	obélisque	octavin	odalisque	olivétain	omble	omicron	ondatra
+onzain	opéra	opéron	orchestique	organsin	orichalque	orin	orpin	orque	ouabaïne	ouaouaron	oursin
+oxymoron	pain	paladin	palanquin	paleron	palisson	paléobotanique	pangolin	pantin	panégyrique	papa	papaïne
+para	parchemin	paronyque	parque	parrain	pasquin	pastèque	pataras	patatras	patelin	patin	patois
+patron	paturon	pavois	pelleteuse	pendeloque	percheron	perforeuse	perron	perruque	philippique	philodendron	phlogistique
+phoque	photo	photocomposeuse	photocopieuse	phylarque	phylloxéra	phytophthora	phytotron	picotin	pidgin	pilotin	pin
+pingouin	pipérin	pique	piquenique	piqueux	pitchpin	plaine	planque	plantain	planteuse	plaque	plastron
+pleureuse	plique	plâtras	pneumocoque	poinçonneuse	pois	poise	poisson	poivron	polaque	policlinique	polisson
+poltron	polyclinique	polyptyque	polémarque	ponceuse	popotin	porcelaine	porque	portique	positron	potimarron	potin
+potiron	poudreuse	poudrin	poulain	poulaine	poussin	pralin	pretantaine	pretentaine	privatique	procaïne	procréatique
+productique	propédeutique	provin	proxémique	prétantaine	prétentaine	psoque	ptomaïne	publicain	puceron	puffin	pulque
+pulvérin	pupura	purin	purotin	putain	putois	pyrrhique	pâque	pâques	pâtisson	pâturin	pâturon
+pédiplaine	pénéplaine	pétanque	pétroleuse	quateron	quatrain	quercitron	queux	rabbin	raboteuse	ragondin	rai
+raisin	ramequin	rapin	ras	ratineuse	ravin	rebras	recoin	refrain	regain	rein	relique
+remarque	remblayeuse	remmailleuse	remorque	rengaine	repasseuse	repiqueuse	requin	retable	rhododendron	ricin	ripolin
+rivelaine	riveteuse	robin	robotique	romarin	rondin	ronron	roque	roquentin	rosalbin	rotin	rouable
+rouble	roussin	rubrique	râble	rémora	réplique	république	rétrochargeuse	réviseuse	sable	sableuse	sabra
+sacristain	sacristaine	sainbois	sainfoin	saleron	salicoque	saltimbanque	sambuque	samurai	sandaraque	sanhédrin	sapin
+sapèque	sarrancolin	sarrasin	sassafras	satin	saucisson	saurin	sauteuse	savarin	scabieuse	scieuse	scinque
+sclérotique	scrabble	scrutin	sein	seizain	semaine	sempervirent	septain	sequin	sierra	siffleux	silique
+sixain	sizain	sizerin	skin	slavistique	socque	soin	soliloque	solin	sondeuse	sophora	soutra
+spadassin	sphénisque	spin	spiritain	sprinteuse	staphylin	staphylocoque	strapontin	streptocoque	succin	sulfateuse	supin
+supplique	surfaceuse	surin	surjeteuse	sylvain	synchrotron	synecdoque	sécheuse	sérancolin	séraphin	sûtra	table
+tableautin	tain	tamarin	tambourin	tanagra	tangara	tannin	tantra	tapin	tapineuse	tara	tarasque
+tartarin	taupin	tauzin	tempera	tempura	tendron	terrain	thoron	thyratron	théatin	thébaïne	tierceron
+tigron	tintin	tintouin	tique	tireuse	tisserin	titreuse	tocsin	toileuse	toise	tondeuse	toque
+toron	toronneuse	torque	toundra	toupilleuse	touque	tourillonneuse	tourin	tourmentin	tournois	touron	tracassin
+train	traine	traiteuse	traque	travailleuse	traversin	travertin	tremble	trembleuse	tremplin	trentain	trieuse
+triptyque	trique	triérarque	trochin	trochisque	tronçonneuse	troque	trotteuse	trouble	troussequin	truble	trusquin
+tubéreuse	tunique	tuque	turbin	turbotin	turbotrain	turlutaine	tâcheron	témoin	téra	tétin	tétra
+tétrarque	tétras	ulluque	ultra	ultracentrifugeuse	unisson	vaccin	vacherin	vagin	vairon	valleuse	vareuse
+varon	vasque	veilleuse	venin	ventileuse	vergeoise	verseuse	vertugadin	verveux	vesceron	viatique	vigneron
+vignoble	vilebrequin	vin	violoneux	visionique	visionneuse	visseuse	vocable	vomique	voûte	vulcain	vélin
+vérin	véronique	yeuse	yeux	yin	yèble	zeppelin	zodiaque	âme	ébarbeuse	échevin	écho
+écrin	écrivain	écroûteuse	écrémeuse	églefin	égreneuse	électron	électroplaque	émietteuse	énarque	éparque	éparvin
+éperon	épervin	épierreuse	époque	érable	érigéron	étable	étain	étaleuse	étambrai	étron	étuveuse
+évêque
+
+[frca61.149 frfr61.149]	ambig_cons_final
+départ	longtemps	mort	morts	net	part	ressort	sort	èff
+
+[frca61.150 frfr61.150]	frequent_nouns
+accident	accord	acte	action	adulte	aile	air	aire	amertume	amour	analyste	anniversaire
+année	appel	arbre	arrêt	article	aspect	assaut	astronaute	axe	aérospace	baie	bain
+bar	besoin	bille	billet	bonhomme	bord	bordure	bourse	bout	bouteille	bras	bruit
+budget	bulletin	bus	but	bêtise	cabine	cabinet	cahier	calendrier	camarade	camion	camp
+campagne	campus	canal	canard	cancer	car	chaise	chance	chapitre	char	chaussure	chauve
+chien	chose	chère	cidre	clair	claire	constant	cor	corps	cour	cuir	dos
+droit	droite	début	décor	désir	endroit	enfant	esprit	essor	exemple	externe	face
+femme	fer	fermier	fichier	fille	fin	fine	fière	fièvre	flamme	fleur	fleuve
+fluide	fois	fortune	foudre	four	foyer	fraiche	frais	front	frère	fur	futur
+future	gauche	gendre	genre	gens	globale	guerre	habit	heure	hiver	homme	honte
+humour	héros	ile	image	injuste	ivre	jambe	jour	laid	laser	libre	lierre
+linge	litre	lucide	lune	luxe	légère	madame	mademoiselle	maire	maitre	major	maman
+maître	mer	minuit	misère	mobile	moche	mois	monde	monnaie	morale	mot	mur
+mère	nature	neutre	nez	noir	noire	nord	négative	onde	ordre	ordure	outil
+pair	paire	partout	pauvre	peur	phare	pied	pierre	pire	pièce	plafond	plaisir
+plan	plat	pluie	point	pois	police	politique	pote	pouce	preuve	printemps	prière
+projet	propos	pur	pure	père	race	rare	ras	rayure	regard	repas	retour
+rigide	sagesse	saut	score	septembre	seul	seule	siècle	soir	soldat	source	statut
+système	sévère	sûr	sûre	tas	temps	tendre	terre	tir	tort	tour	triste
+tête	uniforme	unique	valise	ventre	verre	veuve	victime	victoire	vin	virgule	voiture
+vérité	âcre	âge	âpre	éclair	étage	étape	état	étoile	île
+
+[frca61.151 frfr61.151]	two_wd_compound_nouns
+after-shave	agit-prop	agnus-castus	agro-industrie	appuie-bras	appuie-tête	arc-doubleau	arc-rampant	assa-foetida	attrape-couillon	attrape-mouche	attrape-nigaud
+auto-induction	auto-infection	auto-intoxication	auto-pollinisation	auto-stop	auto-stoppeur	auto-stoppeuse	auto-école	bernard-l'ermite	essuie-meuble	ex-president	prince-president
+rendez-vous	vice-president
+
+[frca61.152 frfr61.152]	three_wd_compound_nouns
+arc-en-ciel
+
+[frca61.153 frfr61.153]	fren_determiners
+ce	ces	cet	cette	chaque	la	le	les	leur	leurs	ma	mes
+mon	nos	notre	sa	ses	son	ta	tes	ton	vos	votre
+
+[frca61.154 frfr61.154]	fren_noun_endings
+aine	aines	aire	aires	ance	ances	assement	ble	bles	en	ence	ences
+enne	ennes	ens	entes	ents	erie	eries	essement	ette	ettes	eur	eurs
+euse	euses	gat	gate	gates	gats	ille	illes	in	ins	ique	iques
+issement	iste	istes	lie	lies	mente	mie	mies	oi	oie	oies	oir
+oirs	ois	oise	oises	ole	oles	sie	sies	sion	sions	sme	smes
+thèque	thèques	tion	tude	tudes	âge	âges	ère	ères	èse	èses
+
+[frca61.155 frfr61.155]	mono_adv_prep
+après	chez	dans	dont	dès	en	pas	plus	sans	sous	très
+
+[frca61.156 frfr61.156]	func_title
+saint
+
+[frca61.157 frfr61.157]	title_before_name
+docteur	madame	mademoiselle	monsieur
+
+[frca61.161 frfr61.161]	complements
+africain	africaine	algérien	algérienne	allemand	allemande	américain	américaine	anglais	anglaise	arabe	australien
+australienne	autrichien	autrichienne	espagnol	espagnole	européen	européenne	ici	indien	indienne	indonésien	indonésienne
+iranien	iranienne	irlandais	irlandaise	israélien	israélienne	italien	italienne	égyptien	égyptienne
+
+[frca61.162 frfr61.162]	art_after_tous
+ces	ceux	les	leurs	mes	nos	ses	tes	vos
+
+[frca61.163 frfr61.163]	times_of_day
+matin	soir
+
+[frca61.164 frfr61.164]	advs_ending_in_a
+face	grâce	suite
+
+[frca61.166 frfr61.166]	no_break_place_adv
+auprès	autour	hors	loin	près
+
+[frca61.167 frfr61.167]	destress_final_adv
+alors	aujourd'hui	aujourdhui	aussitôt	autrefois	bientôt	demain	déjà	encore	ensuite	hier	jadis
+maintenant	naguère	parfois	souvent	toutefois
+
+[frca61.168 frfr61.168]	pause_before_with_que
+afin	ainsi	outre	parce	pour	pourvu	sans	tel	telle	telles	tels
+
+[frca61.169 frfr61.169]	two_word_tags
+en effet	en somme	par exemple
+
+[frca61.170 frfr61.170]	three_word_tags
+en quelque sorte	pour ainsi dire
+
+[frca61.171 frfr61.171]	four_word_tags
+c'est-à-dire	n' est-ce pas	s'il vous plait
+
+[frca61.172 frfr61.172]	one_word_vocatives
+chérie	madame	mademoiselle	maman	mamie	mesdames	messieurs	monsieur	papa	papie	papy	seigneur
+tatie	tonton	trésor
+
+[frca61.173 frfr61.173]	two_word_vocatives
+ma chère	ma chérie	mon cher	sa majesté
+
+[frca61.174 frfr61.174]	trigger_vocative
+alors	ben	bien	hein	merci	non	oui	quoi	regarde	si
+
+[frca61.175]	canfren_except_a_to_A_words
+as	barreaux	carreaux	carrément	gazeux	jonas	lias	micromégas	pancréas	spacieux	texas	trias
+vaseux
+
+[frca61.176]	canfren_except_a_to_A_roots
+barreau	barrette	barron	basse	blason	boiserie	carreau	casier	cassure	charron	damnable	damnation
+diable	diablerie	diablesse	diablotin	diabolique	déclamation	déclamatoire	embrasure	esclave	espace	flamme	gagnable
+gazeuse	gazon	grasse	inclassable	inlassable	jacque	lacet	lassitude	nageoire	passepoil	passepoilé	passepoilée
+passeport	phrasier	rasoir	space	spacieuse	vaseuse	évasif	évasion	évasive
+
+[frca61.177]	canfren_verb1_E_stem_first_E
+affaiss	aid	arraison	assaison	baiss	caiss	cess	compress	empress	encaiss	engraiss	frein
+graiss	hain	incess	press
+
+[frca61.178]	canfren_suffixes_er
+a	age	ages	ai	aient	ais	ait	ant	ante	antes	ants	as
+e	ement	ements	ent	er	era	erai	eraient	erais	erait	eras	erez
+erie	eries	eriez	erions	erons	eront	es	eur	eurs	euse	euses	eux
+ez	iez	ions	ons	ont	âmes	âtes	èrent	é	ée	ées	és
+
+[frca61.179]	canfren_verb3_E_stem_first_E
+désais	sais
+
+[frca61.180]	canfren_suffixes_ir
+ant	ante	antes	ants	i	ie	ies	ir	ira	irai	iraient	irais
+irait	iras	irez	iriez	irions	irons	iront	is	issaient	issais	issait	issement
+issements	issent	issez	issiez	issions	issons	it	îmes	îrent	îtes
+
+[frca61.181]	canfren_verb_ai_stem_to_e
+déraisonn	fainéant	raisonn
+
+[frca61.182]	canfren_except_ai_long_E
+baissier	caissette	caissier	caisson	encaissable
+
+[frca61.183]	canfren_except_ai_to_e
+fainéant	fainéante	fainéanter	fainéantise	fantaisie	plaisance	plaisantin	raisin	ukrainien	ukrainiene
+
+[frca61.184]	canfren_except_e_grave_long_E
+arène	electrogène	gène	homogène	hygiène	oxygène	scène	sirène
+
+[frca61.185]	canfren_except_ei_to_long_E
+baleine	baleineau	baleineuse	baleineux	baleinier	reine	seine
+
+[frca61.186]	canfren_except_ess_long_E
+compression	incessable	incessam	incessant	incessibilité	incessible	pression
+
+[frca61.187]	canfren_except_eCC_short_E_mono
+bless	cess	dress	greff	press	tress
+
+[frca61.188]	canfren_verb3_err_to_e
+aguerr
+
+[frca61.189]	canfren_except_oi_to_A_roots
+boi	boiserie	coiffure	croisade	croissance	décroissance	framboisier	moi	noix	paroisse	poi	troi
+troisième
+
+[frca61.190]	no_Arz
+accapare	accaparent	accapares	aérogare	aérogares	cigare	cigares	compare	comparent	compares	dollar	dollars
+déclare	déclarent	déclares	edgar	gare	garent	gares	gaze	gazent	gazes	guitare	guitares
+jazz	pare	parent	pares	prépare	préparent	prépares	répare	réparent	répares	sépare	séparent
+sépares	tare	tarent	tares	topaze	topazes	éffare	éffarent	éffares	égare	égarent	égares
+
+[frca61.191]	no_final_A
+ca	cela	dada	mama	papa	revoilà	va	vas	voilà	ça
+
+[frca61.192]	no_ErzZ
+fantaisie	fantaisies	plaisant	plaisante	plaisantes	plaisants	plaisir	plaisirs	plaisons	préfère	préfèrent	préfères
+préfèrez	préfèrons
+
+[frca61.193]	canfren_no_A_stem
+attabl	balafr	bernacl	consacr	cénacl	habitacl	macr	madr	massacr	nacr	obstacl	pinacl
+réceptacl	sacr	spectacl	tabernacl	tabl	établ
+
+[frca61.194]	last_a_pronounced_A_stems
+accordaill	accroiss	amarr	aras	avitaill	barr	bas	bataill	blas	bois	braill	bram
+bretaill	broussaill	caill	carcaill	carr	cas	cass	chamaill	cisaill	clam	class	coiff
+concass	condamn	contrecarr	couraill	criaill	croir	crois	croiss	damn	disputaill	débarr	débraill
+déclam	décroiss	délac	délass	dépass	embarr	embras	empaill	encanaill	enflamm	enfutaill	enlac
+entaill	entass	entrelac	ferraill	foir	fouaill	froiss	futaill	gagn	glan	godaill	gogaill
+gouaill	graill	grenaill	grisaill	gueusaill	houraill	intaill	intrigaill	jas	jouaill	lac	lass
+maill	mangeaill	merdaill	mitraill	mois	nag	narr	outrepass	paill	paraphras	pass	patois
+pavois	piaill	poulaill	proclam	prétintaill	raill	ras	ravitaill	rebois	recass	reclass	recroiss
+regagn	rembarr	remmaill	rempaill	renflamm	repass	représaill	resass	retaill	ribaudaill	rimaill	ripaill
+routaill	réclam	répétaill	sass	sonnaill	surcroiss	surpass	taill	tass	tenaill	tiraill	tois
+tournaill	toussaill	trainaill	transvas	tripotaill	truandaill	trépass	valetaill	versaill	vois	volaill	écras
+écrivaill	épousaill	éraill	évas
+
+[frca61.195]	stems_no_A_if_imperfect_subjunctive
+débarr	embarr

@@ -1,0 +1,685 @@
+# ReLoq word groups. See README.md for bindings and provenance.
+
+[eses61.0 esmx61.0]	span_per_unit_words
+L	dl	g	gr	h	l	min	seg
+
+[eses61.1 esmx61.1]	det_pros
+la	las	los	una	unas	unos
+
+[eses61.2 esmx61.2]	short_preps
+aun	con	en	por	sin
+
+[eses61.3 esmx61.3]	medium_preps
+ante	bajo	cerca	dentro	desde	detrás	entre	frente	hacia	hasta	lejos	mientras
+para	tras
+
+[eses61.4 esmx61.4]	long_preps
+alrededor	antes	aún	debajo	delante	durante	encima	enfrente
+
+[eses61.5 esmx61.5]	coord_conjs
+e	mas	o	pero	sino	u	y
+
+[eses61.6 esmx61.6]	subord_conjs
+aunque	porque	si
+
+[eses61.7 esmx61.7]	obj_pros
+le	les	lo	me	nos	os	se	te	vos
+
+[eses61.8 esmx61.8]	shortposs_pros
+mi	mis	nuestra	nuestras	nuestro	nuestros	su	sus	tu	tus	vuestras	vuestro
+
+[eses61.9 esmx61.9]	relpros
+cual	cuales	cuando	cuanta	cuantas	cuanto	cuantos	cuya	cuyas	cuyo	cuyos	donde
+que	quien	quienes
+
+[eses61.10 esmx61.10]	dem_dets
+aquel	aquella	aquellas	aquellos	esa	esas	ese	esos	esta	estas	este	estos
+
+[eses61.11 esmx61.11]	reflexives
+misma	mismas	mismo	mismos
+
+[eses61.12 esmx61.12]	one_word_tags
+ahora
+
+[eses61.13 esmx61.13]	two_word_tags
+de hecho	de veras	por ejemplo	por supuesto
+
+[eses61.14 esmx61.14]	one_word_vocatives
+abuela	abuelo	amiga	amigo	amor	hermana	hermanas	hermano	hermanos	hija	hijas	hijo
+hijos	madama	madre	padre	preciosa	precioso	señor	señora	señorita	tía	tío
+
+[eses61.15 esmx61.15]	two_word_vocatives
+miamor	mibien	micariño	por favor
+
+[eses61.16 esmx61.16]	said_verbs
+admit	advis	afirm	agreg	agregu	aleg	alud	anot	anunci	asum	augur	avis
+añad	correg	corrig	corrij	declar	dic	dig	digo	dij	dir	elogi	jale
+narr	pregon	pregunt	profetiz	propon	propondr	propong	propus	quej	reafirm	realic	realiz
+reiter	suger	sugier
+
+[eses61.17 esmx61.17]	exclam_verbs
+bram	chill	enfatic	enfatiz	exager	exclam	grit	increp	insist	inst	interrump	jade
+polemic	polemiz	prorrump	protest	refunfuñ	subray	voce
+
+[eses61.18 esmx61.18]	before_a_verbs
+acostumbr	aprend	apresur	asist	ayud	comenc	comenz	comienc	comienz	deten	detien	detuvi
+empec	empez	empiec	empiez	enseñ	invit	neg	nieg	pon	pus
+
+[eses61.19 esmx61.19]	con_verbs
+casa	case	caso	encontr	enoj	met	qued	soñ	sueñ
+
+[eses61.20 esmx61.20]	de_verbs
+acab	acord	acuerd	alegr	arrepent	arrepint	avergonz	avergüenz	burl	dej	depend	desped
+despid	enamor	enter	olvid	pens	piens	quej	reí	ríe	termin	trat
+
+[eses61.21 esmx61.21]	en_verbs
+consist	entr	especializ	fij	influ	insist	pens	piens
+
+[eses61.22 esmx61.22]	para_verbs
+est	serv	sirv
+
+[eses61.23 esmx61.23]	ambig_content_words
+algo	como	contra	fuera	ni	según	sobre	sí
+
+[eses61.24 esmx61.24]	subj_pros
+ella	ellas	ellos	nosotras	nosotros	tú	usted	ustedes	vosotras	vosotros	yo	él
+
+[eses61.25 esmx61.25]	longposs_pros
+mía	mías	mío	míos	suya	suyas	suyo	suyos	tuya	tuyas	tuyo	tuyos
+
+[eses61.26 esmx61.26]	prepobj_pros
+mí	ti
+
+[eses61.27 esmx61.27]	comparatives
+mayorespeor	mejor	mejoresmenor	menoresmayor	peores
+
+[eses61.28 esmx61.28]	interjections
+ah	ay	caramba	hola
+
+[eses61.29 esmx61.29]	dem_pros
+aquello	aquél	aquélla	aquéllas	aquéllos	eso	esto	ésa	ésas	ése	ésos	ésta
+éstas	éste	éstos
+
+[eses61.30 esmx61.30]	indef_pros
+alguien	alguno	allá	allí	ninguno
+
+[eses61.31 esmx61.31]	indef_dets
+algún	ningú
+
+[eses61.32 esmx61.32]	indef_pro_dets
+alguna	algunas	algunos	ambas	ambos	ninguna
+
+[eses61.33 esmx61.33]	indef_adverbs
+además	ahora	casi	hoy	incluso	quizá	quizás	siempre	sólo	también	tampoco	todavía
+ya
+
+[eses61.34 esmx61.34]	not_clitic
+estela
+
+[eses61.35 esmx61.35]	not_adj
+concejal	concejales
+
+[eses61.36 esmx61.36]	not_pres_part
+comando	reverendo
+
+[eses61.37 esmx61.37]	no_strip_es
+troles
+
+[eses61.38 esmx61.38]	sg_indic_verbs
+acaba	acabas	asiste	coexiste	consiste	desiste	desviste	dije	dijo	embiste	existe	hizo
+persiste	preexiste	resiste	reviste	subsiste	valí	vi	vio	viste
+
+[eses61.39 esmx61.39]	pl_indic_verbs
+acaban	veis
+
+[eses61.40 esmx61.40]	sg_subjunct_verbs
+aliste	conquiste	despiste	diste	entreviste	reconquiste	reviste
+
+[eses61.41 esmx61.41]	infinitives
+convenir	intervenir	ir	prevenir	provenir	reconvenir	venir	ver
+
+[eses61.42 esmx61.42]	imperatives
+di	haz	pon	sal	sé	ten	ve	ven
+
+[eses61.43 esmx61.43]	ambig_noun_verbs
+chiste
+
+[eses61.44 esmx61.44]	entry_phrases
+por entonces	sin embargo
+
+[eses61.45 esmx61.45]	city_names
+nueva york
+
+[eses61.47 esmx61.47]	verbs_of_communication
+acab	acept	aclar	acord	acuerd	adelant	admit	advert	adviert	afirm	agreg	agregu
+alud	amenac	amenaz	anot	anticip	anunci	apost	apoy	apreci	aprob	aprueb	apuest
+apunt	argu	argument	asegur	asent	asient	asum	augur	avis	añad	balbuce	bram
+celebr	chill	clarific	clarifiqu	comprend	comprob	comprueb	conced	conclu	concret	confes	confi
+confies	confí	consider	constat	cont	contest	correg	corrig	corrij	cre	critic	critiqu
+cuent	cuestion	dec	decid	declar	deduc	deduj	deduzc	demostr	demuestr	denunci	dese
+despreci	destac	destaqu	determin	dig	dij	dir	disculp	disting	distingu	dud	elogi
+enfatic	enfatiz	entend	entiend	esgrim	especific	especifiqu	estim	exager	exclam	expon	expondr
+expong	expres	expus	felicit	finalic	finaliz	garantic	garantiz	grit	implor	incid	increp
+indic	indiqu	insinu	insinú	insist	inst	insult	interrump	jade	jale	jur	maldec
+maldig	maldij	maldir	manifest	manifiest	manten	mantendr	manteng	mantien	mantuv	matic	matiz
+murmur	narr	neg	negu	observ	opin	orden	pens	percat	percib	piens	plante
+polemic	polemiz	precis	pregon	pregunt	profer	profetic	profetiz	profier	promet	promulg	promulgu
+pronunci	propon	propondr	propong	propus	prorrump	protest	puntualic	puntualiz	quej	ratific	ratifiqu
+reafirm	realic	realiz	recalc	recalqu	reconoc	reconozc	record	recuerd	refer	refier	refunfuñ
+reiter	relat	rememor	repet	repit	reprob	reproch	reprueb	resalt	resolv	respond	resuelv
+señal	sosten	sostendr	sosteng	sostien	sostuv	subray	suger	sugier	supon	supondr	supong
+supus	termin	trivialic	trivializ	vacil	valor	voce
+
+[eses61.48 esmx61.48]	word_following_roman_num
+Concilio	Congreso	Guerra	República	edición
+
+[eses61.49 esmx61.49]	word_preceding_roman_num
+siglo	siglos
+
+[eses61.50 esmx61.50]	span_function_words
+además	al	algo	ante	antes	aun	aunque	bajo	como	con	contra	cual
+cuando	de	debajo	debe	del	delante	dentro	desde	detrás	donde	durante	e
+el	en	encima	enfrente	entre	frente	fuera	hacia	hasta	hay	la	las
+los	mediante	mientras	ni	no	o	os	para	pero	por	porque	que
+según	si	siempre	siguiente	sin	sino	también	tras	u	un	una	y
+ya
+
+[eses61.51 esmx61.51]	sg_nouns_with_final_s
+jueves	lunes	martes	miércoles	viernes
+
+[eses61.52 esmx61.52]	fem_nouns
+coliflor	diuamo	flor	foto	fuente	gente	imagen	imágen	labor	libido	madre	mano
+moto	mujer	nao	salud	tribu	virgen
+
+[eses61.53 esmx61.53]	fem_l_nouns
+capital	catedral	cárcel	isabel	miel	moral	piel	sal	señal
+
+[eses61.54 esmx61.54]	castfem_nouns
+radio
+
+[eses61.55 esmx61.55]	mexfem_nouns
+pijama
+
+[eses61.56 esmx61.56]	fem_ma_nouns
+cama	estratagema	forma	lima	lágrima
+
+[eses61.57 esmx61.57]	masc_a_nouns
+alerta	carmelita	cometa	cólera	día	escriba	galliua	gorila	granuja	guardaropa	hortera	insecticida
+jesuita	koala	macarra	mapa	mediodía	paria	patriarca	planeta	poeta	profeta	recluta	tranvía
+vodka	yoga
+
+[eses61.58 esmx61.58]	masc_d_nouns
+ataúd	césped	huésped
+
+[eses61.59 esmx61.59]	masc_z_nouns
+arroz	caric	cariz	cálic	cáliz	juec	juez	lápic	lápiz	maíc	maíz	pec
+pez
+
+[eses61.60 esmx61.60]	masc_is_nouns
+análisis	oasis	paréntesis	énfasis	éxtasis
+
+[eses61.61 esmx61.61]	span_word_acronyms
+haydn
+
+[eses61.62 esmx61.62]	span_acros
+eti	us
+
+[eses61.63 esmx61.63]	one_syllable_words
+las
+
+[eses61.64 esmx61.64]	no_funct_shorten
+mexico
+
+[eses61.65 esmx61.65]	span_left_term
+barra	guión	marca	partido
+
+[eses61.66 esmx61.66]	span_right_term
+cortada	poder	registrada	subrayado
+
+[eses61.67 esmx61.67]	past_participles
+caíd	compuest	creíd	deshech	devuelt	dich	dispuest	disuelt	entrevist	envuelt	hech	muert
+opuest	previst	propuest	puest	resuelt	revuelt	satisfech	supuest	vist	vuelt
+
+[eses61.68 esmx61.68]	not_past_part
+teclado
+
+[eses61.70 esmx61.70]	whole_adjectives
+buen	gran	mal
+
+[eses61.71 esmx61.71]	adjective_stems
+activ	actual	adicional	adorad	afortunad	agradesc	agradesid	amarill	ampli	angullos	antigu	anual
+azul	bell	blanc	bondados	brev	buen	cad	cardiac	cobiert	comercial	compasiv	comprometid
+confiad	confus	constant	continu	coronari	correct	cort	cruel	crédul	culpabl	demasiad	derech
+desafortunad	desconfiad	desgraciad	despidad	determinad	difunt	direct	disponibl	divers	dobl	dorad	débil
+equivalent	especial	específic	estropead	eventual	extern	fij	flac	florecint	formal	frustrad	fuert
+general	gigantesc	gord	grand	gris	honest	horizontal	illegal	important	imposibl	industrial	inmens
+inosent	intern	irreal	izquierd	larg	lateral	leal	legal	lejan	libr	lind	llan
+llen	mal	maravillos	mism	modern	much	naranj	negr	ningún	nuev	oral	otr
+particular	pasad	permanent	plan	platead	poderos	posibl	preferent	primer	principal	privad	pront
+próxim	pur	real	rect	refrescant	relativ	roj	sagrad	sant	secund	seleccionad	seri
+simbolic	sol	tal	templad	terribl	torcid	traicioner	trist	urban	vací	valient	vari
+verd	vertical	vieolet	últim	únic
+
+[eses61.74 esmx61.74]	not_span_inf
+autocar	dólar	order	popular	tercer	vóyzcénter
+
+[eses61.75 esmx61.75]	not_span_verb
+amanecer	barra	bien	casa	coma	haba	hoy	pan	pueblo	tarde	tentempié	té
+van	vidcontinuavacía	áspid
+
+[eses61.76 esmx61.76]	not_span_adverb
+alimente	argumente	atormente	aumente	clemente	comente	complemente	condimente	cumplimente	decremente	demente	deprimente
+dirimente	documente	eximente	experimente	fermente	fomente	fragmente	fundamente	implemente	inclemente	incremente	instrumente
+juramente	lamente	mente	ornamente	parlamente	pavimente	pigmente	pulimente	realimente	reglamente	sacramente	sedimente
+segmente	sobrealimente	vehemente
+
+[eses61.77 esmx61.77]	span_determ
+tan	tanto
+
+[eses61.78 esmx61.78]	span_modal
+deba	debamos	deban	debas	debe	debemos	deben	deberemos	deberá	deberán	deberás	deberé
+deberéis	debería	deberíais	deberíamos	deberían	deberías	debes	debiera	debierais	debieran	debieras	debieron
+debimos	debiste	debisteis	debiéramos	debió	debo	debáis	debéis	debí	debía	debíais	debíamos
+debían	debías	habremos	hace	hacemos	hacen	haces	hacéis	hacía	hacíais	hacíamos	hacían
+hacías	haga	hagamos	hagan	hagas	hago	hagáis	haran	hará	harás	haré	haréis
+haría	haríais	haríamos	harían	harías	hice	hiciera	hicierais	hicieran	hicieras	hicieron	hicimos
+hiciste	hicisteis	hiciéramos	hizo	parece	parecemos	parecen	pareceremos	parecerá	parecerán	parecerás	pareceré
+pareceréis	parecería	pareceríais	pareceríamos	parecerían	parecerías	pareces	pareciera	parecierais	parecieran	parecieras	parecieron
+parecimos	pareciste	parecisteis	pareciéramos	pareció	parecéis	parecí	parecía	parecíais	parecíamos	parecían	parecías
+parezca	parezcamos	parezcan	parezcas	parezco	parezcáis	podamos	podemos	podremos	podrá	podrán	podrás
+podré	podréis	podría	podríais	podríamos	podrían	podrías	podáis	podéis	podía	podíais	podíamos
+podían	podías	pude	pudiera	pudierais	pudieran	pudieras	pudieron	pudimos	pudiste	pudisteis	pudiéramos
+pudo	pueda	puedan	puedas	puede	pueden	puedes	puedo	queramos	queremos	querrá	querrán
+querrás	querré	querréis	querría	querríais	querríamos	querrían	querrías	queráis	queréis	quería	queríais
+queríamos	querían	querías	quiera	quieran	quieras	quiere	quieren	quieres	quiero	quise	quisiera
+quisierais	quisieran	quisieras	quisieron	quisimos	quisiste	quisisteis	quisiéramos	quiso	tendremos	tendrá	tendrán
+tendrás	tendré	tendréis	tendría	tendríais	tendríamos	tendrían	tendrías	tenemos	tenga	tengamos	tengan
+tengas	tengo	tengáis	tenéis	tenía	teníais	teníamos	tenían	tenías	tiene	tienen	tienes
+tuve	tuviera	tuvierais	tuvieran	tuvieras	tuvieron	tuvimos	tuviste	tuvisteis	tuviéramos	tuvo
+
+[eses61.79 esmx61.79]	span_comp_prep
+además	antes	bajo	debajo	debido	delante	dentro	después	detrás	encima	enfrente	frente
+fuera	mientras	siguiente
+
+[eses61.80 esmx61.80]	span_ar_irregular_stems
+and	anduv	d	est	estuv
+
+[eses61.81 esmx61.81]	span_er_irregular_stems
+abstra	abstraig	abstrajcontra	atra	atraig	atraj	contraig	contraj	desha	deshac	deshag	deshic
+detra	detraig	detraj	distra	distraig	distraj	equival	equivald	equivalg	extra	extraig	extraj
+ha	hac	hag	hic	preval	prevald	prevalg	reha	rehac	rehag	rehic	retra
+retraig	retraj	satisfa	satisfac	satisfag	satisfic	sol	substra	substraig	substraj	suel	sustra
+sustraig	sustraj	tra	traig	traj	v	val	vald	valg	ve
+
+[eses61.82 esmx61.82]	span_ir_irregular_stems
+dec	di	dig	dij	o	oi	oig	oy	oí	sal	sald	salg
+sobresal	sobresald	sobresalg
+
+[eses61.83 esmx61.83]	simple_ar_stem
+abandon	abarat	abarrot	aberr	abjur	abland	abob	abochorn	abofete	abomb	abomin	abon
+abord	abort	aboton	abras	abrevi	abrillant	abroch	abrum	abult	abund	aburgues	abus
+abyerr	acab	acalambr	acall	acalor	acamp	acapar	acaramel	acarici	acarre	accident	acech
+aceit	aceler	acepill	acept	acequi	acert	achac	achaparr	achat	achicharr	aciert	acintur
+aclam	aclar	aclimat	acobard	acobij	acod	acojin	acolchon	acomod	acompas	acompañ	acomplej
+aconchab	acondicion	acongoj	aconsej	acord	acorral	acort	acos	acost	acostumbr	acrecent	acrecient
+acredit	acribill	activ	acuchill	acuclill	acuerd	acuest	acus	adapt	adelant	adentr	adeud
+adicion	adiestr	adivin	adjetiv	adjunt	administr	admir	adob	adoctrin	adopt	ador	adorn
+ados	adul	adulter	afach	afan	afect	afeit	afemin	aferr	aficion	afierr	afil
+afili	afin	afirm	afloj	aflor	afrances	afrent	afront	agarr	agasaj	agazap	agerman
+agit	agitan	aglomer	agobi	agolp	agraci	agrad	agrand	agrav	agri	agriet	agrum
+agrup	aguant	aguard	aguijone	agujere	aherrumbr	ahorr	ahuyent	aire	ajetre	ajust	alab
+alarm	alborot	alcahuete	alegr	alej	alent	alert	alfombr	alient	aliger	alij	aliment
+aline	alis	alist	alivi	alivian	allan	almacen	almidon	aloj	alquil	alter	altern
+alucin	alumbr	am	amadrin	amaestr	amalgam	amamant	amaner	amans	amarill	amarr	amas
+ambicion	ambient	ambul	amedrent	amelcoch	amenor	ametrall	aminor	amodorr	amold	amonest	amonton
+ampar	ampoll	amput	ancl	anestesi	anex	anexion	angost	angusti	anhel	anid	anihil
+anim	aniquil	anivel	aniñ	anonad	anot	anquilos	antedat	anticip	antoj	antorch	anul
+anunci	apabil	apacent	apachurr	apacient	apadrin	apale	apare	aparent	apart	apasion	ape
+apedre	apellid	apest	apiad	apil	apiñ	aplan	aplast	apocop	apod	apoder	apolill
+aporre	aport	apost	apostrof	apoy	apreci	apremi	aprest	apresur	apret	apretuj	apriet
+aprision	aprob	apront	apropi	aprovech	aprovision	aproxim	aprueb	apuest	apunt	apuntill	apur
+apuñal	ar	arbitr	archiv	argument	arm	arras	arrastr	arre	arrebat	arregl	arrellan
+arremed	arremolin	arrempuj	arrend	arrest	arrib	arriend	arrim	arrincon	arroj	arrop	arruin
+arrull	articul	as	asalt	asasel	ase	asech	asedi	asegur	asemej	asent	aserr
+asesin	asesor	asest	asfalt	asfixi	asient	asierr	asign	asimil	asoci	asole	asom
+asombr	aspir	asque	astill	asust	at	ataj	atarant	atare	atent	aterr	atesor
+atest	atierr	atin	atolondr	atont	ator	atorment	atragant	atrap	atras	atraves	atravies
+atrofi	atron	atronill	atropell	atruen	augur	aument	auscult	ausent	auspici	avent	aventaj
+aventur	avient	avis	aviv	ayud	ayun	azor	azot	azucar	añej	añor	babe
+babose	bail	baj	balance	balbuce	baraj	barren	bas	bast	batall	benefici	berre
+bes	blanque	blind	bloque	bofete	boicote	bombarde	borde	borr	borrone	bosquej	bot
+boxe	bram	brill	brind	brome	bronce	brot	buce	cabece	cabre	cacare	cachete
+cal	calcin	calcul	calent	calibr	calient	call	calm	calumni	cambi	camin	camufl
+cancel	canje	cans	cant	cap	capacit	capitul	capt	captur	caracole	card	cas
+castr	cat	catapult	caus	cautiv	cav	cazcale	ceb	cece	cej	cel	celebr
+cement	cen	censur	centr	cepill	cercior	cerr	ces	chantaje	chapote	charl	cheque
+chicane	chifl	chill	chine	chisme	chismorre	chismote	chispe	chist	chocarre	chorre	chote
+chup	chute	cierr	ciment	cimient	circul	circund	cirm	cit	clam	clamore	clare
+clausur	clav	clavete	clon	coagul	coarrend	coarriend	cobij	cobr	cocin	code	codici
+cohabit	coje	col	colabor	coleccion	colind	colm	colore	columpi	comadre	combin	coment
+comision	compact	compadre	compagin	compar	compas	compendi	compenetr	compens	compil	complement	complet
+complot	comport	compr	comprob	comprueb	comput	concaten	concentr	concert	concienci	conciert	concili
+concomit	concord	concret	concuerd	concurs	condecor	conden	condens	condicion	condiment	condon	conect
+confes	confies	configur	confin	confirm	conform	confort	confront	congel	congestion	conglomer	conjetur
+conllev	conmemor	conmocion	conmut	connot	conquist	consagr	conserv	consider	consign	consolid	conspir
+const	constat	constern	constip	consult	consum	cont	contact	contagi	contamin	contempl	content
+contest	contone	contorsion	contrarrest	contrast	contrat	control	convers	convid	cooper	coordin	copi
+coquete	correte	corrobor	cort	cortej	coscorrone	cosech	cost	coste	cotorre	cre	crepit
+cro	cronometr	cuadr	cuaj	cuchare	cuchiche	cuent	cuest	cuestion	cuid	culmin	culp
+cultiv	cur	curiose	curs	curve	dañ	deambul	debilit	decamp	decant	decapit	decepcion
+declam	declar	declin	decolor	decor	decret	dect	deculp	deforest	deform	defraud	degener
+degoll	degrad	deguell	degust	dej	delat	deleit	deletre	deliber	delimit	deline	delir
+demand	demor	demostr	demuestr	denigr	denomin	denot	dent	denunci	depar	depil	deplor
+deport	deposit	deprav	depreci	depur	deriv	derram	derrib	derroch	derrot	derrumb	desaboton
+desabroch	desacomod	desacredit	desactiv	desaferr	desafierr	desafil	desafin	desagrad	desajust	desalent	desalient
+desaloj	desamarr	desamonton	desampar	desanim	desapreci	desapret	desapriet	desaprob	desapropi	desaprueb	desarm
+desarrefl	desarroll	desarrop	desat	desatin	desatornill	desayun	desbarajust	desbarat	desbord	desboron	desbrid
+descans	descarrill	descart	descentr	descifr	descoagul	descobij	descompagin	desconcert	desconchinfl	desconciert	desconect
+descongel	descongestion	descont	descontamin	descot	descoyunt	descuent	descuid	desdent	desdeñ	desdibuj	desdient
+desdobl	desdor	dese	desech	desembal	desembarr	desemej	desempañ	desempolv	desencaden	desencaj	desencarcel
+desencerr	desenchuf	desencierr	desenfad	desenfil	desenfren	desenfund	desenganch	desengañ	desenlod	desenmarañ	desenmascar
+desenred	desenroll	desensambl	desensart	desensill	desenterr	desentierr	desenton	desentren	desenvain	desequilibr	desert
+desesper	desfigur	desfil	desfond	desgaj	desgarr	desgast	desgraci	desgreñ	deshebr	deshel	deshered
+deshidrat	deshiel	deshilach	deshinch	deshoj	deshonr	deshues	design	desigual	desilusion	desinfect	desinfl
+desintegr	desmaquill	desmarañ	desmay	desmejor	desmont	desmoron	desnivel	desnud	desocup	desorbit	desorden
+desorient	despabil	despach	desparram	despein	despej	despellej	desperdici	despert	despiert	despilfarr	despint
+despioj	despist	desplom	despob	despoj	despreci	despreocup	desprestigi	despueb	desquici	desquit	destap
+desterr	destet	destierr	destil	destin	destornill	destrab	destrip	desvalij	desvalor	desvel	desvencij
+desyerb	detall	detect	deterior	determin	detest	detract	devast	devor	devot	dibuj	dict
+dient	difam	diferenci	dificult	dign	dilapid	dilat	dilucid	dinamit	diplom	diput	disciplin
+discord	discrimin	discuerd	disculp	discurs	disemin	disert	diseñ	disfrut	disgust	disimil	disip
+dispar	dispens	dispers	disput	dist	distanci	distorsion	divis	divorci	dobl	doctrin	document
+domin	don	dop	dor	dormit	dot	duch	dud	dur	ech	eclips	ecoluvion
+edit	egres	ejecut	ejercit	elabor	electrocut	elev	elimin	elogi	elucid	eman	emancip
+emascul	embadurn	embal	embander	embarr	embob	embols	emborrach	embotell	embrom	embruj	emburuj
+emcest	emchil	emigr	emocion	empach	empadron	empap	empapel	empaquet	empared	emparej	empañ
+empedr	empelot	empeor	empeñ	empiedr	empil	empin	emple	empolv	empuj	emroll	emul
+emulsion	enamor	encaden	encaj	encamin	encandil	encant	encaprich	encar	encaram	encarcel	encariñ
+encarn	enceboll	encer	encerr	enchin	enchuf	encierr	encomend	encomiend	encorv	encuadern	encuer
+endeud	endiabl	endos	enfad	enferm	enfil	enfrent	enganch	engañ	engendr	engord	engras
+enharin	enjabon	enjaul	enlat	enlod	enlut	enmascar	enmend	enmiend	enmugr	enoj	enred
+enroll	ensambl	ensanch	ensay	enseñ	ensill	ensimism	ensuci	entabl	enter	enterr	entibi
+entierr	enties	entizn	enton	entorn	entr	entrecerr	entrecierr	entren	entrevist	entusiasm	enumer
+enunci	envas	envenen	envidi	enyes	equilibr	equip	equipar	erosion	err	eruct	escal
+escap	escarb	escase	escav	escuch	escudriñ	esfum	esmalt	esmer	espant	esparram	espatarr
+especul	esper	espes	espolvore	esquiv	estacion	estaf	estall	estereotip	estim	estimul	estipul
+estir	estorb	estornud	estrangul	estrell	estren	estrib	estrope	estructur	estruj	estudi	etiquet
+evacu	evapor	evit	exacerb	exager	exalt	examin	exasper	excarcel	excav	excepcion	excit
+exclam	excret	exculp	excus	exent	exhal	exili	exoner	expector	experiment	explor	explot
+expres	expuls	extermin	extirp	extrapol	extrañ	facilit	factu	fall	falt	fascin	fastidi
+fech	felicit	ferment	festej	fich	figur	fij	fil	film	filtr	financi	flore
+flot	foment	fork	form	formul	forr	fotocopi	fracas	fractur	fragment	frecuent	fren
+frot	frustr	fum	funcion	fund	fusil	fusion	galante	galardon	galope	gan	garabate
+gast	gate	gener	germin	gest	gesticul	gestion	gir	gobern	gobiern	golpe	gote
+grab	gravit	grit	guard	guerre	guerrille	guind	guis	guisote	guitarre	guiñ	gust
+habilit	habit	habl	hache	hal	hall	hel	hered	herr	hiel	hierr	hil
+hilvan	hinch	hoje	homenaje	honr	hormigue	horne	horripil	hosped	humect	humill	hurgone
+husme	idolatr	ignor	igual	ilumin	ilustr	imagin	imit	impacient	implant	implor	imposibilit
+impresion	improvis	impuls	imput	inaugur	incapacit	incendi	incit	inclin	incomod	incorpor	increment
+incrimin	incrust	indign	indisciplin	indult	infect	infest	infl	inflam	inform	infultr	ingres
+inhal	inici	injuri	inmigr	inmut	innov	inocul	inquiet	inspeccion	inspir	inst	instal
+instaur	instil	insubordin	insult	integr	intent	intercal	intercambi	intercept	interes	intermidi	intern
+interpel	interpol	interpret	intim	intimid	inund	invalid	invent	invern	inviern	invit	involucr
+inyect	irradi	irrit	iter	jact	jade	jal	jale	jaspe	jorob	jubil	juguete
+junt	jur	justici	kilometr	labr	lacer	lact	lade	ladr	lagrime	lament	lamin
+lance	laque	lastim	laud	lav	legisl	legitim	lesion	levant	liber	libert	libr
+licenci	lidi	lij	lim	limit	limosne	limpi	lind	liquid	lisi	lisonje	llam
+llen	llev	llor	llorique	llovizn	lo	logr	luch	lucr	lucubr	lustr	macane
+macer	machete	madur	magull	maj	malgast	malici	malogr	maltrat	mam	man	manch
+mand	manej	manifest	manifiest	maniobr	manipul	manose	manufactur	maquin	maravill	march	marchit
+mare	margin	martille	mascull	masturb	mat	matraque	matricul	me	medi	medicament	medit
+mejor	melcoch	mell	memor	mencion	mene	menospreci	ment	merend	meriend	merm	merode
+metamorfose	mezcl	mient	milit	mim	min	mir	mitote	moch	model	moder	mof
+moj	molde	molest	mond	mont	mor	mordique	mostr	motiv	mud	muestr	mult
+multicopi	murmur	musit	mutil	nad	narr	nause	necesit	negoci	nev	niev	nivel
+noctambul	nombr	nomin	noque	norm	not	nubl	numer	objet	objetic	obliter	obr
+obsequi	observ	obsesion	obst	obstin	obtemper	obtur	obvi	ocasion	ocult	ocup	odi
+ofici	oje	olfate	olvid	onde	ondul	oper	opin	opt	optim	or	orden
+ordeñ	orient	origin	origram	orill	orin	orn	ornament	orne	orquest	os	oscil
+ostent	oval	oxid	oxigen	pact	pagin	pale	palme	palp	palpit	par	parafrase
+paralel	parapet	parcel	parche	pare	parodi	parpade	parque	parrafe	parrande	parte	particip
+pas	pase	pasm	past	pastore	patale	pate	patent	patin	patrocin	patrull	paus
+paut	pavone	payase	peal	pedale	pedorre	pein	pel	pele	peligr	pelote	pen
+penetr	penitenci	pens	pension	percat	perchon	perdon	perdur	peregrin	perfeccion	perfil	perfor
+perfum	permut	pernoct	peror	perpetr	persever	persign	perspir	pes	pespunt	pespunte	pestañe
+petarde	piaf	pial	picane	picarde	picote	piens	pigment	piment	pincel	pinch	pint
+pirope	pis	pisote	pit	plagi	planch	plane	plant	plante	plasm	plebiscit	plis
+pod	ponder	pordiose	porpici	port	pos	posfech	posibilit	postr	postul	potenci	preci
+precipit	precis	predetermin	predomin	prefigur	prefij	pregon	pregunt	premedit	premi	prens	preocup
+prepar	presagi	preseidi	presenci	present	preserv	presion	prest	presupuest	pretext	preñ	priv
+privilegi	prob	proces	proclam	procrastin	procre	procur	profan	profes	profund	progres	prolifer
+promedi	pronunci	propas	proporcion	propuls	prospect	prosper	prostern	protest	proyect	prueb	puj
+puls	pulul	puñale	quebr	quebraj	quebrant	qued	quej	quejumbr	quem	quiebr	quijote
+quit	rabi	raciocin	racion	raj	rall	ranci	rap	rapt	ras	rasguñ	rasp
+rasque	rastr	rastre	rastrill	rasur	ray	razon	reaccion	reactiv	reafirm	reagrup	reajust
+reanim	reanud	reapret	reapriet	reasegur	reaviv	rebaj	reban	rebas	rebel	rebos	rebot
+rebuzn	recalcitr	recalent	recalient	recapacit	recapitul	recat	recaud	recav	recet	rechin	recicl
+recit	reclam	reclin	reclut	recobr	recod	recolect	recomend	recomiend	recompens	reconcentr	reconcili
+reconfirm	reconquist	reconsider	recopil	record	recost	recre	recrimin	recuerd	recuest	recuper	recus
+redact	redobl	redol	redonde	redund	reedit	reembols	reengendr	reensay	reentr	reestructur	reexamin
+refaccion	refil	refin	refirm	reflej	reflexion	reforest	reform	refren	refriger	refugi	refunfuñ
+refut	regal	regate	regañ	regener	regent	regiment	regimient	registr	reglament	regocij	regres
+reguard	regul	regurgit	rehabilit	rein	reincorpor	reingres	reinstal	reintegr	reinvent	reiter	rejone
+rejunt	relacion	relah	relampague	relat	relinch	rellen	rem	remach	remat	rembols	remed
+remedi	rememor	remend	remiend	remoj	remont	rempuj	remuner	renov	renque	rent	renuev
+renunci	reorden	repar	repas	repein	repens	repiens	replet	repobl	repod	report	repos
+reprob	reproch	reprueb	rept	repudi	repuebl	repugn	repuls	resalt	resbal	rescat	reserv
+reseñ	resguard	resign	resoll	reson	resopl	respald	respet	respir	resqiebaj	rest	restaur
+resucit	resuell	resuen	result	ret	retard	retir	retoñ	retras	retrat	retumb	revalid
+revalor	revel	revent	reverber	reverenci	revient	revis	revist	revolote	revolucion	rezum	rif
+ril	rim	rob	rode	rond	ronque	ronrone	rot	rotul	rotur	sabore	sabote
+saci	sal	sald	saliv	salpiment	salpimient	salt	salud	salv	san	sancion	sancoch
+sangr	saque	satur	sazon	secuestr	segment	segund	seleccion	sell	sembr	sement	semient
+sentenci	separ	sepult	sequete	seren	sermone	serpente	serr	serruch	servici	sese	seste
+señ	siembr	sierr	silabe	silb	silenci	simul	sincop	sise	sob	soborn	sobr
+sobrealiment	sobrepas	sobresalt	sobrestim	sobrevol	sobrevuel	sold	sole	solicit	solt	solucion	sombre
+son	sond	sonde	sonroj	sopes	sopete	sopl	soport	soslay	sospech	soñ	subestim
+sublev	sublim	subordin	subray	substanci	substantiv	subtitul	subvencion	sud	sueld	suelt	suen
+sueñ	sugestion	suicid	sujet	sum	suministr	super	supervis	suplant	supur	suscit	suspir
+sustanci	sustantiv	sustent	susurr	sutur	tach	tacone	taj	tal	taladr	tall	tambale
+tante	tap	tarare	tard	tarif	tartamude	tecle	telefone	televis	tembl	templ	tent
+termin	tiembl	tient	tintine	tir	tirit	tirone	tirote	titube	titul	tizn	toler
+tom	tonsur	top	tore	torment	torn	torne	torpede	tost	trab	trabaj	traicion
+trajin	tram	tramit	transit	transorm	transpir	transplant	traquete	traslad	traslumbr	trasnoch	trasparent
+traspas	traspir	trasplant	trasquil	traste	trastorn	trat	trep	trepid	trill	trin	trinch
+tritur	trompete	tron	trot	truen	ttriunf	tuest	tumb	turb	tute	ufan	ulcer
+ultraj	ulul	undul	uniform	unt	us	usurp	vacil	vacun	vagamunde	vague	valid
+valor	vanaglori	vaticin	ved	veget	vel	vend	vendimi	vener	ventil	verane	vet
+viaj	vibr	vici	victim	vigil	vincul	viol	violent	vir	vis	visit	vislumbr
+vivaque	voce	vocifer	vol	volte	vomit	vose	vot	vuel	xerocopi	yerr	zabord
+zaf	zangolote	zapate	zarande	zarp	zigzague	zozobr	zumb	zurr	ñangot
+
+[eses61.84 esmx61.84]	c_z_ar_stem
+abra	actuali	adelga	adere	adverbiali	afian	africani	agili	agoni	agu	agudi	al
+alcan	alegori	alfabeti	alfor	almor	almuer	amena	ameni	americani	amorti	anali	animali
+apla	argentini	aristocrati	armoni	aromati	atapu	atemori	aterri	aterrori	atomi	automati	autori
+avan	avergon	avergüen	azu	barni	boste	brutali	burocrati	ca	cal	canali	canoni
+capitali	caracteri	carameli	carboni	caricaturi	cauteri	centrali	cicatri	civili	climati	coloni	comen
+comerciali	comien	compendi	computadori	computari	concienti	consitucionali	consonanti	coti	criminali	cristali	cru
+dan	democrati	desarmoni	descentrali	descru	descuarti	desembara	desempere	desenla	desestabli	deshumani	desmenu
+desmorali	desodori	desorgani	despeda	despla	destren	destri	destro	desvalori	desvergon	desvergüen	disfra
+dogmati	dramati	economi	ejemplari	electroli	embara	empe	empie	encabe	endere	endul	enfati
+enla	envigori	eri	escandali	esclavi	esfor	esfuer	especiali	estabili	estandardi	estandari	esterili
+estigmati	eterni	exorci	exteriori	familiari	finali	fiscali	for	formali	fosili	fraterni	fuer
+garanti	gargari	generali	go	grani	harmoni	hechi	hipnoti	hispani	homogenei	horrori	hospitali
+humani	i	ideali	idioti	impersonali	indemni	independi	individuali	industriali	inmovili	inmuni	insensibili
+institucionali	intelectuali	interiori	internacionali	ioni	italiani	jerarqui	lan	laterali	latini	legali	liberali
+locali	maci	magneti	malncoli	martiri	masculini	materiali	mati	maximi	mecani	mejicani	memori
+mensuali	mercantili	merceri	mesti	metafori	metali	metodi	mexicani	militari	minerali	miniaturi	minimi
+moderni	monopoli	morali	motori	municipali	nacionali	nasali	naturali	neutrali	normali	obstaculi	occidentali
+oficiali	opali	optimi	organi	orientali	originali	pagani	parali	parciali	particulari	pasteuri	patenti
+penali	personali	plurali	poeti	polari	polemi	politi	populari	preconi	profesionali	profeti	profundi
+proletari	protagoni	pulveri	puntuali	quimeri	racionali	radicali	re	real	reali	rebauti	rebo
+recha	recomen	recomien	reempla	refor	refuer	regionali	regulari	remilitari	rempla	rentabili	reorgani
+republicani	responsabili	reto	revalori	revigori	revitali	ri	ridiculi	rivali	ro	rubori	satiri
+sensibili	señali	silogi	simboli	simetri	simpati	sincroni	singulari	sinteti	sintoni	sistemati	sobreal
+sociali	solemni	solidari	sollo	solubili	soneti	sonori	suavi	tami	tapi	teori	tirani
+totali	tra	tranquili	traumati	tren	trope	tropie	uniformi	universali	urbani	utili	valori
+vapori	vigori	virili	visuali	vitali	vocali	volati	volatili	volcani	vulgari
+
+[eses61.85 esmx61.85]	c_qu_ar_stem
+abani	abar	abdi	abo	acer	achi	acho	acurru	adjudi	afin	ahor	ahue
+alter	amplifi	apar	apla	apli	apo	arran	ata	atas	atran	autenti	autentifi
+beatifi	bifur	brin	bus	cadu	cal	calcifi	califi	cer	cerrcho	clarifi	clasifi
+claudi	codifi	colo	compli	comuni	confis	convo	criti	crucifi	cu	cualifi	cuantifi
+dedi	deifi	demar	densifi	depre	derro	descal	descalifi	desclasifi	desco	dese	desembar
+desembo	desempa	desenfo	desenros	desestan	desintoxi	desmitifi	desta	diagnosti	dignifi	dise	dislo
+diversifi	domesti	dosifi	dulcifi	dupli	edifi	edu	ejemplifi	electrifi	embabu	embar	embo
+embos	empa	enchue	enfla	enfo	enmar	enros	equivo	erradi	escenifi	escul	especifi
+estan	estratifi	evo	expli	fabri	falsifi	fin	glorifi	gratifi	hin	hipote	horrifi
+identifi	impli	incul	indi	intensifi	intoxi	intri	intrin	invo	justifi	lubri	lubrifi
+macha	machu	mar	mas	mistifi	modifi	molifi	mortifi	multipli	nevis	nidifi	notifi
+ofus	opa	osifi	pacifi	pe	pelliz	perjudi	personifi	pes	petrifi	pi	piz
+planifi	plantifi	plastifi	plati	pontifi	practi	predi	prefabri	prevari	prifi	pronosti	prosifi
+provo	publi	quintupli	radi	ramifi	rarifi	ras	ratifi	rebus	recipro	rectifi	redupli
+reedifi	reedu	reembar	refres	reivindi	remol	repi	repli	rese	reto	reunifi	revindi
+revivifi	revo	revol	revuel	ron	rubri	rusti	sa	sacrifi	salpi	santifi	se
+septupli	signifi	simplifi	sindi	sofisti	sofo	solidifi	sonsa	supli	sur	testifi	tiplifi
+to	trafi	tran	trin	tripli	tro	true	ubi	unifi	verifi	versifi	vindi
+vivifi	vol	vuel	zonifi
+
+[eses61.86 esmx61.86]	g_gu_ar_stem
+abneg	abnieg	abog	abrig	abrog	agreg	agring	ahog	alag	alarg	alberg	aleg
+alleg	amarg	aneg	anjuag	apag	apeg	arraig	arremang	arriesg	arrug	cabalg	cag
+carg	castig	catalog	ching	colg	comulg	conjug	cuelg	deleg	deneg	denieg	derog
+derreng	derrieng	desabrig	desahog	desapeg	desarrug	descarg	descolg	descuelg	despeg	despleg	desplieg
+deveng	dialog	diptong	divag	divulg	dobleg	embarg	embriag	empalag	encarg	endoming	enfang
+espulg	excomulg	expurg	freg	frieg	fug	fumig	halag	homolog	hostig	hurg	indag
+instig	interrog	intrig	investig	irrig	jueg	jug	juzg	larg	leg	lig	litig
+lleg	madrug	mallug	mendig	mitig	monolog	naufrag	naveg	oblig	otorg	pag	peg
+plag	posterg	prodig	prolog	prolong	promulg	prorrog	purg	rasg	recarg	redobleg	reg
+rehog	releg	reling	reneg	renieg	repag	repleg	replieg	rezong	rieg	rog	rueg
+seg	segreg	sesg	sie	sobrecarg	soseg	sosieg	subrog	veng
+
+[eses61.87 esmx61.87]	u_uAccent_ar_stem
+acent	act	contin	descontin	desval	deval	efect	eval	except	exten	fluct	grad
+habit	insin	lic	menstr	perpet	punt	redit	reval	sit	tat	val
+
+[eses61.88 esmx61.88]	u_uUmlaut_ar_stem
+ag	amortig	apacig	atestig	averig	santig
+
+[eses61.89 esmx61.89]	i_iAccent_ar_stem
+ampl	ans	arr	autograf	cablegraf	chirr	conf	cr	dactilograf	desaf	desconf	desvar
+enfr	env	escalofr	esp	expatr	extas	extrav	f	fotograf	gu	inventar	l
+malcr	mecanograf	mimeograf	ortograf	p	porf	radiograf	radiogu	radiotelegraf	repatr	resfr	roc
+telegraf	tr	vac	var
+
+[eses61.90 esmx61.90]	simple_er_stem
+absolv	absorb	absuelv	acced	acomet	acorr	anteced	aprehend	aprend	ard	arremet	ascend
+asciend	aten	atend	ateng	atien	atiend	atuv	barr	beb	bienquer	bienquier	bienquis
+ca	caig	carcom	ced	com	comet	compel	compon	compond	compong	comprend	compromet
+compues	compus	conced	condescend	condesciend	conten	contend	conteng	contien	contiend	contuv	conven
+convend	conveng	convien	convin	corr	correspond	cos	cre	de	deb	decaig	defend
+defiend	depend	descend	desciend	descos	descre	desenvolv	desenvuelv	desprend	deten	detend	deteng
+detien	detuv	devolv	devuelv	disolv	dispon	dispond	dispong	dispues	dispus	disuelv	dol
+duel	emprend	encend	enciend	entend	entiend	entretej	entromet	envolv	envuelv	escond	exced
+extend	extiend	hed	hied	huel	interced	interven	intervend	interveng	intervien	intervin	jod
+lam	le	llov	lluev	malentend	malentiend	manten	mantend	manteng	mantien	mantuv	met
+mord	mov	muerd	muev	obsed	obten	obtend	obteng	obtien	obtuv	ofend	ol
+opon	opond	opong	opues	opus	pend	perd	pierd	pod	podr	pon	pond
+pong	pose	precav	preced	prend	pretend	preven	prevend	preveng	previen	previn	proced
+promet	promov	promuev	propon	propond	propong	propues	propus	prove	proven	provend	proveng
+provien	provin	pud	pued	pues	pus	quer	quier	quis	reabsorb	reca	recaig
+reconven	reconvend	reconveng	reconvien	reconvin	recorr	recos	reemprend	relam	rele	remord	remov
+remuerd	remuev	reprend	resolv	resorb	respond	resuelv	reten	retend	reteng	retien	retroced
+retuv	revolv	revuelv	romp	sab	sep	socorr	somet	sorb	sorprend	sosten	sostend
+sosteng	sostien	sostuv	subentend	subentiend	suced	sup	supon	supond	supong	supues	supus
+suspend	sé	tej	tem	ten	tend	teng	tien	tiend	tos	transcend	transciend
+trascend	trasciend	tuv	ven	vend	veng	vert	vien	viert	vin	volv	vuelv
+
+[eses61.91 esmx61.91]	c_z_er_stem
+co	coer	conven	cue	desco	descue	destor	destuer	ejer	me	retor	retuer
+tor	tuer	ven
+
+[eses61.92 esmx61.92]	c_zc_er_stem
+abaste	ablande	aborre	acae	aconte	adorme	agrade	aloquecamane	amarille	anoche	apare	apete
+arbole	aride	atarde	blanque	care	clare	compade	cono	convale	cre	decre	desagrade
+desapare	descono	descre	desenfure	desenmohe	desentume	desfalle	desfavore	desobede	desvane	embelle	embrute
+empalide	empequeñe	empobre	endure	enfure	enloque	enmude	ennegre	enorgulle	enrique	enroje	ensorde
+enterne	entorpe	entriste	entume	enveje	enverde	estable	estreme	falle	favore	flore	guarne
+humede	languide	livide	madure	mere	na	obede	obscure	ofre	oscure	pa	pade
+palide	pare	pere	permane	preestable	prevale	reapare	recono	reflore	rehumede	rejuvene	rena
+resplande	restable	reverde	robuste	verde
+
+[eses61.93 esmx61.93]	g_j_er_stem
+aco	co	emer	enco	esco	prote	reco
+
+[eses61.94 esmx61.94]	simple_ir_stem
+abat	abr	aburr	acomed	acomid	acud	adher	adhier	adhir	admit	adquier	adquir
+adscrib	advert	adviert	advirt	alud	aplaud	arrepent	arrepient	arrepint	asent	asient	asint
+asist	asum	aturd	añad	bat	cern	ceñ	ciern	circunfer	circunfier	circunfir	circunscrib
+ciñ	coadquier	coadquir	coexist	cohib	cohíb	coincid	combat	comed	comid	compart	compet
+compit	comprim	conceb	concern	concib	conciern	concurr	confer	confier	confir	confund	consent
+consient	consint	consist	consum	controvert	controviert	controvirt	convert	conviert	convirt	conviv	cruj
+cubr	cumpl	curt	debat	decid	defer	defier	defin	defir	deglut	delud	depart
+deprim	derret	derrit	descubr	desentum	desist	desment	desmient	desmint	desped	despid	desteñ
+destiñ	desun	desvest	desvist	desviv	difer	difier	difir	difund	diger	digier	digir
+dimit	discern	disciern	discurr	discut	disent	disient	disint	disuad	divert	divid	diviert
+divirt	dorm	duerm	durm	elid	elud	embest	embist	embust	emit	entreabr	entum
+escrib	esculp	escup	escurr	espand	estreñ	estriñ	evad	exhib	expand	exprim	gem
+gim	her	herv	hier	hierv	hir	hirv	hund	imped	impid	imprim	infer
+infier	infir	inhib	inquier	inquir	inscrib	insist	interfer	interfier	interfir	interrump	intervert
+interviert	intervirt	invad	invert	inviert	invirt	irrump	lat	med	ment	mid	mient
+mint	mor	muer	nutr	ocurr	omit	oprim	par	part	ped	percib	percud
+percut	permit	perquier	perquir	persist	persuad	pervert	perviert	pervirt	pid	podr	preconceb
+preconcib	preexist	prefer	prefier	prefir	prescind	prescrib	present	presid	presient	presint	presum
+profer	profier	profir	prohib	prohíb	prorrump	proscrib	pudr	radiofund	reabr	readmit	reasum
+recib	recubr	recurr	reexped	reexpid	refer	refier	refir	reimprim	reincid	reinscrib	remit
+rend	repercut	repet	repit	reprim	requer	requier	requir	rescind	rescrib	resent	resid
+resient	resint	resist	resum	retransmit	reun	revest	revist	reviv	reñ	reún	rind
+riñ	sacud	sent	serv	sient	sint	sirv	sobreviv	sub	subdivid	subscrib	subsist
+sucumb	sufr	suger	sugier	sugir	superviv	supl	suprim	suscrib	teñ	tiñ	transcrib
+transcurr	transfer	transfier	transfir	transmit	trascrib	trascurr	trasmit	un	vest	vist	viv
+
+[eses61.95 esmx61.95]	reir_stem
+fre	frí	re	refre	refrí	rí	sofre	sofrí	sonre	sonrí
+
+[eses61.96 esmx61.96]	g_gu_ir_stem
+conseg	consig	disting	exting	perseg	persig	proseg	prosig	seg	sig
+
+[eses61.97 esmx61.97]	ui_uy_ir_stem
+aflu	atribu	conclu	constitu	constru	contribu	destitu	destru	dilu	disminu	distribu	exclu
+flu	hu	inclu	inmiscu	institu	instru	intu	obstru	prostitu	reconstitu	reconstru	rehu
+restitu	retribu	substitu	sustitu
+
+[eses61.98 esmx61.98]	g_j_ir_stem
+afli	cole	coli	corre	corri	diri	diver	ele	eli	eri	exi	fin
+infli	infrin	mu	re	reele	reeli	restrin	resur	ri	ru	sur	ur
+
+[eses61.99 esmx61.99]	c_z_ir_stem
+espar	frun	un	zur
+
+[eses61.100 esmx61.100]	c_zc_j_ir_stem
+condu	introdu	produ	redu	reprodu	tradu
+
+[eses61.101 esmx61.101]	c_zc_ir_stem
+lu	relu	translu	traslu
+
+[eses61.102 esmx61.102]	word_init_accent
+acaro	acida	acidas	acido	acidos	africa	agape	agil	agiles	agueda	aguila	aguilas
+alamos	alava	album	albumes	algido	alvarez	alvaro	ambito	ambitos	angel	angela	angeles
+angulo	angulos	animo	animos	apice	arabe	arabes	arbitro	arbitros	arbol	arboles	area
+areas	arida	aridas	arido	aridos	aspera	asperas	aspero	aspides	atico	atomo	atomos
+avido	avidos	avila	añigo	añiguez	ecija	egida	eibar	el	enfasis	epica	epico
+epoca	epocas	eramos	esa	esas	ese	esos	esta	estas	este	estos	eter
+etica	eticamente	eticas	etico	eticos	etnica	etnico	etnicos	exito	exitos	exodo	extasis
+ibamos	idem	idolo	idolos	impetu	impetus	improbo	improbos	indice	indices	indole	infima
+infimas	infimo	infulas	insula	integra	integramente	integro	integros	intima	intimamente	intimas	intimo
+intimos	obice	obito	obolo	oleo	oleos	opera	operas	optica	opticas	optico	opticos
+optima	optimamente	optimas	optimo	optimos	orbita	orbitas	ordenes	organo	organos	oscar	osea
+ovulo	ovulos	oxido	ubeda	ulcera	ultima	ultimamente	ultimas	ultimo	ultimos	unica	unicamente
+unicas	unico	unicos	ursula	utero	util	utiles
+
+[eses61.103 esmx61.103]	funct_init_vow_shorten
+estaba	estabais	estaban	estabas	estamos	estaremos	estaré	estaréis	estaría	estaríais	estaríamos	estarían
+estarías	estemos	estoy	estuve	estuviera	estuvierais	estuvieran	estuvieras	estuvieron	estuvimos	estuviste	estuvisteis
+estuviéramos	estuvo	está	estábamos	estáis	están	estás	esté	estéis	estén	estés	etsrá
+etsrán	etsrás
+
+[eses61.104 esmx61.104]	x_pronounced_j
+aeroméxico	mexicana	mexicanas	mexicano	mexicanos	méxico	texas
+
+[eses61.105 esmx61.105]	commonly_misstressed_words
+oir	oirla	oirlas	oirle	oirlo	oirlos	oirme	oirse	oirte	reir	reirla	reirlas
+reirle	reirlo	reirlos	reirme	reirse	reirte	sonreir	sonreirla	sonreirlas	sonreirle	sonreirlo	sonreirlos
+sonreirme	sonreirse	sonreirte

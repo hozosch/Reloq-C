@@ -40,9 +40,10 @@ This notice covers ReLoq C; it grants no rights to proprietary Eloquence,
 IBM, Apple or other third-party software, data or trademarks.
 
 Native word choices across the language modules
-The spelling inventories, branch choices and compound boundaries in
-data/word-actions and their generated selectors retain original-derived
-choices. See data/word-actions/README.md and docs/ISSUE81-PROVENANCE.md.
+The spelling inventories, group membership, branch choices and compound
+boundaries in data/word-actions and data/word-groups and their generated
+tables retain original-derived choices. See the README files in those
+directories and docs/ISSUE81-PROVENANCE.md.
 
 Japanese character encoding
 The JIS X 0208 to Unicode mapping in data/unicode/JIS0208.TXT is Unicode,

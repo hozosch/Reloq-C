@@ -24,8 +24,7 @@ def inputs():
     yield 'word_actions', PROVIDER / 'src/reloq61_word_actions.inc', r'[a-z]+_action_(words|pairs)'
     yield 'chinese', PROVIDER / 'rom/cjk/reloq_cjk_data.inc', 'chinese_strings|mandarin_literals|mandarin_selected'
     yield 'japanese', PROVIDER / 'rom/jajp/japanese_words.inc', r'japanese_words_\d+'
-    for path in sorted((PROVIDER / 'lang').glob('*/delta_sets_*.c')):
-        yield 'lookup', path, 'set_table|act_table|setent_store|actent_store'
+    yield 'word_groups', PROVIDER / 'src/reloq61_word_groups.inc', r'group_(text|offsets|starts)'
 
 
 def probes():
@@ -46,7 +45,7 @@ def probes():
             row['sources'].append(f'{path.relative_to(ROOT).as_posix()}#{name}')
         if not count:
             raise ValueError(f'No arrays recognized in {path}')
-    if {r['group'] for r in catalog.values()} != {'lookup', 'chinese', 'japanese', 'word_actions'}:
+    if {r['group'] for r in catalog.values()} != {'word_groups', 'chinese', 'japanese', 'word_actions'}:
         raise ValueError('Missing source group')
     return catalog, payloads
 

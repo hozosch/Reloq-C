@@ -1,0 +1,969 @@
+# ReLoq word groups. See README.md for bindings and provenance.
+
+[kokr61.0]	kor_interjections
+거	그래	그래요	그러렴	그럼	그럼요	글쎄	나리	나으리	네	말이다	말이야
+말이에요	말이지	맞아	뭐	아	아니	아니나다를까	아아	아유	아이고	암	야
+야아	어	어디	어때	어이구	어허	어휴	에그	에이	여보	여보게	여봐라
+예	오	오메	와	원	웬걸	으응	응	이크	임마	자	저
+저런	쯧쯧	쯧쯧쯧	참	하	허	허허	흥
+
+[kokr61.1]	kor_adverbs
+가가호호	가급적	가까스로	가까이	가끔	가끔가끔	가끔가다	가끔가다가	가나오나	가다가	가다가다	가득
+가득히	가뜩	가뜩이나	가뜬히	가련히	가로	가마득히	가만	가만가만	가만가만히	가만히	가벼이
+가부간	가뿐히	가상히	가소로이	가엾이	가위	가으내	가일층	가장	가증스레	가지가지	가지가지로
+가지런히	가타부타	가혹히	가히	각각	각기	각별히	각자	간간이	간간히	간결히	간곡히
+간교히	간단없이	간단히	간데족족	간략히	간명히	간사스레	간사히	간소히	간신히	간악스레	간절히
+간편히	간혹	갈기갈기	갈래갈래	갈수록	갈팡질팡	갈피갈피	감감히	감격스레	감미로이	감사히	감지덕지
+감쪽같이	감히	갑갑히	갑자기	갑작스레	갑절	갓	강건히	강경히	강력히	강렬히	갖가지로
+갖추	같이	개개이	개골개골	개굴개굴	개운히	개을리	객스레	갸륵히	갸름히	갸우듬히	갸웃
+갸웃이	거기	거꾸로	거듭	거듭거듭	거뜬히	거룩히	거리거리	거만스레	거만히	거반	거북살스레
+거북스레	거뿐히	거슴츠레	거의	거저	거지반	거창스레	거창히	거추장스레	거푸	걱정스레	건강히
+건성	건성건성	건실히	건전히	걸쭉히	걸핏하면	게	게걸스레	게슴츠레	게을리	겨우	겨우내
+겨울내	격렬히	견고히	견실히	결연히	겸사겸사	겸손히	겸연스레	겹겹이	경건히	경망스레	경망히
+경박히	경사로이	경사스레	경솔히	경이로이	경쾌히	계속	고결히	고냥	고단히	고달피	고대로
+고독히	고래고래	고루	고루고루	고리	고만	고민스레	고분고분	고분고분히	고사이	고사하고	고상히
+고새	고생스레	고스란히	고약스레	고요히	고을고을	고이	고이고이	고작	고즈너기	고즈넉이	고집스레
+고통스레	고풍스레	고히	곤궁스레	곤드레만드레	곤란히	곤혹스레	곤히	곧	곧바로	곧이	곧이곧대로
+곧잘	곧장	곧추	골고루	골똘히	골목골목	골몰히	곰곰이	곰곰히	곰상곰상	곰상스레	곱게곱게
+곱살스레	곳곳이	공고히	공공연히	공교로이	공교히	공손히	공연스레	공연히	공정히	공평히	공히
+과감히	과격히	과다히	과대히	과도히	과묵히	과분히	관대히	광활히	괘씸히	괜스레	괜히
+괴로이	괴발개발	괴상스레	괴상히	괴이히	괴팍스레	굉장스레	굉장히	교만스레	교묘히	교사스레	교활히
+구구절절	구구절절이	구구히	구멍구멍	구부정히	구석구석	구수히	구슬피	구절구절	구질구질	구차스레	구차히
+구태여	국으로	군데군데	굳건히	굳이	굵직굵직	굼틀	굽실	굽이굽이	궁금히	궁상스레	궁색히
+궁핍히	권태로이	귀뚤귀뚤	귀중히	귀히	균등히	그날	그날그날	그냥	그냥그냥	그대로	그동안
+그득	그득그득	그득그득히	그득히	그때	그때그때	그뜩	그뜩그뜩	그뜩이	그러고	그럭저럭	그런대로
+그런듯만듯	그렁그렁	그렇게	그렇듯	그렇듯이	그릇	그리	그리도	그리로	그만	그만그만	그만저만
+그사이	그새	그악스레	그야말로	그윽이	그저	그저께	그제	그제서야	그제야	그중	그지없이
+그토록	극구	극렬히	극명히	극성스레	극진히	극히	근근이	근래	근면히	근심스레	근엄히
+글피	금명간	금방	금방금방	금세	급거	급격히	급기야	급박히	급속히	급작스레	급히
+기꺼이	기껏	기껏해야	기럭기럭	기묘히	기실	기어이	기어코	기왕	기왕지사	기우뚱기우뚱	기웃
+기이히	기특히	기필코	기히	긴급히	긴밀히	긴요히	긴히	길길이	길이	길쭉길쭉	길쭉이
+깊숙이	깊이	깊이깊이	까다로이	까딱	까딱없이	까딱하면	까르르	까르륵	까마득히	까칠까칠	깍
+깍듯이	깐깐히	깐동깐동	깐동히	깐실깐실	깔깔	깔끔히	깔딱	깜깜	깜빡	깜짝	깜찍스레
+깜찍이	깡그리	깡충	깨갱	깨끔히	깨끗이	깩	깩깩	깰깰	깽	깽깽	꺅
+꺅꺅	꺼꾸로	꺼칠꺼칠	껄껄	껄떡	껑충	껑충껑충	껙껙	꼬끼오	꼬들꼬들	꼬르륵	꼬박
+꼬박꼬박	꼬부랑꼬부랑	꼬부장꼬부장	꼬불탕꼬불탕	꼬빡	꼬장꼬장	꼬질꼬질	꼬치꼬치	꼭	꼭꼭	꼴깍	꼴딱
+꼴칵	꼼꼼히	꼼작	꼼지락	꼼질	꼼짝	꼼짝달싹	꼼짝없이	꼿꼿이	꽁꽁	꽈르르	꽈르릉
+꽉	꽉꽉	꽝	꽝꽝	꽤	꽥	꽥꽥	꽹	꽹꽹	꾀까다로이	꾀꼴	꾀꼴꾀꼴
+꾸꾸꾸	꾸덕꾸덕	꾸벅	꾸벅꾸벅	꾸부렁꾸부렁	꾸부슴히	꾸부정꾸부정	꾸부정히	꾸불텅꾸불텅	꾸뻑	꾸뻑꾸뻑	꾸역꾸역
+꾸준히	꾹	꾹꾹	꿀꺽	꿀꿀	꿀떡	꿀컥	꿈적	꿈지럭	꿈질	꿈쩍	꿈쩍없이
+꿈틀	꿋꿋이	꿍	꿱	꿱꿱	끄덕	끄떡	끄떡없이	끄르륵	끈끈히	끌끌	끔뻑
+끔찍스레	끔찍이	끙	끙끙	끝끝내	끝내	끼룩	끼리끼리	끽	끽끽	끽해야	낄낄
+나긋나긋이	나날이	나란히	나른히	나부시	나붓이	나지막이	나지막히	나직나직	나직나직이	나직이	낙낙히
+난데없이	난생	난잡스레	난잡히	난폭히	날렵히	날로	날름	날마다	날씬날씬	날씬히	날카로이
+남달리	남부끄러이	남짓이	납작	납작납작	납작이	납죽	납죽납죽	낮추	낯간지러이	낯두꺼이	낯부끄러이
+낱낱이	내내	내리	내밀히	내일	내처	냅다	냉담히	냉랭히	냉엄히	냉정히	냉철히
+냉큼	냉큼냉큼	냉혹히	냠냠	너그러이	너끈히	너나없이	너더분히	너덜너덜	너도나도	너무	너부시
+너붓이	너울너울	너저분히	너절너절	너절히	넉넉히	넉살스레	넌지시	널리	널찍널찍	널찍이	넓적
+넓적넓적	넓죽	넓죽넓죽	넓죽이	노곤히	노다지	노닥노닥	노릇노릇	노상	녹녹히	녹신녹신	높이
+높직이	누누이	누덕누덕	누렁누렁	누르스름히	누릇누릇	누차	눅눅히	눅신눅신	눌러	느긋이	느닷없이
+느릿느릿	느슨히	느지감치	느지막이	느지막히	느직이	늘	늘씬늘씬	늘씬히	늠름히	능글능글	능란히
+능숙히	능청스레	능히	늦추	늴리리	다	다급히	다년간	다닥다닥	다달이	다락같이	다만
+다복스레	다분히	다사로이	다소	다소간	다소곳이	다시	다시금	다시없이	다음날	다음해	다정스레
+다정히	다짜고짜	다짜고짜로	다채로이	다행스레	다행이	다행히	단김에	단단히	단둘이	단박	단박에
+단번에	단순히	단숨에	단연	단연코	단정코	단정히	단조로이	단지	단칼에	단호히	달가닥
+달그락	달달	달랑	달리	담담히	담대히	담박	담박에	담뿍	담뿍담뿍	담뿍이	당당히
+당돌히	당분간	당시	당연히	당장	당초	당최	당혹스레	당황히	대강	대강대강	대개
+대거	대견스레	대견히	대구루루	대단히	대담스레	대담히	대대로	대뜸	대략	대번	대번에
+대범히	대부분	대수로이	대신	대짜배기로	대체	대체로	대충	대충대충	대판	대폭	댓바람에
+댓바람으로	댕	댕강	댕그랑	더	더더욱	더덕더덕	더덩실	더디	더러	더러더러	더럭
+더부룩이	더아니	더없이	더우기	더욱	더욱더	더욱이	더이상	더한층	덕성스레	덕스레	덕지덕지
+덜	덜거덕	덜거덩	덜걱	덜그렁	덜덜	덜렁	덜커덕	덜커덩	덜컥	덜컹	덤덤히
+덤벙	덥석	덧없이	덩달아	덩더꿍	덩덩	덮어놓고	데구루루	데굴데굴	뎅	도담도담	도도히
+도로	도리어	도막도막	도톰히	도통	도합	독실히	독특히	돈독히	돌돌	돌연	돌연히
+동강동강	동그마니	동그스름히	동글동글	동동	동시에	되게	되는대로	되도록	되레	된통	두고두고
+두둑이	두둥실	두루	두루두루	두터이	두툴두툴	두툼히	둘둘	둘레둘레	둥	둥굴넓적히	둥그스름히
+둥글둥글	둥둥	둥실	둥실둥실	뒤죽박죽	드나나나	드디어	드르르	드르륵	드문드문	드뿍	득달같이
+든든히	듣다못해	들들	들락날락	들입다	들쭉날쭉	듬뿍	듬뿍듬뿍	듬뿍이	듬성듬성	듬직이	등한히
+딥다	딩딩	따끈따끈	따끈히	따끔히	따다닥	따듯이	따따부따	따뜻이	따로	따로따로	따분히
+따사로이	딱	딱딱	딱딱히	딱히	딴	딴딴히	딴은	딸가닥	딸각	딸그락	딸꾹
+딸딸	딸랑	땅	땅땅	때때로	때로	때로는	때마침	땡	땡글땡글	땡땡	떡
+떡떡	떨거덕	떨걱	떨그럭	떨기떨기	떨떠름히	떨떨	떨크덩	떳떳이	떵	떵떵	떼구루루
+떽데구루루	떽데굴떽데굴	뗑	뗑그렁	뗑뗑	또	또렷또렷	또렷또렷이	또렷이	또박또박	똑	똑같이
+똑똑	똑똑히	똑바로	똘똘	똘똘히	똥글똥글	뚜	뚜뚜	뚜렷이	뚝	뚝딱	뚝뚝
+뚤뚤	뚱뚱히	뛰뛰빵빵	뜨끈뜨끈	뜨끈히	뜨끔뜨끔	뜨듯이	뜻밖에	띄엄띄엄	띵띵	마구	마냥
+마디마디	마땅히	마음껏	마음대로	마저	마주	마침	마침내	막	막대히	막막히	막바로
+막역히	막연히	막중히	만날	만만히	만족스레	만족히	많이	말그스름히	말끔	말끔히	말똥말똥
+말쑥이	말쑥히	말짱히	맘껏	맘대로	맛깔스레	망령스레	망망히	망신스레	망연히	망울망울	망측스레
+망측히	맞바로	매권	매기	매끈히	매끼	매년	매달	매몰스레	매번	매분	매사
+매상	매시	매시간	매양	매우	매월	매일	매일매일	매정스레	매주	매주간	매첩
+매초	매해	매호	매회	맨	맨날	맨송맨송히	맴	맴맴	맹랑히	맹렬히	맹세코
+맹탕	머쓱히	먹음직스레	먼저	멀거니	멀그스름히	멀뚱멀뚱	멀리	멀리멀리	멀쩡히	멀찌가니	멀찌감치
+멀찌막이	멀찍	멀찍멀찍	멀찍이	멈칫	멋대로	멍멍	멍청히	멍하니	면구스레	면면이	면면히
+면밀히	명랑히	명료히	명백히	명실공히	명예로이	명철히	명쾌히	명확히	몇몇이	모두	모락모락
+모레	모로	모름지기	모욕스레	모조리	모쪼록	모처럼	목청껏	몫몫이	몰래	몸소	몹시
+못	못나게	못내	못다	못마땅히	못해도	몽땅	몽땅몽땅	몽실몽실	몽실몽실히	몽탕	묘묘히
+묘연히	무고히	무관히	무구히	무궁히	무기한	무난히	무단히	무던히	무럭무럭	무려	무례히
+무료히	무모히	무사히	무성히	무수히	무시로	무식스레	무심결에	무심코	무심히	무쌍히	무안스레
+무엄히	무작정	무정스레	무정히	무조건	무진장	무참히	무척	무턱대고	무한정	무한히	묵묵히
+묵직이	문득	문득문득	문뜩	문뜩문뜩	물경	물끄러미	물론	물밀듯이	물색없이	물샐틈없이	물쓰듯
+물씬	물씬히	물컥	물컥물컥	물퍼붓듯	뭉게뭉게	뭉떵	뭉떵뭉떵	뭉텅	뭉텅뭉텅	미관상	미끈히
+미려히	미련스레	미리	미리미리	미리부터	미묘히	미심스레	미안스레	미안히	미적지근히	미주알고주알	미지근히
+민감히	민망스레	민망히	민첩히	민활히	믿음직스레	밀접히	밉살스레	밉상스레	밋밋이	바드득	바득바득
+바라건대	바락바락	바로	바른대로	바삐	바스락	바싹	바야흐로	바지런히	바짝	바짝바짝	바투
+박박	박정스레	박정히	박패듯	반가이	반드시	반듯이	반반히	반지르르	반짝	반짝반짝	발그스름히
+발긋발긋	발끈	발딱	발랄히	발랑	발발	발칵	밤낮	밤사이	밤새	밤새껏	방그레
+방금	방긋	방긋이	방끗	방대히	방만히	방방이	방울방울	방자스레	방정스레	방탕히	배불리
+배쭉	백일하에	백주에	뱅	뱅그르르	뱅글뱅글	뱅뱅	버럭	버럭버럭	버젓이	벅	벅벅
+번갈아	번거로이	번드르르	번득	번듯이	번뜩	번번이	번잡스레	번쩍	번쩍번쩍	벌떡	벌렁
+벌벌	벌써	벌써부터	벌컥	범상히	벙긋	벙긋이	벙끗	변덕스레	변변히	별달리	별스레
+별안간	보다	보배로이	보배스레	보송보송	보슬보슬	보잘것없이	보통	보풀보풀	복스레	복잡스레	본데없이
+본디	본래	본시	볼그스름히	볼긋볼긋	볼록	봄내	봉긋이	부끄러이	부단히	부담스레	부당히
+부드러이	부득부득	부득불	부득이	부들부들	부듯이	부디	부랴부랴	부러	부르르	부르릉	부리나케
+부산히	부스럭	부슬부슬	부자연스레	부자유스레	부지런히	부질없이	부쩍	부쩍부쩍	북	북북	분분히
+분연히	분주히	불가부득	불가불	불결히	불경스레	불과	불그스름히	불긋불긋	불끈	불룩	불룩이
+불만스레	불만족스레	불만히	불미스레	불손히	불순히	불시에	불쌍히	불쑥	불안스레	불안히	불철주야
+불쾌히	불퉁불퉁	불퉁히	불행히	불현듯	불현듯이	붉으락푸르락	붕	붕붕	비굴스레	비굴히	비듬히
+비뚜로	비뚜름히	비로소	비리비리	비밀스레	비밀히	비상히	비스듬히	비슷이	비아냥스레	비죽이	비참히
+비통히	비틀	빈곤히	빈번히	빈한히	빙	빙그레	빙글빙글	빙긋이	빙빙	빠끔히	빠드득
+빠득빠득	빠듯이	빠지지	빠지직	빡빡	빡빡이	빤짝	빤히	빨딱	빨리	빨리빨리	빳빳이
+빵	빵빵	빼딱이	빼족이	빼죽이	빼쪽빼쪽	빼쪽이	빼쭉	빼쭉이	빽빽이	뻐근히	뻐꾹
+뻐끔뻐끔	뻑뻑	뻑적지근히	뻔드르르	뻔뻔스레	뻔지르르	뻔질나게	뻔쩍하면	뻔찔나게	뻔히	뻣뻣이	뻥
+뽀도독	뽀독뽀독	뽀드득	뽕	뾰족뾰족	뾰족이	뾰죽이	뾰쪽뾰쪽	뿌드득	뿌득뿌득	뿌듯이	뿌지직
+뿔뿔이	삐	삐걱	삐꺽	삐끗	삐딱이	삐뚜로	삐악	삐악삐악	삐죽	삐죽삐죽	삐죽이
+삐쭉	삐쭉삐쭉	삑	삑삑	사각사각	사근사근히	사늘히	사랑스레	사르르	사뭇	사부작사부작	사붓이
+사뿐	사뿐사뿐	사뿐히	사사건건	사사로이	사시	사이사이	사정사정	사철	사치스레	삭	삭독
+삭삭	산뜻이	산란히	산만히	산산이	살그머니	살그미	살금살금	살뜰히	살랑	살래살래	살며시
+살살	살아생전	살짜기	살짝	살짝살짝	살포시	살풍경스레	삼가	삼삼오오	삼삼히	삼엄히	상냥스레
+상냥히	상당히	상서로이	상세히	상스레	상쾌히	상큼	상호	샅샅이	새로	새로이	새록새록
+새벽같이	새삼	새삼스레	새콤새콤	색색	색색이	샐룩	샐쭉	생긋	생긋이	생끗	생생히
+생으로	생전	서근서근히	서늘히	서로	서로서로	서서히	서슴없이	서운히	서툴리	석	석둑
+석석	석연히	선뜻	선뜻선뜻	선명히	선선히	섣불리	설레설레	설설	설핏	설혹	섬세히
+섭섭히	성급히	성대히	성스레	성실히	성심껏	성의껏	성큼	성큼성큼	세밀히	세세히	세심히
+소곳이	소담스레	소란스레	소록소록	소르르	소리소리	소망스레	소복소복	소복이	소상히	소소히	소심스레
+소위	소중히	소홀히	속속	속속들이	속속히	속절없이	속히	손수	솔솔	솔직히	송구스레
+송구히	송두리째	송송	송알송알	송연히	송이송이	솨	수고로이	수고스레	수군수군	수다스레	수두룩이
+수리수리	수많이	수북수북	수북이	수상스레	수상히	수선스레	수시로	수월찮이	수월히	수차	수차례
+수치스레	수회	숙연히	순	순순히	순연히	순전히	순조로이	순탄히	술술	숭덩숭덩	숭숭
+쉬	쉬엄쉬엄	쉬이	쉽사리	스르르	스스럼없이	스스로	슬그머니	슬그미	슬금슬금	슬기로이	슬며시
+슬슬	슬쩍	슬피	시근벌떡	시급히	시나브로	시들시들	시름시름	시무룩이	시방	시시각각	시시때때로
+시시콜콜	시시콜콜히	시원스레	시원시원히	시원히	시종	시종일관	시큼시큼	식식	신기로이	신비로이	신비스레
+신속히	신중히	신통스레	실로	실룩	실망스레	실상	실실	실없이	실제로	실지로	실쭉
+실컷	심각히	심드렁히	심시히	심지어	심히	십분	십상	십상팔구	십이분	싱글벙글	싱긋
+싱숭생숭	싸늘히	싹	싹독	싹싹	쌀쌀히	쌍스레	쌍쌍이	쌕	쌕쌕	썩	썩둑
+썩썩	쏙	쏙쏙	쏜살같이	쏴	쏴쏴	쐐	쑥	쑥스레	쑥쑥	쓱	쓱싹
+쓱쓱	쓸데없이	쓸쓸히	씩씩	씰룩	씽	씽씽	아기자기	아까	아까까지	아까부터	아늑이
+아늑히	아니	아담히	아드득	아득바득	아득히	아등바등	아랑곳없이	아련히	아렴풋이	아롱다롱	아무쪼록
+아슬아슬	아싹	아싹아싹	아연	아연히	아옹다옹	아울러	아작	아장아장	아주	아직	아직까지
+아직껏	아찔아찔	악독스레	악랄히	악착스레	안	안녕히	안스레	안일히	안전히	안절부절	안타까이
+알뜰살뜰	알뜰살뜰히	알뜰히	알록달록	알쏭달쏭	알알이	암암히	암팡스레	앙금앙금	앙살스레	앙상히	앙앙
+앙증스레	앙큼스레	앞서	앞서서	앞앞이	애꿋이	애꿎이	애달피	애당초	애련히	애매히	애석히
+애오라지	애잔히	애절히	애중히	애지중지	애처로이	애통히	애틋이	앵	앵앵	야금야금	야단스레
+야단야단	야들야들	야만스레	야박스레	야박히	야속스레	야속히	약간	약삭빨리	얄팍얄팍	얌냠	얌전스레
+얌전히	양껏	양단간	양순히	어김없이	어느덧	어느듯	어느새	어두커니	어디	어떻게	어뜩
+어려이	어련히	어렴풋이	어렵사리	어른스레	어리둥절히	어리벙벙히	어색히	어서	어서어서	어설피	어슥어슥
+어슬어슬	어언	어언간	어여삐	어엿이	어이	어이없이	어저께	어정쩡히	어제	어중간히	어지간히
+어지러이	어질어질	어째	어쩌고저쩌고	어쩌다	어쩌다가	어찌	어찌나	어차피	억울히	억지로	억지스레
+억척스레	언뜻	언제	언제나	언제든지	언제인가	언젠가	얼기설기	얼락녹을락	얼렁뚱땅	얼룩덜룩	얼른
+얼른얼른	얼마간	얼마나	얼씬	얼추	얼큰히	얼키설키	얼핏	엄격히	엄밀히	엄살스레	엄숙히
+엄연히	엄정히	엄중히	엄히	엇비슷이	엉	엉거주춤	엉겁결에	엉겹결에	엉금엉금	엉성히	엉엉
+엉큼스레	엎치락뒤치락	엔간히	여기	여기저기	여러모로	여럿이	여름내	여실히	여전히	여직	여차하면
+여태	여태까지	여태껏	여하간	여하튼	역력히	역시	역시나	연거퍼	연거푸	연방	연연히
+연일	연후	열렬히	열성껏	열성스레	열심히	염려스레	영	영광스레	영구히	영락없이	영롱히
+영민히	영악스레	영영	영예로이	영원토록	영원히	영화로이	예	예민히	예사로	예사로이	예스레
+옛스레	오나가나	오늘	오늘날	오늘내일	오늘따라	오다가다	오도독	오도카니	오독오독	오락가락	오래
+오래도록	오래오래	오랫동안	오로지	오롯이	오르락내리락	오만스레	오면가면	오목조목	오밀조밀	오붓이	오순도순
+오싹	오싹오싹	오죽	오죽이나	오직	오호호	오히려	옥신각신	온건히	온당히	온데간데없이	온순히
+온전히	온종일	온통	올록볼록	올망졸망	올바로	올해	옴폭	옹기종기	와당탕	와당탕퉁탕	와드득
+와락	와르르	와지끈	와지끈뚝딱	와하하	완강히	완고히	완곡히	완만히	완벽히	완연히	완전히
+왈왈	왈카닥	왈칵	왔다갔다	왕성히	왕왕	왕창	왜	왝	왝왝	왠지	왱
+외따로	외따로이	외람되이	외람스레	외려	외로이	욍	욍욍	요기	요긴히	요까지로	요나마
+요다지	요대로	요란스레	요란히	요래조래	요러쿵조러쿵	요러히	요렇다조렇다	요렇듯	요렇듯이	요리조리	요만큼
+요망스레	요모조모	요사스레	요사이	요새	요즈음	요즘	요쯤	요행	요행히	용감스레	용감히
+용렬스레	용맹스레	우	우글쭈글	우당탕	우당탕퉁탕	우두커니	우뚝	우락부락	우람스레	우려스레	우르르
+우물쭈물	우선	우수꽝스레	우수수	우스꽝스레	우악스레	우애로이	우연스레	우연히	우우	우울히	우적우적
+우지끈	우지끈뚝딱	우지직	울고불고	울긋불긋	울며불며	울퉁불퉁	움찔	움칫	움푹	워낙	원래
+원래부터	원만스레	원만히	원망스레	원통히	원판	원활히	월등히	웩	웩웩	웬만큼	웽
+웽웽	위엄스레	위태로이	위험스레	윙	윙윙	유감스레	유구히	유난스레	유난히	유달리	유독
+유들유들	유무간	유별스레	유별히	유사이래	유순히	유심히	유아무야	유야무야	유연히	유유히	유창히
+유쾌히	유표히	유한히	유효히	윤활히	융숭히	으드득	으레	으례	으르렁	으스스	으쓱
+으쓱으쓱	은근히	은밀히	은연중	은은히	은혜로이	을씨년스레	음매	음산히	음울히	음탕스레	음흉스레
+응당	응당히	응응	의당	의례히	의로이	의문스레	의심스레	의아히	의연히	의젓이	이날
+이내	이냥저냥	이다지	이대로	이듬해	이따	이따가	이따금	이때껏	이래	이래저래	이러쿵저러쿵
+이럭저럭	이런즉	이렇다저렇다	이로부터	이른바	이리	이리로	이리저리	이리쿵저리쿵	이만	이만저만	이모저모
+이미	이사이	이상야릇이	이상히	이왕	이왕에	이왕이면	이왕지사	이윽고	이제	이제껏	이제나저제나
+이제야	이제야말로	이제와서	이젠	이즈음	이즘	이쯤	이채로이	이탓저탓	이토록	이후	익살스레
+익숙히	익히	인색히	인자스레	인정스레	인제	인제부터	일간	일견	일껏	일단	일변
+일부러	일상	일생토록	일약	일일이	일제히	일찌감치	일찌감치부터	일찍	일찍부터	일찍이	일체
+일편	입때	입때까지	입때껏	잉	잉잉	자고로	자그마치	자그만치	자꾸	자꾸자꾸	자나깨나
+자랑스레	자르르	자못	자비로이	자비스레	자상스레	자상히	자세히	자애로이	자연	자연스레	자연히
+자옥이	자욱이	자유로이	자유스레	자주	자주자주	자칫	자칫하면	자혜로이	작작	잔뜩	잔악히
+잔인스레	잔잔히	잘	잘근잘근	잘래잘래	잘록잘록	잘못	잘잘	잠깐	잠시	잠자코	잡다히
+장대히	장렬히	장엄히	장장	장중히	장차	장황히	재깍	재깍재깍	재빨리	재삼	재잘재잘
+재주껏	재차	쟁쟁히	저기	저다지	저대로	저리	저리로	저릿저릿	저마다	저멀리	저벅
+저으기	저절로	저주스레	적극	적당히	적막히	적어도	적이	적이나	적잖이	적적히	적절히
+적정히	적확히	전부	절레절레	절로	절실히	절절	절절히	절친히	점잖이	점점	점점이
+점차	점차로	접때	접때부터	접때에	정	정갈스레	정갈히	정결히	정교로이	정교히	정녕
+정녕코	정당히	정말	정밀히	정성껏	정성스레	정숙히	정연히	정의로이	정작	정정당당히	정제히
+정중히	정직히	정확히	정히	제	제각각	제각기	제대로	제딴은	제멋대로	제발	제법
+제아무리	제일	제풀로	제풀에	젤	조각조각	조그만큼	조금	조금이라도	조급히	조기	조리
+조리로	조마조마	조만간	조만간에	조만치	조만큼	조목조목	조속히	조심스레	조심조심	조용조용히	조용히
+조잘조잘	조잡스레	조촐히	조화로이	족	족히	존중히	졸졸	졸지에	좀	좀더	좀스레
+종래	종일	종일토록	종종	좋이	좌르르	좌우간	좌우지간	좍	좍좍	좔좔	죄
+죄다	죄송스레	죄송히	죄스레	주렁주렁	주로	주룩	주르르	주르륵	주뼛주뼛	주섬주섬	주야
+주야로	주저리주저리	주절주절	주접스레	주춤	죽	죽자살자	죽죽	준연히	줄곧	줄기줄기	줄줄
+줄줄이	중대히	중요히	중히	쥐잡듯	쥐잡듯이	쥐죽은듯	쥐죽은듯이	즉각	즉시	즉시즉시	즐거이
+지그시	지극히	지금	지금껏	지금이야	지금이야말로	지긋이	지긋지긋이	지끈	지끈둥	지독스레	지레
+지루히	지성껏	지성스레	지엄히	지저분히	지지리	지지배배	지혜로이	직	직접	직직	진드근히
+진득이	진배없이	진실히	진작	진작에	진정	진종일	진중히	진즉	진짜	진창	진탕
+질근질근	질끈	질질	질펀히	짐스레	짐짓	집집이	짓궂이	징징	짜릿짜릿	짜증스레	짝
+짝짝	짤그랑	짤랑	짤막이	짤막짤막	짬짬이	짭짤히	째깍	째깍째깍	짹짹	쨍	쨍강
+쨍그랑	쨍쨍	쩌렁	쩍	쩍쩍	쩔쩔	쩝쩝	쩽그렁	쪼글쪼글	쪼끔	쪼르르	쪼르륵
+쪽쪽	쫄깃쫄깃	쫄딱	쫄쫄	쫑긋	쫑긋이	쫘르르	쫙	쫙쫙	쫠쫠	쭈글쭈글	쭈르르
+쭈르륵	쭈뼛이	쭈뼛쭈뼛	쭉	쭉쭉	찌릿찌릿	찍	찍찍	찔끔	찔끔찔끔	찡	찡찡
+차곡차곡	차근차근	차근차근히	차근히	차라리	차례차례	차분히	차일피일	차차	차츰	차츰차츰	차후
+착	착실히	착잡히	착착	착히	찬란히	찬연히	찬찬히	찰깍	찰랑	찰랑찰랑	찰싸닥
+찰싹	찰카닥	찰칵	참	참다못해	참되이	참혹히	창망히	창백히	창연히	창졸에	창창히
+창피스레	채	채신머리없이	처연히	처음	처참히	척	척척	척척히	척하면	천방지축	천생
+천연덕스레	천연스레	천진스레	천천히	철떡	철썩	철저히	철철	철철이	철커덕	철컥	첨
+첩경	첩첩	청결히	청렴히	청백히	촌스레	총총	총총히	최고	최근	최대	최대한
+최소	최소한	최저	최저한	추잡스레	추접스레	추후	축	축축	축축이	출출	충만히
+충분히	충성스레	충실히	충족히	충직히	취중	측연히	측은히	층층이	치밀히	치사스레	치열히
+치욕스레	칙칙폭폭	친근히	친밀히	친소간에	친숙히	친절히	친히	칠칠히	침울히	침착히	침침히
+침통히	카랑카랑	칵	칵칵	칸칸이	캉캉	캑	캑캑	캘캘	캥	캥캥	캭
+캭캭	컹컹	켜켜이	코랑코랑	콕	콕콕	콜록	콜콜	콩닥	콩콩	콰르르	콰르릉
+콱	콱콱	콸콸	쾅	쾅쾅	쾌연히	쾌활히	쾌히	쿡	쿡쿡	쿨룩	쿨쿨
+쿵	쿵더쿵	쿵쾅	쿵쿵	퀄퀄	크렁크렁	큼직이	큼직큼직	킁킁	킥	킥킥	탁
+탁연히	탁탁	탄탄히	탈탈	탐스레	탐욕스레	탐탁스레	탐탁히	탐탐	탕	탕탕	태만히
+태연스레	태연히	태평스레	태평히	탱탱	터부룩이	턱	턱없이	턱턱	털썩	털털	털털히
+텅	텅텅	토막토막	토실토실	톡	톡탁	톡톡	톡톡이	톡톡히	통렬히	통상	통짜로
+통째	통째로	통채	통채로	통쾌히	통통	통통히	퇴퇴	투박스레	투철히	툭	툭탁
+툭툭	툭하면	툴툴	퉁	퉁명스레	퉁탕	퉁퉁	퉤	퉤퉤	특별히	특히	튼튼히
+틈틈이	티격태격	파다히	파르르	파릇이	파릇파릇	팍	팍삭	팍팍	팔딱	팡	팡팡
+팽	팽팽히	퍼뜩	퍼뜩퍼뜩	퍼석퍼석	퍽	퍽석	퍽퍽	펀뜻	펄럭	펄쩍	펄펄
+펑	펑펑	편안히	편히	평범히	평생	평생토록	평소	평안히	평온히	평정히	평화로이
+평화스레	포근포근	포근히	포동포동	포악스레	폭	폭삭	폭신폭신	폭신히	폭폭	폴폴	퐁
+퐁당	퐁퐁	표독스레	푸	푸근푸근	푸근히	푸드득	푸릇푸릇	푸석푸석	푸짐히	푸푸	푹
+푹신푹신	푹신히	푹푹	푼푼이	풀썩	풀쩍	풍	풍덩	풍부히	풍성히	풍요히	풍족히
+풍풍	피차	피차간	픽	픽픽	필경	필시	필연	필연코	필히	핑	핑그르르
+핑핑	하	하나하나	하도	하루건너	하루걸러	하루바삐	하루빨리	하루속히	하루종일	하루하루	하릴없이
+하마하마	하여간	하여간에	하여금	하여튼	하여튼지	하염없이	하필	하필이면	하하	한가로이	한가히
+한갓	한결	한결같이	한꺼번에	한껏	한날	한낱	한달음에	한동안	한목	한바탕	한사코
+한산히	한숨에	한스레	한심스레	한적히	한종일	한참	한창	한층	한탄스레	한평생	할듯할듯
+할똥말똥	함께	함부로	함빡	항상	항시	해	해괴히	해발쪽	해죽	해죽이	해필
+해해	행복스레	행여나	향후	허	허겁지겁	허다히	허둥지둥	허술히	허투루	허허	허허실실로
+헉	헐거이	헐레벌떡	헐헐	험상스레	험악스레	험히	헛되이	헤	헤벌쭉	헤실바실	헤헤
+헬렐레	현명히	현재	현저히	혐오스레	형편없이	호	호강스레	호걸스레	호기스레	호들갑스레	호락호락
+호시탐탐	호호	호화로이	호화스레	혹간	혹독히	혹몰라	혼곤히	혼란스레	혼연히	혼자	혼잡스레
+홀가분히	홀딱	홀랑	홀로	홀연	홀연히	홀짝	홀쭉홀쭉	홑으로	화급히	화끈	화닥닥
+화들짝	확	확고히	확실히	확연히	환히	활발히	활짝	활활	황급히	황망히	황송히
+홰홰	홱	홱홱	획	획획	효성스레	후	후끈	후딱	후딱후딱	후련히	후루루
+후루룩	후줄근히	후후	후히	훅	훅훅	훈훈히	훌렁	훌렁훌렁	훌륭히	훌쩍	훌쭉훌쭉
+훌훌	훤칠히	훨씬	훨훨	휘	휘영청	휘휘	휙	휙휙	휭하니	흉물스레	흉악스레
+흉측스레	흐리터분히	흐물흐물	흐믓이	흐지부지	흐흐	흑	흑흑	흔쾌히	흔히	흘깃	흘낏
+흠뻑	흠씬	흠칫	흡사	흡사히	흡족히	흥	흥건히	흥청망청	희끗희끗	희죽이	히
+히죽	히히	힐끔	힐끗	힘껏
+
+[kokr61.2]	kor_adnominals
+각	갖가지	갖갖	갖은	고	고까짓	구	귀	그	그같은	그까짓	그깟
+그러한	근	긴긴	까짓	너	넉	네	노	단	단돈	닷	당해
+대	댓	동	두	두서너	두세	두어	뒷	딴	때아닌	또다른	만
+매	맨	먼먼	메인	몇	몇몇	모	모든	몹쓸	무슨	뭇	뭔
+바른	반	별	별다른	별별	별의별	본	빌어먹을	사오	삼사	새	서
+서너	석	성	세	세상없는	수	수수	순	스무	신	십여	쌘
+아무	아무런	애먼	약	양	양대	어느	여남은	여느	여늬	여러	엿
+옛	오른	온	온갖	옹근	외딴	왼	요	요까짓	요만	웬	이
+이같은	이까짓	이내	이대	이러한	이런저런	일대	장장	저	저까짓	저지난	전
+전전	제	제반	조	조까짓	주	지지난	첫	총	한	한두	허튼
+헌	현
+
+[kokr61.3]	kor_pronouns
+거기	거시기	거시키	게	고거	고것	고기	그	그거	그것	그러기	머
+무어	무엇	무엇무엇	뭐	뭐뭐	뭣	어디	어디어디	언제	언제언제	얼마	얼마얼마
+얼마전	여기	여기저기	예	요거	요것	요기	이	이거	이것	이것저것	저거
+저것	저기	제	조거	조것	조기
+
+[kokr61.4]	kor_pronouns_person
+걔	거시기	거시키	게네	고거	고것	고년	고놈	과인	군	귀공	귀관
+귀군	귀하	그	그거	그녀	그년	그놈	그대	그분	그이	그자	나
+내	너	너희	네	네놈	노형	누구	누구누구	뉘	당신	모모	모씨
+불초고	불초남	불초손	불초자	소생	소승	소신	소인네	소자	소제	소첩	손제
+쇤네	수하	시생	신	신첩	아등	아무	아무개	아무아무	얘	여러분	요거
+요년	요놈	요이	우리	울	이	이거	이녁	이분	이손	이이	임자
+자기	자네	저	저년	저놈	저분	저손	저이	저자	저희	제	제군
+조년	조놈
+
+[kokr61.5]	noun_bound_unit_native
+가닥	가락	가래	가마	가마니	가방	가지	가호	간	감	갑	개
+개비	건	걸음	겹	계단	곱	곱절	곳	공기	곽	관	구
+국자	군데	그루	그릇	근	근중	근쭝	길	깡통	꼬치	꼭지	꾸러미
+끗	끼	냥	녀석	놈	닢	다발	다스	단계	단어	달	당
+대접	덩어리	도막	돈	돈쭝	돌	되	됫박	두	두름	드럼	떨기
+뚝배기	량	마당	마리	마지기	말	매	명	모	모금	몫	무더기
+묶음	문	뭉치	바가지	바구니	바퀴	박스	발	발짝	방	방울	배
+번째	벌	병	보따리	봉	봉지	뿌리	사람	사발	살	삽	상자
+서방	석	섬	세대	손	송이	솥	수	수저	순배	숟가락	술
+시간	시루	쌈	쌈지	쌍	아름	양동이	양재기	움큼	입	자	자루
+잔	쟁반	점	접	접시	젓가락	정	정보	제	조각	족	종목
+종지	주간	주머니	주먹	주발	주전자	줄	줄기	줌	짐	집	짝
+째	쪽	차례	채	척	첩	축	칸	캔	컵	켤레	쾌
+타	타래	타스	탱크	토막	톨	톳	통화	판	패	팩	평
+포	포기	포대	폭	푼	필	필지	항아리	해	홉
+
+[kokr61.6]	noun_bound_unit_sino
+가구	가우스	각	강	개교	개국	개년	개동	개사	개소	개월	개조
+개항	과	광년	군	권	그램	기	기가바이트	기분	년	년대	노트
+단	단지	달러	대	대조	데시그램	데시리터	데시벨	도	동	등	등급
+디옵터	라운드	럭스	뢴트겐	루블	리	리터	마력	마르크	마일	막	메가바이트
+메가헤르츠	면	미터	밀리	밀리그램	밀리리터	밀리미터	밀리바	바이트	박	반	배럴
+번	번가	번지	보	볼트	부	부대	분	분기	분단	불	비트
+사분기	사이클	선	세	세기	센트	센티	센티미터	승	실	심	안타
+암페어	에이커	엔	옥텟	온스	와트	원	월	위	인	인조	인치
+일	장	전	절	제곱	제곱미터	제곱센티미터	제곱킬로미터	조	종	주	주년
+주일	차	차선	초	촉	층	치	칼로리	캐럿	쿼트	킬로	킬로그램
+킬로미터	킬로바이트	킬로와트	킬로칼로리	킬로헤르츠	타수	탄	톤	통	파운드	퍼센트	페소
+페이지	편	평방킬로미터	포인트	품	프랑	피트	학년	할	해리	헤르츠	헥타르
+호	호선	호실	회
+
+[kokr61.7]	ending_conj_sub
+@LcaKsimyEN	@Lci	@LciENcENG	@LciNtA	@Lcini	@Lcirato	@Lkka	@LkkamaN	@LkkamanUN	@LmaNGcENG	@LnUNci	@LppuNtErE
+@LrAto	@LrAya	@LrENci	@LraK	@LraKmaLraK	@LrachimyEN	@LryEko	@LryEkomaN	@LryEkonUN	@LryEkoto	@LryEkoya	@LryEmyEN
+@LryEmyENUN	@LsuroK	@NcUK	@NcUKsUN	@Nci	@Ncira	@Nka	@Npa	@NtASSca	@NtASScimaN	@NtAsE	@NtAsEya
+@NtAto	@NtAya	@NtUL	@NtaPsiko	@Ntaci	@NtacimaN	@NtacimanUN	@NtakEna	@Ntakie	@NtamaN	@NtamanUN	@NtamyE
+@NtamyEN	@NtamyENUN	@NtamyENsE	@NtamyENsEto	@NtamyENya	@NtanUNte	@NtanUni	@Ntani	@Ntanikka	@NtanikkaN	@NtanikkanUN	@NtasoN
+@NtatEni	@NtatUN	@NtatUNci	@NtatUNka	@Nte	@Nteto	@Ntetoyo	@PnitamaN	@PnitamanUN	거나	거늘	거니
+거드면	거드면은	거든	거들랑	거들랑은	건	건대	건마는	건만	걸랑	걸랑은	게
+게까지	게까지도	게까지라도	게끔	게끔은	게나마	게는	게도	게만	게부터	고	고는
+고라도	고부터	고부터는	고부터도	고부터야	고서	고서는	고서도	고서야	고야	고자	곤
+기는	기로	기를	기에	긴	길	길래	길레	나	나니	나마	나마나
+냐거든	냐기에	냐길래	냐길레	냐며	냐면	냐면서	냐면서도	냐지마는	냐지만	노라면	느냐거든
+느냐기에	느냐길래	느냐길레	느냐더니	느냐며	느냐면서	느냐면서도	느냐지마는	느냐지만	느니	느니만큼	느니보다
+느니보다는	느라	느라고	는다거나	는다기에	는다느니	는다는데	는다니	는다니까	는다니까는	는다니깐	는다더니
+는다든	는다든가	는다든지	는다마는	는다만	는다며	는다면	는다면서	는다면서도	는다면야	는다면은	는다손
+는다지	는다지마는	는다지만	는답시고	는대도	는대서	는대서야	는대야	는댔자	는댔지만	는데	는데도
+는들	는바	는지	는지라	니	니까	니까는	니깐	니만치	니만큼	다가	다가는
+다가도	다거나	다기에	다나	다느니	다는데	다니	다니까	다니까는	다니깐	다더니	다든
+다든가	다든지	다마는	다만	다며	다면	다면서	다면서도	다면야	다면은	다손	다시피
+다지	다지마는	다지만	답시고	대도	대서	대서야	대야	댔자	댔지만	더니	더니마는
+더니만	더라니	더라니까	더라니까는	더라니깐	더라도	더라면	더라면은	더라손	더면	던데	던들
+던바	던지	던지라	도록	도록은	도록큼	도록큼은	되	든	든가	든지	든지는
+듯	듯이	라	라거나	라기에	라길래	라길레	라느니	라는데	라니	라니까	라니까는
+라니깐	라도	라든	라든가	라든지	라며	라면	라면서	라면서도	라면야	라면은	라서
+라야	라야만	라야만이	라지	라지만	락말락	랍시고	래도	래서	래서야	래야	랬자
+랬지만	랴마는	랴만	러	러니	런들	려	려거나	려거든	려고	려고는	려고도
+려고만	려고야	려기에	려는데	려는지	려는지라	려니	려니까	려니와	려다	려다가	려다가는
+려다간	려더니	려도	려면	려면야	려면은	려서야	려야	려요	련마는	련만	리니
+리만치	리만큼	매	며	면	면서	면은	므로	습니다마는	습니다만	습디다마는	습디다만
+아	아다	아다가	아도	아만	아서	아서거나	아서나	아서는	아서도	아서든	아서든가
+아서든지	아서라도	아서만	아서만이	아서부터	아서부터는	아서부터도	아서야	아서야만	아서야만이	아서의	아선
+아야	아야만	아야만이	아야지	아야지만	어	어다	어다가	어도	어만	어서	어서거나
+어서나	어서는	어서도	어서든	어서든가	어서든지	어서라도	어서만	어서만이	어서부터	어서부터는	어서부터도
+어서야	어서야만	어서야만이	어서의	어선	어야	어야만	어야만이	어야지	어야지만	언마는	언만
+언정	으나	으나마	으나마나	으냐거든	으냐기에	으냐길래	으냐길레	으냐며	으냐면서	으냐지마는	으냐지만
+으니	으니까	으니까는	으니깐	으니만치	으니만큼	으되	으라	으라거나	으라기에	으라길래	으라길레
+으라느니	으라는데	으라니	으라니까	으라니까는	으라니깐	으라든	으라든가	으라든지	으라며	으라면	으라면서
+으라면서도	으라면야	으라면은	으라지	으라지만	으락말락	으래도	으래서	으래서야	으래야	으랴마는	으랴만
+으러	으려	으려거나	으려거든	으려고	으려고는	으려고도	으려고만	으려고야	으려기에	으려는데	으려는지
+으려는지라	으려니	으려니까	으려니와	으려다	으려다가	으려다가는	으려다간	으려더니	으려도	으려면	으려면야
+으려면은	으려서는	으려서야	으려야	으려요	으련마는	으련만	으리니	으리만치	으리만큼	으매	으며
+으면	으면서	으면은	으므로	은데	은데도	은들	은바	은즉	은즉슨	은지	은지라
+을까마는	을까만	을는지	을라치면	을락	을락말락	을런지	을려고	을려고는	을려고도	을려고만	을려고야
+을려면	을려면은	을망정	을뿐더러	을수록	을작시면	을지	을지니	을지라도	을지언정	을진대	을진댄
+자거나	자기에	자길래	자길레	자느니	자는데	자니	자니까	자니까는	자니까요	자니깐	자든
+자든가	자든지	자마자	자며	자면	자면서	자면서도	자면야	자면은	자지	자지만	잡니다마는
+잡니다만	잡시고	재도	재서	재서야	재야	쟀자	쟀지만	지	지마는	지만
+
+[kokr61.8]	ending_conj_co
+@NtakEna	@NtanUni	@NtatUN	@NtatUNci	@NtatUNka	거나	거니	거니와	건	고	고도	고만
+고야	나	느니	는다거나	는다느니	는다든	는다든가	는다든지	니	다거나	다느니	다든
+다든가	다든지	든	든가	든지	디	라	라거나	라느니	라든	라든가	라든지
+락	랴	려거나	며	면서	면서까지	면서까지는	면서까지도	면서는	면서도	면서부터	면서부터는
+면서부터도	면서부터라도	옵고	요	으나	으니	으라	으라거나	으라느니	으라든	으라든가	으라든지
+으락	으랴	으려거나	으며	으면서	으면서까지	으면서까지는	으면서까지도	으면서는	으면서도	으면서부터	으면서부터는
+으면서부터도	으면서부터라도	으옵고	자	자거나	자느니	자든	자든가	자든지
+
+[kokr61.9]	ending_adnom
+@L	@N	@NtaN	@NtanUN	@NtatEN	냐는	느냐는	느냐던	는	는다는	는다던	는단
+다는	다던	단	달	더라는	더란	던	라는	라던	란	랄	려는
+려던	리라는	리라던	리란	으냐는	으라는	으라던	으란	으랄	으려는	으려던	으리라는
+으리라던	으리란	은	을	자는	자던	잘
+
+[kokr61.10]	ending_quote
+@Lcinirako	@Lcirako	@Lrerako	@Lserako	@Ntako	@NtanUnyako	냐고	는다고	는다느냐고	다고	다느냐고	단다고
+더냐고	더라고	라고	라느냐고	란다고	려느냐고	려더라고	련다고	리니라고	리라고	으냐고	으라고
+으라느냐고	으란다고	으려느냐고	으려더라고	으련다고	으리니라고	으리라고	을라고	을레라고	을세라고	을지니라고	을지라고
+자고	자느냐고	잔다고
+
+[kokr61.11]	ending_final
+@Lci	@LciEta	@Lcinira	@Lcira	@LkEL	@LkEna	@Lke	@LkkEL	@Lkka	@LkkamaLkka	@Lkke	@Lkko
+@LnUNci	@LpaKKe	@LrA	@LrENci	@LrENka	@LrENko	@LrEra	@Lra	@LraPnita	@Lrako	@Lre	@Lrera
+@Lse	@Lsera	@Lsonya	@Mse	@Nci	@Nciko	@NkEL	@Nka	@NkaM	@NtA	@Nta	@NtaNta
+@NtaPnikka	@NtaPnita	@NtaPtikka	@NtaPtita	@Ntaci	@Ntako	@NtamyE	@NtamyENsE	@NtanUNkuN	@NtanUNkumEN	@NtanUNkuna	@NtanUNkuryE
+@NtanUNkuryo	@NtanUNte	@NtanUnya	@Ntana	@Ntane	@Ntani	@Ntanikka	@Ntao	@NtasiNta	@NtatENka	@NtatEkuN	@NtatEkumEN
+@NtatEkuna	@NtatEra	@Nte	@Pcyo	@Pnikka	@Pnita	@Psio	@Psita	@Psiyo	@Psyo	@PtiNta	@Ptikka
+@Ptita	거니	거든	거라	게	게나	고	구나	구려	구료	구먼	군
+나	냐	냐며	냐면서	너라	네	노라	느냐	느냐다	느냐더군	느냐며	느냐면서
+느니	는가	는감	는걸	는고	는구나	는군	는다	는다고	는다나	는다네	는다느냐
+는다는구나	는다는구려	는다는구료	는다는구먼	는다는군	는다는데	는다니	는다니까	는다더군	는다더라	는다던가	는다며
+는다면서	는다신다	는다지	는단다	는답니까	는답니다	는답디까	는답디다	는대	는데	는데도	는지
+니	니까	니라	다	다고	다구나	다나	다네	다느냐	다는가	다는구나	다는구려
+다는구료	다는구먼	다는군	다는데	다니	다니까	다더구나	다더구먼	다더군	다더라	다던가	다마다
+다며	다면서	다신다	다오	다지	단다	달까	답니까	답니다	답디까	답디다	대
+더구나	더구먼	더군	더냐	더니	더니라	더라	더라고	더라구	더라니	더라니까	더란다
+더이까	더이다	던가	던걸	던고	던데	데	도다	디	라	라고	라나
+라네	라느냐	라는구나	라는구려	라는구료	라는구먼	라는군	라는데	라니	라니까	라며	라면서
+라오	라지	란다	랄까	람	랍니까	랍니다	랍디까	랍디다	래	랴	러니
+러니라	러니이까	러니이다	러라	러이까	러이다	런가	런고	려고	려나	려네	려느냐
+려는가	려는고	려는구나	려는구려	려는구료	려는구만	려는구먼	려는군	려는지	려니	려더라	려던가
+려무나	려오	련	련다	렴	렵니까	렵니다	렷다	로고	로구나	로군	리
+리까	리니라	리다	리라	리로다	마	세	소	소서	습니까	습니다	습디까
+습디다	아	아라	아야지	야	어	어라	어야지	에라	에요	오	오리까
+오리다	오이다	올시다	옵나이까	옵나이다	옵니까	옵니다	옵디까	옵디다	외다	으냐	으냐며
+으냐면서	으니	으니까	으니라	으라	으라고	으라나	으라네	으라느냐	으라는구나	으라는구려	으라는구료
+으라는구먼	으라는군	으라니	으라니까	으라며	으라면서	으라지	으란다	으랄까	으람	으랍니까	으랍니다
+으랍디까	으랍디다	으래	으랴	으려고	으려나	으려네	으려느냐	으려는가	으려는고	으려는구나	으려는구려
+으려는구료	으려는구만	으려는구먼	으려는군	으려는지	으려니	으려더라	으려던가	으려무나	으려오	으련	으련다
+으렴	으렵니까	으렵니다	으렷다	으리	으리까	으리니라	으리다	으리라	으리로다	으마	으세
+으소서	으오리까	으오리다	으오이다	으옵나이까	으옵나이다	으옵니까	으옵니다	으옵디까	으옵디다	은가	은감
+은걸	은고	은데	은데도	은지	은지고	을거나	을걸	을게	을까	을까말까	을껄
+을께	을꼬	을는지	을라	을라고	을래	을러라	을런가	을런고	을런지	을레	을레라
+을밖에	을세	을세라	을소냐	을지	을지니라	을지라	을지어다	음세	자	자고	자꾸나
+자나	자네	자느냐	자는구나	자는구려	자는구료	자는구먼	자는군	자는데	자니	자니까	자니까는
+자니까요	자니깐	자니깐요	자며	자면서	자지	잔다	잘까	잡니까	잡니다	잡디까	잡디다
+재	죠	지
+
+[kokr61.22]	verb_stem_L_infl
+가	가느	가무	거	거니	거드	거치	겉도	고	구	기	기우
+깃드	까	까부	깨무	끄	나	나도	나드	낯서	내거	내모	내미
+너	노	노니	녹스	느	다	다무	대드	더	더부	덩다	도
+되가	되도	되사	되파	둥그	뒤트	뒤흔드	뒹구	드	드나드	드무	들이미
+디미	떠	떠도	떠드	떠미	떠받드	떼미	뛰노	마	만드	맞드	맞무
+맞붙드	매다	맴도	머	머무	모	모지	무	물드	미	밑도	받드
+배트	버	번가	베푸	부	부푸	붙드	비	비트	빠	삐뚜	사
+서	서두	서투	스	시드	써	쓰	아	아무	악무	어	어무
+어지	엉크	여	여무	연다	우	웃도	이	이끄	잇다	자	잠드
+저	저무	접어드	조	주	지	찌드	쳐드	치미	터	통트	트
+파	푸	허	허무	헛도	헝크	휘모	휩쓰	흔드
+
+[kokr61.23]	verb_stem_S_infl
+그	나	뒤이	부	연이	이	자	잡수	저	지	퍼부	휘저
+
+[kokr61.24]	verb_stem_P_infl
+가까	가려	가벼	가소로	가여	가증스러	간교스러	간사스러	간악스러	간지러	간특스러	감미로
+감사납	감탄스러	갑작스러	객스러	객심스러	거만스러	거북살스러	거북스러	거창스러	거추장스러	걱정스러	건조로
+경망스러	경사로	경이로	고	고급스러	고까	고로	고마	고민스러	고약스러	고집스러	고통스러
+곤궁스러	곤혹스러	곰상스러	곰팡스러	곱살스러	공교로	과감스러	괴로	괴상스러	굉장스러	교만스러	구
+구차스러	권태로	귀살스러	귀여	그리	그악스러	극심스러	극악스러	급작스러	기	까다로	까탈스러
+깜찍스러	껄끄러	꼴사나	끔찍스러	난잡스러	날카로	남부끄러	남부러	낯간지러	낯두꺼	낯뜨거	낯부끄러
+내	냉정스러	너그러	놀라	누	눈물겨	눈어두	다복스러	다사로	다정스러	다채로	다행스러
+단조로	달가	당혹스러	대견스러	대수로	더	더러	덕스러	도	도타	독살스러	두꺼
+두려	두터	드러누	따가	뜨거	마려	만족스러	맛깔스러	망신스러	망측스러	매	매끄러
+매서	매스꺼	멋스러	메스꺼	면구스러	명예로	모욕스러	무거	무더	무서	무엄스러	무정스러
+무지막지스러	무참스러	미	미끄러	미더	미심스러	민망스러	믿음직스러	바람직스러	바보스러	박정스러	반가
+방자스러	방정스러	버거	번거로	번잡스러	번화스러	변덕스러	별스러	보드라	보배로	복스러	복잡스러
+볼썽사나	뵈	부끄러	부담스러	부드러	부러	부자연스러	부자유스러	부지런스러	분주스러	불경스러	불만스러
+불만족스러	불명예스러	불미스러	불안스러	불편스러	불행스러	불효스러	비굴스러	비밀스러	비아냥스러	뻔뻔스러	사나
+사랑스러	사사로	사치스러	살풍경스러	상서로	상스러	새로	새삼스러	서러	성스러	소담스러	소란스러
+소망스러	소심스러	손부끄러	손쉬	송구스러	수고로	수고스러	수선스러	수치스러	순박스러	순조로	쉬
+슬기로	시끄러	시원스러	신기로	신비스러	신통스러	실망스러	싱거	싱그러	쌍스러	쑥스러	아까
+아니꼬	아담스러	아름다	아리따	아쉬	악독스러	악착스러	안스러	안쓰러	안타까	앙증스러	애처로
+야만스러	야박스러	야속스러	야심스러	얄미	얌전스러	어두	어려	어른스러	어지러	억척스러	여유로
+여쭈	역겨	염려스러	영광스러	영악스러	예사로	예스러	옛스러	오만스러	외람스러	외로	요란스러
+요망스러	요사스러	용감스러	용렬스러	용맹스러	우려스러	우스	우스꽝스러	우아스러	우악스러	우애로	우연스러
+원만스러	원망스러	위엄스러	위태로	유감스러	유난스러	유별스러	은밀스러	은혜로	을씨년스러	음탕스러	음흉스러
+의로	의심스러	의아스러	의외로	이로	이채로	인자스러	자랑스러	자비로	자상스러	자애로	자연스러
+자유로	자유스러	자혜로	저주스러	정갈스러	정겨	정결스러	정교로	정다	정의로	조심스러	조잡스러
+조화로	좀스러	죄스러	주	주접스러	즐거	지독스러	지혜로	징그러	짜기	짜증스러	차가
+참다	창피스러	천박스러	천연덕스러	천연스러	촌스러	추	추잡스러	추접스러	충성스러	치사스러	탐스러
+태연스러	태평스러	퉁명스러	평화로	평화스러	포악스러	표독스러	풍요로	한가로	한스러	한심스러	해로
+향기로	허망스러	헐거	험악스러	혐오스러	호사스러	호화로	호화스러	혼돈스러	혼란스러	혼잡스러	흉악스러
+흉측스러	흥겨	흥미로	힘겨
+
+[kokr61.25]	verb_stem_T_infl
+깨다	드	부	시	엿드	일커	캐무
+
+[kokr61.26]	verb_stem_H_infl
+가느다라	가늘다라	감노라	곱다라	굵다라	기다라	길다라	깊다라	까마	꺼머	널따라	노라
+높다라	누러	덩그러	동그라	둥그러	똥그라	말가	먈가	멀거	발가	벌거	보야
+부여	빨가	뻘거	뽀야	뿌여	새까마	새빨가	새카마	새파라	새하야	샛노라	시꺼머
+시뻘거	시커머	시퍼러	싸느라	요러	자그마	조그마	조러	좁다라	쪼끄마	커다라	크다라
+파라	퍼러	하야	허여	휘둥그러	희멀거
+
+[kokr61.27]	verb_stem_rU_infl
+가	가로지	가파	개으	거	거스	게으	고	구	그	기	까부
+깡마	꾀바	끄	나	남다	내두	내리누	내지	너	누	다	될성부
+두	떠오	똑바	마	막다	머무	메마	모	목마	무	무찌	문지
+바	배다	벼	별다	부	분지	빠	사	색다	서두	서투	섣부
+아우	앞지	약빠	약삭빠	양지바	어	어우	어지	억누	엎지	예바	오
+올바	으	이	자	재바	재빠르	저지	조	주무	지	진무	짓누
+짓무	찌	추스	타오	타이	휘두	흐
+
+[kokr61.28]	verb_stem_rE_infl
+검푸르	짙푸르	푸르
+
+[kokr61.29]	verb_stem_U_infl
+@AtaLph	@EsELph	@EyEpp	@aph	@caMk	@heph	@iSttar	@ipp	@kanyaLph	@kapp	@kh	@khUnakh
+@kibb	@kk	@koph	@kotaLph	@kuMtt	@kusULph	@maKtar	@murUPss	@nabb	@non	@nuNtt	@pAkoph
+@papp	@poNtt	@ppyEaph	@purUPtt	@purUth	@sEkULph	@sULph	@ss	@tEPHEss	@tESss	@tULr	@tULtt
+@taMk	@tatar	@th	@tt	@ttar	@twiciPEss	@twittar	@uMth	@urEr	@yepp	모
+
+[kokr61.30]	verb_stem_a_contr
+@EMchENGn	@ESnak	@EkUSn	@aLch	@aNch	@aPHs	@c	@cAPss	@caLn	@caMc	@car	@caran
+@cc	@ccoCHkyEn	@ch	@chuKn	@chuLcuNGn	@cin	@cinak	@cuKEn	@cuLkich	@ewEss	@heEn	@hiMch
+@hwiPss	@iLEn	@iLEs	@k	@kENn	@kaMss	@kaPSss	@kacyEk	@karoch	@khy	@kiLch	@kich
+@kiuNch	@kk	@kkAEn	@kkAn	@mAmoLch	@maCs	@maNn	@maSn	@moKth	@moSn	@mocar	@muLrEn
+@muLrEs	@muTEn	@n	@nAEk	@nAch	@nAk	@nAryEk	@nEMEk	@nULEn	@naMan	@naak	@nak
+@namur	@nas	@nathan	@noHyEn	@noLan	@noLr	@ok	@orAk	@pAkyEn	@pEKch	@pESEn	@pEthyEn
+@paKch	@par	@peEn	@phiEn	@phuLryEn	@phuNGkyEn	@phy	@piCHn	@piSnak	@pikhyEn	@piss	@poraMch
+@ppAEn	@ppETEn	@ppuMEn	@puLEn	@puLthin	@puTHEn	@pyELn	@s	@sAEn	@sANGkiEn	@sANGkyEn	@sENGn
+@saLan	@saMk	@sech	@soSan	@ss	@ssEKEn	@suMch	@tAch	@tAk	@tESn	@tULEk	@tULEs
+@tUrEn	@taLan	@taNGch	@takak	@takas	@tanyEk	@th	@thAEn	@toLak	@toNGn	@tt	@ttELryEn
+@ttEk	@ttEn	@ttwiEn	@tuLrEss	@urENGch	@urEn	@wiEMch	@yupyELn
+
+[kokr61.31]	verb_stem_wa_contr
+@aPHt	@c	@caPs	@cc	@ch	@chyEpus	@chyEtap	@heNGk	@iLk	@ir	@k	@kEt
+@kUmaNt	@kaCch	@kaMch	@kakk	@kat	@kk	@kkaLp	@kkuEc	@kkwEc	@koTch	@komaNt	@kwaNt
+@kyENc	@kyEn	@kyEr	@mEMch	@maCch	@maCpakk	@maCt	@macup	@mir	@n	@nAc	@nEMp
+@nUCch	@naCch	@nan	@nuNyEkyEp	@p	@pakk	@parap	@paratap	@pich	@pus	@soSk	@ss
+@t	@tAc	@tULch	@taLk	@tar	@tath	@toLp	@toTk	@ttELk	@ttEp	@twipakk	@yESp
+@yEcc	@yaTHp	@yoKp	가져	게	깨	끼	나	내	내세	내어	다가
+다녀	대	덧씌	덮어씌	데	돋	돌아	드리	때	띄	메	배
+북돋	비	새	세	시새	싸	씌	앞세	에	외	일깨	잠재
+재	지	지새	집어치	찌	채	치	키	태	틔	피	해치
+
+[kokr61.32]	verb_stem_e_contr
+가동대	가둥대	가드락대	가로채	가르랑대	가치작대	가칫대	가탈대	간드랑대	간드작대	간들대	간질대
+갈쌍대	갈씬대	갈아대	갉죽대	강동대	강장대	강중대	개	갸웃대	거불대	거세	걱실대
+건네	건들대	걸걸대	걸근대	게정대	골골대	곰실대	곰작대	곰지락대	곰틀대	곱실대	구깃대
+구두덜대	구무럭대	구물대	군실대	굳세	굼닐대	굼실대	굼적대	굼지럭대	굼질대	굼틀대	그르렁대
+근대	근덕대	근뎅대	근실대	근질대	글겅대	글그렁대	글썽대	기대	기신대	기웃대	까댁대
+까드락대	까들대	까들막대	까딱대	까막대	까옥대	깐딱대	깔짝대	깔쭉대	깜작대	깡똥대	깨
+깨갱대	깨작대	깨죽대	깩깩대	깰깩대	깰깰대	깽깽대	꺅꺅대	꺼내	꺼드럭대	꺼들먹대	꺼물대
+꺼벅대	꺼불대	께적대	께죽대	께지럭대	께질대	꼼지락대	꼼질대	꼼짝대	꼽실대	꼽작대	꽁꽁대
+꽐꽐대	꽝꽝대	꽥꽥대	꾸르륵대	꾸벅대	꾸불대	꾸뻑대	꿀쩍대	꿀찌럭대	꿈지럭대	꿈질대	꿈쩍대
+꿜꿜대	꿩꿩대	꿰	꿰매	끄덱대	끄떡대	끄르륵대	끄먹대	끄집어내	끈덕대	끈떡대	끈적대
+끌어대	끔벅대	끔적대	끙끙대	끼루룩대	끼룩대	끼우뚱대	끼웃대	끼적대	나대	나부대	나울대
+나타내	나탈대	난작대	난지락대	난질대	날쌔	날짱대	날캉대	날큰대	납신대	납작대	납죽대
+내	내대	내보내	내빼	너덜대	넌덜대	넘늘대	넘성대	넘실대	놀래	느근대	느글대
+느긋대	느물대	는적대	는지럭대	는질대	늘쩡대	능청대	다달대	다독대	다빡대	달가닥대	달가당대
+달각대	달그락대	달그랑대	달래	달싹대	담방대	답삭대	당실대	당싯대	대	대롱대	댕강대
+댕그랑대	더덜대	더뻑대	더펄대	덜거덕대	덜거덩대	덜걱대	덜커덕대	덜커덩대	덜컥대	덜컹대	덤벙대
+덥석대	덥적대	덧대	덩드럭대	덩실대	덩싯대	데	데걱대	데그럭대	데꺽대	뎅뎅대	도근대
+도란대	돌라대	동내	동동대	되똑대	되똥대	되록대	되롱대	두덕대	두덜대	두런대	둥덩대
+둥둥대	둥싯대	뒤뚝대	뒤뚱대	뒤스럭대	뒤적대	뒤척대	드러내	드렁대	드세	들락대	들랑대
+들먹대	들썩대	들이대	등대	따짝대	딱딱대	딸막대	때	때각대	땡강대	땡그랑대	땡땡대
+떠내	떠대	떠듬대	떠듬적대	떠메	떠죽대	떨그럭대	떨그렁대	떵떵대	떼	떼그럭대	떼꺽대
+또닥대	또드락대	뙤록대	뚜덕대	뚜덜대	뚜드럭대	뜨끔대	뜰썩대	만적대	말랑대	망설대	맞대
+매	머무적대	멈칫대	멍멍대	메	메슥대	몰씬대	몰아대	몽그작대	문대	문치적대	문칫대
+물렁대	물씬대	물컹대	뭉개	뭉그적대	미끈대	미루적대	바각대	바글대	바동대	바드득대	바래
+바르작대	바삭대	바스대	바스락대	바지직대	박신대	반들대	반뜩대	반질대	발깍대	발끈대	발딱대
+발록대	발룽대	발름대	방글대	방긋대	방끗대	방실대	배	배끗대	배죽대	배쭉대	배착대
+배척대	배치작대	배칠대	배틀대	밴둥대	밴들대	뱅글대	뱅긋대	뱅실대	뱅싯대	뱌빚대	뱌슬대
+뱐들대	뱐죽대	버글대	버둥대	버르적대	버릊대	버석대	벅신대	벅적대	번둥대	번죽대	벋대
+벋장대	벙글대	벙긋대	벙끗대	벙실대	베	보각대	보글대	보내	보도독대	보삭대	보스락대
+보채	보태	복닥대	볼똥대	볼록대	볼쏙대	볼칵대	볼통대	부두둑대	부드득대	부스대	불끈대
+불쩍대	불컥대	불퉁대	붚대	비비적대	비빚대	비쓱대	비아냥대	비쭉대	비척대	비치적대	비칠대
+비틀대	빈둥대	빈들대	빈정대	빗대	빙글대	빙긋대	빙실대	빙싯대	빛내	빠각대	빠개
+빠끔대	빠르작대	빠릊대	빤들대	빤작대	빨끈대	빨딱대	빨랑대	빨빨대	빼	빼내	빼트작대
+빼틀대	뻐글대	뻐르적대	뻐릊대	뻔들대	뻔적대	뻗대	뻗장대	뻘끈대	뻘떡대	뻘렁대	뻘쭉대
+뻥글대	뻥긋대	뻥끗대	뽀글대	뽀도독대	뽀드득대	뽐내	뿌글대	뿌두둑대	뿌드득대	삐걱대	삐꺽대
+삐대	삐드득대	삐딱대	삐뚝대	삐뚤대	삐트적대	삐틀대	삔둥대	삔들대	삥글대	삥긋대	삥실대
+삥싯대	사박대	사부랑대	사분대	산득대	살강대	살근대	살긋대	살살대	새	새근대	새근덕대
+새근발딱대	새살대	색색대	샐긋대	샐기죽대	샐룩대	샐쭉대	생끗대	서걱대	서벅대	서성대	서슴대
+석둑대	석석대	선득대	선뜩대	설겅대	설레	설컹대	세	소곤대	속달대	속삭대	손대
+수선대	숙덕대	숙설대	술렁대	스멀대	시룽대	시새	시설대	시큰대	식식대	실쭉대	싱글대
+싱긋대	싸대	싸매	싸부랑대	쌍글대	쌍긋대	쌍끗대	쌕쌕대	쏘곤대	쏘대	쏘삭대	쏙달대
+쏙살대	쑥덕대	씰긋대	씰기죽대	씰룩대	씽글대	씽긋대	씽끗대	아르렁대	아른대	아름대	아름작대
+아릿대	아삭대	아슬랑대	아싹대	아옹대	아작대	아장대	아지작대	아지직대	아짝대	아창대	아치장대
+아칠대	아칫대	악악대	알씬대	알짱대	알쫑대	알찐대	앙글대	앵앵대	야금대	얄긋대	얄기죽대
+어룽대	어른대	어름대	어름적대	어릿대	어물대	어물쩍대	어석대	어슬렁대	어슷대	어썩대	어쩍대
+억세	얼렁대	얼룽대	얼른대	얽매	없애	여짓대	열렁대	오래	오물대	오비작대	오졸대
+오지끈대	오지직대	오쫄대	옥작대	올딱대	올랑대	옴죽대	옴지락대	옴직대	옴질대	옴쭉대	옴찍대
+옴찔대	옹알대	옹잘대	와드득대	와삭대	와싹대	와지끈대	왁다글대	왁시글대	왈가닥대	왈각대	왈카닥대
+왕왕대	우당탕대	우두덩대	우두둑대	우려내	우물대	우지끈대	우지직대	우쭐대	욱적대	울걱대	울겅대
+울근대	울꺽대	울렁대	울릉대	움실대	움지럭대	움직대	워걱대	워그적대	워글대	으깨	으드득대
+으드등대	으스대	을근대	이기죽대	이죽대	일쭉대	잇대	자그락대	자근대	자근덕대	자글대	자금대
+자끈대	자끔대	자르랑대	자칫대	작신대	작작대	잘그랑대	잘금대	잘까닥대	잘까당대	잘깍대	잘싸닥대
+잘싹대	잘쏙대	잘파닥대	잘팍대	잠방대	재	재깍대	재깔대	재재대	저축대	저춤대	절거덕대
+절거덩대	절걱대	절그렁대	절꺼덕대	절꺼덩대	절꺽대	절뚝대	절렁대	절룩대	절름대	절버덕대	절버덩대
+절벅대	절벙대	절써덕대	절썩대	절쑥대	점벙대	조촘대	존득대	졸랑대	종달대	종알대	종잘대
+종주먹대	좔좔대	주워대	지그럭대	지근대	지근덕대	지글대	지금대	지껄대	지내	지벅대	지범대
+지부럭대	지분대	지뻑대	지새	지싯대	지저대	지절대	지정대	지칫대	직신대	직직대	진득대
+질벅대	질질대	질척대	질커덕대	질컥대	집적대	짜근대	짜근덕대	짜글대	짜금대	짜긋대	짝짝대
+짠득대	짤그랑대	짤까닥대	짤까당대	짤깍대	짤끔대	짤똑대	짤랑대	짤록대	짤름대	짤쏙대	짤짤대
+짱알대	째	짹짹대	쨍강대	쨍그랑대	쩌금대	쩌렁대	쩌르렁대	쩍쩍대	쩔그렁대	쩔꺼덕대	쩝쩝대
+쩡쩡대	쩨꺽대	쩽겅대	쩽그렁대	쪼개	쪽잘대	쫀득대	쫄끔대	쫑긋대	쫑달대	쫑알대	쫑쫑대
+쭝긋대	쭝덜대	쭝쭝대	찌그럭대	찌르륵대	찍찍대	찔뚝대	찔름대	찡긋대	찡얼대	찡찡대	차근대
+찰그랑대	찰깍대	찰딱대	찰락대	찰람대	찰랑대	찰바닥대	찰바당대	찰박대	찰방대	찰싸닥대	찰싹대
+찰카닥대	찰카당대	찰칵대	찰캉대	채	처렁대	처르렁대	처매	천덩대	철그렁대	철꺽대	철떡대
+철럭대	철렁대	철버덕대	철버덩대	철벅대	철벙대	철써덕대	철썩대	초싹대	추썩대	출썩대	충충대
+치렁대	칠떡대	칵칵대	칼락대	캐	컬럭대	컹컹대	콕콕대	콜랑대	콜록대	콜콜대	콩닥대
+콩콩대	콸콸대	쿡쿡대	쿨렁대	쿨룩대	쿨쿨대	쿵덕대	킁킁대	킥킥대	킬킬대	타닥대	타달대
+타드랑대	타랑대	타박대	탁탁대	탐방대	탕탕대	태	터렁대	터벅대	터울대	털럭대	털털대
+텀벙대	텁석대	텅텅대	톰방대	통통대	투덕대	투덜대	툭탁대	퉁탕대	퉁퉁대	파내	파드득대
+파딱대	판들대	팔락대	팔짝대	패	팬둥대	팬들대	퍼내	퍼덕대	펄럭대	펴내	포개
+포도동대	포드닥대	포드득대	폴딱대	폴락대	폴랑대	폴싹대	폴짝대	퐁당대	퐁퐁대	푸덕대	풀썩대
+풀쩍대	풍덩대	하롱대	하비작대	한닥대	한드랑대	한드작대	한들대	할깃대	할끔대	할끗대	할낏대
+할딱대	합죽대	해대	해반닥대	해죽대	해해대	핼금대	핼끔대	허덕대	허비적대	허우적대	허적대
+허허대	헐근대	헐떡대	헐렁대	헐레벌떡대	헤매	헤적대	헤헤대	호물대	호호대	홀랑대	홈착대
+홈치작대	화끈대	화닥닥대	화드득대	회똑대	회창대	후끈대	후닥닥대	후드득대	후들대	후루룩대	후룩대
+후물대	훌떡대	훌쩍대	훔치적대	휘뚝대	휘우뚱대	휘적대	휘정대	흔뎅대	흔들대	흘근대	흘근번쩍대
+흘금대	흘긋대	흘쩍대	흘쭉대	흥흥대	희끈대	희끗대	희뜩대	희룽대	희번덕대	히뜩대	히죽대
+히쭉대	힘세
+
+[kokr61.33]	verb_stem_O_contr
+고되	괴	그릇되	덜되	돋뵈	되	망령되	못되	복되	뵈	선뵈	속되
+쇠	쐬	안되	앳되	외람되	이룩되	잘되	죄	쬐	참되	헛되	호되
+
+[kokr61.34]	verb_stem_ha_contr
+가	가득	가뜩	가려워	가련	가마득	가만	가무댕댕	가뿐	가슴츠레	가여워	가증스러워
+가지런	간동	간지러워	갈쭉	감	감감	감탄스러워	갑갑	갑갑궁금	갑작스러워	강	개운
+객스러워	갸륵	갸웃	거	거나	거늑	거덜거덜	거뜬	거룩	거무스름	거무칙칙	거북
+거북살스러워	거북스러워	거북해	거뿐	거추장스러워	거칠	걱정스러워	걸걸	걸죽	걸쩍지근	걸쭉	격
+격망스러워	결연	겸	경청	경탄스러워	계면	고단	고리타분	고마워	고만고만	고부랑	고분고분
+고불탕	고소	고소해	고스란	고약	고지식	고통스러워	곡	곤	곤혹스러워	골똘	곱
+곱살	곱슬곱슬	공공연	공연	공유	과	관	괄괄	괘씸	괘씸해	괜	괜찮아
+괴괴	괴로워	괴상야릇	괴팍	구	구수	굳건	굴	굵직	굽슬굽슬	굿	궁
+궁금	궁금해	권	귀	귀여워	귀찮아	그득	그러그러	그러저러	그럴싸	그리워	그만
+그만그만	그윽	극	극악스러워	근검	근근	근지러워	금	급	급급	급작스러워	기
+기뻐	기웃	기특	긴	길	길쭉	깊숙	까마득	까무잡잡	까칠	깍듯	깐깐
+깐동	깔끔	깔딱	깜깜	깜찍	깨끗	꺼림칙	꺼무스레	꺼무스름	꺼무죽죽	꺼벙	껄끄러워
+껄떡	껄렁	껄렁껄렁	껌껌	껑충	께저분	꼬부랑	꼬불탕	꼰질꼰질	꼼꼼	꼿꼿	꽁
+꾀	꾀죄죄	꾸부정	꾸준	꿉꿉	꿋꿋	꿍	끈끈	끔찍	나긋나긋	나란	나른
+나지막	날렵	날씬	남루	남짓	납작	납죽	냠냠	너글너글	너끈	너더분	너저분
+넉넉	널찍	넓적	노	노여워	녹녹	녹록	논	놀라워	농	농란	높직
+누르스름	눅눅	느긋	느끼	느릿	느슨	느지막	늘씬	늠름	능	능가	능란
+능숙	다	다급	다소곳	다행스러워	단단	단출	달	달근달근	달랑달랑	달리	달싹
+달짝지근	달콤	달콤새큼	담담	답	답답	답답해	당	당당	당돌	당혹스러워	대
+대견	대견스러워	대단	대범	대접	더	더부룩	더워	덜	덤덤	도도	도저
+도톰	독	동	동그스름	동글납작	두둑	두려워	두툼	둔	둔탁	둥그스름	둥글넓적
+둥실둥실	뒤숭숭	든든	들썩	듬직	따가와	따끈	따끔	따뜻	따분	딱	딱딱
+딴딴	떠들썩	떨떠름	떨떨	떳떳	또렷	똑똑	똘똘	뚜렷	뚱	뚱뚱	뜨거워
+뜨끈	뜨끔	뜨뜻	뜸	뜻	띵	마땅	마주	마지못	만만	만만해	만족스러워
+말	말끔	말랑	말쑥	말짱	망	망신스러워	망측스러워	매끈	매워	매정	매콤
+맨숭맨숭	맹렬	머쓱	먹음직	멀리	멀쑥	멀쩡	멋	멍	멍멍	멍청	메스꺼워
+면	면구스러워	멸	명	모호	몰랑	못	못마땅	몽땅	묘	무거워	무던
+무뚝뚝	무서워	무시무시	무엇	묵직	물씬	물컹	뭐	뭣	미끈	미더워	미미
+미심스러워	미안해	미워	미지근	민망스러워	믿음직	믿음직스러워	밋밋	바람직	반	반가워	반듯
+반반	발	발칙	방긋	방출	배아파	뱐	뱐뱐	버젓	벅차	번듯	벌
+범	벗	벙긋	변	변변	보들보들	봉	부끄러워	부담스러워	부득이	부러워	부리부리
+분	분분	분해	불만스러워	불만족스러워	불쌍	불쌍해	불쑥	불쾌해	불타	불편해	비
+비등비등	비롯	비릿	비스듬	비슷	비슷비슷	비틀	빠듯	빡빡	빤	빳빳	빼쪽
+빽빽	뻐근	뻑뻑	뻑적지근	뻔	뻔뻔	뻔뻔스러워	뻣뻣	뾰로통	뾰족	뿌듯	뿌루퉁
+삐딱	삐쭉	사	사근사근	사랑스러워	사뿐	산뜻	산산	살랑살랑	살살	삼가	삼삼
+상	상냥	상큼	새삼스러워	새콤	생생	서근서근	서글퍼	서늘	서러워	서먹서먹	서운
+석연	선	선뜻	선선	섬뜩	섭섭	섭섭해	성	성급	성큼	세세	셈
+소복	소소	소중	속	솔깃	송구스러워	쇠	수더분	수두룩	수북	수수	수월
+수줍어	수치스러워	순	순순	숱	쉬	스산	슬퍼	습	시끄러워	시끌시끌	시들
+시시	시원	시원섭섭	시원시원	시큰	시큰둥	시큼	신기해	신통해	실망스러워	싫어	심
+심심	싱싱	싸	싸늘	싹싹	쌀쌀	쌉쌀	쌩쌩	썰렁	쑥스러워	쓸쓸	씁쓰레
+씁쓰름	씁쓸	씩씩	아까워	아늑	아니꼬와	아둔	아득	아련	아리송	아쉬워	아찔
+아파	안스러워	안타까워	알뜰	알량	알싸	알쏭	앙상	앙큼	애매	애석해	애잔
+애틋	야	야릇	야속해	약	얄미워	얄팍	얌냠	얌전	어두컴컴	어둑	어둑어둑
+어둠침침	어려워	어련	어렴풋	어리둥절	어리벙벙	어마어마	어수선	어슴프레	어엿	어정쩡	어지간
+어찌	억울해	얼떨떨	얼얼	얼큰	엄	없이	엇비스	엇비슷	엉뚱	엉성	엉큼
+엔간	여간	역력	연	염	염려스러워	영광스러워	예뻐	예쁘장	오동통	오목	오붓
+오죽	왁자지껄	왈칵	요	요러	요러요러	요만	욕	용	우람	우쭐	욱
+운운	원	원망스러워	웬만	위	위태위태	유	유유	으리으리	으슥	은은	음침
+응	응당	의	의심스러워	의아스러워	의연	의젓	이러이러	이러저러	이룩	이름	이만저만
+이상야릇	이상해	익숙	인	일	임	자그마	자랑스러워	자세	자연스러워	자옥	자욱
+자잘	자질구레	작달막	잔잔	잘	잘록	잘못	잠잠	장	쟁쟁	저러	저러저러
+저만	적적	전	전개	전무후무	전후	절	점	접	접대	정	제
+제휴	조그마	조만조만	조심스러워	조용	조용조용	조촐	조판	족	좋아	준	중
+쥐죽은듯	즈음	즐거워	지긋	지긋지긋	지긋지긋해	지루	지루해	지리	지저분	진	진득
+질퍽	징그러워	짜릿	짜증스러워	짝	짤록	짤막	짭짤	쪼끄마	쫀쫀	쫑긋	쭈뼛
+찌릿	찐	찜찜	차분	착	찬찬	찰랑	참	창피해	처	척척	천
+철	청	체	초라	초롱초롱	촉촉	촘촘	추	추저분	축축	출출	취
+취소	칙칙	친	칠	침침	칭	카랑카랑	칼칼	캄캄	컴컴	쾌	쾨쾨
+큼직	타박타박	탁	탄탄	탐	탐스러워	탐탁	택	터벅터벅	털털	텁텁	토
+통	통쾌해	투박	튼튼	파	파르스름	파릇	판판	팔팔	패	팽팽	펑퍼짐
+편	평	포근	폭신	표	푸근	푸르스름	푸석	푸짐	푹	푹신	피
+한	한심	한심스러워	할랑	할랑할랑	합	합죽	해	해고	해끄무레	행	향
+향긋	허	허름	허망스러워	허술	허전	헌칠	헐렁	헐렁헐렁	험	혁혁	혐오스러워
+호리호리	호젓	혹	혼돈스러워	혼란스러워	홀가분	홀쪽	홀쭉	환	후	후련	후리후리
+후텁지근	훈훈	훌륭	훤	훤칠	휑	휘황	휘황찬란	흉	흉흉	흐늘흐늘	흐리멍덩
+흐리터분	흐릿	흔	흥건	희끄무레	힘들어
+
+[kokr61.35]	verb_stem_i_contr
+@EKnuLr	@ELKEc	@ELKh	@ELKhyEc	@ELccENGkEr	@ELcciNkEr	@ELccuNGkEr	@ELpEmur	@ELr	@ELriEc	@ELruNGc	@ELryEc
+@ELssiNkEr	@ENCEc	@ENCh	@ENChyEc	@ENGELkEr	@ENGENGkEr	@ENGcELkEr	@ENGk	@ENGkULkEr	@ENGkh	@ENGkhULEc	@ENGkhULEthUr
+@ENGkhULEttUr	@ENGkhULr	@ENGtutELkEr	@EPHEc	@EPHciLrEc	@EPHt	@EPHtUr	@EPHtUrEc	@EPHtUrEttUr	@EPSEc	@EPh	@EPsiNyEk
+@ESkaLr	@ETEc	@EcEKkEr	@EcENGkEr	@EchENGkEr	@EchiLkEr	@EchicENGkEr	@EchirENGkEr	@EciLrEc	@EcirEPh	@EcirEPhyEc	@EcirEthUr
+@EcirEttUr	@Ek	@EkUrEc	@EkUrEthUr	@EkUrEttUr	@EkiCkEr	@EkicuKkEr	@EkittuNGkEr	@Er	@ErUNkEr	@EuLr	@EurEc
+@ONGONGkEr	@Oc	@Och	@OttELEc	@OwEc	@ULTHEc	@UNGELkEr	@UNGUNGkEr	@UccEKkEr	@UcicEKkEr	@UciciKkEr	@UkkAEc
+@UkkAc	@UrUrENGkEr	@UsUrEc	@UsUrEthUr	@UsUrEttUr	@UssEKkEr	@UssUKkEr	@aLr	@aLrUNkEr	@aLraNGkEr	@aLriEc	@aLroNGc
+@aLroNGkEr	@aLryEc	@aMphaNGc	@aNCh	@aNChiEc	@aNChyEc	@aNGaLkEr	@aNGaNGkEr	@aNGcaLkEr	@aNGkhaLc	@aNch	@aNchyEc
+@aNk	@aPHtaNGk	@aPHtaNGkyEc	@aSk	@akiCkEr	@akicaKkEr	@akicoKkEr	@akittoNGkEr	@akk	@amuLkEr	@amuLr	@an
+@anUKkEr	@anULkEr	@anUcaKkEr	@ar	@aroNGc	@aroNGkEr	@atUtUKkEr	@atUtUNGkEr	@aurEc	@c	@cANGkUraNGkEr	@cANGkaNGkEr
+@cAcaLkEr	@cAcakEr	@cECh	@cEChiEc	@cEChyEc	@cEEc	@cEKh	@cEKhyEc	@cEKs	@cEKsyEc	@cELcELkEr	@cELkhEKkEr
+@cELkhEtEKkEr	@cELkhEtENGkEr	@cELyEc	@cEMchyEc	@cENGhAc	@cENGhayEc	@cENhAc	@cENhayEc	@cEPEc	@cEPh	@cEPhyEc	@cEcEKkEr
+@cEciLrEc	@cEm	@cEmyEc	@cEpEKkEr	@cEpEr	@cEr	@cErENGkEr	@cErUrENGkEr	@cOEch	@cULk	@caCac	@caCh
+@caLcaLkEr	@caLchaKkEr	@caLkaKkEr	@caLkaNGkEr	@caLkataKkEr	@caLkataNGkEr	@caLkhaKkEr	@caLkhataKkEr	@caLkhataNGkEr	@caLpaKkEr	@caLpaNGkEr	@caLpataKkEr
+@caLpataNGkEr	@caLppac	@caLr	@caLrUMkEr	@caLraNGkEr	@caLrac	@caLroKkEr	@caLsANGk	@caLttoKkEr	@caMk	@caMkac	@caMkyEc
+@caNtUKkEr	@caPac	@caPch	@caPh	@caPhyEc	@cacaKkEr	@cachuKkEr	@cachuMkEr	@cacirEc	@capaKkEr	@cappac	@cappathUr
+@cappattUr	@capuraKkEr	@caraNGkEr	@cas	@ccAEc	@ccANGccANGkEr	@ccAc	@ccAkkaKkEr	@ccELccELkEr	@ccELkkEKkEr	@ccELrENGkEr	@ccELrUMkEr
+@ccELruKkEr	@ccELssuKkEr	@ccELttuKkEr	@ccaPccaPkEr	@ccakUraKkEr	@ccapurac	@ccapurathUr	@ccapurattUr	@ccarUrUKkEr	@ccarUraNGkEr	@ccayEc	@cciCEc
+@cciCk	@cciCkyEc	@cciHEc	@cciKh	@cciLcciLkEr	@cciLkkEKkEr	@cciLkkUMkEr	@cciLr	@cciNGkUr	@cciNtUKkEr	@ccikEKkEr	@ccikULkEr
+@ccikUNkEr	@ccikUNtEKkEr	@ccikUSkEr	@ccikUr	@ccikUrEc	@ccikUrEthUr	@ccikUrEttUr	@ccikkEKkEr	@cciphur	@ccippEKkEr	@ccipurEc	@ccipurEthUr
+@ccipurEttUr	@ccitUrEKkEr	@ccoCHk	@ccoLccoLkEr	@ccoac	@ccokAEc	@ccokAc	@ccokUr	@ccokUrac	@ccokUrathUr	@ccokUrattUr	@ccotULr
+@ccuLccuLkEr	@ccuNtUKkEr	@ccukUr	@ccukUrEc	@ccukUrEthUr	@ccukUrEttUr	@ccurUrUKkEr	@ccwaLccwaLkEr	@ccyEc	@ceNGkENGkEr	@ceNGkUrENGkEr	@cekkEKkEr
+@ch	@chANGk	@chAwEc	@chELkhEKkEr	@chELkhENGkEr	@chELkhEtEKkEr	@chELkhEtENGkEr	@chEc	@chEmAEc	@chEpaKh	@chEtEKkEr	@chaNGaLkEr
+@chac	@char	@charUraNGkEr	@charaNGkEr	@charyEc	@chataKkEr	@chiLhAc	@chiNGELkEr	@chiNGhAc	@chipaTch	@chipaTh	@chirEc
+@chiuch	@chiwEc	@choLraNGkEr	@choLssaKkEr	@choNGchoNGkEr	@choch	@chuEc	@chuKyEc	@chuLrENGkEr	@chuc	@chukh	@chur
+@churyEc	@chwEc	@chwihAc	@chyEc	@chyEpusyEc	@ciEc	@ciLk	@ciLkENGkEr	@ciLkUMkEr	@ciLphEKkEr	@ciLphEtEKkEr	@ciLr
+@ciLrUMkEr	@ciNGELkEr	@ciNGciNGkEr	@ciPh	@ciSik	@ciSikyEc	@ciSnuLr	@ciSpaLPh	@cic	@cicEkEr	@cich	@cichEKkEr
+@ciciMkEr	@cikh	@cikhyEc	@cikkUMkEr	@cikkUNkEr	@cin	@cinach	@ciph	@cir	@citUrEKkEr	@cittaKkEr	@ciwEc
+@coKch	@coLcoLkEr	@coLkUMkEr	@coLr	@coLyEc	@coNGcoNGkEr	@coPh	@coPhyEc	@coc	@cocaKkEr	@cocaNkEr	@comoLraKkEr
+@cor	@corUrUKkEr	@coryEc	@coyEc	@cuEKkEr	@cuEc	@cuKch	@cuLcuLkEr	@cuLyEc	@cuNGELkEr	@cuNGcELkEr	@cuNGcuNGkEr
+@cuNGtELkEr	@cuNtUKkEr	@cucEKkEr	@cucENkEr	@cucEaNCh	@cuchuMkEr	@cumuLrEKkEr	@cumus	@cur	@curUrUKkEr	@cuwEc	@cyEc
+@hAEc	@hANGhAc	@hAc	@hAcaKkEr	@hAccuKkEr	@hAch	@hAroNGkEr	@hELr	@hENGkhULEc	@hENGkhULEthUr	@hENGkhULEttUr	@hESkaLr
+@hEStit	@hEcENGkEr	@hEcENkEr	@hEchENGkEr	@hEkic	@hEmuLEc	@hEmuLEthUr	@hEmuLEttUr	@hEruNGkEr	@hEtUNkEr	@hEtuNGkEr	@hEwicEKkEr
+@hEyENGkEr	@hULk	@hULkiSkEr	@hULkkUMkEr	@hULkkUSkEr	@hULkkiSkEr	@hULr	@hUNGELkEr	@hUNGchENGkEr	@hUNcENkEr	@hUNtEKkEr	@hUNtULEc
+@hUNtULr	@hUNtUcEKkEr	@hUNtUrENGkEr	@hUTHEc	@hUTHnaLr	@hUTHthUr	@hUTHttUr	@hUmurEc	@hUnUKkEr	@hUnULccEKkEr	@hUnULkEr	@hUnUcEKkEr
+@hUnUkk	@hUr	@hUryEc	@hUtUrEc	@hUthUrEc	@hUthUrEthUr	@hUthUrEttUr	@haLPHac	@haLccaKkEr	@haLccuKkEr	@haLkUMkEr	@haLkUNkEr
+@haLkUSkEr	@haLrApaLttaKkEr	@haLraNGkEr	@haNtANGkEr	@haPch	@haPchyEc	@haPhAc	@hahakEr	@hanUKkEr	@hanULkEr	@hanUcaKkEr	@hatoNGkEr
+@heEc	@heNGkuEc	@heNGkwEc	@heSkaLr	@hear	@hearyEc	@hech	@hechyEc	@hecuKkEr	@hekUNkEr	@hepELEc	@hiLkUMkEr
+@hiLkkUMkEr	@hiLkkUSkEr	@hihikEr	@hoLccaKkEr	@hoLr	@hoLttaKkEr	@hopicaKkEr	@horoKkEr	@hororoKkEr	@huLPHEc	@huLrENGkEr	@huMch
+@huMchEKkEr	@huhukEr	@humic	@hup	@hupicEKkEr	@hupyEc	@hur	@hwaLkAch	@hwiEc	@hwiPssULr	@hwichENGkEr	@hwikaLk
+@hwikaMk	@hwimoLach	@hwinaLr	@hwituLr	@iCh	@iChyEc	@iEc	@iKh	@iKhyEc	@iLKEc	@iLKh	@iLKhyEc
+@iLUkh	@iLUkhyEc	@iLkUSkEr	@iLkUrEc	@iLkicuKkEr	@iLkuEc	@iLkwEc	@iLrENGkEr	@iNGiNGkEr	@iPh	@iPhyEc	@iStAEc
+@iStAc	@ik	@ikULkEr	@ikkULr	@iruEc	@irwEc	@k	@kAEc	@kAkh	@kAkhiEc	@kAkhyEc	@kELccEKkEr
+@kELch	@kELchyEc	@kELr	@kELrEc	@kELssiNkEr	@kEMsiLkEr	@kENGcENGkEr	@kENGcuNGkEr	@kENGtuNGkEr	@kENc	@kENcyEc	@kENneEc
+@kENnec	@kENpaNGc	@kENtUr	@kENtUrEc	@kETEc	@kETh	@kEch	@kEchiSkEr	@kEchicEKkEr	@kEmuLkEr	@kEnUr	@kEphuLkEr
+@kEphuNkEr	@kEphuSkEr	@kErikk	@kEsULr	@kEtULkEr	@kEtULmEKkEr	@kEtUrEKkEr	@kEtuEc	@kEtwEc	@kOroPh	@kULKcEKkEr	@kULKh
+@kUNtUcEKkEr	@kUNtUrENGkEr	@kUch	@kUmuLkEr	@kUniLkEr	@kUr	@kUrENGkEr	@kUrUch	@kaCchuEc	@kaCchwEc	@kaLKh	@kaLk
+@kaLkUNkEr	@kaLkUraNGkEr	@kaLkaNGkEr	@kaLr	@kaLrac	@kaMchuEc	@kaMchwEc	@kaMk	@kaMkyEc	@kaMsiLkEr	@kaNGtaNc	@kaNchur
+@kaNcirEPh	@kaNtANGkEr	@kaNtUrEc	@kaNtaKkEr	@kaPSc	@kaTh	@kac	@kahAc	@kakkuEc	@kakkwEc	@kamuLkEr	@kapuLkEr
+@kar	@karUch	@karUchyEc	@karaNGkEr	@karaaNCh	@karaaNChyEc	@kariEc	@karikh	@karociLr	@karyEc	@kas	@kasyEc
+@katULkEr	@katULmaKkEr	@keULrEppac	@keULrEthEc	@kekELkEr	@ketutELkEr	@kewEc	@khAEc	@khAKkhAKkEr	@khALkhALkEr	@khANGkhANGkEr	@khAc
+@khAnAEc	@khAnAc	@khEc	@khaNGkhaNGkEr	@khiwEc	@khwELkhwELkEr	@khyEc	@khyaKkhyaKkEr	@khyaNGkhyaNGkEr	@kiLrEc	@kiStULyEc	@kir
+@kirUMc	@kitar	@kitaryEc	@kiuLEc	@kiuLEthUr	@kiuLEttUr	@kiuttuNGkEr	@kiwEc	@kk	@kkAEc	@kkAc	@kkAch
+@kkAciLkEr	@kkAciraKkEr	@kkAthUr	@kkAthUrEc	@kkAttUr	@kkAttUrEc	@kkAuch	@kkEKKEc	@kkEKcuKkEr	@kkEKtuKkEr	@kkELccuKkEr	@kkELkkELkEr
+@kkELkkUMkEr	@kkELttEKkEr	@kkENGccENGkEr	@kkENGccuNGkEr	@kkENGchENGkEr	@kkENGchuNGkEr	@kkENGttuNGkEr	@kkEPcEKkEr	@kkEPcuKkEr	@kkEPsiNkEr	@kkEc	@kkEchiSkEr
+@kkEchicEKkEr	@kkEkkUNGkEr	@kkEnAEc	@kkEnAc	@kkEr	@kkEtULkEr	@kkEthUr	@kkEttEKkEr	@kkEttUr	@kkEttUrEKkEr	@kkULHyEc	@kkULr
+@kkULrEc	@kkUMccEKkEr	@kkUMppEKkEr	@kkUNHEc	@kkUNHEthUr	@kkUNHEttUr	@kkUNHk	@kkUNciLk	@kkUNtEKc	@kkUTHmach	@kkUmuLkEr	@kkUtEKkEr
+@kkUtteKkEr	@kkaKKyEc	@kkaKkkaKkEr	@kkaKtuKkEr	@kkaLk	@kkaLkkUMkEr	@kkaLkkaLkEr	@kkaLr	@kkaLttaKkEr	@kkaMccaKkEr	@kkaMpaKkEr	@kkaMppaKkEr
+@kkaNGccaNGkEr	@kkaNGccuNGkEr	@kkaNGchaNGkEr	@kkaNGchuNGkEr	@kkaNcaKkEr	@kkaNtaKkEr	@kkaPcaKkEr	@kkaPcuKkEr	@kkaPsiNkEr	@kkac	@kkachiSkEr	@kkachicaKkEr
+@kkamuLkEr	@kkamurEch	@kkamurEthUr	@kkamurEttUr	@kkapuLkEr	@kkapuLr	@kkataKkEr	@kkattAKkEr	@kkattUraKkEr	@kkatwiciPh	@kkiKkkiKkEr	@kkiLkkiKkEr
+@kkiLkkiLkEr	@kkiNGkkiNGkEr	@kkich	@kkikiNGkEr	@kkiwEc	@kkoCh	@kkoLccaKkEr	@kkoLcciraKkEr	@kkoLkkaKkEr	@kkoLkkoLkEr	@kkoLraNGkEr	@kkoLttaKkEr
+@kkoMcaKkEr	@kkoMsiLkEr	@kkoMthULkEr	@kkoPh	@kkociPh	@kkok	@kkokiSkEr	@kkokicaKkEr	@kkomuLkEr	@kkomuraKkEr	@kkopaKkEr	@kkoppaKkEr
+@kkopuLkEr	@kkopur	@kkopurac	@kkopurathUr	@kkopurattUr	@kkorUrUKkEr	@kkorich	@kkos	@kkuLHr	@kkuLkkEKkEr	@kkuLkkuLkEr	@kkuLr
+@kkuLrENGkEr	@kkuLttEKkEr	@kkuMcEKkEr	@kkuMsiLkEr	@kkuMthULkEr	@kkuNGkkuNGkEr	@kkuNGkkwaNGkEr	@kkuPcEKkEr	@kkuPsiLkEr	@kkuk	@kkukiSkEr	@kkukicEKkEr
+@kkukyEc	@kkum	@kkumiEc	@kkumurEKkEr	@kkumyEc	@kkupur	@kkupurEc	@kkupurEthUr	@kkupurEttUr	@kkur	@kkwarUrUNGkEr	@kkweEc
+@kkweKkkweKkEr	@kkwec	@kkwemAEc	@kkwemAc	@kkyauSkEr	@kkyauttuNGkEr	@koLHr	@koNGch	@koPcaKkEr	@koPhAc	@koch	@kochyEc
+@kokiSkEr	@kokicaKkEr	@komuLkEr	@komuraKkEr	@kopuLkEr	@kororoNGkEr	@kosiraNGkEr	@kuLMk	@kuLr	@kuLryEc	@kuNGsiSkEr	@kuPcEKkEr
+@kuPh	@kuPhyEc	@kuPiLkEr	@kuPsiLkEr	@kuTEc	@kuTh	@kuThyEc	@kuhAc	@kuk	@kukiEc	@kukicEKkEr	@kukyEc
+@kupuLkEr	@kupur	@kupurEc	@kupurEthUr	@kupurEttUr	@kusEKc	@kusENGc	@kusirENGkEr	@kuwEc	@kwippac	@kyELr	@kyENGsac
+@kyENt	@kyEPch	@kyEPchyEc	@kyETHtULyEc	@kyauttuNGkEr	@kyes	@mACEc	@mACh	@mAEc	@mAc	@mAk	@mAkkUNkEr
+@mAkyEc	@mAmaNc	@mAmaNcyEc	@mAsUKkEr	@mAtaLr	@mEKh	@mEMchwEc	@mESc	@mESkEric	@mEStULEc	@mEmuSkEr	@maCchuEc
+@maCchwEc	@maCh	@maChyEc	@maCmuLr	@maCmuLryEc	@maCpakkwEc	@maCpuTHyEc	@maCputaKch	@maCputiCch	@maCtaKch	@maCtaKttUr	@maKac
+@maKh	@maLhAc	@maLkhaNGkEr	@maLr	@maLssiNkEr	@maNGch	@maNGchyEc	@maNGkac	@maNGkathUr	@maNGkattUr	@maNGsELyEc	@maNc
+@maNcicaKkEr	@maNcyEc	@maNnac	@maNtULEc	@maTHk	@maTHkyEc	@mach	@macuch	@mas	@matic	@mec	@mewEc
+@miLch	@miLr	@miTEc	@miTHc	@miTk	@miTkyEc	@micEKkEr	@mich	@mikkUrEc	@mikkUrEthUr	@mikkUrEttUr	@mirwEc
+@moLkhaNGkEr	@moLr	@moLraNGkEr	@moNGkUSkEr	@moSsANGk	@moc	@mos	@mosyEc	@moyEc	@muKKEc	@muKh	@muLr
+@muLrEc	@muLrich	@muNGch	@muNGchyEc	@muNGkAEc	@muNGkAc	@muNGkULkEr	@muNGkUSkEr	@muNGttuNGkUr	@muNGttuNGkUryEc	@muNtUrEc	@muTEc
+@muTh	@muThyEc	@much	@muchyEc	@munEc	@munEthUr	@munEttUr	@mut	@myENGhAc	@nAccoCHk	@nAch	@nAkh
+@nAmaTHk	@nAmaTHkyEc	@nAmiLr	@nAmoLr	@nApEr	@nAphANGkAch	@nAphANGkAchiEc	@nAphANGkAchyEc	@nApich	@nAr	@nAriEc	@nArich
+@nAryEaNCh	@nAryEc	@nAryEnoHyEc	@nAryEthUr	@nAryEttUr	@nAtENc	@nAtENcyEc	@nAtUr	@nAtit	@nAtuLr	@nELPcEKkEr	@nELPcuKkEr
+@nELPh	@nELPhyEc	@nELr	@nELrUMkEr	@nEMEc	@nEMEthUr	@nEMEttUr	@nEMch	@nEMk	@nEMkyEc	@nEphELkEr	@nEphuLkEr
+@nEphuNkEr	@nEpuLkEr	@nEpuSkEr	@nEtELkEr	@nEthELkEr	@nEuLkEr	@nUCchuEc	@nUCchwEc	@nULEc	@nULEthUr	@nULEttUr	@nULKh
+@nULkhENGkEr	@nULkhUNkEr	@nULr	@nULrUMkEr	@nULryEc	@nULyEc	@nUMsiLkEr	@nUkk	@nUkkiEc	@nUkkyEc	@nUr	@naCac
+@naCchuEc	@naCchwEc	@naKKac	@naLr	@naLrUMkEr	@naMk	@naMkyEc	@naMsaNGkEr	@naMsiLkEr	@naNGchaNGkEr	@nakUNkEr	@nanuEc
+@nanwEc	@naphuLkEr	@napuLkEr	@napuSkEr	@nataLkEr	@nemoc	@noHch	@noHyEc	@noLr	@noLrAkh	@noPHyEc	@nor
+@notaKkEr	@nuLr	@nuLryEc	@nuNpus	@nuPh	@nuPhyEc	@nup	@nupyEc	@nur	@nwiuch	@nwiyESkEr	@nyaMnyaMkEr
+@oKsiLkEr	@oKsiNkEr	@oKsikULkEr	@oLMk	@oLMkyEc	@oLc	@oLkUNkEr	@oLkaKkEr	@oLkaNGkEr	@oLkkaKkEr	@oLkoNGkEr	@oLr
+@oLryEc	@oMsiLkEr	@oNGkoLc	@oc	@okULkEr	@okUr	@okUrac	@okUrathUr	@okUrattUr	@omUr	@omUrac	@omUrathUr
+@omUrattUr	@or	@orUnAr	@ototaNGkEr	@ototoKkEr	@p	@pAk	@pAkaKkEr	@pAsUKkEr	@pAsULkEr	@pAssUKkEr	@pAthULEc
+@pAthULr	@pAthUcaKkEr	@pAttaKkEr	@pAttuKkEr	@pAttuLkEr	@pELEc	@pELccEKkEr	@pELccuKkEr	@pELkEpESk	@pELkEpESkyEc	@pELkhEKkEr	@pELkkEKkEr
+@pELkkUNkEr	@pELr	@pELrENGkEr	@pELrUMkEr	@pELruKkEr	@pELruNGkEr	@pELryEc	@pELttEKkEr	@pENc	@pENcEKkEr	@pENccEKkEr	@pENciLkEr
+@pENcyEc	@pENtUKkEr	@pENtULkEr	@pENttUKkEr	@pEPsEKkEr	@pESEc	@pESk	@pESkiEc	@pESkyEc	@pEkEKkEr	@pEmur	@pEr
+@pEryEc	@pEsUrEKkEr	@pEssEKkEr	@pEth	@paKac	@paKcaKkEr	@paKh	@paLKh	@paLKhyEc	@paLPh	@paLccaKkEr	@paLccoKkEr
+@paLk	@paLkhaKkEr	@paLr	@paLraNGkEr	@paNcaKkEr	@paNccaKkEr	@paNk	@paNtUKkEr	@paNtuNGkEr	@paTch	@paTchyEc	@paTh
+@pach	@pakkwiEc	@parUCkEr	@parac	@passaKkEr	@peEc	@pekk	@pephuLEc	@pesUKkEr	@pesULkEr	@ph	@phANGkAch
+@phANGkAchiEc	@phANGkAchyEc	@phELccEKkEr	@phELrENGkEr	@phELttEKkEr	@phENGphENGkEr	@phENGphEc	@phENGtENGkEr	@phENtULkEr	@phENtuNGkEr	@phEc	@phEtUtEKkEr
+@phEthUr	@phEttEKkEr	@phEttUr	@phaLr	@phaLraNGkEr	@phaLttaKkEr	@phaNGphaNGkEr	@phaNGphac	@phaNGtaNGkEr	@phaNch	@phaNtuNGkEr	@phac
+@phahech	@phahechyEc	@phamuTh	@phataKkEr	@phiNtULkEr	@phiNtuNGkEr	@phokAEc	@phokAc	@photaKkEr	@phuLEc	@phuLr	@phuLrEKkEr
+@phuLrENGkEr	@phuLttEKkEr	@phuNGk	@phuNGphuNGkEr	@phuc	@phutUtEKkEr	@phutUtUKkEr	@phututuNGkEr	@phyELch	@phyELchiEc	@phyELchyEc	@phyENGhAc
+@phyEc	@piCEc	@piCc	@piLr	@piSEc	@piSk	@piSkyEc	@piSpaLch	@piStAEc	@piStAc	@pich	@pichuEc
+@pichwEc	@pichyEc	@picuKkEr	@pik	@pikEKkEr	@pikUNkEr	@pikh	@pikkUSkEr	@pip	@pipiEc	@pipyEc	@pir
+@pisUKkEr	@pisULkEr	@pisiLkEr	@pithULEc	@pithULr	@pithUcEKkEr	@pithaLc	@pittaKkEr	@pittuKkEr	@pittuLEc	@pittuLkEr	@piuScEKkEr
+@poKKac	@poKcaKkEr	@poLkUNkEr	@poLkaKkEr	@poLkaNGkEr	@poLkkUNkEr	@poNGhAc	@ponAEc	@ponAc	@posaLph	@posaLphyEc	@potUtUKkEr
+@poyEc	@ppANGkULkEr	@ppANGkUSkEr	@ppANGsiLkEr	@ppANtULkEr	@ppANtuNGkEr	@ppASk	@ppAaSk	@ppAccuKkEr	@ppAcuKkEr	@ppAkaKkEr	@ppAkkUSkEr
+@ppAkkaKkEr	@ppAnAEc	@ppAnAc	@ppAtoLr	@ppAtoLryEc	@ppAttaKkEr	@ppAttuKkEr	@ppAttuLkEr	@ppENGsiLkEr	@ppENGsiSkEr	@ppENccEKkEr	@ppENciLkEr
+@ppENcuKkEr	@ppENtUKkEr	@ppENtuNGkEr	@ppETEc	@ppETch	@ppETchiEc	@ppETchyEc	@ppEch	@ppEk	@ppEkEKkEr	@ppEkkUMkEr	@ppaHac
+@ppaLac	@ppaLccoKkEr	@ppaLkapESk	@ppaLkapESkyEc	@ppaLr	@ppaNGkULkEr	@ppaNGkUSkEr	@ppaNGkkUSkEr	@ppaNGsiLkEr	@ppaNGsiSkEr	@ppaNccaKkEr	@ppaNciLkEr
+@ppaNtUKkEr	@ppaNtuNGkEr	@ppac	@ppaciciKkEr	@ppakAEc	@ppakAc	@ppakULkEr	@ppathUr	@ppattUr	@ppiccuKkEr	@ppich	@ppicuKkEr
+@ppikkUSkEr	@ppoPac	@ppoPh	@ppuMEc	@ppuciciKkEr	@ppur	@ppuriEc	@ppurich	@ppuryEc	@ppyEcEr	@ppyaMch	@ppyatUtUKkEr
+@puKcEKkEr	@puKpaTch	@puLKh	@puLkEKkEr	@puLkENGkEr	@puLkUNkEr	@puLr	@puLruKkEr	@puLryEc	@puLssuKkEr	@puLthAwEc	@puLthuNGkEr
+@puLttuKkEr	@puLttuNGkEr	@puMp	@puNciLrEc	@puTHcaPh	@puTHtULr	@puTHyEc	@puch	@puchuk	@puchyEc	@puciciKkEr	@pukEKkEr
+@pukULkEr	@puphuLr	@puphuLryEc	@pur	@purEc	@purEthUr	@purEttUr	@purUrUNGkEr	@pus	@pusEKkEr	@pusEc	@pusUrEKkEr
+@putaKch	@putiCch	@putiCh	@pyEr	@pyapicaKkEr	@s	@sANGk	@sANGkUSkEr	@sAk	@sAkhUNkEr	@sAkiEc	@sAkyEc
+@sAmuLkEr	@sAroNGkEr	@sAsAkEr	@sAsiLkEr	@sEKKEc	@sEKKkaLr	@sELch	@sELrENGkEr	@sEMk	@sENGkULkEr	@sENGkUSkEr	@sENGkas
+@sENtULkEr	@sEr	@sOEc	@sULkUNkEr	@sUch	@sUm	@sUrEc	@saKh	@saKhiEc	@saKhyEc	@saKsaKkEr	@saKtoKkEr
+@saLMac	@saLc	@saLkhaNGkEr	@saLph	@saLr	@saLraNGkEr	@saMkh	@saMkhyEc	@saMpaKkEr	@saNGkULkEr	@saNGkUSkEr	@saNGkkUSkEr
+@saNtULkEr	@saNttUKkEr	@sakUrac	@sakUrathUr	@sakUrattUr	@sakaKkEr	@samuch	@sar	@sarac	@sarocaPh	@semoc	@sewEc
+@siKh	@siLkUSkEr	@siLkicuKkEr	@siLr	@siLruKkEr	@siLttEKkEr	@siMEc	@siMk	@siNEc	@siNk	@siNmyENGc	@sicEKkEr
+@sikENpaNGc	@sikUNkEr	@sikUNpELttEKkEr	@sikUNtEKkEr	@sikh	@simuLkEr	@sipurENGkEr	@sir	@sisikEr	@sisitEKkEr	@sitaLr	@siwicEKkEr
+@soKKac	@soKsaLkEr	@soKtaKkEr	@ssALkUSkEr	@ssALkicuKkEr	@ssALruKkEr	@ssANGkULkEr	@ssANGkUSkEr	@ssANGkkUSkEr	@ssAkUNkEr	@ssAkUNpaLttaKkEr	@ssAkUNphaLttaKkEr
+@ssAkUNtEKkEr	@ssAmuLkEr	@ssEKssEKkEr	@ssEKtuKkEr	@ssELEc	@ssELkENGkEr	@ssELkhENGkEr	@ssELr	@ssELrENGkEr	@ssENGkULkEr	@ssENGkkUSkEr	@ssEc
+@ssEkEKkEr	@ssUKssaKkEr	@ssULEc	@ssULr	@ssUMpEKkEr	@ssUcEKkEr	@ssUiEc	@ssUr	@ssUrEc	@ssUrEthUr	@ssUrEttUr	@ssUrar
+@ssUtatUMEc	@ssUyEc	@ssaHac	@ssaHiEc	@ssaHyEc	@ssaKssaKkEr	@ssaKtoKkEr	@ssaLkUSkEr	@ssaLkaNGkEr	@ssaLkhaNGkEr	@ssaLraNGkEr	@ssaMpaKkEr
+@ssacaPh	@ssakaKkEr	@ssiKssiKkEr	@ssiKtuKkEr	@ssiPEc	@ssiPh	@ssiPhyEc	@ssiSEc	@ssiSk	@ssiSkiEc	@ssiSkyEc	@ssikUNkEr
+@ssikUNpELttEKkEr	@ssipurENGkEr	@ssiucEKkEr	@ssoKtaKkEr	@ssoLr	@ssoTac	@ssoTthUr	@ssoTttUr	@ssuEc	@ssuKsELkEr	@ssuKtELkEr	@ssukuNkEr
+@ssus	@ssusEKkEr	@sswEc	@suKEc	@suKiEc	@suKtELkEr	@suKyEc	@suMc	@suMk	@suMkiEc	@suMmaKh	@suTHc
+@sukUr	@sukUrEc	@sukuNkEr	@sukuNtEKkEr	@surENkEr	@swiEc	@tANGtANGkEr	@tAkUraKkEr	@tAkaKkEr	@tAkkaKkEr	@tELEc	@tELkUrENGkEr
+@tELr	@tELrENGkEr	@tEMp	@tENc	@tENciEc	@tENcyEc	@tEPHch	@tESiPh	@tESpuTHiEc	@tESpuTHyEc	@tEch	@tEhAc
+@tErEPh	@tErEPhyEc	@tErEwEc	@tEt	@tEtUMcEKkEr	@tEtUMkEr	@tOcaKkEr	@tOchaKkEr	@tOkaLr	@tOnEMk	@tOnEMkyEc	@tOparac
+@tOsAk	@tOsaLr	@tOtoLr	@tOtoLryEc	@tUKsiLkEr	@tUKsikULkEr	@tULch	@tULchEKkEr	@tULchuEc	@tULchwEc	@tULchyEc	@tULich
+@tULimas	@tULitaKch	@tULkh	@tULkhUNkEr	@tULkkapuLkEr	@tULr	@tULssENGkEr	@tULssus	@tULssusyEc	@tUNGch	@tUnaLr	@tUr
+@tUrUNGkEr	@tUrUrENGkEr	@tUrUrUKkEr	@tUriwEc	@taKKac	@taKch	@taLkhaKkEr	@taLkhaNGkEr	@taLkhataKkEr	@taLkhataNGkEr	@taLkuEc	@taLkwEc
+@taLmaKkEr	@taLr	@taLrAEc	@taLrAc	@taLraNGkEr	@taLyEc	@taMk	@taMkac	@taMkyEc	@taNGk	@taNGkyEc	@taPcaKkEr
+@taTh	@taThyEc	@tac	@tach	@tacyEc	@takUch	@tan	@taphaLkEr	@tapuc	@tar	@tarUraNGkEr	@taruEc
+@tarwEc	@taryEc	@tasUr	@tasUryEc	@tatUMEc	@tatUMcaKkEr	@tatUMkEr	@teNGkENGkEr	@teNGkUrENGkEr	@tech	@ter	@tewEc
+@thAKhAc	@thAwEc	@thELEc	@thELpEKkEr	@thELpENGkEr	@thELpEtEKkEr	@thELr	@thELssEKkEr	@thEc	@thEtEKkEr	@thEtELkEr	@thEtUrENGkEr
+@thEthUr	@thEttUr	@thULEc	@thULEpaKh	@thULr	@thaLpaKkEr	@thaLpataKkEr	@thaLraKkEr	@thaLssaKkEr	@thaLthaLkEr	@thaPsaKkEr	@thauLkEr
+@thicEKkEr	@thoKthaKkEr	@thoNGthaNGkEr	@thorac	@thotaKkEr	@thuLthuLkEr	@thuMpENGkEr	@thwik	@thwikyEc	@tit	@toLatan	@toLikh
+@toLr	@toLryEc	@toNGtaNGkEr	@toTch	@toc	@tor	@toripaNkEr	@tosar	@totUrac	@totaKkEr	@tt	@ttAkkaKkEr
+@ttAr	@ttELEc	@ttELEthUr	@ttELEttUr	@ttELch	@ttELkEKkEr	@ttELkEtEKkEr	@ttELkEtENGkEr	@ttELr	@ttELrENGkEr	@ttEc	@ttEmaTHk
+@ttEmaTHkyEc	@ttEnEMk	@ttEnEMkyEc	@ttEoLr	@ttEpELr	@ttEpaTHtULEc	@ttEpaTch	@ttEpaTchyEc	@ttEtULr	@ttEtan	@ttIwEc	@ttULmEKkEr
+@ttUTEc	@ttUTcEKkEr	@ttUTk	@ttaLkUraKkEr	@ttaLkaKkEr	@ttaLkataKkEr	@ttaLkataNGkEr	@ttaLkkuKkEr	@ttaLr	@ttaLraNGkEr	@ttaLssaKkEr	@ttaLttaLkEr
+@ttaNGttaNGkEr	@ttac	@ttakkUMkEr	@ttatUMcaKkEr	@ttatUMkEr	@ttatoLr	@tteEc	@tteEmEKh	@tteNGkENGkEr	@tteNGkUrENGkEr	@ttekEKkEr	@ttoKttaKkEr
+@ttuKttaKkEr	@ttuLHEc	@ttuLHr	@ttuNGk	@ttuNGttaNGkEr	@ttupEKkEr	@ttutULk	@ttutUr	@ttwinoLr	@ttwiruKkEr	@tuNGkULr	@tuNtEKc
+@tukUNkEr	@turipENkEr	@tutULk	@tutUr	@tutUrEc	@twiENGkh	@twiEPHEc	@twic	@twich	@twichyEc	@twiciPEc	@twiciPh
+@twiciPhyEc	@twihUNtULr	@twikkoKcich	@twiruKkEr	@twiruNGkEr	@twisEKKyEc	@twithULEc	@twithULr	@twithoNGsuch	@twittELEc	@uKsiLkEr	@uKsiNkEr
+@uKsikULkEr	@uLkhEKkEr	@uLmEKkEr	@uLr	@uMcciKkEr	@uMcciLkEr	@uMccuKkEr	@uMchUr	@uMchUrEc	@uMchUrEthUr	@uMchUrEttUr	@uMciKyEc
+@uMciLkEr	@uMcuKkEr	@uMkh	@uNGELkEr	@uNGcELkEr	@uNGkhUr	@uNGsENGkEr	@uSk	@uccuLkEr	@ucuKkEr	@ucuLKkEr	@ucuLkEr
+@uk	@ukEc	@ukULkEr	@ukUr	@ukUrEc	@ukUrEthUr	@ukUrEttUr	@upicEKkEr	@ur	@uraMc	@uryEnAEc	@uryEnAc
+@wAKwAKkEr	@wANGkUraNGkEr	@wANGwANGkEr	@wEKtEkULkEr	@wELkEKkEr	@wELkEtEKkEr	@wELkhEtEKkEr	@wEssEKkEr	@wakULkEr	@wakUcaKkEr	@wakaKkEr	@wataNGthaNGkEr
+@weKweKkEr	@weNGkUrENGkEr	@weNGweNGkEr	@wiNGwiNGkEr	@yEKKEc	@yELEc	@yELr	@yELriEc	@yELryEc	@yELtt	@yEk	@yEkiEc
+@yEkyEc	@yEm	@yEmiEc	@yEmuc	@yEmyEc	@yEr	@yaKcuKkEr	@yaLccuKkEr	@yaLraNGkEr	@yaNGnyaNGkEr	@yacuKkEr	@yakicuKkEr
+@yamuLkEr	@yamuc	@yasULkEr	@yuNGyuNGkEr	가로채	겉절	곁들	고	고만	괴	그만	글썽
+기울	깃들	까	까먹	깎	깜박	깨	꺾	꼬	꾀	꾸	꿰
+끊	끓	나누	낚	내려놓	내붙	노느	녹	높	놓	누	눈뜨
+늘	닦	달	덧붙	덮	돋보	동	둘러싸	뒤덮	뒤섞	뒤엎	들
+들볶	떼	뜨	뜸들	망설	맞붙	매	먹	메	모	묶	물들
+바라다보	바라보	박	벌	베	보	볶	불붙	붙	붙박	비추	삐
+사들	삭	섞	선보	속	숙	숨죽	싸	싸매	쌓	썩	쏘
+쓰	얕보	얽매	에워싸	엮	엿보	욕보	움직	쟁	절	조	졸
+죄	죽	줄	쥐	지껄	짚	짜	째	쪼	찌	차	채
+축	치	켜	트	파	펴	핦	훒	휩싸
+
+[kokr61.36]	verb_stem
+가다듬	가라앉	가직	갉	감	감궂	감쪽같	갖	같	같잖	갚	개좆같
+걷잡	걸맞	검	검붉	겉잡	겪	겸연쩍	계면쩍	곧	곪	곯	곰살궂
+괜찮	괴이쩍	굳	굵	굶	굽	궁상맞	궂	귀찮	그지없	극성맞	긁
+깊	까놓	까뒤집	까딱없	까먹	깎	꺾	껴안	꼬집	꼼짝없	꼽	꽂
+꾀	꾸짖	꿇	꿈쩍없	꿰뚫	끄떡없	끄집	끊	끓	끼얹	나뉘	낚
+난데없	날뛰	낡	남	낮	낳	내놓	내딛	내뛰	내려놓	내려앉	내뱉
+내뻗	내쉬	내쫓	너나없	넉넉잡	넓	넘	넣	노늬	녹	높	놓
+뇌	눈감	눈익	뉘	느닷없	늙	능글맞	능청맞	늦	다가앉	다듬	다시없
+다잡	닦	닫	닮	닳	담	당찮	닿	더듬	덧붙	덧없	덧입
+덮	도맡	돋	되뇌	되받	되씹	되짚	되찾	뒤늦	뒤덮	뒤바뀌	뒤섞
+뒤엎	뒤집	뒤쫓	드넓	드높	드맑	들꾀	들끓	들러붙	들먹	들볶	들이쉬
+딛	땋	때늦	때맞	때묻	떠맡	떠받	떫	떼먹	떼어먹	똑같	뚫
+뛰	뜯	띄	막	막돼먹	만만찮	많	말미암	맑	맛있	맞	맞닿
+맞받	맞붙	맞붙잡	맞잡	맡	맺	먹	멋있	멋쩍	멎	몸담	무르익
+묵	묶	물러앉	물샐틈없	묽	미심쩍	믿	밉살맞	바뀌	바로잡	박	받
+밝	밟	밤늦	방정맞	뱉	벌거벗	벗	변덕맞	보잘것없	볶	본데없	본받
+부딪	부르짖	부질없	북돋	불붙	붉	붙	붙박	붙잡	비웃	비좁	비집
+빗	빗맞	빚	빨가벗	빻	빼먹	빼앗	뻗	뽑	뿜	사귀	사로잡
+삭	삶	삼	서슴없	섞	션찮	속	속절없	솎	솟	수놓	수많
+수상쩍	수줍	숨	쉬	스스럼없	시답잖	식	신	실없	싫	심	심술궂
+싸잡	쌓	쌔고쌨	쌨	썩	쏜살같	쏟	쓰다듬	쓸데없	씌	씹	씻
+악착같	안	앉	알맞	앓	앗	앙증맞	애꿎	야위	약	얄궂	얇
+얕	얕잡	어루꾀	어리석	어림없	어줍	어쭙잖	억척같	언짢	얹	얻	얽
+엄살궂	업	엎	여닫	여위	여의	엮	연붉	엷	영락없	옅	올곧
+옮	옳	외	울부짖	웃	읉	의심쩍	의좋	익	익살맞	읽	잃
+입	잇닿	잊	작	잘라먹	잠잖	잡	잦	재미있	적	적잖	젊
+점잖	접	젖	좀먹	좁	좆같	좇	좋	주고받	주저앉	주제넘	죽
+쥐	진배없	집	짓궂	짓밟	짓찧	짖	짙	짚	짧	쫓	찍
+찢	찧	참	찾	채신머리없	처넣	처먹	처박	청승맞	치닫	치르	치받
+치솟	케케묵	터놓	턱없	튀	틔	파묻	퍼먹	편찮	품	하고많	하나같
+하염없	하잘것없	하찮	한결같	한량없	할퀴	핦	해맑	해먹	헐뜯	헐벗	험상궂
+헤집	형편없	훒	휘	휘감	흠잡	흩	희
+
+[kokr61.40]	copular_ending
+@L	@Lci	@LciENcENG	@LciEta	@LciI	@LciNtA	@Lcicocha	@Lcicochato	@Lcie	@LciemaN	@LcienUN	@Lcieto
+@Lcieya	@Lcika	@LcimaN	@LcimaNUL	@LcimaNUN	@LcimaNi	@LcinUN	@Lcina	@Lcini	@Lcinira	@Lcinirako	@LcirUL
+@Lcira	@Lcirako	@Lcirato	@Lcito	@Lciyo	@LkEL	@LkELyo	@LkkEL	@Lkka	@LkkaI	@Lkkacocha	@Lkkacochato
+@Lkkae	@LkkaemaN	@LkkaenUN	@Lkkaeto	@Lkkaeya	@Lkkaka	@LkkamaLkka	@LkkamaN	@LkkamanUN	@LkkanUN	@LkkarUL	@Lkkato
+@Lkkayo	@Lkko	@LmaNGcENG	@LnUNci	@LnUNciI	@LnUNcicocha	@LnUNcicochato	@LnUNcie	@LnUNciemaN	@LnUNcienUN	@LnUNcieto	@LnUNcieya
+@LnUNcika	@LnUNcimaN	@LnUNcimaNUL	@LnUNcimaNUN	@LnUNcimaNi	@LnUNcinUN	@LnUNcirUL	@LnUNcito	@LnUNciyo	@LpaKKe	@LppuNtErE	@LrENci
+@LrENciI	@LrENcicocha	@LrENcicochato	@LrENcie	@LrENciemaN	@LrENcienUN	@LrENcieto	@LrENcieya	@LrENcika	@LrENcimaN	@LrENcimaNUL	@LrENcimaNUN
+@LrENcimaNi	@LrENcinUN	@LrENcirUL	@LrENcito	@LrENciyo	@LrENka	@LrENko	@LrEni	@LrEra	@Lra	@Lrako	@Lre
+@Lrera	@Lrerako	@Lse	@LsekUryE	@Lsera	@Lserako	@Lsonya	@LsuroK	@M	@N	@NcUK	@NcUKsUN
+@Nci	@NciI	@Ncicocha	@Ncicochato	@Ncie	@NciemaN	@NcienUN	@Ncieto	@Ncieya	@Ncika	@Nciko	@NcimaN
+@NcimaNUL	@NcimaNUN	@NcimaNi	@NcinUN	@NcirUL	@Ncira	@Ncito	@Nciyo	@NkEL	@NkELyo	@Nka	@NkaI
+@NkaM	@Nkacocha	@Nkacochato	@Nkae	@NkaemaN	@NkaenUN	@Nkaeto	@Nkaeya	@Nkaka	@NkamaN	@NkamaNUL	@NkamaNUN
+@NkamaNi	@NkanUN	@NkarUL	@Nkato	@Nkayo	@Npa	@NtUL	@Nte	@Nteto	@Ntetoyo	@Nteyo	@Pcyo
+@Pnikka	@Pnita	@PnitakUryE	@PnitamaN	@PnitamanUN	@PtiNta	@Ptikka	@Ptita	거나	거늘	거니	거니와
+거드면	거드면은	거든	거든요	거들랑	거들랑은	건	건대	건마는	건만	걸랑	걸랑은
+게	게그려	게요	고	고도	고만	고야	고요	구나	구려	구료	구먼
+군	군요	기	기는	기로	기에	긴	길래	길레	나	나마	나마나
+냐	냐가	냐거든	냐고	냐고는	냐고도	냐고만	냐고야	냐기에	냐길래	냐길레	냐는
+냐도	냐를	냐만	냐만은	냐만을	냐만이	냐며	냐면	냐면서	냐면서도	냐면서요	냐에
+냐에는	냐에도	냐에만	냐에야	냐의	냐조차	냐조차도	냐지마는	냐지만	냔	네	네그려
+네요	느냐면서도	느냐면서요	는들	니	니까	니까는	니까요	니깐	니깐요	니라	니라고는
+니만치	니만큼	다	다가	다가는	다가도	다고	다고까지	다고까지는	다고까지야	다고나	다고는
+다고도	다고만	다고야	다곤	다마는	다마다	다만	다시피	더구나	더구먼	더군	더군요
+더냐	더냐고	더니	더니라	더니마는	더니만	더라	더라고	더라고는	더라고도	더라고만	더라고요
+더라구	더라구요	더라는	더라니	더라니까	더라니까는	더라니까요	더라니깐	더라니깐요	더라도	더라손	더란
+더란다	더이까	더이다	던	던가	던가를	던가요	던걸	던걸요	던고	던데	던바
+던지	던지라	데	도다	도록	도록은	도록큼	도록큼은	되	든	든가	든지
+든지는	듯	듯이	디	라	라거나	라고	라고요	라기	라기보다	라기보다는	라기보다도
+라기에	라길래	라길레	라나	라네	라느냐	라느냐고	라느냐고는	라느니	라는	라는구나	라는구려
+라는구료	라는구먼	라는군	라는군요	라는데	라니	라니까	라니까는	라니까요	라니깐	라니깐요	라니요
+라던	라도	라든	라든가	라든지	라며	라면	라면서	라면서도	라면서요	라면야	라면은
+라서	라야	라야만	라야만이	라오	라지	라지만	란	란다	란다고	란다고는	란다고도
+란다고만	란다고야	란다고요	랄	랄까	람	랍니까	랍니다	랍디까	랍디다	랍시고	래
+래도	래서	래서야	래야	래요	랬자	랬지만	랴	랴마는	랴만	러니	러니라
+러니라고	러니이까	러니이다	러라	러이까	러이다	런가	런고	런들	려니	려니와	련마는
+련만	렷다	로고	로구나	로군	리	리까	리니	리니라	리니라고	리다	리라
+리라고	리라고는	리라고도	리라고만	리라고야	리라곤	리라는	리라던	리란	리로다	리만치	리만큼
+리요	매	며	면	면서	면서까지	면서까지는	면서까지도	면서는	면서도	면서부터	면서부터는
+면서부터도	면서부터라도	면은	므로	야	어도	어라	어라고	어라고는	어라고도	어라고만	어라고야
+어서	어서거나	어서나	어서는	어서도	어서든	어서든가	어서든지	어서라기	어서라기보다	어서라기보다는	어서라기보다도
+어서라도	어서만	어서만이	어서부터	어서부터는	어서부터도	어서야	어서야만	어서야만이	어서의	어선	어야
+어야만	어야만이	어야지	어야지만	어야지요	어요	언마는	언만	언정	에요	오	오그려
+오리까	오리다	올시다	옵고	옵나이까	옵나이다	옵니까	옵니다	옵디까	옵디다	외다	요
+자	죠	지	지마는	지만	지요
+
+[kokr61.41]	kor_adverbs_sentential
+가령	각설하고	게다가	결국	결단코	결코	고로	과연	과히	그나저나	그다지	그러나
+그러다	그러다가	그러더니	그러면	그러므로	그러자니	그러한즉	그런고로	그런데	그런즉	그럼	그렇지마는
+그렇지만	그리고	그리한즉	그야	근데	대저	더구나	더군다나	더더구나	더더군다나	도대체	도무지
+도저히	따라서	또는	또다시	또한	마치	막상	만부득이	만약	만일	말하자면	무릇
+미상불	미처	및	별로	별반	보아하니	보아한들	봐하니	분명	분명코	분명히	비록
+설령	설마	숫제	실은	아마	아마도	아무래도	아무리	아무튼	아무튼지	아뭏든	아예
+어쨌든	어쩌면	어쩐지	어쩜	어찌하여	여간	연고로	연즉	예컨대	왈	왜냐하면	요런즉
+요컨대	원컨대	이루	이를테면	이어서	일절	전연	전혀	좀처럼	좀체	좀체로	차마
+하기는	하기야	하긴	하마터면	하물며	하지만	한데	한편	혹시	혹시나	혹은
+
+[kokr61.42]	kor_ambiguous_nouns
+독도
+
+[kokr61.46]	kor_adv_noun_time
+고사이	고새	그날	그동안	그때	그사이	그새	그저께	그제	근래	글피	금명간
+내일	다년간	다음날	다음해	당분간	당장	당초	모레	무기한	밤낮	밤새	별안간
+사시	사철	생전	시종	어저께	어제	언제	얼마간	연일	오늘	오늘내일	온종일
+올해	요사이	요새	요즈음	요즘	우선	원래	이듬해	이사이	이제	이즈음	이즘
+이후	일상	잠깐	잠시	종래	종일	즉시	지금	진종일	차후	처음	최근
+추후	평생	하루하루	한날	한동안	한종일	한참	한평생	향후	현재
+
+[kokr61.47]	kor_adv_noun_loc
+가로	갈피갈피	거기	골목골목	구석구석	군데군데	마디마디	어디	여기	여기저기	예	요기
+저기	조기
+
+[kokr61.48]	kor_adv_noun_sen
+결국	고로	단	만약	만일
+
+[kokr61.49]	kor_adv_noun
+각각	각자	감지덕지	갑절	거의	건성	계속	고작	굽이굽이	기왕	길이	다
+다소간	대개	대거	대부분	대신	대체	대충	대판	대폭	도막도막	도통	뒤죽박죽
+망울망울	매권	매기	매끼	매년	매달	매분	매사	매시	매시간	매월	매일
+매주	매주간	매첩	매초	매해	매호	매회	맹탕	모두	무작정	무조건	무진장
+미관상	반면	방울방울	본래	본시	불철주야	사사건건	사실	삼삼오오	상호	서로	수차
+수차례	수회	스스로	실상	십상	애당초	애지중지	약간	양단간	요모조모	요행	원판
+유무간	은연중	이모저모	이상	이쯤	이탓저탓	일견	일변	일편	자연	재차	적극
+전부	절대	정말	정작	제각각	제법	제일	조각조각	조금	좌우간	직접	진작
+진정	진짜	쪼끔	참	천방지축	천생	첩경	최고	최대	최대한	최소	최소한
+최저	최저한	피차	피차간	필연	하나하나	한바탕	한창	항시	혼자
+
+[kokr61.50]	kor_nouns_ending_I
+공산주의	민주주의	사회주의	일반의	전문의	주의
+
+[kokr61.51]	noun_bound_unit
+가구	과	권	기	기분	년	단	단지	대	등	등급	막
+면	반	번	부	부대	분	분기	분단	사이클	세기	시	실
+위	장	절	조	주	차	차선	초	층	통	페이지	편
+품	학년	호	호선	회

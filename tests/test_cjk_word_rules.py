@@ -44,8 +44,7 @@ def check(reference, images, tmp):
         for slot, data, size in read_sets(old):
             if slot not in selected:
                 continue
-            if (current["sets"]["at"][slot] != (slot, "vacant", 0) or
-                    any(current["set_table"][slot*36:(slot+1)*36])):
+            if current["sets"] != dict(at=[], store=b"") or current["set_table"]:
                 raise AssertionError((tag, slot, "unretired slot"))
             keys = {k for k in data[:size].split(b"\0") if k and accepted_search(data, size, k)}
             count = int.from_bytes(original["set_table"][slot*36+12:slot*36+16], "little")

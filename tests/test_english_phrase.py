@@ -38,14 +38,15 @@ def check(reference, images, tmp):
         for model in (earlier, candidate):
             if sets.native_sets(model, tag) != candidate:
                 raise AssertionError(f"{tag}: regeneration mismatch")
-        removed += len(earlier["sets"]["store"]) - len(candidate["sets"]["store"])
+        converted = sets.without_word_blocks(earlier, tag, sets.ENGLISH_PHRASE_SETS)
+        removed += len(earlier["sets"]["store"]) - len(converted["sets"]["store"])
         glyphs = alphabet(new.with_name(f"delta_link_{tag}.c"))
         groups = {}
         for slot, data, size in read_sets(old):
             if slot not in sets.ENGLISH_PHRASE_SETS:
                 continue
             block = data[:size]
-            if not block or candidate["sets"]["at"][slot] != (slot, "vacant", 0):
+            if not block or candidate["sets"] != dict(at=[], store=b""):
                 raise AssertionError((tag, slot, "unretired slot"))
             for path, target in [(new, candidate["sets"]["store"]), *images]:
                 if block in target:

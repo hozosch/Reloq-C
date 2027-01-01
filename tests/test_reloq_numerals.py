@@ -88,8 +88,7 @@ def check(reference, images, tmp):
         glyphs = alphabet(new.with_name(f"delta_link_{tag}.c"))
         for action, slot, block, keys in reference_blocks(old, original, tag, sets):
             kind = "acts" if action else "sets"
-            retired = (candidate["acts"] == dict(at=[], store=b"") if action else
-                       candidate["sets"]["at"][slot] == (slot, "vacant", 0))
+            retired = candidate[kind] == dict(at=[], store=b"")
             if not block or not retired:
                 raise AssertionError((tag, slot, "missing reference or unretired slot"))
             for path, data in [(new, candidate[kind]["store"]), *images]:

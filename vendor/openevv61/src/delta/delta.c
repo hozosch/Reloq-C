@@ -4088,25 +4088,13 @@ int forto_adv_upto_r(delta_state *d, int16_t tag, int16_t loop, int16_t bound,
    sets. A span that cannot be settled backtracks the rule. */
 int setd_lookup(delta_state *d, int32_t arg, int16_t set)
 {
-    uint8_t *desc;
-
     if (d->lpta.node == 0 || d->rpta.node == 0)
         return 1;
 
     if (!vprt_range(d, &d->lpta, &d->rpta))
         forceErrorBacktrack(d);
 
-    desc = EVV_AT(uint8_t *, d->sets) + (int32_t)set * 0x24;
-
-    /* Vacant descriptors have no statement. Resolve the word
-       requests before the packed search would consult statement zero. */
-    if (!desc[8])
-        return !reloq61_word_lookup(d, set, arg);
-
-    if (!setdlookup(d, d->lpta.node, d->rpta.node, desc, arg))
-        return 1;
-
-    return 0;
+    return !reloq61_word_lookup(d, set, arg);
 }
 
 /* Write a value into one field of every statement in a run.

@@ -21,6 +21,18 @@ CASES = (
     ((0x70000,), ("Ex.ma", "Ex.mos", "nº", "SP", "Recife")),
     ((0x90000,), ("aamu|neljä", "auto|näyttely", "eteen|päin", "ikkuna|näkymä", "dg")),
     ((0xa0000,), ("한국어", "금요일", "입니다", "Canada")),
+    # Group membership, multi-word runs, units and inflected forms.
+    ((0x10000, 0x10001), ("accent |pattern", "an access road", "two centimeters",
+                           "three litres", "next Tuesday", "www.example.org")),
+    ((0x20000, 0x20001), ("trabajamos", "a veces", "2 kg", "en casa")),
+    ((0x30000, 0x30001), ("nous abandonnons", "je sais", "une semaine",
+                          "centi|mètre", "deux heures")),
+    ((0x40000,), ("Abends", "zum |Beispiel", "das heißt", "Abend|essen",
+                  "inzwischen jedoch", "pro Stunde")),
+    ((0x50000,), ("buona sera", "due chilo|metri", "va bene", "garantisce")),
+    ((0x70000,), ("por exemplo", "por favor", "aula", "dois meses")),
+    ((0x90000,), ("aallokko", "aamu|lehti", "näyttely", "näyttää")),
+    ((0xa0000,), ("가끔", "가급적", "가까이", "안녕하세요")),
     ((0x120000,), ("Αθήνα", "Ελλάδα")),
     ((0x130000, 0x140000), ("España", "Barcelona", "abril")),
 )

@@ -2,7 +2,7 @@ name: ReLoq 3.0 development against 2.7.0
 on:
   push:
     branches: [codex/japanese-integration-270-20261222]
-    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'data/unicode/**', 'data/mandarin/**', 'data/word-actions/**', 'data/chinese_traditional_readings.json', 'nvda/_reloq*.py']
+    paths: ['.github/workflows/japanese-*-270.yml', 'vendor/openevv61/**', 'src/**', 'include/**', 'tests/**', 'tools/**', 'data/open_jtalk/**', 'data/unicode/**', 'data/mandarin/**', 'data/word-actions/**', 'data/word-groups/**', 'data/chinese_traditional_readings.json', 'nvda/_reloq*.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,8 @@ jobs:
           cmp .github/release.json packages/manifest.json
           python3 -B tests/check_legacy_xml_absent.py --reference-source release-source
           python3 -B tests/test_issue81_audit.py
-          python3 -B tests/test_reloq_packed_set_tables.py
+          python3 -B tools/generate_word_groups.py --check
+          python3 -B tests/test_reloq_packed_set_tables.py --reference-source release-source
           python3 -B tests/test_reloq_indexed_dict_tables.py
           python3 -B tools/generate_word_actions.py --check
           python3 -B tests/test_word_actions.py --reference-source release-source

@@ -1,0 +1,431 @@
+# ReLoq word groups. See README.md for bindings and provenance.
+
+[ptbr.0]	por_per_unit_words
+L	ano	aula	dia	g	grama	h	hora	l	litro	mês
+
+[ptbr.1]	poss_dets
+meu	meus	minha	minhas	nossa	nossas	nosso	nossos	seu	seus	sua	suas
+
+[ptbr.2]	prep_indef_dets
+dum	duma	dumas	duns	num	numa	numas	nuns
+
+[ptbr.3]	dever_sg
+deva	devas	deve	devera	deveras	deverei	deveres	deveria	deverias	deverá	deverás	deves
+devesse	devesses	deveste	deveu	devi	devia	devias	devo
+
+[ptbr.4]	dever_pl
+devais	devam	devamos	deveis	devem	devemos	deveram	deverdes	devereis	deverem	deveremos	deveriam
+devermos	deverão	deveríamos	deveríeis	devessem	devestes	devêsseis	devêssemos	devíam	devíamos	devíeis	devíramos
+devíreis
+
+[ptbr.5]	haver_sg
+haja	hajas	haverei	haveria	haverias	haverá	haverás	havia	havias	hei	houve	houver
+houvera	houveras	houveres	houvesse	houvesses	houveste	há	hás
+
+[ptbr.6]	haver_pl
+hajais	hajam	hajamos	haveis	havemos	havereis	haveriam	haverão	haveríamos	haveríeis	havíam	havíamos
+havíeis	houvemos	houveram	houveramhaveremos	houverdes	houverem	houvermos	houvessem	houvestes	houvésseis	houvéssemos	houvíramoshouvíreis
+hão
+
+[ptbr.7]	estar_sg
+estarei	estaria	estarias	estará	estarás	estava	estavas	esteja	estejas	esteve	estive	estiver
+estivera	estiveras	estiveres	estivesse	estivesses	estiveste	estou	está	estás
+
+[ptbr.8]	estar_pl
+estais	estamos	estaram	estareis	estaremos	estarão	estaríamos	estaríeis	estavam	estejais	estejam	estejamos
+estivemos	estiveram	estiverdes	estiverem	estivermos	estivessem	estivestes	estivéramos	estivéreis	estivésseis	estivéssemos	estávamos
+estáveis	estão
+
+[ptbr.9]	fazer_sg
+farei	faria	farias	fará	farás	faz	fazes	fazia	fazias	faça	faças	faço
+fez	fiz	fizer	fizera	fizeras	fizeres	fizesse	fizesses	fizeste
+
+[ptbr.10]	fazer_pl
+fareis	faremos	fariam	farão	faríamos	faríeis	fazeis	fazem	fazemos	faziam	fazíeis	fazíiamos
+façais	façam	façamos	fizemos	fizeram	fizerdes	fizerem	fizermos	fizessem	fizestes	fizéramos	fizéreis
+fizésseis	fizéssemos
+
+[ptbr.11]	ir_sg
+foi	for	foras	fores	fosse	fosses	foste	fui	ia	ias	irei	iria
+irias	irá	irás	vai	vais	vou	vá	vás
+
+[ptbr.12]	ir_pl
+fomos	foram	fordes	forem	formos	fossem	fostes	fôramos	fôreis	fôsseis	fôssemos	iam
+ides	ireis	iremos	iriam	irão	iríamos	iríeis	vades	vamos	vão	íamos	íeis
+
+[ptbr.13]	ser_sg
+era	eras	foi	for	foras	fores	fosse	fosses	foste	fui	seja	sejas
+serei	seria	serias	será	serás	sou	és
+
+[ptbr.14]	ser_pl
+eram	fomos	foram	fordes	forem	formos	fossem	fostes	fôramos	fôreis	fôsseis	fôssemos
+sejais	sejam	sejas	sereis	seremos	seriam	serão	seríamos	seríeis	sois	somos	éramos
+éreis
+
+[ptbr.15]	ter_sg
+tem	tenha	tenhas	tenho	tens	terei	teria	terias	terá	terás	teve	tinha
+tinhas	tive	tiver	tivera	tiveras	tiveres	tivesse	tivesses	tiveste
+
+[ptbr.16]	ter_pl
+temos	tendes	tenhais	tenham	tenhamos	tereis	teremos	teriam	terão	teríamos	teríeis	tinham
+tivemos	tiveram	tiverdes	tiverem	tivermos	tivessem	tivestes	tiváreis	tivéramos	tivésseis	tivéssemos	têm
+tínhamos	tínheis
+
+[ptbr.17]	ambig_content_words
+acerca	cedo	cerca	como	desse	desses	deste	destes	mesma	mesmo	mesmos	muito
+segundo	sobre
+
+[ptbr.18]	full_preps
+ante	antes	após	contra	depois	desde	durante	entre	perante	sem	sôbre	trás
+
+[ptbr.19]	adverbs
+acima	adentro	agora	ainda	ali	além	aí	embora	entretanto	então	hoje	outrora
+portanto	sempre	senão	tambem	também	tão
+
+[ptbr.20]	left_NP_mod
+bem	boa	boas	bom	boms	pouca	poucas	pouco	poucos
+
+[ptbr.21]	time_expr
+agora	amanhã	antes	cedo	depois	então	hoje	ontem	outrora	tarde
+
+[ptbr.22]	place_expr
+ali	além	aqui	aí	cá	lá
+
+[ptbr.23]	adv_phr
+abaixo	acima	debaixo	defronte	dentro	fora	frente	junto	longe	perto
+
+[ptbr.24]	sent_adv
+entretanto	entretempo
+
+[ptbr.25]	not_adverbs
+aumente
+
+[ptbr.28]	nounadjs
+acipreste	agosto	agreste	alcaçuz	alem	alemanha	alfer	alpiste	alta	alto	aluno	amarela
+amarelo	ambiente	amiga	amigo	antiste	arcabuz	arcipreste	arquivo	artigo	assunto	avaremotemo	avestruz
+açamo	açúcar	badamo	bairro	banco	base	bastante	bem	bier	bimo	boa	boreste
+branca	branco	braço	cabelo	cabeça	cabramo	cadaste	cadimo	cafajeste	cafuz	campanha	campo
+caracter	carafuz	carta	celeste	celular	center	centro	certa	certo	champunha	chanceler	chapuz
+cheia	cheio	chiste	chofer	cidade	cimo	cipreste	ciste	clara	claro	classe	coisa
+coleciste	coluna	computer	conjunto	conselho	contracadaste	contraluz	contraste	contêiner	cooper	corpo	correio
+costa	crescimento	criança	crime	crisantemo	crise	crisântemo	cruz	culto	cultura	cuscuz	dado
+defesa	demo	deputado	desenvolvimento	dezembro	dia	direita	direito	disco	diu	diversa	diverso
+domingo	durante	dólar	empresa	entidade	equipe	escola	escrava	escura	escuro	esmoler	ester
+esther	estudo	europa	extra	falso	familiar	fato	febem	festa	filamentar	filha	filho
+floresta	fogo	fonte	forte	fraca	fraco	freezer	frente	futuro	gamo	garapiapunha	garota
+garoto	gente	grande	grapiapunha	greve	guerra	haste	heptanemo	hidtraste	hitler	homem	hora
+humano	idade	idem	igreja	ilha	imo	importante	inconteste	item	jangalamaste	jovem	julho
+junho	junto	lado	lapuz	laser	lei	leitura	lemiste	liberdade	linha	loeste	logo
+longa	longe	longo	lua	lugar	luta	luz	láser	maio	maioria	manager	marido
+março	mastruz	meio	menina	menino	mentraste	mercado	mesma	mesmas	mesmos	metade	metro
+micronemo	minister	minuto	mister	molecular	momento	monogramo	monorrimo	monotremo	moslemo	muita	mulher
+mundo	nadir	negra	negro	nematociste	neta	neto	noite	nome	nordeste	noroeste	norte
+nova	novembro	novo	nuvem	oeste	ontem	oociste	opimo	ordem	ouro	outra	outro
+outubro	padre	palavra	paralelogramo	parque	passa	passado	patamar	pedaço	pedro	peixe	pequena
+pequeno	perna	perrier	perto	pescoço	pessoa	peste	planeta	pobre	polar	polegar	polygram
+ponta	ponte	ponto	popular	postremo	pouca	pouco	povo	praia	prazer	prazo	presidente
+preta	preto	preço	priste	profunda	profundo	pupunha	pôster	qualquer	quantidade	quimo	racemo
+racimo	ramo	raça	recamo	reclamo	rede	rei	repórter	resposta	rica	rico	riste
+roupa	rua	sala	samo	santo	segunda	semana	semiluz	serviço	setembro	sobreceleste	sombra
+sopa	sozinho	sudeste	sudoeste	sueste	supremo	talher	tamanho	tamo	tapir	tarde	taxa
+tela	tempo	termo	terra	tetranemo	texto	timo	tipo	trailer	tramo	trapuz	traste
+trem	treponemo	tricociste	triste	truz	utilidade	vazio	velha	velho	verdade	verde	vermelha
+vermelho	vez	violeta	vontade	walter	weber	winchester	xavier
+
+[ptbr.29]	pl_nounadjs
+acabramos	arrimos	blasfemos	desarrimos	esparramos	extremos	gaturamos	limos	mimos	pantomimos	primos	remos
+vindimos
+
+[ptbr.30]	not_future_tense_pl_stems
+algi	aza	ba	ca	cama	casa	cavi	cizi	cla	conji	esti	gale
+gi	jacati	janta	lama	lamba	lampa	lapa	lingu	longe	masca	mati	mi
+milita	moi	mulhe	muti	muxi	pi	piqui	ponxi	punxi	puti	puxi	quadra
+quarte	revi	salmoi	sanha	se	tercia	tesoi	tesou	ti	trai	tuba	va
+ve
+
+[ptbr.31]	not_future_tense_sg_stems
+aba	abati	aca	agua	ai	aia	aima	aja	alba	alva	anaue	andi
+ara	araciui	araripi	atanga	ava	baca	baiacua	barba	bata	beijupi	beiupi	bicha
+bijupi	caca	cama	camba	cara	carapi	cararapi	caravança	carca	cea	chiquei	coaraciui
+ei	grapi	gua	guaja	guarapi	guatapar	guaçubi	gui	guze	i	igapa	ipecuacami
+ipecupa	iura	ja	jacupa	jupa	jura	jurupa	lingua	ma	mace	manga	mapa
+maça	maçamba	membitara	mucrua	paca	paga	parapa	pi	sara	sarassa	suca	tamburipa
+tamburupa	tamuripa	tanga	tangurupa	tape	taqui	tara	tocaina	tu	tungurupa	uaja	ui
+urapa	vi	xa
+
+[ptbr.32]	degree_adjs
+maior	melhor	menor	pior
+
+[ptbr.33]	ambig_sg_noun_verbs
+abisma	abismo	afeta	afetas	afeto	amargura	amarguras	apuro	arquiteta	arquitetas	arquiteto	asneira
+asneiras	aventura	aventuras	balança	balanças	bandeira	bandeiras	barreira	barreiras	beira	beiras	benquista
+benquistas	brejeira	brejeiras	brejeiro	caixera	caixeras	caixero	capoeira	capoeiras	censura	censuras	chaleira
+chaleiras	chaleiro	cheiro	chiqueiro	cisma	cismo	coleta	coletas	cometa	cometas	completa	completas
+completo	conjetura	conjeturas	conquista	conquistas	conteste	copeiro	costura	costuras	crisma	crismo	decreto
+demora	demoras	desbaste	desgaste	dreno	empaste	engaste	entrevista	entrevistas	esgueiras	esguera	espeta
+espetas	esteira	esteiras	estouro	estrangeira	estrangeiras	estrangeiro	fatura	faturas	feira	feiras	figura
+figuras	fratura	fraturas	freira	freiras	fronteira	fronteiras	fronteiro	fundamento	galicisma	galicismo	guindaste
+inquieta	inquietas	inquieto	inteira	inteiras	inteiro	interpreta	interpretas	interpreto	juramento	ladroeira	ladroeiras
+lamento	malquista	malquistas	maneira	maneiras	marceneira	marceneiras	marceneiro	marreta	marretas	matreira	matreiras
+matreiro	melhora	melhoras	meta	metas	minora	minoras	mistura	misturas	mora	moras	ornamento
+paramento	parlamento	pena	penas	peneira	peneiras	pesa	pesas	peto	piora	pioras	predicamento
+preste	procura	procuras	projeta	projetas	quieta	quietas	quieto	rasteira	rasteiras	rasteiro	reconquista
+reconquistas	regulamento	reste	reta	retas	reto	revista	reza	rezas	ribeira	ribeiras	sacramento
+segura	seguras	seguro	serena	serenas	sereno	sobreveste	sofisma	sofismo	teste	tora	toras
+tortura	torturas	tosa	tosas	vaqueira	vaqueirasvaqueiro	veste	vozeira	vozeiras	vozeiro
+
+[ptbr.34]	not_infinitives
+compar	prepar
+
+[ptbr.35]	infinitives
+dar	ir	ler	ser	ter	ver
+
+[ptbr.36]	sg_verbs
+abandeira	abandeiras	abandeiro	abarreira	abarreiras	abarreiro	abeira	abeiras	abeiro	abrasileira	abrasileiras	abrasileiro
+acarreta	acarretas	acarreto	acavaleira	acavaleiras	acavaleiro	aceira	aceiras	aceiro	aceleira	aceleiras	aceleiro
+adiante	adiantes	adora	adoras	afiança	afianças	aflora	afloras	alcança	alcanças	aleira	aleiras
+aleiro	alfineta	alfinetas	alfineto	aligueira	aligueiras	aligueiro	alqueira	alqueiras	alqueiro	amadeira	amadeiras
+amadeiro	amaneira	amaneiras	amaneiro	amineira	amineiras	amineiro	anateira	anateiras	anateiro	ancora	ancoras
+anogueira	anogueiras	anogueiro	aparceira	aparceiras	aparceiro	aparreira	aparreiras	aparreiro	apavora	apavoras	apeira
+apeiras	apeiro	apesa	apesas	aprimora	aprimoras	apura	apuras	arremeta	arremetas	arremeto	asneiro
+assegura	asseguras	asseguro	atura	aturas	aturo	avança	avanças	aventuro	bandeiro	barreiro	basteira
+basteiras	basteiro	beiro	cante	cantes	capoeiro	censuro	chaleiro	cheira	cheiras	chiquera	chiqueras
+chora	choras	colabora	colaboras	coleto	comemora	comemoras	cometo	competa	competas	competo	comprometa
+comprometas	comprometo	concatena	concatenas	concateno	condecora	condecoras	condena	condenas	condeno	conjeturo	conjura
+conjuras	conjuro	conteira	conteiras	conteiro	coordena	coordenas	coordeno	copoeira	copoeiras	costuro	decora
+decoras	decreta	decretas	dedura	deduras	deduro	derreta	derretas	derreto	desambandeiras	desbandeira	desbandeiras
+desbandeiro	descadeira	descadeiras	descadeiro	descante	descantes	descarreira	descarreiras	descarreiro	desembandeira	desembandeiro	desemparceira
+desemparceiras	desemparceiro	desempoeira	desempoeiras	desempoeiro	desempoleira	desempoleiras	desempoleiro	desencante	desencantes	desencapoeira	desencapoeiras
+desencapoeiro	desencarreira	desencarreiras	desencarreiro	desenfileira	desenfileiras	desenfileiro	desenfueira	desenfueiras	desenfueiro	desentrincheira	desentrincheiras
+desentrincheiro	desesteira	desesteiras	desesteiro	desinfeta	desinfetas	desinfeto	desinteira	desinteiras	desinteiro	desmadeira	desmadeiras
+desmadeiro	despreza	desprezas	desterneira	desterneiras	desterneiro	devora	devoras	dosa	dosas	doso	doura
+douras	douro	drena	drenas	elabora	elaboras	emadeira	emadeiras	emadeiro	embandeira	embandeiras	embandeiro
+embarreira	embarreiras	embarreiro	embeleza	embelezas	empalheira	empalheiras	empalheiro	empandeira	empandeiras	empandeiro	empaneira
+empaneiras	empaneiro	emparceira	emparceiras	emparceiro	emparreira	emparreiras	emparreiro	empereira	empereiras	empereiro	empoeiro
+empoiera	empoieras	empoleira	empoleiras	empoleiro	enateira	enateiras	enateiro	encabeira	encabeiras	encabeiro	encachoeira
+encachoeiras	encachoeiro	encadeira	encadeiras	encadeiro	encaieira	encaieiras	encaieiro	encaldeira	encaldeiras	encaldeiro	encaleira
+encaleiras	encaleiro	encanteira	encanteiras	encanteiro	encapoeira	encapoeiras	encapoeiro	encarneira	encarneiras	encarneiro	encarreira
+encarreiras	encarreiro	enceleira	enceleiras	enceleiro	enchiqueira	enchiqueiro	enchiqueras	encoleira	encoleiras	encoleiro	endinheira
+endinheiras	endinheiro	enfeira	enfeiras	enfeiro	enfileira	enfileiras	enfileiro	enfueira	enfueiras	enfueiro	engaveta
+engavetas	engaveto	enladeira	enladeiras	enladeiro	enseira	enseiras	enseiro	enterreira	enterreiras	enterreiro	entesa
+entesas	entranqueira	entranqueiras	entranqueiro	entrincheira	entrincheiras	entrincheiro	enviveira	enviveiras	enviveiro	ergueu	esbandeira
+esbandeiras	esbandeiro	escadeira	escadeiras	escadeiro	escaqueira	escaqueiras	escaqueiro	escaveira	escaveiras	escaveiro	escora
+escoras	escudeira	escudeiras	escudeiro	esguero	espadeira	espadeiras	espadeiro	espaldeira	espaldeiras	espaldeiro	espante
+espantes	espeta	espetas	estaleira	estaleiras	estaleiro	esteiro	estoura	estouras	explora	exploras	faceira
+faceiras	faceiro	faturo	feiro	figuro	fraturo	freiro	fulgura	fulguras	fulguro	garante	garantes
+ignora	ignoras	implante	implantes	implora	imploras	inaugura	inauguras	inauguro	incorpora	incorporas	injeta
+injetas	injeto	instaura	instauras	instauro	intrometa	intrometas	intrometo	jante	jantes	joeira	joeiras
+joeiro	labora	laboras	ladroeiro	lazeira	lazeiras	lazeiro	leira	leiras	leiro	lesa	lesas
+levante	levantes	madeiro	maneiro	manheira	manheiras	manheiro	marreto	meto	misturo	murmura	murmuras
+murmuro	onzeneira	onzeneiras	onzeneiro	ora	oras	ordena	ordenas	ordeno	paqueira	paqueiras	paqueiro
+parvoeira	parvoeiras	parvoeiro	pendura	penduras	penduro	peneiro	penhora	penhoras	peno	peta	petas
+plante	plantes	pombeira	pombeiras	pombeiro	procura	procuras	procuro	projeto	prometa	prometas	prometo
+quer	reenceta	reencetas	reenceto	reestrutura	reestruturas	reestruturo	refleta	refletas	refleto	relança	relançasamarguro
+rememora	rememoras	repeta	repetas	repeto	requer	restaura	restauras	restauro	revigora	revigoras	ribeiro
+sopesa	sopesas	submeta	submetas	submeto	suplante	suplantes	torturo	toso	tranqueira	tranqueiras	tranqueiro
+tritura	trituras	trituro	veja	vejo	vigora	vigoras
+
+[ptbr.37]	unambig_sg_verb_endings
+ará	arás	aste	ava	avas	ei	erá	erás	este	irá	irás	iste
+iu	ou	ui	uz
+
+[ptbr.38]	unambig_pl_verb_endings
+am	amos	arão	em	emos	erão	irão
+
+[ptbr.39]	por_paradigm_sg_endings
+unha	unhas	unho	õe	ões
+
+[ptbr.40]	por_paradigm_pl_endings
+omos	ondes	õem
+
+[ptbr.41]	unambig_verb_stems
+afadist	ajurament	alist	amament	amist	aparament	aporism	aquist	arrecad	assist	assoldad	aument
+avist	coexist	consist	consolid	contrist	convid	desalist	desamament	desavist	desenrist	desist	desparament
+despist	dissuad	dist	divid	elucid	encalist	encist	engravid	enquist	enrist	epist	eqüidist
+exist	individ	inimist	insist	intimid	invad	persuad	preexist	reaquist	regist	resid	resist
+subsist	translad
+
+[ptbr.42]	irreg_sg_quot_verbs
+diga	digas	digo	disse	diz
+
+[ptbr.43]	quotative_verb_stems
+aconselh	acrescent	adiant	admit	afirm	argument	coment	compar	conclu	cont	declar	desabaf
+descrev	ensin	esclarec	exemplific	exemplifiqu	explic	expliqu	fal	garant	justific	justifiqu	lembr
+pens	r	reconhec	record	relembr	resalt	salient	sentenci
+
+[ptbr.44]	exclam_verb_stems
+exclam	grit
+
+[ptbr.45]	one_word_tags
+cadê	certo	claro	hein	hem	né	viu
+
+[ptbr.46]	two_word_tags
+e daí	não são	não é	por exemplo	por favor
+
+[ptbr.47]	one_word_vocatives
+amiga	amigo	avó	avô	homem	rapaz
+
+[ptbr.48]	two_word_vocatives
+meu carinho	minha carinha
+
+[ptbr.49]	por_muito
+muita	muitas	muito	muitos	muitíssima	muitíssimas	muitíssimo	muitíssimos
+
+[ptbr.50]	por_word_acronyms
+dasp	dops	hall	haydn	inamps	jazz	lhe	pneu	pneus	psiu	shake	show
+slogan	spray	status	stress	tchau
+
+[ptbr.51]	por_acros
+ac	al	am	ap	ba	ce	des	es	eti	go	iapi	ibge
+oab	pa	pe	pi	ro	tre
+
+[ptbr.52]	por_measure_words
+Hz	anos	dias	hertz	horas	hs	kHz	kg	kl	km	meses	mg
+miligramas	milímetros	minutos	mm	quilogramas	quilohertz	quilolitros	quilômetros	semanas
+
+[ptbr.54]	por_function_words
+de
+
+[ptbr.55]	preceding_roman_num_trigger
+anexo	ano	capítulo	parte	sessão	século	título	volume
+
+[ptbr.56]	following_roman_num_trigger
+Bienal	Conferência	Guerra	Jogo	Jornada
+
+[ptbr.57]	masc_nouns
+anhanguera	apêndice	carpina	caçula	cúmplice	dez	dia	feliz	giz	grama	infeliz	juiz
+mapa	nariz	penetra	portuga	problema	samba	service	sistema	sósia	tema	verniz	vice
+índice
+
+[ptbr.58]	antepenult_acute_accent
+abobor	ardu	asper	assidu	avid	barbar	benevol	candid	correg	equivoc	esplendid	estupid
+explicit	gratuit	hipocrit	inequivoc	insolit	languid	legitim	liquid	mediocre	monoton	nitid	obvi
+palid	perpetu	pessim	profundissim	rapid	ridicul	rigid	sabi	subit	tacit	timid	ultim
+
+[ptbr.59]	antepenult_circumflex_accent
+anacronic	cenic	economic	higienic	ingenu	ironic	laconic	sofreg
+
+[ptbr.60]	final_acute_accent
+cafe	chale	mane	pele
+
+[ptbr.61]	w_pronounced_v
+waldemar	walter	waltinho	wanda	wanderley
+
+[ptbr.62]	x_pronounced_ks_stems
+anex	box	conex	convex	dox	fix	flex	flux	galáx	index	intox	plex
+prolix	sex	sintax	tóx	éndex
+
+[ptbr.63]	x_pronounced_ks
+axil	eudox	inexor	maxil	maxim	máxim	nex	oxigên	saxofon	taxi	taxí	texa
+táxi	óxid
+
+[ptbr.64]	x_pronounced_s
+aproxim	auxil	auxíl	proxim	próxim	trouxe
+
+[ptbr.65]	x_pronounced_z
+hex
+
+[ptbr.66]	final_x_pronounced_s
+félix	fênix
+
+[ptbr.67]	penult_stress
+oscar	status	versus	weber	winchester
+
+[ptbr.68]	irregular_E_verb_stems
+abstiv	acel	advi	afiz	alt	antepus	apr	apus	auf	compus	condiss	contiv
+contradiss	contrafiz	contrapus	convi	coub	d	decompus	depus	desavi	descompus	desdiss	desfiz
+detiv	dispus	diss	entrepus	entretiv	estiv	expus	extrapus	fiz	houv	impus	indispus
+interpus	intervi	justapus	maldiss	mantiv	obtiv	opus	perfiz	pospus	predispus	prediss	prepus
+pressupus	propus	provi	pud	pus	qu	quis	rarefiz	recompus	reexpus	refiz	reimpus
+repus	requ	requis	retiv	satisfiz	sobpus	sobrepus	sobrevi	soub	supus	sustiv	tiv
+transpus	troux	vi
+
+[ptbr.69]	e_theme_e_verb_stems
+abasteç	aborreç	aconteç	adoeç	adormeç	agradeç	almej	amoleç	anoiteç	apeteç	apodreç	aqueç
+arrefeç	beb	cheg	conceb	conced	conheç	convert	cresç	derret	descrev	desç	dev
+elej	emagreç	enfraqueç	enriqueç	entristeç	envelheç	erg	escrev	esqueç	estabeleç	estej	exerç
+ferv	forneç	lei	mereç	met	mex	obedeç	ofereç	pareç	perc	perceb	perd
+protej	receb	reerg	reescrev	remex	sej	tev	teç	transcrev	trovej	vej
+
+[ptbr.70]	irregular_e_verb_stems
+almej	cred	estev	led	mantev	tev	ved
+
+[ptbr.71]	e_theme_o_verb_stems
+absorv	acolh	chov	com	concorr	corr	cos	demov	desenvolv	escolh	for	foss
+mord	morr	mov	pod	repost	resolv	sofr	torç
+
+[ptbr.72]	e_in_monosyllabic_stem
+cerc	cest	cresp	erm	fecha	fresc	greg	mesm	negr	pres	pret	sec
+sext	terç	tes	text	vesg
+
+[ptbr.73]	e_in_disyllable
+beco	berço	besta	cebo	cepo	cera	chega	dedo	desse	deste	erro	eta
+extra	febra	flerte	frevo	geba	gelo	gueto	letra	medo	mesa	nervo	nesga
+pedro	perda	peso	preço	rede	rego	seda	selo	termo	teta	trevo	treze
+verde	verga	vespa	xepa	zebra	zelo
+
+[ptbr.74]	e_before_con_cluster_stem
+avess	bezerr	espess	esquerd	soberb
+
+[ptbr.75]	e_before_con_cluster_root
+cabresto	condessa	contexto	desinteresse	governo	hipertexto	interesse	pretexto	requebro
+
+[ptbr.76]	e_in_ela_elo
+apelo	cabelo	camela	camelo	cerebelo	contrapelo	cotovelo	desvelo	escalpelo	estrela	modelo	novelo
+pesadelo	tornozelo
+
+[ptbr.77]	misc_E_stems
+abjet	afet	analfabet	arquitet	auster	biciclet	bisnet	complet	concret	corret	desafet	diret
+discret	eret	incorret	indiret	indiscret	infet	inquiet	insincer	insurret	irrequiet	objet	obsolet
+predilet	quiet	replet	secret	selet	sever	sincer	tataranet
+
+[ptbr.78]	misc_E_roots
+alfabeto	asceta	atleta	basquete	bernadete	bosquete	caminhonete	canivete	casquete	cassete	cassetete	charrete
+chefete	chiclete	clarinete	corego	decreto	dezessete	diabete	dialeto	dieta	elizabete	enquete	estepe
+estratego	galera	gilete	groselha	inseto	inveja	ivete	janete	lanchonete	manchete	moeda	mosquete
+odete	omelete	pateta	patinete	pivete	poeta	profeta	raquete	sardete	semibreve	soquete	soviete
+tablete	teixeirete	toalete	tolete	topete	torniquete	trajeto	valete	vedete
+
+[ptbr.79]	cr_stems
+maior	major	melhor	menor	pior	pormenor	redor	suor
+
+[ptbr.80]	o_in_con_final_root
+arroz	gol
+
+[ptbr.81]	sg_pl_lowering_alternation
+caroç	corn	corp	corv	despoj	detroç	escolh	esforç	fog	gross	jog	miol
+morn	mort	nov	olh	oss	ov	pov	poç	reforç	rog	socorr	sogr
+tijol	tort
+
+[ptbr.82]	o_in_osta
+crosta	langosta
+
+[ptbr.83]	o_in_monosyllabic_stem
+bob	cox	don	fof	gom	gord	lob	moç	rol	rox	tol
+
+[ptbr.84]	o_in_disyllable
+boca	boda	bolha	bolo	borco	boto	broto	chocho	choco	chofre	choro	coche
+cocho	coco	come	cone	coro	corpo	corvo	doce	dorso	folha	fone	forca
+forno	força	globo	golfe	golfo	gorro	gosto	gota	gozo	hoje	lodo	logro
+lola	lona	mocho	mofo	molho	morro	mosca	oba	podre	porto	pose	quota
+rodo	rolha	roma	rosca	rosto	sopa	sopro	soro	toco	topo	tordo	torno
+tosco	troco	zona
+
+[ptbr.85]	o_in_osa
+esposa	mariposa
+
+[ptbr.86]	o_in_ot_stems
+canhot	escrot	marot	pilot
+
+[ptbr.87]	o_in_ota_oto
+arroto	bancarrota	esgoto
+
+[ptbr.88]	o_before_single_C
+cebola	tijolo
+
+[ptbr.89]	misc_c_stems
+amorf	sonor
+
+[ptbr.90]	misc_c_roots
+acorde	agora	amora	amostra	aurora	cabrocha	canoro	carroça	codorna	deboche	demora	embora
+esporte	fantoche	galocha	palhoça	precoce	recorde	reforma	remorso

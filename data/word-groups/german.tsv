@@ -1,0 +1,1318 @@
+# ReLoq word groups. See README.md for bindings and provenance.
+
+[dede61.0]	ger_per_unit_words
+Deziliter	Gramm	Jahr	Kilogram	Kilometer	Liter	Meter	Minute	Monat	Pfund	Sekunde	Stunde
+Tag	Unze	Woche	Zentimeter	Zoll	centimeter	cm	dl	kg	km	min
+
+[dede61.1]	ger_sent_initial_words
+Ab	Abends	Aber	All	Alle	Allem	Allen	Aller	Allerlei	Alles	Als	Am
+An	Anstatt	Auch	Auf	Aufgrund	Aufs	Aus	Ausser	Ausserdem	Ausserhalb	Außer	Außerdem
+Außerhalb	Bei	Beim	Besonders	Bevor	Bin	Binnen	Bis	Bist	Bitte	Bloss	Bloß
+Da	Dafür	Dagegen	Daher	Dahin	Damit	Danach	Danke	Dar	Daran	Darauf	Daraus
+Darein	Darf	Darfst	Darin	Darum	Darunter	Darüber	Das	Dasjenige	Dass	Dasselbe	Davon
+Davor	Dazu	Daß	Dein	Deine	Deinem	Deinen	Deiner	Deinerseits	Deines	Deinesgleichen	Deinesteils
+Deinethalben	Deinetwegen	Dem	Demjenigen	Demselben	Den	Denen	Denjenigen	Denn	Denselben	Der	Deren
+Derjenige	Derjenigen	Derselbe	Derselben	Des	Desjenigen	Desselben	Dessen	Deutlich	Dich	Die	Diejenige
+Diejenigen	Dies	Diese	Dieselbe	Dieselben	Diesem	Diesen	Dieser	Dieses	Diesseits	Dir	Doch
+Dort	Du	Durch	Durfte	Durften	Durftest	Durftet	Dürfen	Dürft	Dürfte	Dürften	Dürftest
+Dürftet	Eben	Ebenfalls	Ebenso	Ehe	Ein	Eine	Einem	Einen	Einer	Eines	Einfach
+Einige	Einigen	Einiger	Empfangsbereit	Endlich	Entgegen	Entlang	Entweder	Er	Erneut	Erst	Erste
+Erstem	Ersten	Erster	Erstes	Es	Etwas	Euch	Euer	Euere	Euerem	Eueren	Euerer
+Eueres	Eure	Eurem	Euren	Eurer	Eures	Falls	Fast	Fern	Für	Ganz	Gar
+Garnicht	Gegen	Gegenüber	Gemeinsam	Gemäß	Gern	Gerne	Gestern	Gewesen	Geworden	Gleich	Gleichfalls
+Gleichgültig	Gleichseitig	Habe	Haben	Habt	Halber	Halt	Hast	Hat	Hatte	Hatten	Hattest
+Hattet	Her	Herab	Heran	Herauf	Heraus	Herein	Herum	Herunter	Hervon	Hervor	Herzu
+Herüber	Heut	Heute	Heutig	Heutige	Heutigem	Heutigen	Heutiger	Heutiges	Heutzutage	Hier	Hin
+Hinab	Hinan	Hinauf	Hinaus	Hinein	Hinter	Hinterher	Hinterm	Hinters	Hinum	Hinunter	Hinzu
+Hinüber	Hätte	Hätten	Hättest	Hättet	Ich	Ihm	Ihn	Ihnen	Ihr	Ihre	Ihrem
+Ihren	Ihrer	Ihres	Im	Immer	Immerhin	In	Infolge	Inmitten	Ins	Irgendein	Irgendeine
+Irgendeinem	Irgendeinen	Irgendeiner	Irgendeines	Irgendwelch	Irgendwelche	Irgendwelchem	Irgendwelchen	Irgendwelcher	Irgendwelches	Ist	Ja
+Jede	Jedem	Jeden	Jeder	Jedes	Jemand	Jemandem	Jemanden	Jene	Jenem	Jenen	Jener
+Jenes	Jenseits	Kann	Kannst	Kaum	Kein	Keine	Keinem	Keinen	Keiner	Keinerseits	Keines
+Keinesfalls	Keineswegs	Konnte	Konnten	Konntest	Konntet	Könne	Können	Könt	Könte	Könten	Köntest
+Köntet	Lange	Lasse	Lassen	Lasst	Lauter	Leider	Längs	Lässig	Lässt	Läßt	Mal
+Man	Manch	Manche	Manchem	Manchen	Mancher	Manches	Mehr	Mehrere	Mehreren	Mehrerer	Mehrerlei
+Mein	Meine	Meinem	Meinen	Meiner	Meinerseits	Meines	Meinesgleichen	Meinesteils	Meinethalben	Meinetwegen	Mich
+Mir	Mit	Mitsamt	Mittags	Mittels	Mitten	Mitternachts	Mitternächtlich	Mittäglich	Morgens	Muss	Musst
+Musste	Mussten	Musstest	Musstet	Muß	Mußt	Mußte	Mußten	Mußtest	Mußtet	Möchte	Möchten
+Möchtest	Möchtet	Mögen	Müsse	Müssen	Müsst	Müsste	Müssten	Müsstest	Müsstet	Müßt	Müßte
+Müßten	Müßtest	Müßtet	Nach	Nachmittags	Nachmittäglich	Nachts	Natürlich	Neben	Nein	Neu	Neulich
+Nicht	Niemand	Niemandem	Niemanden	Noch	Nun	Nur	Nächst	Nächste	Nächstem	Nächsten	Nächster
+Nächstes	Nächtlich	Ob	Oberhalb	Obwohl	Oder	Oft	Ohne	Per	Plötzlich	Pro	Samt
+Scheinen	Scheinst	Scheint	Schliesslich	Schließlich	Schon	Sehr	Sei	Seid	Seien	Sein	Seine
+Seinem	Seinen	Seiner	Seinerseits	Seines	Seinesgleichen	Seinesteils	Seinethalben	Seinetwegen	Seit	Seitdem	Seitens
+Seither	Sich	Sicher	Sie	Sind	So	Sogar	Solch	Solche	Solchem	Solchen	Solcher
+Solches	Soll	Sollen	Sollst	Sollt	Sollte	Sollten	Solltest	Solltet	Somit	Statt	Systematisch
+Tagaus	Tagein	Tageweise	Tags	Tagsüber	Tagtäglich	Trotz	Trotzdem	Tue	Tun	Tust	Tut
+Täglich	Um	Und	Unfern	Ungeachtet	Uns	Unser	Unsere	Unserem	Unseren	Unserer	Unseres
+Unsre	Unsrem	Unsren	Unsrer	Unsres	Unter	Unterhalb	Unterm	Unweit	Vom	Von	Vor
+Vorgestern	Vormittags	Vormittäglich	Wann	War	Waren	Warst	Wart	Was	Weder	Wegen	Weil
+Welch	Welche	Welchem	Welchen	Welcher	Welches	Wem	Wen	Wenen	Wenig	Wenige	Wenigem
+Wenigen	Weniger	Wenigere	Wenigeren	Wenigerer	Weniges	Wenn	Wer	Werde	Werden	Werdest	Werdet
+Weren	Wessen	Wider	Wie	Will	Willst	Wir	Wird	Wo	Wobei	Wodurch	Wofür
+Wogegen	Woher	Wohin	Wollen	Wollt	Wollte	Wollten	Wolltest	Wolltet	Womit	Worab	Woran
+Worauf	Woraus	Worden	Worin	Worum	Worunter	Worüber	Wozu	Wurde	Wurden	Wurdest	Wurdet
+WÜren	Während	Wäre	Wärst	Würde	Würden	Würdest	Würdet	Ziemlich	Zu	Zudem	Zuerst
+Zufolge	Zugunsten	Zuliebe	Zum	Zunächst	Zur	Zwischen	Öfters	Über	Überhaupt	Übermorgen
+
+[dede61.2]	ger_disk_words
+diskette	laufwerk
+
+[dede61.3]	ger_ch_pronounced_S
+blanchier	chanc	chancier	chanson	charge	charmant	chateau	chicago	chicoree	chiffre	chiffrieren	penchant
+recherch	recherchier
+
+[dede61.4]	ch_pronounced_C
+cappuchino	chart	check	chief	chili	chinchilla	chip	clinch	sandwich	tschech
+
+[dede61.5]	c_pronounced_C
+cello	cembali	cembalo
+
+[dede61.6]	c_pronounced_s
+citi	city
+
+[dede61.7]	g_pronounced_Z
+bagag	camouflag	charg	demontag	etag	garag	genier	gentil	giri	giro	karambolag	massag
+menagerie	mirag	passag	passagier	prestige	regisseur	reportag	spionag
+
+[dede61.8]	g_pronounced_J
+gentry	girandola
+
+[dede61.9]	j_pronounced_Z
+jeton	journal	journalismus	journalist	journalistik	jury	juw
+
+[dede61.10]	j_pronounced_J
+jazz	jet	jett	job	jobb	jockei	jockey	jogg	jogging
+
+[dede61.11]	v_in_monosyllables
+frevl	nerv	salv	slav	vag	val	vill	vis	volt
+
+[dede61.12]	v_pronounced_f
+hannover	vati	vegesack	vettel	vielleicht	villing
+
+[dede61.13]	y_pronounced_i
+evelyn	schwyz	zylind
+
+[dede61.14]	y_pronounced_I
+henryk	sylvia	sylvie
+
+[dede61.15]	e_pronounced_schwa_stems
+baller	gener	gisel	inter	oper	temper
+
+[dede61.16]	e_pronounced_schwa_words
+gisek	kamerad	kameraderie	karneval	marmelad
+
+[dede61.17]	ea_pronounced_i
+deal	freak	team
+
+[dede61.18]	short_vowel_before_scharfes_s
+häß	küß	läß	wüß
+
+[dede61.19]	long_vowel_before_scharfes_s
+bloß	buß	flöß	frß	fuß	groß	gruß	größ	kloß	maß	ruß	saß
+spaß	stoß	straß	stöß
+
+[dede61.20]	long_vowel_before_ch
+bochum	brach	bräch	brüch	büch	hoch	höch	näch	schmach	sprach	spräch	stach
+tüch	wonach	wuchs	wüchs
+
+[dede61.21]	long_vowel_before_cluster
+akust	art	arz	arzt	atm	barsch	bart	bistro	burt	bärd	bärt	drasch
+dresd	dusch	erd	erz	frevl	grass	grätsch	harz	herd	hätsch	hüst	jagd
+karbatsch	kardätsch	kartätsch	konsum	krebs	latsch	lots	magd	maß	meltau	mond	montag
+mässt	obst	pferd	plüsch	pust	quarz	ratsch	räts	rätsch	schwerd	tatsch	tratsch
+watsch	werd	wert	wusch	wüstenei	ätsch	üsch
+
+[dede61.22]	short_vowel_before_ch
+bruch	spruch
+
+[dede61.23]	short_vowel_before_cluster
+edith	joseph	judith	schmidt	stadt	with
+
+[dede61.24]	short_vowel_before_final_con
+adam	alias	april	atlas	bel	berit	bertram	bin	birgit	bischof	brit	bum
+ceylon	christof	cobol	defizit	desktop	doc	dollar	dorit	duz	edgar	elmar	et
+ethos	fan	fazit	gib	gordon	gravis	grid	gustav	heirat	hel	hit	hotel
+interim	internet	isabel	jakob	job	johan	josef	judit	junktim	kapit	karamel	karen
+karneval	kaspar	ker	klub	konrad	london	lothar	lukas	madagaskar	marcel	margit	margot
+margrit	marion	mathias	matthias	minus	modem	monat	mop	moped	muslim	mythos	neutron
+nobel	olaf	omar	opec	oskar	otmar	otwin	ozelot	plankton	pop	privatim	prog
+rias	satyr	schif	sebastian	sigrid	simon	steffan	step	stop	sub	tethys	tip
+yen	zibet	zion
+
+[dede61.25]	long_vowel_in_latinate_suffix
+abstrus	antik	artik	aspik	diffus	fabrik	friederik	katholik	konsum	kritik	kubik	mozambik
+musik	paris	physik	phönik	politik	präzis	publik	republik	rubrik	ulrik	volum
+
+[dede61.26]	english_ai
+claim	contain	mail	train	trainier	training
+
+[dede61.27]	au_pronounced_o
+chauffieren	chauvi	chauvinismus	chauvinist	hausse	maud	sauce
+
+[dede61.28]	foreign_ie
+abiturient	barrier	effizient	gabriel	gabriela	gabriella	garderobier	henriett	henrietta	italien	karrier	karrierismus
+karrierist	marietta	orient	patient	pietät	quotient	serviett	siesta	varietät	varieté	viet	vietcong
+vietnam	vietnames
+
+[dede61.29]	no_vowel_shortening
+almut	armut	astrid	conrad	daniel	emil	februar	florian	heimat	jaguar	januar	kleinod
+manuel	marlies	marlis	martin	michael	mittag	montag	rafael	raphael	teenag
+
+[dede61.30]	no_vowel_reduction
+amerikan	angela	independent	independenz	prozedur
+
+[dede61.31]	ger_acros
+adac	aeg	afa	ag	ap	ard	at	biz	ca	cia	diy	eg
+eh	eth	ewg	ews	fa	fao	gi	iara	iata	ici	ig	imi
+ios	iq	itt	mad	oeec	oex	oil	orf	ov	plo	reu	sas
+siti	smuv	sna	sos	spu	sto	tau	tei	tu	un	url	us
+usa	va	weu	öiag
+
+[dede61.32]	ger_word_acronyms
+swapo
+
+[dede61.34]	neuter_measurement_words
+Pfund
+
+[dede61.35]	art_in_es
+alles	dieses	jedes	jenes	manches	solches	welches
+
+[dede61.36]	pos_in_er
+alle	aller	deiner	einer	euerer	eurer	ihrer	irgendeiner	irgendwelcher	keiner	meiner	seiner
+solcher	unserer	unsrer
+
+[dede61.37]	special_art_in_e
+dasjenige	dasselbe	derjenige	derselbe	diejenige	dieselbe	eine	einige	etliche	irgendeine	irgendwelche	jede
+manche	mehrere	solche	welche
+
+[dede61.38]	art_in_e
+deine	die	diese	euere	eure	ihre	jene	keine	meine	seine	unsere	unsre
+
+[dede61.39]	irreg_fems
+achsel	ampel	angel	antwort	arbeit	ausflucht	axt	bank	bibel	braut	brezel	butter
+dattel	distel	drossel	eichel	fabel	fackel	faust	feier	fistel	floskel	flut	formel
+frau	frucht	fussel	gabel	geburt	geduld	gegend	geiß	geißel	geschwulst	gewähr	gier
+gondel	gruft	gurgel	haft	hand	hantel	haut	insel	kanzel	kapsel	kartoffel	klausel
+klingel	kluft	kordel	kraft	kugel	kuh	kunst	kuppel	kurbel	laus	leier	luft
+lust	macht	madam	magd	mandel	manier	maus	medizin	milch	morchel	mosel	murmel
+muschel	mutter	nacht	nadel	naht	nessel	not	nudel	nummer	nuss	nuß	oper
+orgel	pappel	partikel	person	post	regel	runzel	sau	schachtel	schaufel	schaukel	schindel
+schnur	schrift	schwester	schüssel	see	semmel	sichel	spachtel	spindel	spur	stadt	staffel
+stoppel	tafel	tochter	trommel	tür	vokabel	wachtel	waffel	wand	wehr	weichsel	welt
+wendel	wurst	wurzel	zeit	zier	zunft	zusammenkunft
+
+[dede61.40]	foreign_plurals
+abstrakta	feminina	fora	genera	koni	kosmetika	kuriosa	lexika	maskulina	maxima	minima	modi
+neutra	nomina	praktika	pronomina	schemata	semikola	sera	soli	spezifika	tempora	termini	verba
+visa
+
+[dede61.41]	e_plurals
+aal	beil	bein	bericht	besteck	besuch	blech	boot	brief	bund	dekan	dieb
+docht	dolch	dom	entscheid	erfolg	erz	fest	fett	fisch	flur	freund	gas
+gebot	gelenk	gesetz	gift	grad	haar	halm	heft	huf	hund	jahr	kinn
+kreuz	leut	magistrat	maß	meer	monat	mond	moor	mord	paar	pfad	pfund
+punkt	reich	rost	ruf	salat	salz	schiff	schild	schluck	schritt	schuh	schwein
+spalt	spiel	stein	stoff	strauß	tag	tor	tuch	verbot	verdienst	vergleich	verlust
+versuch	weg	werk	ziel
+
+[dede61.42]	art_in_er
+der	dieser	jeder	jener	mancher	welcher
+
+[dede61.43]	dative_preps
+an	auf	aus	außerhalb	bei	binnen	diesseits	entgegen	entlang	gegenúber	gemäß	halber
+hinter	in	infolge	inmitten	jenseits	kraft	laut	längs	mit	mitsamt	mittels	nach
+neben	oberhalb	samt	seit	seitens	statt	trotz	um	unfern	ungeachtet	unter	unterhalb
+unweit	von	vor	während	zugunsten	zuliebe	zur	zwischen	über
+
+[dede61.44]	masc_in_el
+apfel	bügel	deckel	esel	flügel	hobel	mangel	mantel	nagel	sattel	schnabel	strudel
+tabel	tunnel	vogel	ärmel
+
+[dede61.45]	masc_in_e
+affe	bote	bulgare	bulle	burmese	chinese	code	däne	erbe	falke	fiche	finne
+franzose	gatte	hase	insasse	junge	kollege	kunde	käse	laie	löwe	nachkomme	neffe
+pole	rabe	schöffe	sklave	strike	zeuge
+
+[dede61.46]	er_plurals
+bilder	blätter	bretter	brüder	bäder	bänder	bücher	dächer	dörfer	eier	felder	fenster
+fächer	fässer	geister	glieder	gläser	gräber	gräser	götter	güter	hämmer	häuser	hölzer
+hörner	hühner	irrtümer	kinder	kleider	klöster	kräuter	kälber	körner	lager	leiber	lichter
+lieder	lämmer	länder	löcher	messer	männer	münder	mütter	nester	pfänder	reichtümer	rinder
+räder	ränder	schlösser	täler	töchter	väter	völker	wälder	wässer	wörter	würmer	äcker
+ämter
+
+[dede61.47]	masc_in_en
+balken	ballen	besen	boden	braten	faden	felsen	garten	graben	groschen	hafen	haken
+kasten	kolben	laden	ofen	rücken	schaden	schatten	streifen	verfahren	wagen
+
+[dede61.52]	irreg_infin
+sein	tun
+
+[dede61.53]	ger_stress_one_dets
+dasjenige	dasselbe	demjenigen	demselben	denjenigen	denselben	derjenige	derjenigen	derselbe	derselben	diejengie	diejenigen
+dieselbe	dieselben	ebendas	ebendem	ebenden	ebender	ebendes	ebendie	ebendiese	ebendiesem	ebendiesen	ebendieser
+ebendieses	ebenjene	ebenjenem	ebenjenen	ebenjener	ebenjenes	ebensolche	ebensolchem	ebensolchen	ebensolcher	ebensolches	einige
+einigem	einigen	einiger	einiges	etliche	etlichem	etlichen	etlicher	etliches	irgendein	irgendeine	irgendeinem
+irgendeinen	irgendeiner	irgendeines	irgendwelch	irgendwelche	irgendwelchem	irgendwelchen	irgendwelcher	irgendwelches	jede	jedem	jeden
+jeder	jedes	manch	manche	manchem	manchen	mancher	manches	mehrere	mehreren	mehrerer	solch
+solche	solchem	solchen	solcher	solches
+
+[dede61.54]	ger_non_funct_pronouns
+deinesgleichen	einander	euresgleichen	ihresgleichen	meinesgleichen	seinesgleichen	sonstwem	sonstwen	sonstwer	unsereiner	unseresgleichen
+
+[dede61.55]	ger_stress_zero_preps
+anstatt	aufgrund	binnen	dank	innert	mitsamt	statt	wider	à
+
+[dede61.56]	ger_stress_one_preps
+angesichts	anlässlich	anläßlich	aufseiten	außerhalb	diesseits	hinsichtlich	inmitten	innerhalb	jenseits	längs	oberhalb
+seitens	unfern	unterhalb	unweit	vermittels	vonseiten	zugunsten	zuungunsten
+
+[dede61.57]	ger_no_funct_wh_words
+inwiefern	inwieweit	warum	weshalb	wessen	wiefern	wieso	wieviel	wieviele	wievielem	wievielen	wievieler
+wieweit	wobei	wodurch	wofür	wogegen	woher	wohin	womit	woran	worauf	woraus	worin
+worum	worüber	wovon	wozu	wozwischen
+
+[dede61.58]	ger_no_funct_pro2_words
+alldem	alledem	alles	jedweder	jemand	jemandem	jemanden	jemandes	jemands	nichts	niemand	niemandem
+niemanden	niemandes	niemands	nix
+
+[dede61.59]	ger_dawords
+dabei	dadurch	dafür	dagegen	dahinter	damit	danach	daneben	daran	darauf	daraus	darin
+darum	darunter	darüber	davon	davor	dawider	dazu	dazwischen	dran	drauf	draus	drin
+drum	drüber
+
+[dede61.60]	ger_no_funct_subord_conjs
+bevor	desto	dieweil	dieweilen	ehe	indem	insofern	insoweit	nachdem	obgleich	obschon	obwohl
+obzwar	sobald	sofern	solang	solange	soviel	umso	wenngleich	wiewohl	wohingegen
+
+[dede61.61]	prep_or_post
+entgegen	entlang	gegenüber	gemäß	ungeachtet	zufolge
+
+[dede61.62]	stems_in_er
+amphot	bess	ephem	hexam	isom	kryptom	metam	mind	monom	pentam	periph	polym
+schi	sich	tapf	trim
+
+[dede61.63]	adverbs_in_e
+bös	feig	gerad	lang	leis	müd	nah	pleit	sacht
+
+[dede61.64]	nouns
+april	august	benzin	bier	blumen	brot	buben	cola	dezember	dienstag	donnerstag	eier
+eis	eltern	erde	essig	feber	februar	fisch	fleisch	frauen	freitag	frucht	früchte
+geld	gerste	getränke	glas	gold	hafer	holz	januar	juli	jungs	juni	jänner
+kaffee	kakao	kinder	korn	kuchen	kupfer	leute	länder	mai	mais	mehl	menschen
+milch	mittwoch	montag	mädchen	männer	märz	november	obst	oktober	ostern	pfeffer	pfingsten
+regen	reis	roggen	salz	samstag	schlamm	schnapps	schnee	september	silber	sonnabend	sonntag
+staub	städte	tee	tiere	tieren	wasser	weihnachten	wein	weizen	wurst	würste	zucker
+zwieback	äpfel	öl
+
+[dede61.65]	ger_proper_names
+adam	adelbrecht	adolf	albert	alex	andrea	angelika	anna	anne	beat	beatrice	beatrix
+berndt	berthold	birgit	björn	bori	christian	claudia	dagmar	dieter	dietmar	dietrich	elert
+elmar	ewald	felix	franz	friedrich	georg	gerald	gerhard	gerhardt	gertrud	gisela	gottfried
+gustav	günther	han	hansdieter	hansdietrich	hansjürgen	hanspeter	harold	heidi	heiko	heino	heinz
+helene	helmut	herbert	hermann	irene	jan	johan	johanna	johanne	jona	jörg	jürgen
+karen	karin	karl	karlheinz	karlotto	klau	klauspeter	konrad	loretta	lothar	ludwig	manfred
+marku	max	michael	norbert	oskar	othmar	otmar	paul	peter	rainer	rainhard	rainhardt
+renate	rosa	rüdiger	sabine	sigmund	stefan	stefanie	theo	thoma	udo	ulmar	ulrich
+ur	ursula	uschi	ute	volker	walther	waltraud	werner	wighard	wilhelm	willi	wolf
+wolfgang
+
+[dede61.66]	ger_country_names
+afghanistan	amerika	argentenien	australien	belgien	bolivien	bosnien	brasilien	chile	china	deutschland	dänemark
+england	equador	finland	frankreich	griechenland	großbritannien	indien	indonesien	iran	iraq	irland	island
+israel	italien	japan	jordanien	kanada	kenya	kroatien	luxemburg	mexiko	neuseeland	norwegen	pakistan
+peru	polen	russland	rußland	schottland	schweden	schweiz	senegal	serbien	slowenien	spanien	syrien
+südafrika	tanzania	thailand	tschechei	türkei	uganda	ukranien	ungarn	venezuela	zambia	zimbabwe	österreich
+
+[dede61.67]	ger_city_names
+amman	amsterdam	ankara	antwerp	aschaffenburg	athen	atlanta	augsburg	bagdad	bangkok	barcelona	basel
+bayern	bayreuth	beijing	belfast	belgrad	bergen	berlin	bern	birmingham	bombay	boston	bratislava
+bremen	brugge	brüssel	budapest	calgary	caracas	chemnitz	chicago	christchurch	dakar	dallas	damaskus
+darwin	detroit	dordrecht	dornbirn	dortmund	dresden	dublin	durban	edinburg	edinburgh	feldkirch	florenz
+frankfurt	genf	glasgow	graz	göteborg	hamburg	hannover	helsinki	innsbruck	istanbul	jakarta	jerusalem
+johannesburg	kabul	kampala	kapstadt	karachi	karlsruhe	kassel	kiev	kioto	kopenhagen	köln	leipzig
+lima	linz	london	luzern	madrid	malmö	manchester	marseilles	meißen	melbourne	miami	milan
+milano	minsk	montreal	moskau	mumbai	münchen	münster	nairobi	neudehli	nürnberg	osaka	oslo
+ottawa	paris	peking	perth	philadelphia	prag	pretoria	quito	reykjavik	rotterdam	salzburg	santiago
+seattle	shanghai	stockholm	straßburg	stuttgart	sydney	tehran	tokio	toronto	utrecht	vancouver	venedig
+warschau	washington	wellington	wien	zagreb	zürich
+
+[dede61.68]	ger_adverbs
+abends	aber	abhanden	all	allzu	allzubald	allzufrüh	allzugern	allzugerne	allzulang	allzulange	allzuoft
+allzuselten	allzuviel	also	anders	anheim	ausserdem	außerdem	bald	baldigst	baldmöglichst	baldtunlichst	beinahe
+beiseite	bereits	besonders	bisher	bislang	da	daheim	daher	dahier	damals	dar	darüberhinaus
+daselbst	delfin	demgegenüber	demnächst	dennoch	dereinst	derweile	derzeit	deshalb	deswegen	doch	dort
+dorther	draußen	drinnen	drüben	eben	ebenda	ebendaher	ebendeshalb	ebendeswegen	ebensogern	ebensogerne	ebensogut
+ebensolang	ebensolange	ebensooft	ebensoviel	ebensoweit	ebensowenig	ebensowohl	ehedem	eher	ehest	ehetunlichst	einst
+entweder	erst	fehl	fürlieb	fürwahr	gar	gefälligst	genausogut	genausolang	genausolange	genausooft	genausoviel
+genausoweit	genausowenig	genug	gern	gerne	gestern	halb	halblinks	halbmast	halbrechts	halbstock	heut
+heute	hie	hier	hierhinter	hierunter	hinterst	hinwieder	höchst	hüben	ihrerzeit	immer	immerfort
+imstande	indessen	infrage	inne	innerst	innigst	insgesamt	irgend	je	jederzeit	jedoch	jeher
+jetzt	jüngst	kaum	kürzlich	leider	längst	mithin	mitternachts	mittlerweile	mitunter	momentan	morgen
+möglichst	nachher	nachts	nachtsüber	nebstdem	neuerlich	neulich	nichtsdestoweniger	niederst	oberst	oft	ohnedem
+ohnedies	raschest	sehr	seinerzeit	seitdem	seither	selber	selbst	soeben	sofort	sogar	somit
+sommersüber	sonst	soviel	soweit	sowieso	stets	tagsüber	teil	trotzdem	tunlichst	ungern	unlängst
+unterst	vielleicht	vonstatten	vorbei	vordem	vorderst	vorerst	vorgestern	vorher	vorhin	vorlieb	wieder
+wintersüber	währenddem	zuallererst	zuallerhinterst	zuallerhöchst	zuallerinnerst	zuallerinnigst	zuallerniederst	zualleroberst	zuallerunterst	zuallervorderst	zudem
+zuerst	zugleich	zuhause	zuhinterst	zuhöchst	zuinnerst	zuinnigst	zulasten	zumeist	zumindest	zuniederst	zunächst
+zuoberst	zupass	zurande	zurate	zurecht	zurzeit	zusammen	zuseiten	zustande	zutage	zutiefst	zuunterst
+zuvor	zuvorderst	zwar	öfters	überall	überaus	überdies	überein	überhand	überhaupt	übermorgen
+
+[dede61.69]	ger_motion_adverbs
+anderswo	anderswoher	aufrecht	dahinterher	dahinunter	dahinüber	danieder	dorther	dorthinunter	drunter	drüber	einher
+empor	fernher	fort	geradeaus	heim	herab	heran	herauf	heraus	herbei	herein	hernieder
+herum	herunter	hervor	herzu	herüber	hierher	hierhin	hierhinauf	hierhinunter	hierhinüber	hinab	hinan
+hinauf	hinaus	hindurch	hinein	hintan	hintenan	hintennach	hintenüber	hintereinanderher	hinterher	hinunter	hinweg
+hinzu	hinüber	kopfunter	kopfüber	linksher	nebeneinanderher	nebenher	nieder	obenaus	obendrüter	obenher	quer
+querüber	raus	rechtsher	ringsumher	rundumher	runter	rüber	schrägüber	sonstwoher	umher	umhin	untenher
+vornüber	vorweg	vorüber	weg	weither	zurück	zwischenher	überallher
+
+[dede61.70]	ger_noun_adv
+aussen	außen	hinten	innen	links	oben	rechts	unten	vorne
+
+[dede61.71]	neg_adverbs
+keinesfalls	keineswegs	keinmal	nie	niemals	nimmer	nirgendher	nirgendhin	nirgends	nirgendwo	nirgendwoher	nirgendwohin
+
+[dede61.72]	not_adverbs
+abweise	anweise	aufweise	ausweise	bemaßen	beweise	einweise	erweise	hinweise	mutmaßen	nachweise	unterweise
+vermaßen	verweise	zurückweise	überweise
+
+[dede61.73]	not_nouns
+abwirtschaften	abzuwirtschaften	allein	auskundschaften	auszukundschaften	bewahrheiten	bewirtschaften	blutjung	blutjungen	dadrin	darin	darinnen
+drinnen	entrinnen	gelinge	gelingen	gescheit	gescheiten	herumwirtschaften	herumzuwirtschaften	hierin	hinterschlinge	hinterschlingen	hinterzuschlingen
+hochgescheit	hochgescheiten	jung	klinge	klingen	klitzelklein	misslinge	misslingen	mittendrin	mißlinge	mißlingen	mutterseelenallein
+rinnen	umschlinge	umschlingen	verrinnen	verschlinge	verschlingen	verwirtschaften	winzigklein	worin	zerrinnen	zwischendrin
+
+[dede61.74]	adjectives
+abrupt	absolut	abstrakt	absurd	albern	allein	allgemein	alt	ander	andre	angst	arm
+beid	beinern	best	blank	blechern	bleiern	blind	blöd	braun	bunt	diffus	direkt
+diskret	doof	drahl	dumm	dumpf	dunkel	dünn	echt	eigen	einzeln	eisern	elfenbeinern
+eng	ernst	extern	falsch	fein	fern	fest	finster	finstr	flach	fleischern	flink
+flott	froh	fromm	früh	ganz	geheim	gelb	gemein	genau	gering	gesund	gewiss
+gewiß	glatt	gläsern	gram	grob	gross	groß	gut	halbbitter	halbblind	halbdunkel	halbgar
+halbhoch	halblang	halblaut	halbleinen	halbnackt	halboffen	halbrund	halbtot	halbtrocken	halbwach	halbwollen	hart
+heikel	heiser	heisr	hoch	hohl	hölzern	hübsch	indirekt	indiskret	intern	kahl	kalt
+kaputt	klar	klein	knapp	knöchern	kokett	kompakt	konfus	konkret	korrekt	krank	krumm
+kurz	kühn	lahm	leicht	letzt	link	matt	mies	mild	modern	nackt	nass
+naß	nett	neu	nächst	nüchtern	offen	offn	parallel	parat	privat	präzis	rasch
+recht	redundant	rein	roh	rot	salopp	sanft	satt	sauber	saubr	sauer	saur
+scharf	scheel	schief	schier	schlank	schlau	schlecht	schlimm	schmal	schroff	schräg	schuld
+schwach	schwarz	schwarzweiß	schwer	schwul	schön	seicht	selten	seltn	silbern	spät	steil
+steinern	stief	stolz	stramm	strikt	stählern	tapfer	tapfr	taub	tief	toll	tot
+treu	trocken	tönnern	töricht	viel	violett	voll	warm	wild	wohl	wund	zahm
+zart	zinnern	zufrieden	zuviel	öd	übel
+
+[dede61.75]	predicate_adjectives
+blass	blaß	bleich	dicht	dick	fest	fett	feucht	frei	gleich	grau	grün
+heiss	heiß	jung	kühl	lang	licht	lieb	reich	reif	scheu	schlicht	schüchtern
+streng	trüb	wach	wahr	weh	weich
+
+[dede61.76]	not_attributive_adjectives
+amphoter	bequem	besser	clever	diem	duster	düster	ephemer	extrem	fies	finster	gebier
+geheuer	gries	hager	heiser	heuer	hexamer	honorem	ibidem	idem	isomer	item	klever
+kryptomer	legem	leger	linksextrem	mager	mater	meridiem	metamer	mies	minder	monomer	monosem
+mortem	munter	nächstbesser	ordinem	pedes	pentamer	peripher	phaneromer	plem	plemplem	polymer	quem
+rechtsextrem	rem	schier	schwer	sinister	stier	stockduster	stockheiser	sündteuer	tautomer	teuer	trimer
+unbequem	ungeheuer	verquer	vier	zappenduster	zuwider	zylinder	überquer
+
+[dede61.77]	verbs
+auffrisch	bodig	bändig	einreich	endig	erkundig	erlustig	ermächtig	erreich	fisch	gant	gär
+huldig	kant	mär	schlich	schmeidig	streich	wert
+
+[dede61.78]	adj_verbs
+demütig	einhändig	einträchtig	feil	fertig	frisch	geschmeidig	gewärtig	grell	heil	heilig	hell
+kräftig	leid	los	mäßig	nächtig	nötig	reich	schall	schnell	sittig	steinig	sündig
+tätig	verdächtig	vereinbar	verlässig	verständig	willig	würdig	zeitig	züchtig	übermächtig	übernächtig	überreich
+
+[dede61.79]	verbs_in_al
+abm	anm	aufm	ausm	aussch	bem	einsch	hinm	nachm	ped	schr	unterm
+verm	versch	vollm	überm
+
+[dede61.80]	verbs_in_an
+kr	p	pl	schw
+
+[dede61.81]	verbs_in_ant
+abk	aufk	bek	verg	verk
+
+[dede61.82]	verbs_in_arm
+b	ein	erw	um	ver
+
+[dede61.83]	verbs_in_aer
+aufg	ausg	durchg	geb	h	kl	st	verg	w
+
+[dede61.84]	verbs_in_bar
+ge	verlaut
+
+[dede61.85]	verbs_in_dicht
+ab	an	be	er	nach	um	ver
+
+[dede61.86]	verbs_in_ell
+abschn	aufh	aufschn	b	d	emporschn	erh	fortschn	g	ges	k	kr
+p	pr	qu	rückschn	sch	st	umschn	vergr	vorschn	w	wegschn
+
+[dede61.87]	verbs_in_en
+di	schi
+
+[dede61.88]	verbs_in_end
+abs	auss	be	eins	ents	nachs	rücks	urs	ver	vers	voll	w
+zurücks	zus	übers
+
+[dede61.89]	verbs_in_ent
+ber	di	verr
+
+[dede61.90]	verbs_in_ern
+best	entf	l
+
+[dede61.91]	verbs_in_haft
+an	ander	be	ent	ver
+
+[dede61.92]	verbs_in_ig
+abfert	abnöt	abwürd	anfert	anschuld	aufnöt	aufsicht	ausfert	aushänd	be	beabsicht	beeid
+beend	beerd	befehl	befäh	begrad	begünst	behell	beherz	behänd	beiwill	bekräft	beleid
+belob	belust	beläst	bemächt	bemüß	benöt	bericht	beruh	beschleun	beschuld	beschäft	beseit
+besell	besicht	bewill	einnöt	einwill	entheil	entled	entmut	entmünd	entschuld	entwürd	erled
+ermut	erniedr	ertücht	erübr	fest	fried	ge	glaub	gnad	hinew	kreuz	käf
+köst	künd	missbill	mißbill	nachläss	nachricht	ne	nehm	notzücht	ohrfe	pein	pred
+recht	rechtfert	rein	rücksicht	schein	schwicht	schäd	schön	sätt	te	unruh	unterfert
+verbill	verdreifält	vereid	verein	vereinseit	verew	verfert	verflücht	verflüss	verflüß	verfünffält	vergegenwärt
+vergünst	verhundertfält	verlebend	vertausendfält	verteid	verunein	vervielfält	vervierfält	verzehnfält	verzwiefält	vollmächt	vorfert
+we	wält	ze	zicht	zubill	ängst	überhänd
+
+[dede61.93]	verbs_in_isch
+abf	abt	abz	anderm	anfr	anz	auft	ausf	ausz	bef	beim	durchm
+einm	entm	erf	fle	he	hint	kr	kre	ma	mitm	niederz	unterm
+verm	w	wegf	zum	zusammenm	zwischenm	überf
+
+[dede61.94]	verbs_in_lich
+entmensch	entpersön	entsinn	entsitt	entstaat	entstoff	ermög	veranschau	verbild	verbürger	verchrist	verdeut
+verding	verehe	vereinheit	vergegemständ	vergött	verheim	verherr	verinner	vermensch	vermänn	vernied	versach
+verschrift	versinn	versinnbild	verstaat	verumständ	verunmög	verweib	verweich	verwelt	verwest	verwirk	verwissenschaft
+veräßer	veröffent
+
+[dede61.95]	verbs_in_los
+aus	er	ver	verharm	verwahr	zu
+
+[dede61.96]	verbs_in_oes
+abl	aufl	aus	d	einl	erl	los	nachl
+
+[dede61.97]	verbs_in_reich
+ab	abst	an	anst	auf	aufst	aust	best	dar	durch	durchst	einst
+entlangst	fortst	glattst	her	herein	herum	herüber	hin	hinein	hinst	hinübe	hoch
+nach	rechtst	rück	rückst	sammenst	umst	unterst	verst	vorst	wegst	weiter	überst
+
+[dede61.98]	verbs_in_sam
+ab	aus	be	verein	verlang
+
+[dede61.99]	verbs_in_sicher
+ab	ent	ver	verun	zu
+
+[dede61.100]	verbs_in_wert
+ab	auf	aus	be	ent	um	ver	über
+
+[dede61.101]	strong_pret_roots
+ass	aß	band	barg	barst	bat	bedarf	befahl	biss	biß	blieb	blies
+bog	bot	brach	briet	buk	dang	darb	dieh	drang	drosch	dross	droß
+empfahl	fand	fiel	fing	flocht	floh	floss	floß	flug	focht	frass	fraß
+fror	frug	fuhr	gab	galt	gann	gaß	gebar	gelang	ging	glich	glitt
+glomm	gor	goss	goß	griff	grub	half	hieb	hielt	hiess	hieß	hing
+hob	kam	klang	klomm	kniff	kor	krisch	lag	las	lief	lieh	liess
+ließ	litt	log	lor	lud	maß	mied	molk	nahm	nas	noss	noß
+pfiff	pflog	pries	quoll	rang	rann	rieb	rief	riet	riss	ritt	riß
+roch	sah	sang	sank	sann	sass	saß	schah	schalt	schied	schien	schiss
+schiß	schlang	schlich	schlief	schliff	schliss	schliß	schloss	schloß	schlug	schmiss	schmiÜ
+schmiß	schmolz	schnitt	schob	scholl	schor	schoss	schoß	schrack	schrieb	schuf	schwamm
+schwand	schwang	schwieg	schwoll	schwor	schwur	soff	sog	sott	spann	spie	spliss
+spliß	sprach	sprang	spross	sproß	stach	stahl	stak	stand	stank	starb	stieg
+stieß	stob	strich	stritt	tat	traf	trank	trat	trieb	tritt	troff	trog
+trug	vermag	wand	wann	warb	warf	wich	wies	wob	wog	wrang	wuchs
+wusch	zieh	zog	zwang
+
+[dede61.102]	subjunctive_strong_pret_roots
+befähl	bräch	bänd	bär	bärg	bärst	bät	bög	böt	bük	dräng	drösch
+dröss	dröß	däng	därb	empfÜhl	floß	flöcht	flöh	flöss	flöß	flüg	fräss
+fräß	frör	früg	fänd	föcht	führ	geläng	glömm	goöss	grüb	gäb	gält
+gänn	gäß	gör	göß	hälf	höb	kläng	klömm	käm	kär	läg	läng
+läs	lög	lör	lüd	mäß	mölk	nähm	näs	nöss	nöß	pflög	quÞll
+räng	ränn	röch	schiss	schiß	schläng	schlöss	schlöß	schlüg	schmölz	schräk	schwämm
+schwür	schäh	schält	schöb	schöss	schöß	schüf	spliss	spliß	spräch	spräng	spröss
+spröß	spänn	stritt	stäch	stähl	stäk	ständ	stänk	stärb	stöb	säh	säng
+sänk	sänn	säss	säß	söff	sög	sött	träf	tränk	trät	tröff	trög
+trüg	tät	wräng	wänd	wänn	wärb	wärf	wöb	wög	wüchs	wüsch	zwäng
+zög	äss	äß
+
+[dede61.103]	strong_pres_roots
+bedürf	befehl	beiss	beiß	berg	berst	bieg	bier	biet	bind	bitt	blas
+blieb	brat	brech	bäck	dresch	drieß	dring	düng	empfehl	ess	fahr	fang
+fecht	find	flecht	flicht	flieg	flieh	fließ	frag	fress	frier	geb	geh
+gelt	gess	gieß	gil	ginn	glimm	grab	greif	grÜb	gär	halt	heb
+helf	kies	klemm	kling	komm	kriesch	lad	lass	lauf	leid	leih	les
+lieg	lier	ling	lüg	meid	melk	mess	miß	nehm	nes	niess	nieß
+pfeiff	pflüg	preis	quell	quill	reib	reit	reiß	renn	riech	ring	ruf
+rät	sauf	saug	scheh	scheid	schein	scheiß	schelt	scher	schieb	schieß	schilt
+schlaf	schlag	schleich	schleif	schleiß	schling	schläg	schmeiß	schmelz	schmilz	schreck	schreib
+schweig	schwell	schwimm	schwind	schwing	schwirr	schwör	seh	sied	sing	sink	sitz
+spei	spleiß	sprech	sprieß	spring	stech	steh	stehl	steig	sterb	stich	stieb
+stink	stoß	streich	streit	trag	treff	treib	treif	tret	trink	trüg	tu
+verderb	wasch	web	werb	werf	wieg	wind	winn	wring	zeih	zieh	zwing
+
+[dede61.104]	strong_perf_roots
+bor	borg	borst	broch	bund	dorb	drung	flocht	flog	fohl	fror	fund
+gang	golt	goss	hau	holf	leg	lung	mahl	nomm	rat	ronn	rung
+salz	scholt	schrock	schund	schwung	sess	sonn	spalt	sponn	sproch	spross	sprung
+stoch	stohl	stunk	sung	sunk	tan	troff	wes	wonn	worb	word	worf
+wrung	wund	wunk	zwung
+
+[dede61.105]	present_tense_in_ge
+brauch	bärd	bühr	denk	fall	fangenhal	fangenhiel	fangennahm	fangennehm	fangensetz	frier	fror
+fährd	h	horch	hr	hör	i	ig	ißel	lang	latinier	lier	lz
+lüst	mahn	neralisier	nerier	nier	nüg	rade	rb	rier	ringschätz	sell	stat
+stikulier	wahr	währ	wärtig	wöhn	ziem
+
+[dede61.106]	verb_stems_in_be
+b	ckmesser	icht	ier	ig	iss	iß	lfer	ll	lz	nz	rg
+rst	sser	t	tonier	tt	ttel	uch	ug	ul	utel
+
+[dede61.107]	inseparable_prefixes
+be	beab	bean	beauf	beein	bemit	benach	beun	bevor	durch	emp	ent
+er	ge	hinter	inne	miss	miß	um	unter	ver	verab	veran	veraus
+vernach	verun	voll	wider	zer	über
+
+[dede61.108]	separable_prefixes
+ab	an	auf	aus	bei	da	dar	durch	ein	fest	gegen	her
+hin	mit	rein	statt	um	unter	vor	wider	zu	zwischen	über
+
+[dede61.109]	hinzu_verbs
+bekomm	denk	dicht	dräng	eil	füg	geb	gesell	kauf	komm	leg	nehm
+rech	setz	tret	wähl	zieh	zühl
+
+[dede61.110]	herzu_verbs
+dräng	eil	führ	hol	lass	lock	ruf	schaff	schlepp	sehn	ström	stuürz
+wink	wünsch	zieh
+
+[dede61.111]	mal_adjectives
+ano	maxi	mini	opti	sch	stinknor
+
+[dede61.112]	ger_deaccented_advs
+also	angeblich	anscheinend	bald	beinahe	bereits	bloß	eben	eigentlich	einfach	endlich	gerade
+gewöhnlich	gleich	hauptsächlich	hoffentlich	höchstwahrscheinlich	jetzt	lediglich	leider	meistens	mindestens	momentan	mutmaßlich
+nämlich	offenbar	offensichtlich	scheinbar	schließlich	selten	sogar	vermeintlich	vermutlich	vielleicht	voraussichtlich	vorgeblich
+vorzüglich	wahrscheinlich	wenigstens	wirklich	wohl	womöglich	zumindest	zwar	übrigens
+
+[dede61.113]	ger_nonfinal_deaccented_advs
+bisher	damals	dennoch	derweil	derzeit	deshalb	deswegen	eben	echt	eher	einst	eventuell
+gerne	gestern	halb	heut	heute	häufig	immer	jedoch	kaum	morgen	nie	niemals
+nirgends	nochmal	nochmals	oft	soeben	sonst	ständig	tatsächlich	unbedingt	vorgestern	vorher	vorhin
+wieder	öfters	überhaupt	übermorgen
+
+[dede61.116]	ger_said_verbs
+befahl	befehl	befiehl	befohl	behaupt	behaupte	dach	denk	frag	gedach	gefrag	gesag
+kommentier	sag	versprach	versprech	versprich	versproch
+
+[dede61.117]	ger_opinion_verbs
+denk	gedach	geglaub	gemein	glaub	mein
+
+[dede61.118]	ger_one_word_continuation_phrase
+dennoch	jedoch	umsonst	vermutlich	vielleicht	wahrscheinlich	übrigens
+
+[dede61.119]	ger_two_word_continuation_phrase
+das heißt	das wiederum	dies wiederum	inzwischen jedoch	und dennoch	und zwar
+
+[dede61.120]	ger_two_word_tags
+ohne zweifel	zum beispiel
+
+[dede61.121]	ger_three_word_tags
+deiner meinung nach	eurer meinung nach	ihrer meinung nach	meiner meinung nach	sagen wir mal	seiner meinung nach	unserer meinung nach	von mir aus
+
+[dede61.122]	ger_one_word_vocatives
+augenstern	bitte	herr	herzblatt	herzchen	liebchen	liebling	schätzchen
+
+[dede61.123]	euer_vocatives
+exzellenz	gnaden	heiligkeit	hoheit	majestät
+
+[dede61.124]	ger_pickup_words
+aber	und
+
+[dede61.125]	no_root_particle_stress
+mitinhaber	nachher	vorher	vorhin	weiterhin
+
+[dede61.126]	root_stress_words
+anheim	aufschneiderei	aufseit	beisamm	beiseit	daselb	inkauf	insolvenz	nachdem	umrund	vollend	vorhand
+vornüb	zudem	zufolg	zuhilf	zuspät
+
+[dede61.127]	no_prefix_stress
+unabdingbar	unabsehbar	unabweisbar	unabwendbar	unabändlich	unanfechtbar	unangreifbar	unaufhaltsam	unaufhörlich	unaufschiebbar	unausbleiblich	unausdenkbar
+unaussprechlich	unbegreiflich	unbelehrbar	unbenommen	unbenutzbar	unberechen	unbesehen	unbesiegbar	unbestreitbar	unbezahlbar	unbezwinglich	unbezähmbar
+undefinierbar	undenkbar	undenklich	undurchdringlich	undurchführbar	unendlich	unentbehrlich	unentgeltlich	unentrinnbar	unentschuldbar	unerbittlich	unerfindlich
+unerhört	unmöglich	unsagbar	unsterblich	unsäglich
+
+[dede61.128]	root_stress_miss_ung_nouns
+artung	handlung
+
+[dede61.129]	root_stress_nouns
+unternehm
+
+[dede61.130]	ung_nouns_with_var_part_stress
+durchfinanzierung	durchformung	durchführung	durchhaltung	durchsetzung	durchzeichnung	umarbeitung	umbilding	umbuchung	umdeutung	umformung	umfunktionierung
+umgleiderung	umgruppierung	umgründung	umkehrung	umorientierung	umpolung	umquartierung	umrechnung	umschaltung	umschuldung	umschulung	umsiedlung
+umspannung	umstellung	umsteuerung	umstrukturierung	umwandlung	umwechslung	umwertung	umwälzung	unlegung	unschichtung	unterbringung	untergattung
+unterkleidung	unterordnung	vollautomatisierung	vollbremsung	vollsynchronisierung	wiederoberung	überleitung
+
+[dede61.131]	no_in_stress
+inalienab	inappellab	instand
+
+[dede61.132]	no_variable_particle_stress
+durchdach	durchdenk	durchdröhn	durchduft	durchdäch	durchforsch	durchfunk	durchgeist	durchirr	durchleb	durchleid	durchloch
+durchlöch	durchnäss	durchpuls	durchschoss	durchschweif	durchschwärm	durchseuch	durchstrahl	durchstreif	durchstöb	durchtob	durchtos
+durchtrieb	durchtränk	durchvuch	durchwalt	durchweh	durchwint	durchzitt	durchzuck	durchört	umarm	umbau	umbrand
+umbraus	umdräng	umdüst	umfang	umfass	umfaß	umfing	umflatt	umflecht	umfliess	umfließ	umflocht
+umflor	umfloss	umfloß	umflut	umflöss	umfried	umfächel	umgab	umgarn	umgauk	umgeb	umgitt
+umglänz	umgrenz	umhals	umheg	umhüll	umjub	umklamm	umkreis	umkränz	umkämpf	umlod	ummant
+ummau	umnacht	umnebel	umpanz	umrahm	umrand	umrang	umrank	umrausch	umreis	umring	umränd
+umräng	umschleich	umschlich	umschliess	umschließ	umschloss	umschloß	umschlöss	umschlöß	umschmeich	umschnür	umschreib
+umschrieb	umschweb	umschwirr	umschwärm	umschäum	umseg	umson	umsorg	umspann	umspinn	umspönn	umspül
+umsteh	umstrahlt	umstreit	umstrick	umstritt	umström	umstürm	umsäum	umtanz	umtob	umtos	umwachs
+umwall	umwand	umwarb	umwerb	umwick	umwind	umwitt	umwob	umwuchs	umwänd	umwölk	umwüchs
+umwürb	umzing	umzäun	umzüng	vollbrach	vollbring	vollbrächt	vollführ	vollstreck	vollzieh	vollzog	vollzug
+vollzög	wiederhol	wiederinstand
+
+[dede61.133]	deadjectival_verbs
+überwältig
+
+[dede61.134]	variable_particle_stress
+hintergrund	hinterrad	hinterschlang	hinterschling	hinterschluck	hinterschläng	mißbild	mißtön	unterbring	unterbräch	unterflur	untergeh
+unterging	unterhalb	unterhaus	unterkam	unterkant	unterkomm	unterkrieg	unterkäm	untermiet	unterpriviligier	unterseit	untersetz
+untertan	unterwärt	widerhall	widerspieg	übergang	überhäng	überkandid	überkipp	überklug	überkoch	übermorg	übernäch
+überreif	überschuss	überschäum	überschüss	überstund	überwechs
+
+[dede61.135]	particle_zu_verbs
+dazuhalt	herzukomm	hinzufüg	hinzukomm
+
+[dede61.136]	one_word_before_daword
+ansonsten	ausdrücklich	ausgerechnet	ausschließlich	außerdem	besonders	bloß	darüberhinaus	eher	eigens	exklusiv	ferner
+fernerhin	gar	hauptsächlich	insbesonders	lediglich	nachdrücklich	namentlich	nebstdem	nur	nämlich	obendrein	sogar
+sondern	sonst	vornehmlich	vorzugsweise	weiterhin	weiters	zudem	zumal	zwar
+
+[dede61.137]	two_word_before_daword
+darüber hinaus	erst noch	vor allem
+
+[dede61.138]	three_word_before_daword
+in der hauptsache	in erster linie	vor allen dingen
+
+[dede61.139]	final_stress
+abstrus	abteil	aha	ahoi	aigu	allein	amplitud	andalus	annegret	april	apropos	atelier
+attache	aydie	banaus	barock	bevor	bisweil	bombay	bouillabaisse	budget	büffet	büro	chassis
+conférencier	daheim	danielle	delphin	depot	detail	devis	diffus	dinosaur	ecuador	empor	epoch
+etat	hawaii	hotel	hämorrhoid	inden	indes	inferior	ingang	insoweit	inwieweit	inzwisch	jeanette
+jeannette	jedoch	juhe	kapit	kapuz	karamel	karen	katarr	katarrh	komplex	konfus	labor
+labrador	lafontaine	leger	luis	madeleine	maginot	major	marcel	margaret	marlen	marquis	matador
+miau	milieu	nicole	nobel	obgleich	oho	okay	ole	paranoid	parteil	phönik	präzis
+querel	remis	renaissance	renault	rene	ressort	salvador	seitdem	seither	sogleich	solang	somit
+soweit	sowjet	tabu	tabus	tenor	trottoir	tumor	umher	variete	vehik	videos	vonseit
+warum	wieso	wobei	wodran	wodrauf	woherum	wohin	wohinauf	wohinaus	wohlauf	womit	wonach
+worauf	woraus	worein	worin	worum	wovon	wovor	wozu	yvonne	zigeun	zurzeit	zurück
+überlaut
+
+[dede61.140]	no_final_stress
+adolf	adolph	ahorn	albert	almuth	amboss	amboß	andreas	anstatt	antwort	apartment	armut
+asi	astrid	atmend	atmest	ausserdem	außerdem	babies	bafög	beinhalt	bellvue	bertrand	bizeps
+bottrop	bowie	christoff	clever	cognac	content	cyberspace	dagob	damokl	daniel	david	dazugeb
+demüt	diabetes	dolmetscht	doritt	eckard	eckardt	eckart	edith	edmund	eduard	edward	elend
+elisabeth	emil	england	erfurt	evelin	evelyn	evelyne	februar	florian	foli	folie	georg
+gerlind	harald	hardware	heidegg	heimat	herbert	hintern	hobart	hobbies	holfenst	homepage	honegg
+humboldt	imbiss	imbiß	indizes	ingold	ingolf	inhab	insofern	investment	irland	irländ	jaguar
+januar	jemand	joghurt	jogurt	judith	karin	kerstin	kidnapp	kierkegaard	kiosk	koblenz	laien
+lesend	leutnant	lever	lollar	lorentz	lorenz	manuel	markran	marlies	marlis	marschall	martin
+maximilian	microsoft	mittag	mittel	montag	mozart	neckar	negativ	netscape	niemand	norbert	obacht
+orchester	otfried	otmar	otwin	pfleger	plattform	positiv	potsdam	pullov	pusteln	raffael	randolf
+rembrandt	richard	robert	roland	ronald	rudolf	rudolph	rätselt	salamanders	seri	slalom	software
+stalin	standard	sylvie	teenag	tischlert	trotzdem	tuend	töricht	vegas	vollends	vorzugt	wahrlos
+wieterhin	wilhelm	wintern	zuschuss	zweifels	öffent
+
+[dede61.141]	antepenult_stress_shift
+editor	korridor	meteor	monitor	theodor
+
+[dede61.142]	stress_shift_roots
+adrian	alfred	almut	christian	constanz	gabriel	helen	hero	johann	julian	konstanz	kristian
+lilian	marian	mechthild	michael	rafael	raphael	simon
+
+[dede61.143]	penult_stress
+amadeus	andrea	andreas	anita	aptiva	arena	aroma	bahama	balance	ballerina	barcelona	basseina
+beatrice	bettina	botswana	cappuchino	carbonara	carina	carola	carolina	christina	corina	dajana	daniela
+dazugeb	demontage	diabetes	diana	dorina	dorita	dorothea	editha	elvira	enrico	entgegen	europa
+gabriela	germana	gorgonzola	guillotine	irena	irina	janeiro	jedennoch	jehova	juliana	kakao	kambodscha
+karina	karola	kasino	katarina	katerina	katharina	katherina	koala	kommata	korea	korina	kristina
+liana	luciana	lucianus	luisa	magdalena	manuela	margareta	margita	maria	marina	marita	maroni
+martina	mathias	matthias	mercedes	micaela	michaela	modula	montage	moskito	museum	nirvana	norina
+novalis	oasis	odeca	osiris	palästina	papaya	plenarum	privatim	rafaela	ramona	raphaela	regina
+renata	rosita	roswitha	sabina	sabrina	safari	salami	selena	serina	silvana	simona	sofia
+sophia	spagetti	spaghetti	sylvanus	tamara	tatjana	theresa	tobias	unita	ursina	verena	verona
+viola	zucchini	zusammen
+
+[dede61.144]	antepenult_stress
+attentat	constantin	hierarchy	israel	istanbul	konstantin	management	mancherlei	marbehan	necessaire	offenbar	osnabrück
+portugal	senegal	uruguay	valentin	washington	zuungunsten	öderan
+
+[dede61.145]	no_particle_strip
+abakus	abel	abend	abenteuer	abenteur	aber	abert	abessin	abetz	abitur	ablativ	abonennt
+abonnement	abort	abrupt	absolut	absolv	abstrakt	abstrus	absurd	abtei	abyss	analogie	analys
+analytik	anarch	anatol	andalus	ander	andrea	andree	andrer	andromeda	angelik	angeln	angels
+angelt	angler	anglik	anglistik	angliz	anilin	animation	anita	ankara	anker	annabel	annegret
+annekat	anneli	annemar	annemie	anneros	annett	annonce	anonym	ansonst	antarktisch	antenn	anthrazit
+antill	anton	aussen	austral	beide	beier	beine	dachau	daches	dachrin	dagobert	daheim
+dajana	dakar	damaskus	damen	damespiel	damokles	dardanell	darmerkrank	datei	daten	datier	datum
+david	davis	dazugeb	drange	dring	drinnen	einhalb	einheit	einig	einmal	einstig	einten
+einzel	einzig	fernstem	fernsten	fernster	fernstes	gegenden	herbert	herden	herig	herman	hermet
+hero	herren	herrin	herrisch	hierarchi	hieronymus	hindelang	hinden	hinder	hinken	hinten	losend
+loser	losest	losung	missen	missetat	missethat	missethäter	missetäter	missile	mission	mississippi	missiv
+misslich	missouri	misstand	misstimm	misständ	mittag	mittel	mitten	mitter	mißetat	mißlich	nachbar
+nachthemd	niederste	umsonst	urach	uran	urass	urat	uraß	urban	urbarial	urbarien	urbarisier
+urbarium	urchig	urdu	urea	ureo	ureter	urethr	uretisch	urgent	urgier	uria	uriel
+urig	urin	urnen	urnerisch	urnisch	urob	urofil	urofob	urogenit	urolog	uromet	uropen
+urophil	urophob	uroskop	ursche	ursin	ursul	ursus	urteil	urtik	urub	urug	uräm
+uräus	vorder	vorig	wegig	weglich	wegner	wegsam	wegung	wegwärts	widerlich	zugend	zugig
+zugung	zulasten	zupfen	zurande
+
+[dede61.146]	no_in_strip
+inanit	inaugur	inert	iniquit	initia
+
+[dede61.147]	strip_in
+indezen	indifferent	indirekt	informell	inhalt	inhomogen	inhuman	inintellig	inkauf	inkohativ	inkohl	inkohär
+inland	inlaut	inlett	inliegen	inländ	insasse	insensib	insequent	insolv	instand	inständ	inwendig
+
+[dede61.148]	strip_her
+herzieh	herzog	herzu	herzähl	herzög
+
+[dede61.149]	prefix_zu
+zualler	zuerst	zufleiß	zufrieden	zugange	zugegen	zugleich	zugrunde	zugunsten	zugut	zuhanden	zuhauf
+zuhause	zuhinterst	zuinnerst	zulande	zuleid	zuletzt	zulieb	zumal	zumeist	zumindest	zumut	zunichte
+zuniederst	zunutze	zunächst	zuoberst	zupass	zupaß	zurecht	zusamt	zuschanden	zuschulden	zuseiten	zustande
+zustatten	zutage	zuteil	zutiefst	zuunterst	zuviel	zuvorderst	zuvörderst	zuwege	zuweilen	zuwenig
+
+[dede61.150]	particle_zu
+zumuten	zuteilen	zuteilung
+
+[dede61.151]	no_prefix_strip
+beatri	beben	becher	beere	beet	begen	begonie	behr	berit	beryll	besen	bestem
+besten	bester	bestes	bestorganisier	bestorientier	bestred	betel	beten	betest	betet	betung	beug
+beule	beut	enten	enter	enterich	entrisch	erasmus	erban	erben	erbin	erdapf	erdatmosphäre
+erdig	erdreis	erdumlauf	erdäpf	erdöl	erfurt	erich	erigier	erika	erker	erodier	erog
+erotisch	erstem	ersten	erster	erstes	erstregist	erwin	geben	geber	geblich	gebung	gedern
+geest	gegen	gegner	gehegelimer	gehen	gehest	gelia	gelier	geminier	gemäch	genanalys	general
+generation	generell	generös	genial	genier	genuin	geograf	geograph	geolog	geomet	georg	gerier
+germanier	germinier	gesten	gestern	gestrig	interess	interface	internat	interne	interpretier	undacht	undein
+unesco	uniform	union	unita	univers	unser	unten	verand	verbal	verben	verbum	verdun
+verena	veritab	veron	versatil	version	vertikal	zeremonie	zerobond	zerren	zoomen	zootier	zupfen
+
+[dede61.152]	initial_i_roots
+irr
+
+[dede61.153]	strip_er_nouns
+erdenken
+
+[dede61.154]	no_feminine_strip
+adrenalin	aladin	anilin	benzin	berlin	bundesinnen	cholesterin	christin	constantin	dachrinnen	disziplin	doktrin
+dorthin	eurobinnen	evelin	feminin	gasolin	gewinnen	heroin	insulin	kamin	karin	kathrin	katrin
+kerosin	kerstin	konstantin	kristin	lenin	letzthin	magazin	martin	maschin	maskulin	medizin	merlin
+mittendrin	märklin	naftalin	naphtalin	nikotin	paraffin	platin	schlechthin	strychnin	termin	vitamin	weithin
+
+[dede61.155]	ier_strip
+abessin	alban	alger	amphib	anatol	andalus	aquar	arab	argentin	armen	assyr	auditor
+austral	babylon	begon	belg	boliv	bosn	brasil	britan	britann	bulgar	böot	calabr
+chemikal	cypr	dalmat	delir	evangel	galiz	gall	georg	german	grem	gymnas	histor
+iber	illyr	indiv	indiz	indones	ital	jordan	jugoslaw	kalabr	kaledon	kaliforn	kastan
+kastil	katalan	kolumb	konsort	konstant	kriter	kroat	laborator	latifund	lyd	makedon	marginal
+material	mauretan	mesopotam	mineral	natural	oran	ordinar	partizip	patagon	pennsylvan	pers	personal
+phönik	phöniz	pod	preliminar	präm	präsid	repressal	rhodes	rumän	sap	saur	schles
+serb	siber	sibir	skandinav	span	stad	stipend	sympos	syr	textil	tschech	tunes
+utensil	zichor	ägypt	äthiop	ätol
+
+[dede61.156]	ie_strip
+bakter	famil	fer	host	immobil	ind	kanar	komöd	lin	mater	med	melan
+minister	prinzip	regular	stud	tragöd
+
+[dede61.157]	two_letter_roots
+ad	at	au	eb	ed	eh	ew	fe	ig	ir	ob	od
+of	om	ox	sä	uf	ut	äs	öl	üb
+
+[dede61.158]	derived_nouns
+einzeln	eisern
+
+[dede61.159]	no_n_strip
+abendstern	allzugern	extern	insofern	intern	konzern	modern	pusteln	sofern	wiefern	wofern
+
+[dede61.160]	no_inflection_strip
+addis	aktien	alger	allher	allzuselten	amper	analysis	apsis	artemis	athen	atlantis	attaches
+außerdem	basis	beer	binnenseen	bizeps	brems	börsewer	case	chance	charakter	chassis	clever
+datenfer	diabetes	doris	dorther	dosis	ehedem	emphysem	epidermis	ethos	extrem	fels	folgewer
+folien	fuchs	gas	gibs	glas	gratis	gravis	grediens	hals	hans	helen	hotel
+hummercreme	hybris	hyster	impuls	indizes	intel	iren	irgendwem	irgendwen	irgendwer	isabel	isis
+israel	jeher	kamel	karamel	karen	kaser	keks	kominter	kondens	konsens	krebs	kreier
+kurs	lachs	lever	literaturszen	marcel	marlen	mars	memphis	menschenseel	michael	mips	miser
+modem	morris	mythos	novalis	oasis	obenher	office	orchester	osiris	parallel	paris	pils
+polaris	polis	praxis	problem	präzis	quer	querel	rafael	raphael	renaissance	sachs	sams
+schlips	schnaps	schwer	sechs	server	service	sims	skepsis	sonstwem	sonstwen	sonstwer	syphilis
+system	szen	tethys	tips	trotzdem	umher	untenher	urans	variete	wachs	wams	was
+weither	wels	woher	wuchs	währenddem	zeugs	zins	ökoszen	östrogen
+
+[dede61.161]	final_e_roots
+byte	code	face	grave	hardware	jone	line	monnaie	puzzle	regime	remote	repertoire
+software	strike
+
+[dede61.162]	ler_strip
+rekord	wäld
+
+[dede61.163]	no_st_strip
+allerbest	allererst	alphabet	apologet	arrest	asbest	asket	athlet	ballet	bremst	budapest	budget
+bukarest	cabaret	dekret	dienst	digest	diskret	dunst	dünst	everest	fenst	finst	forst
+frühstücksbüffet	fürst	grinst	gunst	hopst	inzest	knipst	komet	konkret	kunst	künst	magnet
+manifest	margaret	modest	paket	pamphlet	papayarest	pastet	planet	podest	prophet	prospest	protest
+racket	raket	sechst	semest	silvest	simst	sonst	sowjet	spenst	spinst	stupst	sylvest
+tapet	tibet	tret	trompet	wespennest	winst	wurst	würst	ästhet	ölpest
+
+[dede61.164]	f_final_verb_adj_stems
+baff	blüff	buff	bäff	dampf	darf	doof	dämpf	dümpf	dürf	gaff	greif
+griff	half	hilf	hoff	hupf	hälf	häuf	hülf	hüpf	impf	kauf	kiff
+klaff	klauf	klopf	kläpf	kneif	kniff	knuff	knöpf	knüpf	krumpf	kröpf	kämpf
+köpf	lief	lupf	läuf	lüpf	mief	muff	paff	pfeif	pfiff	pfropf	prüf
+puff	päff	raff	reif	rief	ruf	rupf	rümpf	schaff	schlaff	schleif	schlief
+schliff	schlipf	schläf	schläff	schlüpf	schlürf	schnupf	schroff	schrumpf	schröff	schröpf	schuf
+schupf	schärf	schöpf	schüf	schürf	stampf	stapf	steif	stuf	stumpf	stümpf	sumpf
+säuf	söff	sümpf	taff	tauf	teuf	tief	traf	treif	triff	troff	tropf
+trumpf	träf	täff	töff	vif	warf	werf	würf	zapf	äff
+
+[dede61.165]	b_final_verb_adj_stems
+beb	bleib	blieb	bobb	darb	derb	dirb	dürb	ebb	fälb	färb	gelb
+gerb	gib	gilb	grub	gräb	gröb	grüb	gäb	hab	heb	herb	hilb
+hob	hub	härb	höb	hüb	kalb	kleb	lab	laub	leb	leib	lieb
+lob	lobb	mürb	narb	prob	reib	rieb	robb	salb	schab	scheib	schieb
+schnieb	schnob	schob	schraub	schreib	schrieb	schrubb	schub	schweb	schöb	schüb	sieb
+speib	starb	stieb	stob	streb	strib	strüb	stüb	superb	süperb	taub	tob
+trab	treib	trieb	trüb	täub	tümb	warb	web	wirb	wob	wöb	wölb
+würb	üb
+
+[dede61.166]	t_strip_words
+beb	blas	bläs	bur	dop	duz	dös	feg	flog	frag	fron	frön
+füg	gab	geb	geh	gib	grab	gras	grub	gräb	gräm	gröl	gär
+heb	heg	hol	hor	hup	hör	jag	kam	klag	kleb	klär	klön
+lab	lag	leb	leg	les	lob	los	lug	lös	lüg	mal	nag
+nüg	offenbar	pflüg	plan	prob	präg	prüf	rag	ras	reg	ruf	rüg
+sag	scher	schlaf	schlug	schläf	schläg	schmor	schnür	schon	schweb	schwor	schwör
+schäl	schäm	schür	seh	spuk	spur	spül	spür	streb	ström	stör	säg
+tag	teil	thron	tob	ton	trug	träg	tön	wag	web	weg	wog
+wäg	zoom	öl	üb
+
+[dede61.167]	no_t_strip
+albert	herbert	konzert	norbert	robert
+
+[dede61.168]	no_deriv_suffix_strip
+allein	barbar	bartend	bastel	böbling	chancenreich	christel	datum	dennis	dividend	einmalein	energiehung
+essenstisch	feindseligkeit	generalstreich	genrenisch	glückselig	johannis	kabelsend	kalend	karthum	katzentisch	kostüm	kristel
+küchentisch	künstel	ladentisch	landessend	letztend	minisend	mörderkling	münchen	regling	repressal	schildbürgerstreich	schlußendlich
+sechstel	sommerfrisch	stipend	südend	teuerreich	universal	vöglein	wachsstreich	wellensend	wochenend	wurstel	zellulos
+zukling	österreich
+
+[dede61.169]	no_end_strip
+divid	dokument	konferenz	kopf	kriegs	lebens	monats	nord	refer	satz	text	west
+öst
+
+[dede61.170]	strip_en_not_chen
+branchen	dolchen	furchen	horchen	kirchen	manchen	schnarchen	solchen	storchen	tünchen	welchen
+
+[dede61.171]	strip_chen
+deiwelchen	düwelchen	enkelchen	öpferchen
+
+[dede61.172]	chen_strip
+bläschen	bröschen	döschen	frauchen	gläschen	gänschen	höschen	radieschen	röschen
+
+[dede61.173]	not_ger_compound
+absolvent	adoption	adrenalin	advent	agent	agglomerat	akkurat	akzent	albrecht	alexandria	allah	allegor
+allegro	allergi	allerlei	allesamt	allianz	alliier	allround	altar	alternativ	amerika	anachronismus	andrea
+andreas	andree	andromeda	angeleit	anomal	antarktisch	antlitz	antonio	antonius	antwerp	antwort	apparat
+ararat	argentin	aristokrat	armatur	arznei	asylant	atmosph	atomar	attentat	audiolog	audiomet	autobiograf
+autobiograph	autograf	autogramm	autograph	automat	automobil	autonom	autorisat	autorisier	autoritat	autoritär	autorität
+babylon	bakteriologie	bakterium	ballast	ballerina	bankett	banquett	becq	berlin	bislang	bisweil	blanchier
+botswana	bourgeoisie	brennerei	bronchitis	brunhilde	bulgar	bürokrat	cellist	charismat	christoff	conrad	corporat
+dalmat	damaskus	degeneration	demokrat	demontag	dezentralis	dezentralisation	dezimal	different	diktat	diktier	diskett
+disstress	disziplin	diversif	dividend	dolmet	dominan	dominier	dominikan	domino	domän	drechsler	druckerei
+edmund	einhalb	emirat	endogam	euphrat	europä	eventual	exerziti	experiment	experimentier	exporteur	fabrikant
+fabrikat	fakultativ	fanfar	faszinier	faulenzer	feminist	formal	fraternisation	frottier	funktion	füreinand	galcanisier
+galvanisier	gangster	garderob	gemein	generalissimus	generalität	generell	glutamin	gouvernement	gymnas	handlung	hannoversch
+heimat	heinrich	heirat	hendrick	hendrik	henriett	henrik	herrsch	heterosexuel	heuch	heur	hinderten
+hobbies	holfenst	hospital	hydrat	hymnologie	hörig	identif	identität	imperial	importeu	indol	indones
+indoss	inert	inferior	infrak	inland	innerei	inserat	inserent	insomnie	institut	inszenier	intendant
+intensität	interess	interpret	investition	inzwisch	joghurt	jugoslaw	kalendar	kambodscha	kamerad	kandidat	kapitalist
+karosserie	karton	kaskad	kastrat	katerina	katherina	kautschuk	kerstin	ketchup	kinderei	klarinett	klatscher
+klavier	koautor	kochtest	kolcho	komfort	kommentar	kommentat	kompost	konfiserie	konjunkturell	konkordat	konserv
+konspiration	konstatier	konstit	konvergenz	konzentration	konzentriert	korrespondent	korrespondenz	kosmetik	kostüm	kreditor	kriminalität
+kristallin	kriterium	kulturell	kurios	kursus	käserei	laufenst	lebend	legend	lektür	lesend	leutnant
+liberali	liberian	literatur	longerich	lübbeck	madagaskar	magdalena	mancherlei	mandat	manifest	manuskript	marin
+marschall	marschier	maskerad	maskott	material	maximal	mecklen	melanchol	metallurg	millenium	millionär	minimal
+mitsubishi	mittag	moderat	momentan	montag	moskito	mozart	musikal	musikant	musikus	musketier	muskulatur
+muskulös	muslim	nahrung	nationalität	neural	neurolog	neutral	neutron	normal	norweg	nostalgie	notar
+notiz	notorisch	novellist	obgleich	obskur	obszön	offenbart	offerten	operativ	optimal	orkney	ouvertür
+parad	parteil	pasteur	patrouillier	penicillin	pennsylvan	philhar	phosphor	photogrammmetr	pirouett	plattform	plenarum
+polaris	polarität	polaroid	posteriori	postulat	postulier	potential	potenzial	potsdam	pragmat	pralin	presbyt
+pressal	profilager	prostit	präparat	pubertät	pulver	pulverisier	pölchau	quadrat	quantit	querel	radikal
+radiolog	radiometrie	randal	randolf	ratifi	recherchier	redakteur	redaktion	referat	referend	reportag	repräsent
+reservat	restitut	resultat	richard	romantik	roswitha	sabbat	sandwich	saskia	sattler	schall	schelmer
+schmelz	schmerzhaftest	schneeig	seeisch	sekundan	selbständ	sentimentalität	signatur	silvio	sinfon	skandalös	soldat
+solvent	solvenz	souverän	sparta	sporad	stalin	stereotyp	stipend	strukturell	student	superlat	suspend
+sylvest	sylvio	synchron	systemat	talent	tastatur	tatar	tausender	technikum	technokrat	teenag	telefonat
+temperatur	tilgung	tischler	tolerant	tonalität	tonus	topsend	traktat	tranchier	transaktion	transform	transmission
+transparent	transpir	transplant	transport	trat	triumvirat	tschechoslowakei	universal	universalität	universität	universum	utensil
+utopist	utrecht	vielerlei	vielleicht	vietcong	vietnam	vulgär	wachstum	wertigkeit	wesend	whiskey	wicklung
+widmung	wilhelm	wohlauf	wurstel	wäscher	zauberei	zentralis	zurzeit	zweierlei	zweifels
+
+[dede61.174]	initial_compound_words
+abend	aber	acht	achtel	achtzig	agrar	akademie	akkumulator	aktien	all	allein	aller
+alt	altar	alters	amateur	amts	angst	antwort	apfel	arbeit	arbeiter	arbeits	arm
+armee	arznei	arzt	asche	aschen	assuan	asyl	atem	atom	attentats	audio	auto
+automaten	autonomie	autor	außen	außer	baby	bach	back	bade	bahn	baisse	ballet
+ballett	bank	basis	batterie	bau	bauch	bauern	beet	bein	benzin	berg	berges
+beschwerd	best	bier	billigst	billion	binde	binnen	blitz	blut	boden	boulevard	box
+braucher	braun	brems	brenn	brenner	brigade	bronze	brumm	brutto	brüst	buch	budget
+bundes	burts	börse	börsen	büro	chef	computer	cup	dampf	dampfer	daten	demontage
+desto	deutsch	devisen	dichter	dienst	diesel	diktier	distrikt	disziplinar	doktor	dokument	dokumentar
+dokumenten	dollar	dom	donau	doppel	dorf	dort	drei	dreißig	druck	drucker	drücke
+dünge	edel	ehe	ehren	einzel	elementar	empor	end	endlos	energie	erb	erd
+ernte	ersatz	erst	erz	euro	europa	experten	export	fach	falsch	familien	fanfaren
+faust	fehl	fehler	fein	feind	fenster	ferien	fertig	fest	fichten	film	filme
+finger	flotten	flug	flur	flügel	folgen	formular	forschungs	frage	frei	fremd	freude
+freuden	friedens	friseur	frost	frucht	früh	funk	funkel	fuß	förderungs	fünf	fünftel
+fünfzig	für	fürst	galopp	gang	garagen	garderoben	gas	gassen	gast	geh	geistes
+geld	general	gern	gerne	giro	glas	glaubens	gleich	gletscher	glut	gold	gott
+gottes	grab	grabes	groß	grund	gruppen	grüßen	gummi	gut	gänse	güggeli	haar
+haare	halb	hals	hand	handels	hanne	hart	haupt	haus	haut	heide	heiden
+heimat	hemds	herz	heu	heut	hilf	hilfe	hilfs	hitler	hitze	hoch	hofs
+holz	hotel	hundert	hundertstel	hybrid	höchst	hör	hörer	indo	infanterie	infolge	infra
+ingenieur	inner	installations	irgend	jagd	jahr	jahre	jahres	jugend	jung	kabel	kaffee
+kamera	kampf	kanarien	kapital	karrier	karriere	kartoffel	kasernen	katzen	kern	kinder	kino
+klage	klar	kleider	klein	klinik	knie	knöchel	kohle	kohlen	kommando	kongress	konjunktur
+konserven	konsumenten	konzern	kopf	korrektur	kosten	kraft	kranken	krebs	kredit	kriegs	kriminal
+kugel	kultur	kunst	kur	kurs	kurz	käse	lage	land	lande	landes	lang
+latex	lebens	leer	lehrer	leicht	leichter	leistungs	leit	lese	leser	liebes	links
+liquiditäts	literatur	lohn	luft	macht	macro	mai	mais	makro	marine	marketing	markt
+marmor	marsch	maschinen	maximilians	medaillen	meer	meeres	mehr	melde	menschen	metall	miet
+miete	milch	militär	milliarde	milliarden	million	millionen	millionärs	minder	mindest	mineral	minister
+ministerial	minne	mist	mittag	mittags	mittel	mitten	mode	modell	monat	monats	montage
+mord	morgen	motor	musik	musikanten	muskel	männer	müll	nachbar	nacht	nackt	nadel
+nah	nahe	national	natur	natural	nein	netto	neu	neun	neunzig	nicht	niedrig
+nirgend	nord	not	nuklear	nuss	nylon	nächst	ohr	olympia	operetten	orts	ost
+oster	otto	palast	papier	partei	passagier	passat	pauschal	personal	personen	pferde	pflege
+pflicht	phantasie	pionier	plastik	plateau	plenar	polar	polizei	post	preis	premieren	press
+presse	prestige	probe	profil	programm	pump	quell	quer	rache	radar	radikalen	radio
+raketen	rand	rat	raucher	rede	registrier	rein	reise	reiter	reparatur	reu	reue
+ring	ringel	risiko	ross	routine	ruck	ruf	rück	rückwärts	saar	sammel	sammler
+samt	satz	saurier	schall	scheiß	schif	schiff	schiffs	schirr	schlabber	schlacht	schlaf
+schlag	schlager	schlapp	schlecht	schlechts	schluss	schluß	schmiede	schnee	schnell	schnelligkeit	schnitt
+schon	schräg	schub	schul	schuld	schutt	schwarz	schwer	schwerst	schwimm	schädel	scotch
+sechs	sechzig	see	seel	seelen	seh	seifen	selbst	semester	sende	sieben	siebzig
+sieg	siegel	sieger	sieges	silber	silo	sinn	sinnen	sinnes	sitz	skandal	ski
+smog	software	sommer	sonn	sortier	sowjet	sozial	spar	spazier	speicher	speise	sperr
+spiel	spitzen	sport	sprach	sprech	sprecher	sprüh	spät	staat	staats	stabs	stadt
+stamm	stammes	stand	standard	stande	standes	statt	status	stein	stier	straf	strand
+straußen	streich	strom	struktur	studenten	stör	störe	sympathie	system	säulen	süd	tabellen
+tabulator	tag	tage	tages	tags	tat	tausend	tausender	technik	teddy	tee	teil
+telefon	temperatur	tennis	teufels	textil	tier	tisch	titel	todes	toleranz	ton	tonnen
+tranchier	tresor	trut	träger	tränen	turbo	typen	ultra	universal	untertan	ural	vampir
+video	vieh	viel	vier	viertel	vierzig	volks	vorder	völker	wacholder	wahl	wahr
+warte	wechsel	weg	wege	weih	wein	welt	werbe	werk	wert	wespen	west
+wichtig	wild	winkel	wirbel	wochen	wohl	wohnungs	wort	wärts	wäsche	wörter	zahl
+zahn	zauber	zehn	zehntel	zeit	zelt	zentimeter	zentral	zeug	zieh	zigaretten	zigarren
+zins	zinses	zorn	zwangs	zwanzig	zwei	ärzte	öl	übel	übrig
+
+[dede61.175]	initial_prefixed_compound_words
+ander	einflug	fang	fangs	flugs	folgs	fuhr	fährdungs	gabe	gaben	gangs	gelts
+griffs	grunde	heim	hörden	kaufs	kunfts	lands	laubs	lehens	mein	meinde	mögens
+nahme	nutzer	rad	rade	reit	richten	rufs	schlags	setzes	stands	stiegs	tausch
+teils	treide	triebs	von	walt	walts	winn	wuchs	zel
+
+[dede61.176]	compounded_initial_compound_words
+bahnhofs	fußball	hochzeits
+
+[dede61.177]	final_compound_words
+abbau	abbaus	abdrück	abfahrt	abfuhr	abgleich	ablauf	abschluss	abschlüss	abschneid	absicht	abstand
+abtei	abteil	abtrieb	abwehr	abweis	abzug	affär	agentur	aktien	aktion	aktivität	alarm
+amt	anberecht	anbiet	anfall	anfang	anfuhr	angebot	angehör	anhäng	annahm	anschluss	anschluß
+anschrift	anspitz	anspruch	ansprüch	anstalt	anstieg	anteil	antrag	antrieb	anträg	anwalt	anweis
+anwend	anzug	apost	apparat	arbeit	arm	armee	art	artist	arzt	aufbereit	aufgab
+aufkomm	aufnahm	aufstand	auftrag	auftrieb	aufträg	aufwand	ausbild	ausfall	ausfuhr	ausgab	auslast
+ausschuss	ausschuß	ausschüss	austausch	auswahl	ausweis	automat	bach	bahn	bank	banquett	bart
+basis	bau	baum	bauz	beamt	beauftrag	bedingt	beeinfluss	beer	beere	befehl	befrist
+beginn	beitrag	beiträg	belast	berecht	bereich	bereit	berg	besitz	besuch	beteil	betrag
+betrieb	beträg	beurteil	bomb	bomben	borst	breit	brief	brigad	buch	burg	büffet
+büro	chaos	chef	code	damm	dienst	direktor	dirigent	dorf	dozent	drama	effekt
+einbuß	einfahrt	einfluss	einfluß	einfuhr	einkünft	einnahm	einsatz	einschläg	empfehl	empfäng	end
+energie	entsalz	entscheid	entwert	epidemie	erfolg	erlös	ersuch	ertrag	erträg	erzeug	etat
+expert	export	extrakt	fabrik	fach	fahr	fahrt	fall	falt	farb	farm	fehl
+feld	fernseh	fest	figur	final	flaum	flut	frau	frei	fried	frist	fuhr
+funktion	fuß	füß	gard	gebiet	gefahr	geg	geheim	gehilf	geist	geland	geld
+gemäß	genau	gerat	gerecht	gerät	gesamt	geschäft	gesetz	gesetzt	gespräch	gestell	gesuch
+getrieb	gewehr	gewicht	gewinn	glas	gleich	golf	grad	grupp	grün	gut	haar
+halb	hard	hardt	haus	heer	heim	helm	herd	herzog	hilf	hin	hof
+holz	honorar	hund	hut	idee	index	industri	industrie	ingenieur	instanz	institut	institution
+investition	jahr	kabinett	kahl	kamera	kampf	kart	kartei	kind	kist	kisten	klang
+klapp	konstruktion	konti	konto	kooperation	kopf	kork	kost	krank	kreis	krieg	kuch
+kultur	kunst	kuss	kämpf	lachs	land	lang	last	leer	lehr	licht	liga
+lilie	lohn	löhn	magazin	mal	mann	mar	mark	markt	maschin	mass	material
+maß	meist	mensch	mentalität	ministerium	mittag	montag	monteur	mund	musik	nachmittag	nacht
+napf	natur	nau	netz	niveau	not	objekt	objektiv	obligation	offensiv	offizier	operation
+option	orchester	organisation	orientier	paar	paket	papier	partei	patron	pflicht	pilz	pist
+pistol	platz	politik	post	preis	produkt	produktion	programm	prämie	präsident	punkt	putz
+päss	rad	radio	rat	raum	recht	regime	regiment	reiterei	reportag	ressourc	risiko
+ritual	roman	sack	saft	salat	sald	salon	salz	schein	schluss	schluß	schneis
+schrift	schul	schuld	schupp	schwarm	schüss	seherei	sein	seit	sektor	sekund	sequenz
+serie	service	signal	sinn	situation	software	sohn	soldat	soviel	spar	spekulation	spezialist
+spiel	spielerei	spinnerei	spitz	sport	spruch	sprung	stahl	stand	start	status	stedt
+stein	stell	stift	stock	stoff	strich	student	stuhl	stäb	städt	such	sucht
+system	säul	tag	tann	tapet	tasch	tat	technik	technologi	technologie	teich	teil
+telegramm	teppich	termin	terminal	terror	test	text	theori	theorie	therapeut	thold	tief
+tisch	tod	topf	tour	tourne	tournee	transaktion	transport	traum	trieb	truh	trupp
+träg	tuch	typ	typist	typus	tüch	tür	uhr	umher	umsatz	unfall	unglück
+unternehm	unterricht	untersuch	urteil	veranstalt	verarbeit	verband	verfolg	vergleich	verkauf	verkäuf	verpflicht
+verrat	verstand	versuch	verteil	vertrag	vertrieb	verunglück	voll	vollmach	vollmacht	vormittag	vorrat
+vorrät	vorstand	vorträg	vorverkauf	wahn	warm	weg	weh	wehr	weil	weis	wend
+werk	wert	wicht	wolf	wort	zeit	zentrum	zeremonie	zeug	zeugs	zug	zuschlag
+zustand	zweck	zähn	öl	überschuss	überschüss	übertrag	überträg
+
+[dede61.178]	final_suffixed_compound_words
+abbestell	abfert	abgab	abgeordn	abkomm	ablauf	abläuf	abzeich	abzüg	akti	analys	anfäll
+anfäng	angab	angeleg	anlag	anleih	ansprach	ansprüch	anwärt	anzapf	anzüg	artifiziell	artik
+auflauf	aufläuf	auswärt	bedürft	begeist	begleit	behandl	bekämpf	belehr	berat	besprech	besteu
+beständ	betreu	bewert	bezog	brat	büch	bürt	chanc	dat	datier	eingab	einkomm
+einlag	einlauf	einläuf	einsätz	eintreff	energi	eng	entzünd	erfahr	erfind	erhöh	ermäß
+erteil	erweit	fenst	fert	fing	flott	fäh	fäll	förm	gart	gebäud	gelauf
+geländ	gemein	gemeind	gesang	gesteu	gesäng	getreu	gewerk	grins	handl	herstell	hälft
+häs	häut	höh	inhab	jähr	kamm	klass	konsort	köpf	körp	lauf	leit
+leut	lin	list	länd	läuf	melod	melodi	meng	mess	minist	mitlauf	mitläuf
+mitt	morg	must	männ	mäß	mög	nam	nest	numm	ordn	plätz	pronom
+pruf	präm	risik	sach	schlang	servic	sich	silb	spend	sperr	spieg	sprach
+sprech	sprüch	steu	straß	stück	supp	szen	szenari	sücht	taum	taus	theat
+them	tocht	tonn	tourist	treff	treu	trock	turn	täg	tänz	töcht	tücht
+umlauf	umläuf	unfäh	unwett	unwill	ursach	verfahr	verglas	verhandl	verlauf	verläuf	vermög
+verordn	verschuld	verschwend	versich	versprech	versteu	verträg	verwert	verzaub	verzeich	veränd	viert
+vorlauf	vorläuf	well	wett	widr	will	wärt	wört	würd	zapf	zaub	zeich
+zimm	zon	zulass	züg	ämt	änderung	überfäll	überlauf	überläuf
+
+[dede61.179]	final_compound_root_plus_suffix
+abend	abhebung	abwertung	anfertig	angleichung	anzahlung	apfel	auszahlung	ausübung	bemessung	besetzung	bestätigung
+bewegung	bewilligung	dackel	eigenschaft	einheit	einstellung	entwicklung	erfassung	ergebnis	ergebniss	erklärung	erkrankung
+erlebnis	erscheinung	forschung	gesellschaft	insel	jenig	könig	lebig	nebel	sendung	setzend	setzung
+sitzung	tigkeit	tätigkeit	veranlagung	vermessung	versetzung	verteilung	vierzig	vorstellung	wenig	wirtschaft	zahlung
+übung
+
+[dede61.180]	tier_words
+arbeits	beutel	bezirks	faul	grau	haus	herden	jung	kerb	klein	krusten	last
+maul	opfer	pelz	saum	schal	schnabel	see	stink	säuge	trag	versuchs	wasser
+weich	wirbel	wunder	zuchts	zug
+
+[dede61.181]	initial_stress_in_final_particle_compound
+inselvolkes	inselwelt	irgendein	ohnehin
+
+[dede61.182]	coordinate_compounds
+aydie	badenwürttemberg	geistigkulturell	komponistdirigent	marxismusleninismus	mecklenburgvorpomm	sachsenanhalt	schleswigholstein	ästhetischkünstl	österreichungarn
+
+[dede61.183]	right_stress_compounds
+akademiemitglied	allerart	allererst	allerfrüh	allerheil	allerhöch	allerletzt	allerlieb	allermeist	allermind	allernäch	allernöt
+allerschön	allerseel	allerseit	allerspät	allerweg	allerwen	allerwert	allerwärt	arzneischrank	arzneischränk	arzneiwar	buchstabier
+demnäch	dorthingebracht	eulenspiegelei	falschmünzerei	freibeuterei	jahrhund	jahrhundert	jahrtaus	jahrtausend	jahrzehnt	komparserie	massenkarambolag
+nahost	neueng	nordost	nordwest	nordöst	olivgrün	psychotherapeut	radiogramm	radioskop	radiotelegramm	radiotelegraphie	radiotelephonie
+rotgrün	schauspielerei	spitzbüberei	stadtauswärt	südost	südwest	südöst	untendurchmüss	vielweiberei	viertelstund	wahrschein	wenngleich
+wichtigtuerei	wilddieberei	willkomm	wortklauberei	währenddess	zweifelsohn
+
+[dede61.184]	initial_t_roots
+tag	tat	tausend	teil	teppich	termin	test	teu	tief	tisch	tit	tocht
+topf	training
+
+[dede61.185]	final_ent_roots
+accent	dozent	fragment	konvent	patent	prozent	regent	segment	talent	trident
+
+[dede61.186]	initial_s_cluster_roots
+spar	speis	spiel	sport	sprach	sprech	spross	sproß	spruch	sprung	stift	straß
+szen
+
+[dede61.187]	initial_es_roots
+eschatolog	esche	esel	eskalation	eskalier	eskapade	eskorte	eskudo	esoter	espen	espresso	essay
+essen	essig	essling	estrade
+
+[dede61.188]	initial_en_roots
+energie	engagement	engagier	englisch	enkel	enorm	ensemble	enzyklopädie	enzyme
+
+[dede61.189]	final_er_roots
+meter
+
+[dede61.190]	prefix_set
+ab	all	an	anti	auf	aus	be	bei	bio	da	dar	dran
+drauf	draus	drein	durch	ein	emp	entgegen	fern	fort	ge	gegen	hin
+hinter	inter	intra	los	mit	miß	nach	nieder	um	un	unter	ver
+voll	von	vor	weg	weiter	wider	wieder	zer	zu	zurück	zusammen	zwischen
+über
+
+[dede61.191]	suffix_set
+bar	chen	enz	haft	heit	ier	ion	ismus	keit	lein	lich	ling
+los	ment	ner	nis	reich	sal	sam	schaft	sion	tion	tum	tüm
+ung	voll
+
+[dede61.192]	ger_destressed_verbs
+aß	brech	brich	bräch	dach	denk	däch	ess	fand	find	folg	frag
+fänd	fühl	führ	gebroch	gedach	gefall	gefiel	gefolg	gefrag	gefund	gefäll	gefühl
+geführ	gegess	geguck	geheiß	geholf	gehör	gekauf	gekoch	gelaun	geleb	gelern	geles
+gemein	genann	gered	gerit	gesag	geschlag	geschob	geschrieb	gesinn	gespiel	gespür	gestieg
+gestoß	getrag	getre	getrieb	getrunk	gewachs	gewirk	geworf	gewuss	guck	half	heiß
+helf	hieß	hilf	hör	hülf	iss	iß	kauf	koch	la	las	leb
+lern	les	lie	lä	läs	mein	nann	nenn	red	rede	rei	rit
+sag	schieb	schlag	schlug	schläg	schlüg	schob	schreib	schrieb	schöb	spiel	spür
+steig	stieg	stieß	stoß	stöß	tra	trag	trank	tre	treib	trieb	trink
+trit	trug	trä	träg	tränk	trüg	wachs	weiß	werf	wirf	wirk	wiss
+wuch	wuss	wuß	wäch	wüch	würf	wüss	wüß	äß
+
+[dede61.193]	ger_light_verbs
+brach	bring	fahr	fall	fiel	fuhr	fähr	fäll	gab	geb	gebrach	gefahr
+gegang	gegeb	geh	gehab	gehal	gekomm	gelass	gelauf	geleg	gemach	genomm	geseh
+gesetz	gesproch	gestell	getan	geword	gezog	gib	ging	gäb	hab	hal	hiel
+häl	kam	komm	käm	lass	lauf	laß	leg	lief	liess	ließ	läss
+läuf	läß	mach	nahm	nehm	nimm	nähm	sah	seh	setz	sieh	sprach
+sprech	sprich	spräch	stell	säh	ta	tu	tun	tä	werd	zieh	zog
+zög
+
+[dede61.194]	ger_stative_verbs
+befand	befind	befund	befänd	bleib	blieb	geblieb	geleg	gesess	gewes	lag	lieg
+läg	saß	sitz	stand	steh	ständ	stünd	säß	wohn
+
+[dede61.195]	aussehen_verbs
+ausgeschau	ausgeseh	aussah	ausschau	ausseh	aussieh	aussä	auszuschau	auszuseh	dünk	erschein	erschien
+gal	gedünk	gegol	geklung	gel	gelau	gelaun	geschien	gesinn	getön	gil	gäl
+göl	klang	kling	kläng	lau	schein	schi	schien	tön	vorgekomm	vorkam	vorkomm
+vorkäm	vorzukomm
+
+[dede61.196]	accented_sep_prefixes
+aneinander	anheim	aufeinander	aufrecht	auseinander	beieinander	bereit	bevor	dahinter	davon	dazu	drauflos
+durcheinander	entzwei	fehl	feil	fern	frei	füreinander	fürlieb	gegeneinander	gegenüber	gleich	hintereinander
+hoch	ineinander	irre	los	miss	miteinander	miß	nach	nacheinander	nahe	nebeneinander	näher
+teil	umeinander	umher	untereinander	voll	voneinander	vorab	voran	voraus	vorbei	voreinander	vorher
+vorlieb	wahr	weiter	widereinander	wieder	wiederauf	wiederein	wiederher	zueinander	zurecht	zusammen	zuvor
+zwischeneinander	überein	übereinander	überhand	übrig
+
+[dede61.197]	ger_non_nuc_preps
+ab	an	anstatt	auf	aus	ausser	außer	bei	dank	für	in	laut
+mit	nach	samt	seit	um	von	wegen	während	zu
+
+[dede61.198]	penult_accented_adverbs
+anders	anheim	blank	bunt	delfin	fertig	fett	flach	froh	fürlieb	gering	hell
+hoch	kahl	klein	lahm	lieb	müssig	nahe	niedrig	näher	selber	selbst	tot
+vorlieb	weich	übel
+
+[dede61.199]	ger_color_adverbs
+bläulich	gelblich	glänzend	grünlich	herbstlich	schmutzig	schwärtzlich
+
+[dede61.200]	ger_colors
+blau	braun	gelb	grau	grün	lila	orange	purpurn	rosa	rot	schwarz	schwarzweiß
+uni	violett	weiß
+
+[dede61.201]	ger_non_accented_nouns
+art	dezigramm	deziliter	dezilitern	dezimeter	dezimetern	grad	gramm	jahr	jahre	jahren	kilogramm
+kilometer	kilometern	kilotonne	kilotonnen	liter	litern	meile	meilen	meter	metern	mikrogramm	mikrometer
+mikrometern	milligramm	milliliter	millilitern	millimeter	millimetern	minute	minuten	monate	monaten	nanogramm	nanometern
+nonometer	schirtte	schritt	schritten	sekunde	sekunden	stunde	stunden	tage	tagen	tonne	tonnen
+uhr	weise	woche	wochen	zentigramm	zentiliter	zentilitern	zentimeter	zentimetern
+
+[dede61.202]	ger_abstract_nouns
+ding	dinge	dingen	dinger	dings	kerl	kerle	kerlen	kerls	sach	sache	sachen
+typ	typen	vieles	zeugs
+
+[dede61.203]	insep_no_nuc_verbs
+beach	bedeck	befahr	befind	begeb	begeh	begreif	behal	bekomm	bemerk	benenn	beschliess
+beschließ	beschäftig	besetz	besitz	besorg	besteig	bestell	bestimm	besuch	bewahr	bezahl	bezeichn
+empfang	entdeck	entscheid	entsend	erfind	erfüll	erinner	erklär	erreg	erreich	erschein	erstell
+ertrag	erweck	erweis	erzeug	verberg	vergess	vergrab	verkauf	verlass	verlaß	verlier	versprech
+versteh	versuch
+
+[dede61.204]	bleiben_compounds
+besteh	haft	hock	häng	kleb	lieg	pick	sitz	steck	steh
+
+[dede61.205]	lassen_compounds
+besteh	bleib	fahr	fall	geh	häng	lauf	lieg	ruh	saus	schieß	schwimm
+sitz	steck	steh
+
+[dede61.206]	versuchen_verbs
+angebo	aufgebo	aufgeforder	aufgeraff	aufgeruf	beabsichtig	befohl	begann	beginn	begonn	begänn	behaup
+beschliess	beschließ	beschloss	beschloß	droh	eingelad	entschied	entschloss	entschloß	entwöhn	gebe	gedach
+gedenk	gedroh	geglaub	gehoff	getrau	gewag	geweiger	gewähn	gewöhn	gezwung	glaub	hoff
+pfleg	probier	schein	schi	schien	veranlass	veranlaß	vergass	vergaß	vergess	vergiss	vergiß
+vergÜss	vergÜß	verpflich	versprach	versprech	versprich	versproch	verspräch	versuch	wag	weiger	wähn
+zurückgehal	überred	überzeug
+
+[dede61.207]	adv_verb_compounds
+blind flieg	blind flog	blind flög	blind geflog	blind geschrieb	blind gespiel	blind schreib	blind schrieb	blind spiel	blind zu flieg	blind zu schreib	blind zu spiel
+breit gefächer	falsch gespiel	falsch spiel	falsch zu spiel	fein gehack	fein gemahl	fein geschliff	fein geschnit	fein geschwung	fein gesponn	fein gestreif	fein geäder
+fein hack	fein mahl	fein schleif	fein schliff	fein schneid	fein schnit	fein schwang	fein schwing	fein schwäng	fein spann	fein spinn	fein spönn
+fein vermahl	fein zu hack	fein zu mahl	fein zu schleif	fein zu schneid	fein zu schwing	fein zu spinn	fein zu vermahl	fest besold	fest besolde	glatt feil	glatt gefeil
+glatt gehobel	glatt gehämmer	glatt gekämm	glatt gerühr	glatt geschliff	glatt geschor	glatt gestrich	glatt hobel	glatt hobl	glatt hämmer	glatt kämm	glatt scher
+glatt schleif	glatt schliff	glatt streich	glatt strich	glatt zu feil	glatt zu hobel	glatt zu hämmer	glatt zu kämm	glatt zu scher	glatt zu schleif	glatt zu striech	grob gemahl
+grob mahl	grob zu mahl	groß gemuster	groß gewachs	groß karier	hart gebrann	hart gefror	hart gesot	hier gelass	hier lass	hier laß	hier läss
+hier läß	hier zu lass	höher geschraub	höher gestuf	höher gruppier	höher schraub	höher stuf	höher zu gruppier	höher zu schraub	höher zu stuf	kahl geschlag	kahl schlag
+kahl schlug	kahl schläg	kahl schlüg	kahl zu schlag	krank gemeld	krank meld	krank melde	krank zu meld	kurz bra	kurz brie	kurz gebra	kurz gefass
+kurz gefaß	kurz geschnit	kurz geschor	kurz scher	kurz schneid	kurz schnit	kurz zu bra	kurz zu scher	kurz zu schneid	kürzer getre	kürzer tra	kürzer trit
+kürzer trät	kürzer zu tre	kürzertre	lang gestreck	nass geschwitz	naß geschwitz	privat versicher	privat zu versicher	reich geschmück	rein gewasch	rein wasch	rein wusch
+rein wäsch	rein wüsch	rein zu wasch	schief getre	schief gewickel	schief tra	schief tre	schief trit	schief trä	schief zu tre	selig gepries	selig preis
+selig pries	selig zu preis	weiter bestand	weiter besteh	weiter beständ	weiter bestünd	weiter zu besteh	wieder gebor	wohl fühl	wohl gefühl	wohl getan	wohl situier
+wohl ta	wohl temperier	wohl tu	wohl tun	wohl tät	wohl zu fühl	wohl zu tun
+
+[dede61.208]	compound_verbs
+deflinschwämm	delfingeschwomm	delfinschwamm	delfinschwimm	delfinzuschwimm	doppeltgewirk	doppeltwirk	doppletzuwirk	getrenntgeleb	getrenntleb	getrenntzuleb	haltgemach
+haltmach	haltzumach	kegelgeschob	kegelschieb	kegelschob	kegelschöb	kegelzuschieb	kopfgestand	kopfstand	kopfsteh	kopfständ	kopfstünd
+kopfzusteh	maschinegeschrieb	maschineschreib	maschineschrieb	maschinezuschreib
+
+[dede61.209]	split_noun_prespart_compounds
+beifall heisch	blasen zieh	blut saug	eisen schaff	erdöl förder	erfolg versprech	feuer spei	fleisch fress	funken sprüh	glück verheiß	leben zerstör	not leid
+unheil künd	unheil verkünd	vertrauen erweck	wache steh	welten umspann
+
+[dede61.210]	split_adv_prespart_compounds
+allein erzieh	allgemein bild	besser verdien	darauf folg	eng anlieg	gleich denk	gleich lau	hierher gehöhr	kalt lächel	klar denk	lebend gebär	parallel schal
+scheel blick	tief greif	tief schürf	treu sorg	viel sag	weit greif	weit reich	weit schau	wohl woll	zart fühl	übel woll
+
+[dede61.211]	split_noun_verb_compounds
+acht gab	acht geb	acht gegeb	acht gehab	acht gib	acht gäb	acht hab	acht zu geb	acht zu hab	eis gelauf	eis lauf	eis lief
+eis läuf	eis zu lauf	fleisch geword	halt gemach	halt mach	halt zu mach	haus gehal	haus hal	haus hiel	haus häl	haus zu hal	hof gehal
+hof hal	hof hiel	hof häl	hof zu hal	hohn gelach	hohn gesproch	hohn lach	hohn sprach	hohn sprech	hohn sprich	hohn spräch	hohn zu lach
+hohn zu sprech	kegel geschob	kegel schieb	kegel schob	kegel schöb	kegel zu schieb	kopf gestand	kopf stand	kopf steh	kopf ständ	kopf stünd	kopf zu steh
+kçr gelauf	kür lauf	kür lief	kür läuf	kür zu lauf	maschine geschrieb	maschine schreib	maschine schrieb	maschine zu schreib	maß gehal	maß hal	maß hiel
+maß häl	maß zu hal	probe fahr	probe fuhr	probe fähr	probe führ	probe gefahr	probe gelauf	probe geschrieb	probe gesung	probe geturn	probe lauf
+probe lief	probe läuf	probe sang	probe schreib	probe schrieb	probe sing	probe säng	probe turn	probe zu fahr	probe zu lauf	probe zu schreib	probe zu sing
+probe zu turn	rad fahr	rad fuhr	rad fähr	rad führ	rad gefahr	rad geschlag	rad schlag	rad schlug	rad schläg	rad schlüg	rad zu fahr
+rad zu schlag
+
+[dede61.212]	split_adv_adj_compounds
+allgemein gültig	allgemein verständlich	brütend heiß	drückend heiß	eisig kalt	glühend heiß	hierher gehörig	länglich rund	siedend heiß
+
+[dede61.213]	non_final_adv_verb_compounds
+anders gear	dicht bebau	dicht behaar	dicht belaub	dicht besetz	dicht besiedel	dicht bevölker	dicht bewald	dicht gedräng	dünn besiedel	dünn bevölker	dünn gesä
+eng bedruck	eng befreund	eng begrenz	eng beschrieb	eng umgrenz	eng verbünd	eng verwand	fest geschnür	fest umriss	fest verwurzel	fest verwurzl	frisch geback
+früh verstorb	früh vollend	gleich gear	gleich gelager	gleich gestimm	grell beleuch	gut bezahl	gut dotier	gut gebau	gut gekleid	gut gelung	gut geordn
+gut gepfleg	gut gepolster	gut geziel	gut situier	gut unterrich	halb verhunger	heiß begehr	heiß ersehn	heiß gelieb	heiß umkämpf	heiß umstrit	lang geheg
+leicht verletz	leicht verwund	nah verwand	neu bearbei	neu eröffn	neu geschaff	neu gewähl	neu vermähl	oben erwähn	oben zitier	schwach begab	schwach beton
+schwach bevölker	schwach beweg	schwer belad	schwer beschädig	schwer bewaffn	schwer verletz	schwer verwund	spät vollend	tief beweg	tief empfund	tief erschütter	tief gefühl
+tief verschnei	treu ergeb	unten erwähn	unten zitier	viel befahr	viel beschäftig	viel besproch	viel diskutier	viel erörter	viel gekauf	viel geles	viel gepries
+viel gereis	viel geschmäh	viel umworb	weit gereis	weit verbrei	weit verzweig	wieder beleb	wieder entdeck	wieder erkann	wieder erkenn	wieder erweck	wieder eröffn
+wieder gewähl	wieder vereinig	wieder verwend	wieder verwer	wieder wähl	wohl bedach	wohl behü	wohl bekann	wohl bera	wohl durchdach	wohl erhal	wohl gemein
+wohl geordn	wohl unterrich	wohl versorg	wohl verwahr	wohl überleg	zart besai
+
+[dede61.214]	adverbial_verbs
+bestimmt	entschieden	erneut	verrückt	wiederholt
+
+[dede61.215]	einander_verbs
+beiß	biss	biß	drück	fand	find	fließ	floss	floß	flöss	flöß	folg
+fänd	füg	gebiss	gedrück	gefolg	gefund	gefüg	gegrenz	gegriff	gejag	geklaff	gelager
+geprall	gepress	gepreß	gera	gered	gereih	gerie	geriss	gerück	geschal	geschlag	geschloss
+gestapel	gestoß	gewirbel	geworf	gewürfel	gezerr	greif	grenz	griff	jag	klaff	lager
+prall	press	preß	ra	red	rede	reih	reiß	ri	riss	riß	rück
+schal	schlag	schließ	schloss	schloß	schlug	schläg	schlöss	schlöß	schlüg	stapel	stapl
+stieß	stoß	stöß	werf	wirbel	wirf	würf	würfel	würfl	zerr
+
+[dede61.216]	voll_verbs
+aß	ess	frass	fraß	fress	friss	friß	fräß	füll	gefress	gefüll	gegess
+gegoss	gekotz	gelad	gepack	gepfropf	gepump	geschenk	geschiss	geschlag	geschmier	gesoff	gespritz
+gestopf	getank	gezeichn	gieß	goss	goß	göß	iss	iß	kotz	lad	lud
+läd	lüd	pack	pfropf	pump	sauf	scheiß	schenk	schiss	schiß	schlag	schlug
+schläg	schlüg	schmier	soff	spritz	stopf	säuf	söff	tank	zeichn	äß

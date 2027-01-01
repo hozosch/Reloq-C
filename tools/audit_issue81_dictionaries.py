@@ -11,6 +11,7 @@ from pathlib import Path
 import struct
 
 from generate_word_actions import FORMS, SLOTS, families
+from generate_word_groups import groups as word_groups
 
 PROVIDER = Path(__file__).resolve().parents[1] / "vendor/openevv61"
 
@@ -65,7 +66,16 @@ def inventory():
             "distinct_keys": len({key for group in words for key in group}),
             "by_slot": {i: len(group) for i, group in enumerate(words) if group},
         }
+    requests = word_groups()
+    membership = {
+        "requests": len(requests),
+        "distinct_lists": len({terms for _, terms in requests.values()}),
+        "distinct_spellings": len({term for _, terms in requests.values() for term in terms}),
+        "memberships": sum(len(terms) for _, terms in requests.values()),
+        "requests_by_module": {tag: sum(t == tag for t, _ in requests) for tag in totals},
+    }
     return {"by_language": totals, "stored_entries": sum(totals.values()),
+            "native_word_groups": membership,
             "native_word_choices": native,
             "entries_counting_each_block_once": sum(row["entries"] for row in rows),
             "blocks": rows}

@@ -45,7 +45,7 @@ def check(reference, images, tmp):
             if slot not in sets.ENGLISH_STRESS_SETS[tag]:
                 continue
             block = data[:size]
-            if not block or candidate["sets"]["at"][slot] != (slot, "vacant", 0):
+            if not block or candidate["sets"] != dict(at=[], store=b""):
                 raise AssertionError((tag, slot, "unretired slot"))
             for path, target in [(new, candidate["sets"]["store"]), *images]:
                 if block in target:

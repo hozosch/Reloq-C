@@ -1,26 +1,16 @@
-/* Packed membership sets use the grammar alphabet directly. Word actions
- * select a grammar branch from a bounded run of spelling bytes. Both paths
- * respect source markers and the current input fences. */
+/* Word actions and membership tests share a bounded input reader.
+ * Both paths respect source markers and the current input fences. */
 
 #include <stdint.h>
 #include <string.h>
 #include "delta.h"
-#include "reloq_packed_set.h"
+#include "reloq61_word_groups.h"
 #include "reloq61_spelling.h"
 #include "reloq61_calendar.h"
 #include "reloq61_cjk_words.h"
 #include "reloq61_english_phrase.h"
 #include "reloq61_numerals.h"
 #include "reloq61_word_actions.h"
-
-/* What a set entry keeps. The record is the language's own data
-   and is the shape the language wrote it, so the store it names is four bytes
-   whatever the host is. */
-#define E_STORE(e)   EVV_AT(const uint8_t *, \
-                            *(const evv_ref *)((const char *)(e) + 0x04))
-#define E_STMT(e)    (*(const uint8_t *)((const char *)(e) + 0x08))
-#define E_SETN(e)    (*(const int32_t *)((const char *)(e) + 0x10))
-#define E_WIDTH(e)   (*(const uint8_t *)((const char *)(e) + 0x18))
 
 /* How much of a run this carries, and how much it says it will. */
 #define BUF_BYTES 0x108
@@ -68,32 +58,15 @@ static int32_t extract(delta_state *d, int32_t l, int32_t r, uint8_t field,
     return 1;
 }
 
-/* Is the run between the two registers one of this set's entries? Only a
-   field that compares as the narrowest kind is searched this way. */
-int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
-               int32_t arg)
-{
-    uint8_t buf[BUF_BYTES];
-
-    if (vstmtbl[E_STMT(set)].fields->kind != -1)
-        return 0;
-
-    if (!extract(d, from, to, (uint8_t)arg, buf, BUF_ROOM, E_WIDTH(set)))
-        return 0;
-
-    int32_t bytes = E_WIDTH(set) * E_SETN(set);
-    return bytes > 0 && reloq_packed_set_contains(E_STORE(set), (size_t)bytes, buf);
-}
-
 /* Extract the whole run before applying the length bound. A prefix of
    a longer input must never satisfy a shorter word request. The
    alphabet belongs to the current grammar, including its CP1252 glyphs. */
-static size_t word_bytes(delta_state *d, uint8_t key[BUF_BYTES], size_t capacity)
+static size_t word_bytes(delta_state *d, uint8_t field, uint8_t key[BUF_BYTES], size_t capacity)
 {
     const delta_fielddesc *alphabet = &vstmtbl[1].fields[0];
     const char *const *names = alphabet->values;
     if (!names || alphabet->kind != -1 ||
-        !extract(d, d->lpta.node, d->rpta.node, 1, key, BUF_ROOM, 1)) return 0;
+        !extract(d, d->lpta.node, d->rpta.node, field, key, BUF_ROOM, 1)) return 0;
     size_t i = 0;
     for (; key[i]; ++i) {
         if (i + 1 >= capacity || key[i] >= alphabet->nvalues) return 0;
@@ -107,7 +80,7 @@ static size_t word_bytes(delta_state *d, uint8_t key[BUF_BYTES], size_t capacity
 static int text_word(delta_state *d, wchar_t *word, size_t capacity)
 {
     uint8_t key[BUF_BYTES];
-    size_t length = word_bytes(d, key, capacity);
+    size_t length = word_bytes(d, 1, key, capacity);
     if (!length) return 0;
     for (size_t i = 0; i < length; ++i)
         word[i] = (wchar_t)reloq_spelling_unicode(key[i]);
@@ -117,8 +90,15 @@ static int text_word(delta_state *d, wchar_t *word, size_t capacity)
 
 int reloq61_word_lookup(delta_state *d, int16_t slot, int32_t field)
 {
-    if (field != 1) return 0;
     int language = delta_lang_now()->id;
+    unsigned group = word_group(language, slot);
+    if (group) {
+        uint8_t key[BUF_BYTES];
+        if (field <= 0 || field > d->nstmts ||
+            !word_bytes(d, (uint8_t)field, key, 24)) return 0;
+        return word_group_contains(group, key);
+    }
+    if (field != 1) return 0;
     if (cjk_word_request(language, slot)) {
         /* The longest Korean topic + emphasis combination has 24 symbols. */
         wchar_t key[25];
@@ -148,7 +128,7 @@ int reloq61_native_action(delta_state *d, int16_t slot, uint8_t *split)
         return numeral_action(language, slot, word);
     }
     uint8_t key[BUF_BYTES];
-    if (!word_bytes(d, key, 24)) return 0;
+    if (!word_bytes(d, 1, key, 24)) return 0;
     return word_action(language, slot, (const char *)key, split);
 }
 

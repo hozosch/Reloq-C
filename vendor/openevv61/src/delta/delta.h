@@ -492,11 +492,9 @@ struct delta_state {
     evv_ref     lng;             /* 0x001c */
     evv_ref     shrt;            /* 0x0020 */
     evv_ref     fixed;           /* 0x0024 */
-    evv_ref     sets;            /* 0x0028, the language's lookup sets, one
-                                     0x24-byte descriptor each */
+    evv_ref     sets;            /* 0x0028, reserved for layout compatibility */
     evv_ref     act_table;       /* 0x002c, reserved for layout compatibility */
-    evv_ref     set_store;  /* 0x0030, one pointer per set to the
-                                         entries themselves */
+    evv_ref     set_store;       /* 0x0030, reserved for layout compatibility */
     /* Two direct handles on the second and third word variable, kept here
        beside the language's own tables. Nothing transcribed so far reads
        either of them, so what they are for is still open. */
@@ -1329,10 +1327,6 @@ int ins_tokens(delta_state *d, int8_t f, const uint8_t *str, uint8_t n,
 int ins_rdtoks(delta_state *d, uint8_t f, int32_t l, int32_t r, int32_t arg);
 void *vins_sync(delta_state *d, uint8_t f, int32_t l, int32_t r);
 
-/* Supplied by the language, not the runtime: match the span between the two
-   registers against one of its lookup sets. */
-int setdlookup(delta_state *d, int32_t from, int32_t to, void *set,
-               int32_t arg);
 int vproject(delta_state *d, int32_t t, int32_t left, int32_t right, uint8_t f);
 
 /* The block the runtime reports to. It belongs to whoever embedded the

@@ -41,7 +41,7 @@ def check(reference, images, tmp):
             if slot not in (201, 202):
                 continue
             block = data[:size]
-            if candidate["sets"]["at"][slot] != (slot, "vacant", 0):
+            if candidate["sets"] != dict(at=[], store=b""):
                 raise AssertionError(f"{tag}: old set still bound")
             for path, image in [(new, candidate["sets"]["store"]), *images]:
                 if block in image:

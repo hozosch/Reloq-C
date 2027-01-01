@@ -53,7 +53,7 @@ def check(reference, images, tmp):
             if slot not in slots:
                 continue
             block = data[:size]
-            if not block or candidate["sets"]["at"][slot] != (slot, "vacant", 0):
+            if not block or candidate["sets"] != dict(at=[], store=b""):
                 raise AssertionError((tag, slot, "bad reference or unretired slot"))
             for path, image in [(new, candidate["sets"]["store"]), *images]:
                 if block in image:

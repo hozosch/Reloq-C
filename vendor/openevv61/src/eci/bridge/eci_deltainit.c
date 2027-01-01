@@ -42,7 +42,6 @@ extern int32_t vdelinit(delta_state *d);
 extern int32_t dtSetErrorCallback(delta_state *d, void *fn);
 extern int32_t vmeminit(delta_state *d);
 extern int32_t vdltinit(delta_state *d, int32_t initStatements);
-extern int32_t vdictinit(delta_state *d);
 extern void    vlinkinit(delta_state *d);
 
 /* Room for the owner and for the names in front of it. Minus two is what the
@@ -156,8 +155,6 @@ int32_t vcmdinit(delta_state *d, int32_t argc, char **argv)
     if (!vdelinit(d))
         return 0;
     if (!vdltinit(d, 1))
-        return 0;
-    if (!vdictinit(d))
         return 0;
 
     vlinkinit(d);
