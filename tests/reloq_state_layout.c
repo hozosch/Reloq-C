@@ -7,6 +7,7 @@
 #include "delta_lang.c"
 #include "eci_deltaglob.c"
 #include "eci_deltalife.c"
+#include "../vendor/openevv61/lang/elgr61/acoustic_rules_elgr61.c"
 #undef malloc
 #undef free
 
@@ -41,6 +42,25 @@ int32_t evv_ref_checked(const void *p)
     return (int32_t)(ptr-evv_arena_base);
 }
 
+/* The independent Greek adapter borrows the Castilian variable layout.
+ * Assert all addresses consumed by its labial rule using the old control
+ * positions as test data only. */
+static void check_greek(delta_state *d)
+{
+    unsigned char *cells=(unsigned char *)d+DG_BASE;
+    struct labial_controls c=labial_targets(d);
+    const unsigned levels[]={3178,3182,3002,3038,2978,2982,2994};
+#define POSITION(ptr, historical) assert((unsigned char *)(ptr)==cells+((historical)-0xb0))
+    POSITION(context_token(d,0),884);
+    POSITION(context_token(d,1),892);
+    POSITION(labial_duration(d),2252);
+    POSITION(c.begin,1224);
+    POSITION(c.end,1232);
+    POSITION(c.transition,1272);
+    for(unsigned i=0;i<7;++i)POSITION(c.level[i],levels[i]);
+#undef POSITION
+}
+
 static void probe(const char *tag,const struct reloq61_layout *shape)
 {
     delta_language lang={.layout=shape};
@@ -59,6 +79,7 @@ static void probe(const char *tag,const struct reloq61_layout *shape)
     assert((unsigned char *)(compounds+d->ncompound)==evv_arena_base+evv_arena_size);
     for(int pass=0;pass<2;++pass) {
         initGlobalVars(d);
+        if(!strcmp(tag,"eses61"))check_greek(d);
 #define CHECK(index, count, type, kind) do { \
     type **items=EVV_AT(type **,d->index); \
     for(int i=0;i<d->count/2;++i) { \

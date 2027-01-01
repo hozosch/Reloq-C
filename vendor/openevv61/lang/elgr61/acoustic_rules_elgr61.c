@@ -46,40 +46,67 @@ int reloq_elgr61_front_chi(void *state,int32_t right)
     const char *name=((const char *const *)f->values)[phone];
     return name&&((name[0]=='e'||name[0]=='i'||name[0]=='y')&&!name[1]);
 }
-/* The language adapter owns cell placement; these named control slots are
-   the existing Castilian scheduler boundary, shared by the Greek state. */
-static void *control(void *state,unsigned offset)
-{ return (unsigned char *)state+DG_BASE+offset-DG_BASE_IBM; }
-static int32_t context_phone(void *state,int right)
+/* Greek uses the Castilian scheduler. Bind its two phone tokens and
+ * labial controls by type and ordinal, independent of the state header,
+ * alignment padding and the locations of the other variable groups. */
+static unsigned char *context_token(delta_state *d,int right)
 {
-    return neighbor(state,EVV_REF(control(state,right?892:884)),!right);
+    int32_t **words=EVV_AT(int32_t **,d->word);
+    return (unsigned char *)words[right?61:60]-offsetof(delta_token,value);
 }
+
+static int32_t context_phone(delta_state *d,int right)
+{
+    return neighbor(d,EVV_REF(context_token(d,right)),!right);
+}
+
+static int32_t *labial_duration(delta_state *d)
+{
+    return EVV_AT(int32_t **,d->fixed)[20];
+}
+
+struct labial_controls {
+    int32_t *begin,*end,*transition;
+    int16_t *level[7];
+};
+
+static struct labial_controls labial_targets(delta_state *d)
+{
+    int32_t **times=EVV_AT(int32_t **,d->fixed);
+    int16_t **levels=EVV_AT(int16_t **,d->shrt);
+    return (struct labial_controls){
+        times[10],times[11],times[16],
+        {levels[448],levels[449],levels[404],levels[413],
+         levels[398],levels[399],levels[402]}
+    };
+}
+
 int reloq_elgr61_v_duration(void *state)
 {
     int consonant=phone_field(context_phone(state,0),1)==2 ||
         phone_field(context_phone(state,1),1)==2;
-    *(int32_t *)control(state,2252)=consonant?500000:600000;
+    *labial_duration(state)=consonant?500000:600000;
     return 0;
 }
 extern int32_t reloq_eses61_span_labial_Fv(void *,int32_t);
 int reloq_elgr61_v_targets(void *state,int32_t machine)
 {
     int32_t left=context_phone(state,0),right=context_phone(state,1);
-    *(int16_t *)control(state,3178)=300;
-    *(int16_t *)control(state,3182)=300;
-    *(int16_t *)control(state,3002)=40;
-    *(int16_t *)control(state,3038)=60;
-    *(int16_t *)control(state,2978)=95;
-    *(int16_t *)control(state,2982)=125;
-    *(int16_t *)control(state,2994)=phone_field(right,6)==0?50:45;
-    int32_t duration=*(int32_t *)control(state,2252);
-    int32_t begin=*(int32_t *)control(state,1224);
+    struct labial_controls c=labial_targets(state);
+    *c.level[0]=300;
+    *c.level[1]=300;
+    *c.level[2]=40;
+    *c.level[3]=60;
+    *c.level[4]=95;
+    *c.level[5]=125;
+    *c.level[6]=phone_field(right,6)==0?50:45;
+    int32_t duration=*labial_duration(state);
+    int32_t begin=*c.begin;
     if(duration<=800000)
-        *(int32_t *)control(state,1272)=begin+(int32_t)((int64_t)duration*4/10);
+        *c.transition=begin+(int32_t)((int64_t)duration*4/10);
     else {
-        if(phone_field(left,3)==0)*(int32_t *)control(state,1272)=begin+400000;
-        if(phone_field(right,3)==0)*(int32_t *)control(state,1272)=
-            *(int32_t *)control(state,1232)-400000;
+        if(phone_field(left,3)==0)*c.transition=begin+400000;
+        if(phone_field(right,3)==0)*c.transition=*c.end-400000;
     }
     return reloq_eses61_span_labial_Fv(state,machine);
 }

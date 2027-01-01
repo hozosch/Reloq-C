@@ -501,6 +501,14 @@ retired. The variable order, types and record widths preserve requirements
 derived from the earlier modules. Rules that use those offsets, their
 initial values and the origins of the data still require review.
 
+### Greek acoustic controls in dev65
+
+The first full build of dev64 caught a dependency in the Greek adapter,
+which uses the Castilian layout. It now resolves its two phone tokens,
+four timing variables and seven acoustic levels through the typed indices.
+The comparison also checks all thirteen addresses on both resets.
+Use dev65 or later to test the combined change.
+
 ## What still needs work
 
 The dev53 Linux x64 build contained the following **selected complete byte sequences**. Each distinct sequence is counted once, even when multiple adapters share it.
