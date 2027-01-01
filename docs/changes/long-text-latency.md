@@ -81,3 +81,36 @@ observation with Python garbage collection, not RSS. The new helpers remain
 private, and the 21-symbol ECI interface is unchanged. Full measurements are
 in `docs/validation/long-text-latency.json`. No installable package or public
 release is changed by this branch.
+
+## Transferring a contour to a long sentence in 3.0.0-dev63
+
+The reader already sends acoustic spans as it works through a sentence.
+The transfer used to hold those spans until the final syllable of each
+phrase. A long Spanish phrase could also exceed the German planner's
+phonetic input window. After two failed alignments the reader played its
+own pitch, despite the extra wait.
+
+The first projection now uses a few complete words with at least six
+syllables of lookahead. As soon as enough spans are available, playback
+can start. The next guide includes the original phrase onset. A bounded
+overlap on the same clock blends pitch only. The reader keeps its original
+phones, samples per phoneme, index times and actual punctuation. The
+opening pitch can differ slightly because the first guide has less context.
+The extra lookahead can cost additional total CPU time.
+
+A separate score length budget protects long continuations. They retain
+words on either side of the join. The French planner receives a nuclear
+target in the unused end of a partial phrase. Mandarin uses the whole
+phrase where it fits, with a separate limit for its embedded English run.
+A guide which cannot align still falls back to the reader's pitch.
+
+Run the linked ECI checks in nvda/test_eci_f0_tag.py. For timing, use
+
+```sh
+python3 tools/benchmark_contour_start.py --reference dev62.so --library eci/libreloq_eci.so
+```
+
+The benchmark alternates warm handles in opposite orders. Each handle
+analyzes its entire input again. It reports the first nonempty PCM
+callback and full generation separately, without measuring NVDA or an
+audio device. Test the actual screen reader separately.

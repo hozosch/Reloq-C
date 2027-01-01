@@ -3786,6 +3786,7 @@ int reloq_language_rules_render(int language,const unsigned char *text,size_t le
         if(transfer) {
             plan.transfer=calloc(1,sizeof *plan.transfer);
             if(!plan.transfer)goto memory;
+            plan.transfer->initial_contour=intonation.contour;
             q.syllable=observe_meter;q.syllable_context=plan.transfer;
         }
     }

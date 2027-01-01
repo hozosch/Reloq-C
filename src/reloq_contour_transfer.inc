@@ -10,10 +10,16 @@ struct beat {
     unsigned char word,inflection,frication,onset_tail,onset_noise;
     struct reloq61_accent accent;
 };
+/* Only the contour calculation uses these windows. The phoneme,
+ * index and PCM clocks all belong to the uninterrupted reader. */
+enum { OPENING_BEATS=12, SCORE_BUDGET=880, JOIN_MS=160 };
 struct meter {
     struct beat *beat;
     unsigned count,capacity;
     int mark,repetitions,complete,overflow,aligned;
+    int64_t play_from;
+    unsigned score_bytes;
+    int continuation,more;
     struct meter *next;
 };
 struct pitch_anchor { int64_t tick,at; };
@@ -36,8 +42,22 @@ struct contour_transfer {
     struct meter *first,*last;
     struct pitch_guide guide;
     int64_t offset;
-    int previous,failed;
+    int previous,failed,initial_contour;
+    int overlap_language;
+    unsigned overlap_size;
+    float overlap[JOIN_MS];
 };
+
+/* Allow a consonant before and after the vowel, a possible liquid,
+ * and the word delimiters. The reader can fit many more monosyllables
+ * than the phonetic carrier can. Keep space for the next whole word. */
+static unsigned score_bytes(const struct beat *b,const struct beat *prev)
+{
+    int cluster=b->onset_tail&&b->vowel_start>b->from;
+    int initial=b->vowel_start>b->from||b->vowel_start==b->vowel_end;
+    int inflection=b->word&&prev&&b->inflection!=prev->inflection;
+    return 3+initial+cluster+(b->vowel_end<b->to)+4*b->word+7*inflection;
+}
 
 static int beat_append(struct meter *m,int64_t from,int64_t to,const struct reloq61_beat *b)
 {
@@ -80,6 +100,62 @@ static void free_transfer(struct contour_transfer *s)
     free(s->guide.meter.beat);free(s->guide.samples);free(s->guide.track);free(s);
 }
 
+/* The guide can split a long phonetic score into a different number
+ * of phrases from the reader. Limit the score at a word boundary. Keep
+ * complete words on both sides of the handover, so that neither a
+ * synthetic final fall nor an initial reset is played at the join.
+ * For the first window only, start the next calculation at the original
+ * phrase origin. This keeps the normal pitch decline and final accent
+ * of the entire phrase once the first few hundred ms have been sent. */
+static struct meter *continue_meter(struct contour_transfer *s,struct meter *m)
+{
+    /* Mandarin assigns tones from the length of the complete English
+     * run. Keep that analysis intact for every score that fits. */
+    int mandarin=(s->initial_contour>>16)==6;
+    int opening=!m->continuation&&m->play_from<250&&!mandarin;
+    if(m->overflow||m->count<OPENING_BEATS)return m;
+    if(m->score_bytes<SCORE_BUDGET&&(!mandarin||m->count<100)) {
+        if(!opening||m->beat[m->count-1].accent.word>=2)return m;
+    } else opening=0;
+    unsigned join=m->count,words=0;
+    do {
+        --join;
+        if(!m->beat[join].word)continue;
+        ++words;
+        if(words>=2&&m->count-join>=6&&
+           m->beat[m->count-1].to-m->beat[join].from>=JOIN_MS+100)break;
+    } while(join);
+    if(!join||m->beat[join].from-m->play_from<250)return m;
+    if(opening) {
+        /* Send enough speech to cover a second calculation, then
+         * resume the full phrase at the earliest word boundary. */
+        for(unsigned i=1;i<join;++i)
+            if(m->beat[i].word&&m->beat[i].from-m->play_from>=300){join=i;break;}
+    }
+    unsigned left=0;
+    if(!opening) {
+        if(join<10)return m;
+        left=join-10;
+        while(left&&!m->beat[left].word)--left;
+        if(!left)return m;
+    }
+    struct meter *next=calloc(1,sizeof *next);
+    if(!next)return m;
+    unsigned n=m->count-left;
+    next->beat=malloc(n*sizeof *next->beat);
+    if(!next->beat){free(next);return m;}
+    memcpy(next->beat,m->beat+left,n*sizeof *next->beat);
+    next->capacity=next->count=n;
+    for(unsigned i=0;i<n;++i)
+        next->score_bytes+=score_bytes(next->beat+i,i?next->beat+i-1:NULL);
+    next->play_from=m->beat[join].from;
+    next->mark=m->mark;next->repetitions=m->repetitions;
+    next->continuation=1;
+    m->complete=m->more=1;
+    s->last=m->next=next;
+    return next;
+}
+
 static void observe_meter(void *context,const struct reloq61_beat *b)
 {
     int from=b->from,to=b->to;
@@ -96,9 +172,14 @@ static void observe_meter(void *context,const struct reloq61_beat *b)
         if(s->last)s->last->next=m;
         else s->first=m;
         s->last=m;m->mark=b->mark;m->repetitions=b->repetitions;
+        m->play_from=s->offset+from;
+    } else if(b->word&&!b->final) {
+        m=continue_meter(s,m);
     }
     s->previous=to;
+    unsigned before=m->count;
     if(from<0||to<from||beat_append(m,s->offset+from,s->offset+to,b))s->failed=1;
+    if(m->count>before)m->score_bytes+=score_bytes(m->beat+before,before?m->beat+before-1:NULL);
     m->complete=b->final;
 }
 
@@ -109,8 +190,8 @@ static int64_t contour_ready(const struct contour_transfer *s,int64_t limit)
      * the previous one has been scheduled. Wait for its voicing track. */
     for(const struct meter *m=s->first;m;m=m->next) {
         if(!m->count||m->overflow)continue;
-        if(m->beat[0].from>=limit)break;
-        if(!m->complete||m->beat[m->count-1].to>limit)return m->beat[0].from;
+        if(m->play_from>=limit)break;
+        if(!m->complete||m->beat[m->count-1].to>limit)return m->play_from;
     }
     return limit;
 }
@@ -190,6 +271,18 @@ static unsigned guide_accents(struct pitch_guide *g,const struct meter *m,int so
     for(unsigned i=0;i<m->count;++i)g->accent[i]=m->beat[i].accent;
     unsigned family=g->language>>16;
     if(family!=3&&family!=7)return m->count;
+    /* A French planner lowers the entire opening if its score has no
+     * nuclear word. Place that role in the unused lookahead, leaving
+     * real word accents and the final phrase unchanged. */
+    if(m->more&&family==3) {
+        unsigned i=m->count;
+        do {
+            struct reloq61_accent *a=g->accent+--i;
+            a->word=2;
+            a->level=a->effective=(source>>16)==1?5:2;
+            a->syllable=i+1==m->count?2:0;
+        } while(i&&!m->beat[i].word);
+    }
     unsigned tail=weak_tail(g,m,source);
     if(family==7) {
         /* Portuguese places the turn on the stressed syllable of
@@ -850,6 +943,38 @@ static void time_guide(const struct rule_plan *s,struct pitch_guide *g,const str
     g->length=n;
 }
 
+static float guide_pitch(struct pitch_guide *g,int64_t tick,float original)
+{
+    if(!g->length)return aligned_pitch(g,tick,original);
+    int64_t ms=tick-g->anchor[0].tick;
+    while(g->cursor+1<g->length&&g->track[g->cursor+1].at<=ms)++g->cursor;
+    const struct pitch_point *p=g->track+g->cursor;
+    if(p->f0<=0)return original;
+    if(g->cursor+1==g->length||p->at==ms||p[1].f0<=0)return p->f0;
+    return p->f0+(p[1].f0-p->f0)*(ms-p->at)/(p[1].at-p->at);
+}
+
+/* Project the overlap on the common reader clock before releasing
+ * the old guide. This cannot duplicate samples or move an index.
+ * Discard the overlap on a different contour, including inline tags. */
+static void handover(struct contour_transfer *t,int language)
+{
+    struct meter *m=t->first;
+    int64_t at=m->next->play_from;
+    struct pitch_guide *g=&t->guide;
+    t->overlap_size=0;
+    if(language&&g->language==language&&!g->failed&&g->anchors) {
+        int64_t available=g->anchor[g->anchors-1].tick-at;
+        if(available>JOIN_MS)available=JOIN_MS;
+        if(available>0) {
+            t->overlap_language=language;
+            t->overlap_size=(unsigned)available;
+            for(unsigned i=0;i<t->overlap_size;++i)
+                t->overlap[i]=guide_pitch(g,at+i,0);
+        }
+    }
+}
+
 static float borrowed_pitch(struct rule_plan *s,int language,int64_t tick,float original,float voiced)
 {
     struct contour_transfer *t=s->transfer;
@@ -858,16 +983,24 @@ static float borrowed_pitch(struct rule_plan *s,int language,int64_t tick,float 
      * past the nominal end of the last syllable. Keep the final pitch
      * available for the release until the next phrase takes over. */
     struct meter *m=t->first;
-    while(m&&m->complete&&m->count&&tick>=m->beat[m->count-1].to) {
-        if(!m->next||!m->next->count||tick<m->next->beat[0].from) {
-            if(voiced<=0)return original;
-            break;
+    while(m&&m->complete&&m->count) {
+        if(m->more) {
+            if(tick<m->next->play_from)break;
+            handover(t,language);
+        } else {
+            if(tick<m->beat[m->count-1].to)break;
+            if(!m->next||!m->next->count||tick<m->next->play_from) {
+                if(voiced<=0)return original;
+                break;
+            }
+            t->overlap_size=0;
         }
         drop_meter(t);
         m=t->first;
     }
+    if(t->overlap_size&&t->overlap_language!=language)t->overlap_size=0;
     if(!language||language==s->language||!m||!m->count||m->overflow||original<=0||
-       tick<m->beat[0].from)return original;
+       tick<m->play_from)return original;
     struct pitch_guide *g=&t->guide;
     if(!m->aligned)align_voicing(s,m);
     if(g->language!=language) {
@@ -879,11 +1012,16 @@ static float borrowed_pitch(struct rule_plan *s,int language,int64_t tick,float 
         if(!g->failed)time_guide(s,g,m);
     }
     if(g->failed)return original;
-    if(!g->length)return aligned_pitch(g,tick,original);
-    int64_t ms=tick-g->anchor[0].tick;
-    while(g->cursor+1<g->length&&g->track[g->cursor+1].at<=ms)++g->cursor;
-    const struct pitch_point *p=g->track+g->cursor;
-    if(p->f0<=0)return original;
-    if(g->cursor+1==g->length||p->at==ms||p[1].f0<=0)return p->f0;
-    return p->f0+(p[1].f0-p->f0)*(ms-p->at)/(p[1].at-p->at);
+    float pitch=guide_pitch(g,tick,original);
+    if(t->overlap_size) {
+        int64_t offset=tick-m->play_from;
+        if(offset<0||offset>=t->overlap_size)
+            t->overlap_size=0;
+        else if(pitch>0&&t->overlap[offset]>0) {
+            float x=(float)offset/(float)t->overlap_size;
+            float weight=x*x*(3-2*x);
+            pitch=t->overlap[offset]+(pitch-t->overlap[offset])*weight;
+        }
+    }
+    return pitch;
 }

@@ -250,12 +250,58 @@ def check_contour_patterns(lib):
         warm.close()
 
 
+# One sentence with no internal punctuation. Its private German score
+# exceeded the phrase limit in dev62, even with an all-open carrier.
+LONG_SPANISH = (
+    "Al pulsar el botón de la ventana siguiente se mostrará una lista de los elementos que están "
+    "disponibles en la carpeta seleccionada para que puedas elegir la opción que mejor se adapte "
+    "a tus necesidades y cambiar el idioma de la aplicación antes de guardar las modificaciones "
+    "realizadas en la configuración del sistema y volver a la página principal donde encontrarás "
+    "más información sobre las funciones de este programa y las herramientas que se pueden utilizar "
+    "para crear un documento nuevo con las preferencias que has indicado durante la instalación "
+    "en el equipo de la oficina"
+).split()
+
+
+def check_long_transfer(lib):
+    # Check before and after the internal guide handover on the reader's
+    # own sample clock. A short changed prefix alone is insufficient.
+    words = LONG_SPANISH
+    parts = [' '.join(words[:18]) + ' ', EciIndex(71), ' '.join(words[18:75]) + ' ',
+             EciIndex(72), ' '.join(words[75:]) + '.']
+    engine = DirectEciEngine(lib, dialect=0x20000, encoding='utf8', native_voice=True)
+    try:
+        for param, value in ((SAMPLE_RATE, 3), (NATIVE_PITCH, 65), (NATIVE_SPEED, 82),
+                             (NATIVE_INFLECTION, 47), (PROCESS_TAGS, 1)):
+            engine.set_parameter(param, value)
+        original, marks = render(engine, parts)
+        assert [idx for idx, _ in marks] == [71, 72]
+        a, b = [at for _, at in marks]
+        assert 0 < a < b < len(original)
+        engine.set_parameter(F0_CONTOUR, 0x40000)
+        projected, indices = render(engine, parts)
+        assert len(projected) == len(original) and indices == marks
+        for start, end in ((0, a), (a, b), (b, len(original))):
+            assert projected[start:end] != original[start:end], (start, end)
+        # Cancel during the first output and start a different request.
+        # Neither the partial meter nor any projected pitch can survive it.
+        short = ['Seleccione el ', EciIndex(2), 'archivo.']
+        expected = render(engine, short)
+        assert not engine.speak(parts, lambda data: engine.cancel(), lambda index: None)
+        assert render(engine, short) == expected
+        assert render(engine, ['`vfc4 '] + parts) == (projected, marks)
+        assert render(engine, ['`vfc0 '] + parts) == (original, marks)
+    finally:
+        engine.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
     lib = parser.parse_args().library.resolve()
     check_contour(lib)
     check_transfer(lib)
+    check_long_transfer(lib)
     check_contour_reuse(lib)
     check_contour_patterns(lib)
     check_independent_guides(lib)
